@@ -1,0 +1,2 @@
+error U5001 at src/payroll.una:47:24: postcondition of `withheld` is refuted
+  counterexample: fee = 1, gross = 0, result = 1, salary = 0

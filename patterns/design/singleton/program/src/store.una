@@ -1,0 +1,66 @@
+module store
+
+--- The settings of one store: what every part of the program must agree on.
+pub capability Settings
+  op currency() -> Text
+  op vat() -> Int
+    ensures 0 <= result and result <= 100
+
+--- The settings, fixed when the program starts.
+handler fixed(currency: Text, vat: Int in 0..100) for Settings
+  op currency() = currency
+  op vat() = vat
+
+--- A price with the store's tax added, rounded down to a cent.
+pub with_vat(cents: Nat) -> Int
+  uses @settings: Settings[vat]
+=
+  const rate = @settings.vat()
+  cents + cents * rate / 100
+
+--- A price tag in the store's currency.
+pub tag(name: Text, cents: Nat) -> Text
+  uses @settings: Settings[currency, vat]
+=
+  const total = with_vat(cents)
+  const code = @settings.currency()
+  "{name}: {total / 100}.{total mod 100 / 10}{total mod 10} {code}"
+
+--- The tags of the shop window. Pure but for the settings: it cannot print them.
+pub window() -> List[Text]
+  uses @settings: Settings[currency, vat]
+=
+  const lamp = tag("Desk lamp", cents: 1990)
+  const desk = tag("Oak desk", cents: 24900)
+  [lamp, desk]
+
+--- Prints the window, with whichever settings the caller installed.
+pub show() -> Unit
+  uses @settings: Settings[currency, vat]
+  uses @console: Console[print]
+=
+  const lines = window()
+  for line in lines
+    @console.print(line)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  show() with @settings = fixed(currency: "EUR", vat: 23)
+  @console.print("-- the same window, for an export order --")
+  show() with @settings = fixed(currency: "USD", vat: 0)
+
+test "the tax is added and rounded down"
+  given @settings = fixed(currency: "EUR", vat: 23)
+  do with_vat(1990)
+  expect result == 2447
+
+test "a tag names the currency"
+  given @settings = fixed(currency: "EUR", vat: 23)
+  do tag("Desk lamp", cents: 1990)
+  expect result == "Desk lamp: 24.47 EUR"
+
+test "other settings need no reset between tests"
+  given @settings = fixed(currency: "USD", vat: 0)
+  do tag("Desk lamp", cents: 1990)
+  expect result == "Desk lamp: 19.90 USD"

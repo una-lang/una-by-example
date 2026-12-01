@@ -1,0 +1,2 @@
+error U5001 at src/store.una:12:14: postcondition of `vat` is refuted
+  counterexample: result = 101, vat = 101

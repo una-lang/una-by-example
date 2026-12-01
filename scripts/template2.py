@@ -589,6 +589,14 @@ def chapter_packages(chapter_dir, where, failures):
                     failures.add(f"{where}/exercises/{name}/{part}", "an exercise holds start/, answer/ and other <slug>/ packages only")
                     continue
                 found[f"exercises/{name}/{part}"] = Package(f"exercises/{name}/{part}", os.path.join(directory, name, part))
+    package_rules(found, where, failures)
+    return found
+
+
+def package_rules(found, where, failures, home="chapter"):
+    """What each package of `found` holds, whatever its place: the files of a package, a base
+    that is a package of the same `home` (a chapter, or an entry of patterns/), one manifest
+    with its lock and src/, and an expected/ outcome."""
     for package in found.values():
         here = f"{where}/{package.ref}"
         if os.path.islink(package.directory):
@@ -602,7 +610,7 @@ def chapter_packages(chapter_dir, where, failures):
             target = base.read(os.path.join(package.directory, "base.txt")).strip()
             package.base = found.get(target)
             if package.base is None or package.base.overlay:
-                failures.add(here, f"base.txt names {target!r}, which is not a package of this chapter (an overlay's base is a package, not another overlay)")
+                failures.add(here, f"base.txt names {target!r}, which is not a package of this {home} (an overlay's base is a package, not another overlay)")
                 package.base = None
         else:
             # Exactly one manifest, with its own lock: una.toml or, from edition 0.4, ita.una.
@@ -624,7 +632,6 @@ def chapter_packages(chapter_dir, where, failures):
             failures.add(here, "an overlay with no files of its own is its base, and has no expected/")
         if not package.reference_only and not has_expected:
             failures.add(here, "no expected/")
-    return found
 
 
 def materialize(package, to):

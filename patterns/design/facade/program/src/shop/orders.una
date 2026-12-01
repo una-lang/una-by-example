@@ -1,0 +1,50 @@
+module shop.orders
+
+import shop.services (Mailer, Payments, Stock)
+
+--- What a customer asks for.
+pub kind Order
+  sku: Text
+  units: Nat
+  cents: Nat
+  card: Text
+  email: Text
+
+--- What the customer gets back.
+pub kind Receipt
+  payment: Text
+  cents: Nat
+  notified: Bool
+
+--- Why an order was not placed.
+pub kind OrderError = OutOfStock(sku: Text) | CardRefused
+
+--- Places an order: holds the units, charges the card, and writes to the customer. A card that
+--- is refused gives the units back; a mail that is not sent does not undo the order.
+pub place(order: Order) -> Receipt
+  ensures result.cents == order.cents
+  uses @stock: Stock[reserve, release]
+  uses @payments: Payments[charge]
+  uses @mailer: Mailer[send]
+  fails OrderError
+=
+  @stock.reserve(order.sku, units: order.units)
+    if error fail OutOfStock(sku: order.sku)
+  const payment = charge_or_release(order)
+    if error pass
+  const body = "Order of {order.units} x {order.sku} confirmed."
+  const sent = attempt @mailer.send(order.email, body: body)
+  Receipt(payment: payment, cents: order.cents, notified: sent is Ok)
+
+--- Charges the card, and gives the units back when the card is refused.
+charge_or_release(order: Order) -> Text
+  uses @stock: Stock[release]
+  uses @payments: Payments[charge]
+  fails OrderError
+=
+  const outcome = attempt @payments.charge(order.card, cents: order.cents)
+  when outcome
+    is Ok(payment) -> payment
+    is Err(problem) ->
+      @stock.release(order.sku, units: order.units)
+      fail CardRefused

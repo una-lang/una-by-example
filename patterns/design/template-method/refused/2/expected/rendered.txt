@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `payslip` is refuted
+    ╭─[ src/payroll.una:25:3 ]
+    │
+ 19 │   ensures result.net >= 0
+    │           ───────┬───────
+    │                  ╰───────── ensures clause
+    │
+ 25 │   Payslip(gross: gross, withheld: withheld, net: gross - withheld)
+    │   ────────────────────────────────┬───────────────────────────────
+    │                                   ╰───────────────────────────────── postcondition of `payslip` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.net >= 0` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-497a2410d56f (postcondition) is refuted: result.net >= 0
+    │
+    │ Note 2: counterexample: hours = 1, result = Payslip#0, result.net = -1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

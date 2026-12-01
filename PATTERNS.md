@@ -1,0 +1,92 @@
+# Patterns
+
+`patterns/` holds entries that each take one known problem and show the form its solution takes in Una: a data structure, an algorithm, a design pattern. An entry is not a translation of the pattern from another language. It starts from the problem the pattern solves and uses what Una has for it, and it says what the checker and the verifier then guarantee. Every block of code, output and diagnostic on its page comes from a package that `scripts/check.py` checks against the pinned `una`, as on a chapter of template 2 (`TEMPLATE.md`).
+
+## Files
+
+```text
+patterns/
+  README.md                 the index: what the collection is, and a link to each group
+  <group>/
+    README.md               the group's index: a link to each entry, with one line about it
+    <slug>/
+      README.md             the entry's page, in English
+      program/              the entry's program, a whole package with tests
+        ita.una  ita.lock  src/  deps/<name>/  expected/
+      refused/1/            a change `una check` refuses: an overlay over program/, with
+      refused/2/ ...        expected/diagnostics.txt and expected/rendered.txt
+```
+
+The groups are `structures-and-algorithms`, `design` and `distributed`. A group's directory exists once it has an entry. `<slug>` is the entry's name in lower case, words joined by hyphens: `template-method`.
+
+A package holds the files a package of a template 2 chapter holds, and nothing else. `program/` is whole: its `expected/output.txt` is what `una run .` prints, byte for byte, and `expected/commands/test.txt` shows `una test .`. A `refused/N` is an overlay: `base.txt` holds the one line `program`, and beside it are only the files that differ.
+
+## The page
+
+The front matter has exactly these fields:
+
+```text
+---
+pattern: 1
+title: Strategy
+summary: One piece of code needs a decision made for it, and the way to decide changes from one caller to the next.
+editions: ["0.5"]
+codes: [U5001]
+---
+```
+
+- `pattern` is the version of this format, `1`.
+- `title` is the entry's name, and the page's `# ` line.
+- `summary` is the problem in one sentence of at most 160 characters. It stands under the title in a list of entries.
+- `editions` lists the one edition the program is written in: the newest edition the release of `una.lock` serves.
+- `codes` lists the diagnostic codes the entry's packages show, and no others.
+
+After the title line and a lead of one or two sentences, the page has six parts, in this order and with these names:
+
+1. `## The problem`: the situation, in the terms of someone who has it. No Una yet, and no pattern vocabulary beyond the title.
+2. `## Una's form`: which constructs of Una carry the solution, and what makes the form Una's own. It shows the few declarations that matter, and links the chapters of Learn that teach them.
+3. `## The program`: the whole program, what it prints, the points worth reading in it, and its tests passing.
+4. `## What is proven, tested and assumed`: a table of the entry's claims, each with its status and how it is established. Then each `refused/N`: the change as a diff, and what `una check` answers.
+5. `## What it replaces elsewhere`: how the problem is usually solved in other languages, and what differs. It names no language to disparage it.
+6. `## Limits`: where the form stops, what it costs, and what the verifier does not establish.
+
+A status in the table is one of `proven` (a discharged obligation, or a rule of the checker), `tested` (a test, for the inputs it names), `assumed` (a fact about the world outside the program) or `by construction` (it follows from the shape of the code, and no tool states it). A claim nothing establishes is listed as `not checked`. They are never merged into one "verified".
+
+## Blocks and links
+
+Every fenced block is an include of a file of the entry's packages, written and filled as on a template 2 page:
+
+````text
+```una include="program/src/checkout.una#Shipping"
+```una title="program/src/checkout.una" verified="check, run, test" include="program/src/checkout.una"
+```text include="program/expected/output.txt"
+```diff include="program..refused/1:src/checkout.una"
+```text include="refused/1/expected/rendered.txt"
+````
+
+`python3 -B scripts/check.py --fill` writes the included text into the blocks. The page shows something of `program/` and of every `refused/N`. Raw HTML, indented code, relative links and links into the repositories are refused, as on a chapter. A link to another entry is the site's route, `/patterns/<group>/<slug>/`; a link to a chapter is `/learn/<name>/`, and to a diagnostic `/docs/errors/U5001/`.
+
+## What the check does
+
+For each entry, `scripts/check.py` checks that:
+
+- the entry holds only `README.md`, `program/` and `refused/`, with no symbolic link;
+- `program/` checks clean at tier 1, is in canonical form, prints `expected/output.txt` when run, and passes `una test .`;
+- each `refused/N` is reported by `una check` exactly as its `expected/diagnostics.txt` says, and rendered as its `expected/rendered.txt`;
+- the page has `pattern: 1`, the fields above and no others, its title line, the six parts in order, and `codes` equal to the codes its packages show;
+- every block is an include whose body is the included text, and every package is shown.
+
+The two index pages hold prose and links only, and a group's page links every entry of the group.
+
+## Not yet
+
+Translations of `patterns/` and its downloads are not defined yet: a file under `translations/<locale>/patterns/` fails the check, and `scripts/archive.py` leaves `patterns/` out.
+
+## Writing an entry
+
+- Write the newest edition: the program's manifest names the newest edition the release of `una.lock` serves, a preview included, and the page's words are that edition's (`const` and `var`, `test`, `ita.una`). The check refuses an older one. When a release adds an edition, each entry moves with `una fix` and `una migrate`, and its prose is read again.
+- Start from the problem. If the form in Una is the same as everywhere else, the entry says so in a paragraph and stays short.
+- Keep the program small enough to read in one sitting, and real enough to run: it prints something a person can check by eye.
+- State a contract wherever the pattern, elsewhere, relies on a comment. Then break it once, in a `refused/N`, and show the counterexample.
+- Say what is not proven. A reader trusts the table because the last part of the page is `Limits`.
+- Write for someone who knows the pattern and not Una: plain English, short sentences, each term of Una linked to the chapter that teaches it.

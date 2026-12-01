@@ -1,0 +1,5 @@
+Desk lamp: 24.47 EUR
+Oak desk: 306.27 EUR
+-- the same window, for an export order --
+Desk lamp: 19.90 USD
+Oak desk: 249.00 USD

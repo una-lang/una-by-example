@@ -1,0 +1,75 @@
+module payroll
+
+--- What one person is paid for a month, in cents.
+pub kind Payslip
+  gross: Int
+  withheld: Int
+  net: Int
+
+--- The two steps that differ from one kind of contract to another. The order they run in, and
+--- what is done with their answers, belongs to `payslip`.
+pub capability PayRules
+  op gross(hours: Nat) -> Int
+    ensures result >= 0
+  op withheld(gross: Nat) -> Int
+    ensures 0 <= result and result <= gross
+
+--- The month's payslip: the gross pay, then what is withheld from it, then what is left.
+pub payslip(hours: Nat) -> Payslip
+  ensures result.net >= 0
+  ensures result.net + result.withheld == result.gross
+  uses @rules: PayRules[gross, withheld]
+=
+  const gross = @rules.gross(hours)
+  const withheld = @rules.withheld(gross)
+  Payslip(gross: gross, withheld: withheld, net: gross - withheld)
+
+--- A fixed salary, with a fixed amount withheld above an allowance.
+handler salaried(salary: Nat, allowance: Nat, levy: Nat) for PayRules
+  op gross(hours) = salary
+  op withheld(gross) =
+    if gross <= allowance
+      0
+    else if gross - allowance < levy
+      gross - allowance
+    else
+      levy
+
+--- A day rate up to 160 hours and a higher one above, with nothing withheld: a contractor pays
+--- their own taxes.
+handler contractor(month: Nat, overtime: Nat) for PayRules
+  op gross(hours) = if hours <= 160 then month else month + overtime
+  op withheld(gross) = 0
+
+--- A fixed fee withheld from every payslip, whatever it holds.
+handler union(salary: Nat, fee: Nat) for PayRules
+  op gross(hours) = salary
+  op withheld(gross) = fee
+
+--- One line of the payroll.
+pub line(slip: Payslip) -> Text = "gross {slip.gross}, withheld {slip.withheld}, net {slip.net}"
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const rosa = payslip(168) with @rules = salaried(salary: 320000, allowance: 100000, levy: 45000)
+  @console.print("Rosa: {line(rosa)}")
+  const tomas = payslip(168) with @rules = salaried(salary: 120000, allowance: 100000, levy: 45000)
+  @console.print("Tomas: {line(tomas)}")
+  const ines = payslip(172) with @rules = contractor(month: 400000, overtime: 30000)
+  @console.print("Ines: {line(ines)}")
+
+test "a salary above the allowance has the levy withheld"
+  given @rules = salaried(salary: 320000, allowance: 100000, levy: 45000)
+  do payslip(168)
+  expect result.net == 275000
+
+test "a salary just above the allowance loses no more than the part above it"
+  given @rules = salaried(salary: 120000, allowance: 100000, levy: 45000)
+  do payslip(168)
+  expect result.withheld == 20000
+
+test "a contractor above 160 hours is paid the overtime"
+  given @rules = contractor(month: 400000, overtime: 30000)
+  do payslip(172)
+  expect result.net == 430000

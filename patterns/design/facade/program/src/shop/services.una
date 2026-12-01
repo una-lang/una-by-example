@@ -1,0 +1,41 @@
+module shop.services
+
+--- How a service can fail.
+pub kind ServiceError = | Refused
+
+--- The warehouse: it holds units for an order, gives them back, and takes deliveries.
+pub capability Stock
+  op reserve(sku: Text, units: Nat) -> Unit
+    fails ServiceError
+  op release(sku: Text, units: Nat) -> Unit
+  op restock(sku: Text, units: Nat) -> Unit
+
+--- The payment provider: it charges a card and pays money back.
+pub capability Payments
+  op charge(card: Text, cents: Nat) -> Text
+    fails ServiceError
+  op refund(payment: Text) -> Unit
+
+--- The mail service.
+pub capability Mailer
+  op send(to: Text, body: Text) -> Unit
+    fails ServiceError
+
+--- A warehouse that has `units` of everything.
+pub handler shelves(units: Nat) for Stock
+  op reserve(sku, wanted) = if wanted > units then fail Refused else unit
+  op release(sku, given_back) = unit
+  op restock(sku, delivered) = unit
+
+--- A provider that accepts every card but the one named.
+pub handler provider(blocked: Text) for Payments
+  op charge(card, cents) = if card == blocked then fail Refused else "PAY-{cents}"
+  op refund(payment) = unit
+
+--- A mail service that accepts every message and delivers none.
+pub handler outbox() for Mailer
+  op send(to, body) = unit
+
+--- A mail service that never answers.
+pub handler mail_down() for Mailer
+  op send(to, body) = fail Refused

@@ -1,0 +1,2 @@
+error U5001 at src/booking.una:102:23: refinement `ready.title.len >= 1 and 0 <= ready.start and ready.start < ready.finish and ready.finish <= 24 and ready.guests <= ready.seats` is refuted
+  counterexample: ready = "Draft#0", ready.finish = 25, ready.guests = 0, ready.seats = -1, ready.start = -1, ready.title = "Text#0", ready.title.len = 0

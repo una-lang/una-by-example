@@ -1,0 +1,2 @@
+error U5001 at src/payroll.una:25:3: postcondition of `payslip` is refuted
+  counterexample: hours = 1, result = "Payslip#0", result.net = -1

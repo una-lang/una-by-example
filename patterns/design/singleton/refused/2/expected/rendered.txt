@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `vat` is refuted
+    ╭─[ src/store.una:12:14 ]
+    │
+  7 │     ensures 0 <= result and result <= 100
+    │             ──────────────┬──────────────
+    │                           ╰──────────────── ensures clause
+    │
+ 12 │   op vat() = vat
+    │              ─┬─
+    │               ╰─── postcondition of `vat` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `0 <= result and result <= 100` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-7af1947f5e69 (postcondition) is refuted: 0 <= result and result <= 100
+    │
+    │ Note 2: counterexample: result = 101, vat = 101
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

@@ -1,0 +1,61 @@
+module shop.app
+
+import shop.orders (Order, OrderError, Receipt, place)
+import shop.services (mail_down, outbox, provider, shelves)
+
+--- One line about an order, for the shop's log.
+pub log_line(order: Order, outcome: Result[Receipt, OrderError]) -> Text
+=
+  when outcome
+    is Ok(receipt) -> "placed   {order.units} x {order.sku}, {receipt.payment}, notified: {receipt.notified}"
+    is Err(problem) ->
+      when problem
+        is OutOfStock(sku) -> "refused  {order.units} x {sku}: out of stock"
+        is CardRefused -> "refused  {order.units} x {order.sku}: the card was refused"
+
+--- The order every case below places: two desk lamps.
+pub lamps() -> Order = Order(sku: "LAMP-01", units: 2, cents: 3980, card: "4111",
+  email: "rosa@example.invalid"
+)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const lamp = lamps()
+  const first = attempt place(lamp) with @stock = shelves(units: 5), @payments = provider(blocked: "0000"), @mailer = outbox()
+  @console.print(log_line(lamp, outcome: first))
+  const second = attempt place(lamp) with @stock = shelves(units: 5), @payments = provider(blocked: "0000"), @mailer = mail_down()
+  @console.print(log_line(lamp, outcome: second))
+  const third = attempt place(lamp) with @stock = shelves(units: 1), @payments = provider(blocked: "0000"), @mailer = outbox()
+  @console.print(log_line(lamp, outcome: third))
+  const fourth = attempt place(lamp) with @stock = shelves(units: 5), @payments = provider(blocked: "4111"), @mailer = outbox()
+  @console.print(log_line(lamp, outcome: fourth))
+
+test "an order in stock with a good card is placed"
+  given @stock = shelves(units: 5)
+  given @payments = provider(blocked: "0000")
+  given @mailer = outbox()
+  do place(lamps())
+  expect result.payment == "PAY-3980"
+  expect result.notified
+
+test "a mail that is not sent does not undo the order"
+  given @stock = shelves(units: 5)
+  given @payments = provider(blocked: "0000")
+  given @mailer = mail_down()
+  do place(lamps())
+  expect not result.notified
+
+test "more units than the shelves hold is OutOfStock"
+  given @stock = shelves(units: 1)
+  given @payments = provider(blocked: "0000")
+  given @mailer = outbox()
+  do place(lamps())
+  expect fails OutOfStock
+
+test "a refused card is CardRefused"
+  given @stock = shelves(units: 5)
+  given @payments = provider(blocked: "4111")
+  given @mailer = outbox()
+  do place(lamps())
+  expect fails CardRefused

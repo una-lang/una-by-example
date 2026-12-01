@@ -1,0 +1,6 @@
+$ una test .
+test store "the tax is added and rounded down" ... ok
+test store "a tag names the currency" ... ok
+test store "other settings need no reset between tests" ... ok
+
+3 tests: 3 passed, 0 failed

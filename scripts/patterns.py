@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""The rules of `patterns/` (PATTERNS.md): entries that each show how Una solves one known
+problem, a data structure, an algorithm or a design pattern, with a program that is checked.
+
+An entry is `patterns/<group>/<slug>/`: a README.md with `pattern: 1` in its front matter and
+the six parts of PARTS in order, the package `program/`, written in the newest edition of the
+release, which checks clean, runs and passes its tests, and the overlays `refused/1`,
+`refused/2`, ... over it, each a change `una check` refuses with the diagnostic in its expected/. A package holds what a chapter's package holds
+and is checked in the same way (template2.package_rules, template2.check_packages), and every
+fenced block of the page is an include of a package's file (template2.check_blocks).
+
+`patterns/README.md` and each `patterns/<group>/README.md` are index pages: prose and links
+only, and a group's page links every entry of the group.
+
+Called by check.py; standard library only.
+"""
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import json  # noqa: E402
+import os  # noqa: E402
+import re  # noqa: E402
+
+import check as base  # noqa: E402
+import template2  # noqa: E402
+
+DIRECTORY = "patterns"
+GROUPS = ("structures-and-algorithms", "design", "distributed")
+FORMAT = "1"
+FRONT_MATTER = ("pattern", "title", "summary", "editions", "codes")
+SUMMARY_MAX = 160
+PARTS = ["## The problem", "## Una's form", "## The program", "## What is proven, tested and assumed",
+         "## What it replaces elsewhere", "## Limits"]
+ENTRIES = {"README.md", "program", "refused"}
+PROGRAM = "program"
+REFUSED = "refused"
+# The edition a manifest names: una.toml up to edition 0.3, ita.una from edition 0.4.
+EDITION = re.compile(r'^(?:edition = "([0-9]+\.[0-9]+)"|  edition ([0-9]+\.[0-9]+))$', re.M)
+
+
+def route(*parts):
+    """The site's route of a group or an entry, as a page links it."""
+    return "/" + "/".join((DIRECTORY, *parts)) + "/"
+
+
+def plain_file(path):
+    return os.path.isfile(path) and not os.path.islink(path)
+
+
+def edition_of(directory):
+    """The edition the manifest of a package names, or None."""
+    for name in ("ita.una", "una.toml"):
+        path = os.path.join(directory, name)
+        if plain_file(path):
+            found = EDITION.search(base.read(path))
+            return (found.group(1) or found.group(2)) if found else None
+    return None
+
+
+def newest_edition(una_path, root):
+    """The newest edition the release serves, or None when it does not say."""
+    try:
+        listed = json.loads(base.run(una_path, ["--json", "--version"], root).stdout)["editions"]
+        return max(listed, key=lambda e: tuple(int(part) for part in e.split(".")))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def groups(root):
+    """The group directories that exist, in the order of GROUPS."""
+    return [g for g in GROUPS if os.path.isdir(os.path.join(root, DIRECTORY, g))]
+
+
+def entries(root):
+    """The entries, as (group, slug), in order."""
+    out = []
+    for group in groups(root):
+        directory = os.path.join(root, DIRECTORY, group)
+        for name in sorted(os.listdir(directory)):
+            if template2.SLUG.match(name) and os.path.isdir(os.path.join(directory, name)):
+                out.append((group, name))
+    return out
+
+
+def entry_packages(entry_dir, where, failures):
+    """The packages of an entry, by ref, in order: `program`, then `refused/1`, ...; checks the
+    layout and what each holds."""
+    found = {}
+    base.symlinks(entry_dir, where, failures)
+    for name in sorted(os.listdir(entry_dir)):
+        if name not in ENTRIES:
+            failures.add(f"{where}/{name}", "an entry of patterns/ holds only README.md, program/ and refused/")
+    program = os.path.join(entry_dir, PROGRAM)
+    if os.path.isdir(program):
+        found[PROGRAM] = template2.Package(PROGRAM, program)
+    else:
+        failures.add(where, "no program/ package")
+    refused = os.path.join(entry_dir, REFUSED)
+    if os.path.lexists(refused):
+        names = sorted(os.listdir(refused), key=lambda n: (len(n), n)) if os.path.isdir(refused) else []
+        if not names or names != [str(i) for i in range(1, len(names) + 1)] \
+                or not all(os.path.isdir(os.path.join(refused, n)) for n in names):
+            failures.add(f"{where}/{REFUSED}", f"must hold the directories 1, 2, ...; found {names}")
+        else:
+            for name in names:
+                found[f"{REFUSED}/{name}"] = template2.Package(f"{REFUSED}/{name}", os.path.join(refused, name))
+    template2.package_rules(found, where, failures, home="entry")
+    for ref, package in found.items():
+        here = f"{where}/{ref}"
+        if ref == PROGRAM:
+            # An overlay here is refused by package_rules: its base would be an overlay.
+            if not package.overlay and not os.path.isfile(os.path.join(package.directory, "expected", "output.txt")):
+                failures.add(here, "the program checks clean and runs: its expected/ holds output.txt")
+            continue
+        if not package.overlay or package.reference_only:
+            failures.add(here, "a refused change is an overlay over program/ (base.txt) with files of its own")
+        for name in ("diagnostics.txt", "rendered.txt"):
+            path = os.path.join(package.directory, "expected", name)
+            if not os.path.isfile(path) or not base.read(path).strip():
+                failures.add(here, f"a refused change has expected/{name}: the diagnostic it shows")
+    return found
+
+
+def classify(root, group, slug, failures):
+    """(fields, body) of the entry's page, or None with the failure recorded."""
+    where = f"{DIRECTORY}/{group}/{slug}"
+    readme = os.path.join(root, DIRECTORY, group, slug, "README.md")
+    if os.path.islink(readme):
+        failures.add(f"{where}/README.md", "a symbolic link; una-by-example holds none")
+        return None
+    if not os.path.isfile(readme):
+        failures.add(where, "no README.md")
+        return None
+    if b"\r" in base.read_bytes(readme):
+        failures.add(f"{where}/README.md", "carriage returns; the pages use LF line ends")
+        return None
+    text = base.read(readme)
+    fields, body = template2.padded(text)
+    if fields is None or fields.get("pattern") != FORMAT:
+        failures.add(f"{where}/README.md", f"an entry's page has `pattern: {FORMAT}` in its front matter")
+        return None
+    return fields, body
+
+
+def check_page(root, group, slug, fields, body, packages, una_path, codes, failures, scratch, newest=None):
+    """The page of an entry."""
+    where = f"{DIRECTORY}/{group}/{slug}/README.md"
+    entry_dir = os.path.join(root, DIRECTORY, group, slug)
+    for key in fields:
+        if key not in FRONT_MATTER:
+            failures.add(where, f"the front matter has no field `{key}`; the fields are {list(FRONT_MATTER)}")
+    for key in FRONT_MATTER:
+        if key not in fields:
+            failures.add(where, f"the front matter has no `{key}`")
+    title = fields.get("title", "")
+    if not isinstance(title, str) or not title.strip():
+        failures.add(where, "`title` is the entry's name")
+    summary = fields.get("summary", "")
+    if not isinstance(summary, str) or not summary.strip() or len(summary) > SUMMARY_MAX:
+        failures.add(where, f"`summary` is one sentence of at most {SUMMARY_MAX} characters: the problem the entry solves")
+    editions = fields.get("editions", [])
+    if not isinstance(editions, list) or not editions:
+        failures.add(where, "`editions` lists the editions, such as [\"0.5\"]")
+    elif newest is not None and editions != [newest]:
+        failures.add(where, f"`editions` is {editions}, but an entry is written in the newest edition of the release: [\"{newest}\"]")
+    shown = fields.get("codes", [])
+    if not isinstance(shown, list) or sorted(shown) != sorted(codes):
+        failures.add(where, f"`codes` is {shown}, but the outcomes show {sorted(codes)}")
+    lines = [line for line in body.split("\n") if line.strip()]
+    if not lines or lines[0] != f"# {title}":
+        failures.add(where, f"the title line must be `# {title}`")
+    _, inside = template2.fences(body)
+    headings = [line for n, line in enumerate(body.split("\n")) if n not in inside and re.match(r"^#{1,2} ", line)]
+    if headings[1:] != PARTS or len([h for h in headings if h.startswith("# ")]) != 1:
+        failures.add(where, f"the parts must be {PARTS}, in order, under one `# ` title; found {headings}")
+    template2.markup(body, where, failures)
+    blocks = template2.check_blocks(body, packages, entry_dir, where, failures, una_path, scratch)
+    template2.links(body, where, failures)
+    used = {r for _, f in blocks for r in template2.refs_of(f)}
+    for ref in packages:
+        if ref not in used:
+            failures.add(where, f"nothing on the page includes {ref}/")
+
+
+def check_index(path, where, wanted, failures):
+    """An index page: a `# ` title first, prose and links only, and a link to each of `wanted`."""
+    if os.path.islink(path):
+        failures.add(where, "a symbolic link; una-by-example holds none")
+        return
+    if not os.path.isfile(path):
+        failures.add(where, "missing: the index page")
+        return
+    if b"\r" in base.read_bytes(path):
+        failures.add(where, "carriage returns; the pages use LF line ends")
+        return
+    text = base.read(path)
+    lines = [line for line in text.split("\n") if line.strip()]
+    if not lines or not re.match(r"^# \S", lines[0]):
+        failures.add(where, "an index page starts with its `# ` title, and has no front matter")
+    blocks, _ = template2.fences(text)
+    for block in blocks:
+        failures.add(f"{where}:{block.line}", "an index page holds no code; the entries hold it")
+    template2.markup(text, where, failures)
+    template2.links(text, where, failures)
+    rest = "\n".join(template2.spans_removed(line, unescape=True) for _, line in template2.prose_lines(text))
+    targets = set(template2.LINK.findall(rest))
+    for target in wanted:
+        if target not in targets:
+            failures.add(where, f"no link to {target}")
+
+
+def check_patterns(root, una_path, failures, scratch):
+    """Every entry of patterns/ and its index pages. Returns (entries, packages, commands)."""
+    counted = [0, 0, 0]
+    top = os.path.join(root, DIRECTORY)
+    if not os.path.lexists(top):
+        return counted
+    if os.path.islink(top) or not os.path.isdir(top):
+        failures.add(DIRECTORY, "a directory, not a link or a file")
+        return counted
+    for name in sorted(os.listdir(top)):
+        if name != "README.md" and name not in GROUPS:
+            failures.add(f"{DIRECTORY}/{name}", f"patterns/ holds only README.md and the groups {list(GROUPS)}")
+    for group in groups(root):
+        directory = os.path.join(top, group)
+        if os.path.islink(directory):
+            failures.add(f"{DIRECTORY}/{group}", "a symbolic link; una-by-example holds none")
+            continue
+        for name in sorted(os.listdir(directory)):
+            if name != "README.md" and not (template2.SLUG.match(name) and os.path.isdir(os.path.join(directory, name))):
+                failures.add(f"{DIRECTORY}/{group}/{name}", "a group holds only README.md and one directory <slug>/ per entry")
+    check_index(os.path.join(top, "README.md"), f"{DIRECTORY}/README.md", [route(g) for g in groups(root)], failures)
+    found = entries(root)
+    newest = newest_edition(una_path, root) if found else None
+    if found and newest is None:
+        # Without the release's editions no entry can be held to the newest one: that is a failure,
+        # never a rule left out.
+        failures.add(DIRECTORY, "`una --json --version` lists no editions, so the edition of the entries cannot be checked")
+    for group in groups(root):
+        if os.path.islink(os.path.join(top, group)):
+            continue
+        check_index(os.path.join(top, group, "README.md"), f"{DIRECTORY}/{group}/README.md",
+                    [route(g, slug) for g, slug in found if g == group], failures)
+    for group, slug in found:
+        if os.path.islink(os.path.join(top, group)):
+            continue
+        where = f"{DIRECTORY}/{group}/{slug}"
+        entry_dir = os.path.join(top, group, slug)
+        if os.path.islink(entry_dir):
+            failures.add(where, "a symbolic link; una-by-example holds none")
+            continue
+        counted[0] += 1
+        page = classify(root, group, slug, failures)
+        packages = entry_packages(entry_dir, where, failures)
+        room = os.path.join(scratch, DIRECTORY, group, slug)
+        codes, commands = template2.check_packages(una_path, packages, where, failures, room)
+        counted[1] += len(packages)
+        counted[2] += commands
+        program = packages.get(PROGRAM)
+        if program is not None and not program.overlay and newest is not None and edition_of(program.directory) != newest:
+            failures.add(f"{where}/{PROGRAM}", f"an entry is written in the newest edition of the release, {newest}; "
+                         f"its manifest names {edition_of(program.directory)}")
+        if program is not None and not program.overlay and program.runs:
+            code = template2.tested(una_path, program, room)
+            if code != 0:
+                failures.add(f"{where}/{PROGRAM}", f"the program passes its tests, but `una test .` {template2.exits(code)}")
+        # An overlay whose base is not a package cannot be copied, so nothing of the page is checked
+        # against it; package_rules has reported it.
+        broken = any(p.overlay and p.base is None for p in packages.values())
+        if page is not None and not broken:
+            check_page(root, group, slug, page[0], page[1], packages, una_path, codes, failures, room, newest)
+    return counted
+
+
+def fill(root):
+    """Rewrites the include blocks of every entry's page. Returns the files changed and the
+    problems found. A symbolic link is never written through."""
+    changed, problems = [], []
+    for group, slug in entries(root):
+        entry_dir = os.path.join(root, DIRECTORY, group, slug)
+        readme = os.path.join(entry_dir, "README.md")
+        relative = f"{DIRECTORY}/{group}/{slug}/README.md"
+        if not os.path.lexists(readme):
+            continue
+        if any(os.path.islink(p) for p in (os.path.join(root, DIRECTORY), os.path.join(root, DIRECTORY, group), entry_dir, readme)):
+            problems.append(f"{relative}: a symbolic link, never written through")
+            continue
+        packages = entry_packages(entry_dir, f"{DIRECTORY}/{group}/{slug}", base.Failures())
+        text = base.read(readme)
+        new, found = template2.fill_text(text, packages, entry_dir)
+        problems += [f"{relative}:{line}: {why}" for line, why in found]
+        if new != text:
+            with open(readme, "w", encoding="utf-8") as handle:
+                handle.write(new)
+            changed.append(relative)
+    return changed, problems

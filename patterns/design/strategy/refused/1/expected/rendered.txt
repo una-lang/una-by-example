@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `cost` is refuted
+    ╭─[ src/checkout.una:78:21 ]
+    │
+ 11 │     ensures result >= 0
+    │             ─────┬─────
+    │                  ╰─────── ensures clause
+    │
+ 78 │   op cost(parcel) = 0 - amount
+    │                     ─────┬────
+    │                          ╰────── postcondition of `cost` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result >= 0` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-be93e35a63e1 (postcondition) is refuted: result >= 0
+    │
+    │ Note 2: counterexample: amount = 1, result = -1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

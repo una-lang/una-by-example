@@ -37,6 +37,11 @@ fails. For each page directory `NN-chapter/MM-page/` of a template 1 chapter:
    English README's digest fails: it was approved for a text that has changed. A `draft` one
    is reported as out of date, and the website shows the English page for both.
 
+5. Each entry `patterns/<group>/<slug>/` (scripts/patterns.py, PATTERNS.md) has a page with
+   `pattern: 1` and its six parts, a `program/` package that checks clean, runs and passes its
+   examples, and `refused/N` overlays that `una check` refuses as their expected/ says, all
+   checked as in step 2; every fenced block of the page is an include.
+
 With UNA_NEUTRALITY_PATTERN set in the environment, an extended regular expression (grep -E),
 no tracked text file, English or translated, may match it; the pattern is never stored or
 printed. The una release gate runs its own check, with the same dialect. With `--require-neutrality`, as the una
@@ -60,7 +65,7 @@ Usage:
   check.py --self-test
 
 `--fill` rewrites the body of every include block of the template 2 pages, English and
-translated, from the packages, and needs no `una`.
+translated, and of the entries of patterns/, from the packages, and needs no `una`.
 
 `una.lock` names the release the examples are checked against; `--una-version-from-binary`
 checks against the given binary's version instead, as the una release gate does for a release
@@ -1034,7 +1039,11 @@ def main(argv):
     if argv == ["--fill"]:
         import template2
 
+        import patterns
+
         changed, problems = template2.fill(ROOT)
+        more = patterns.fill(ROOT)
+        changed, problems = changed + more[0], problems + more[1]
         for path in changed:
             print(f"check.py: filled {path}")
         for problem in problems:
@@ -1095,6 +1104,9 @@ def checked(root, una, from_binary, archive_dir, require_neutrality, failures, s
 
     warnings = []
     second = template2.check_chapters(root, una, failures, scratch, warnings)
+    import patterns
+
+    third = patterns.check_patterns(root, una, failures, scratch)
     translated, stale = check_translations(root, failures)
     neutral = neutrality(root, failures)
     if neutral is None and require_neutrality:
@@ -1113,6 +1125,7 @@ def checked(root, una, from_binary, archive_dir, require_neutrality, failures, s
         f"{translated[0]} translations ({translated[1]} approved), una {found})"
     )
     print(f"  template 2: {second[0]} chapters, {second[1]} packages, {second[2]} commands")
+    print(f"  patterns: {third[0]} entries, {third[1]} packages, {third[2]} commands")
     print(f"  neutrality: {'skipped (UNA_NEUTRALITY_PATTERN unset)' if neutral is None else f'PASS ({neutral} files)'}")
     for warning in warnings:
         print(f"  warning: {warning}")
@@ -1475,12 +1488,16 @@ def self_test():
 
     if test_template2.main() != 0:
         failed.append("template 2: scripts/test_template2.py failed")
+    import test_patterns
+
+    if test_patterns.main() != 0:
+        failed.append("patterns: scripts/test_patterns.py failed")
     if failed:
         print("check.py: self-test FAIL", file=sys.stderr)
         for item in failed:
             print(f"  {item}", file=sys.stderr)
         return 1
-    print("check.py: self-test PASS (57 cases, archives reproducible, and the template 2 tests)")
+    print("check.py: self-test PASS (57 cases, archives reproducible, and the template 2 and patterns tests)")
     return 0
 
 

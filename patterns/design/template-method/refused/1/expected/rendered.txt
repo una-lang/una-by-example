@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `withheld` is refuted
+    ╭─[ src/payroll.una:47:24 ]
+    │
+ 15 │     ensures 0 <= result and result <= gross
+    │             ───────────────┬───────────────
+    │                            ╰───────────────── ensures clause
+    │
+ 47 │   op withheld(gross) = fee
+    │                        ─┬─
+    │                         ╰─── postcondition of `withheld` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `0 <= result and result <= gross` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-04810b4fd608 (postcondition) is refuted: 0 <= result and result <= gross
+    │
+    │ Note 2: counterexample: fee = 1, gross = 0, result = 1, salary = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

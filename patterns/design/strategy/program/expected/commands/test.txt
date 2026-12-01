@@ -1,0 +1,6 @@
+$ una test .
+test checkout "a flat price is added to the value" ... ok
+test checkout "a parcel above a kilogram pays the heavy price" ... ok
+test checkout "below the limit, the other rule prices the delivery" ... ok
+
+3 tests: 3 passed, 0 failed
