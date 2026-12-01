@@ -1,0 +1,125 @@
+module booking
+
+--- A meeting being put together. Hours are whole hours of one day, and 0 seats means no room yet.
+pub kind Draft
+  title: Text
+  start: Int
+  finish: Int
+  seats: Int
+  guests: Int
+
+--- A meeting that can be put on the calendar: it has a title, it ends after it starts, within one
+--- day, and everyone invited has a seat.
+pub kind Meeting = Draft where it.title.len >= 1 and 0 <= it.start and it.start < it.finish and it.finish <= 24 and it.guests <= it.seats
+
+--- Why a draft cannot be booked yet.
+pub kind BookingError = NoTitle | BadHours(start: Int, finish: Int) | Full(seats: Int, guests: Int)
+
+--- A draft with a title and nothing else.
+pub draft(title: Text) -> Draft = Draft(title: title, start: 0, finish: 0, seats: 0, guests: 0)
+
+--- Sets the hours.
+pub hours(edit draft: Draft, start: Int, finish: Int) -> Unit
+  ensures draft.start == start and draft.finish == finish
+=
+  draft.start = start
+  draft.finish = finish
+
+--- Picks a room by its number of seats.
+pub room(edit draft: Draft, seats: Int) -> Unit
+  ensures draft.seats == seats
+=
+  draft.seats = seats
+
+--- Invites one more person.
+pub invite(edit draft: Draft) -> Unit
+  ensures draft.guests == old(draft).guests + 1
+=
+  draft.guests = draft.guests + 1
+
+--- Books the meeting, or says what the draft still lacks. It takes the draft: a draft that was
+--- booked cannot be changed or booked again.
+pub book(take draft: Draft) -> Meeting
+  fails BookingError
+=
+  if draft.title.len < 1
+    fail NoTitle
+  else if draft.start < 0 or draft.start >= draft.finish or draft.finish > 24
+    fail BadHours(start: draft.start, finish: draft.finish)
+  else if draft.guests > draft.seats
+    fail Full(seats: draft.seats, guests: draft.guests)
+  else
+    draft
+
+--- How long a meeting takes. It needs no check of its own: a `Meeting` ends after it starts.
+pub length(meeting: Meeting) -> Int
+  ensures result >= 1
+=
+  meeting.finish - meeting.start
+
+--- One line of the calendar.
+pub line(meeting: Meeting) -> Text = "{meeting.start}h to {meeting.finish}h, {length(meeting)}h: {meeting.title} ({meeting.guests} of {meeting.seats} seats)"
+
+--- Why a draft was not booked, for a person to read.
+pub reason(problem: BookingError) -> Text
+=
+  when problem
+    is NoTitle -> "the meeting has no title"
+    is BadHours(start, finish) -> "{start}h to {finish}h is not a time of one day"
+    is Full(seats, guests) -> "{guests} guests do not fit in {seats} seats"
+
+--- A planning meeting for three, built step by step.
+pub planning() -> Draft
+=
+  var meeting = draft("Planning")
+  hours(edit meeting, start: 14, finish: 16)
+  room(edit meeting, seats: 4)
+  invite(edit meeting)
+  invite(edit meeting)
+  invite(edit meeting)
+  meeting
+
+--- Books a copy of a draft, for a caller that keeps its draft.
+pub book_copy(draft: Draft) -> Meeting
+  fails BookingError
+=
+  var copy = draft
+  const meeting = book(take copy)
+    if error pass
+  invite(edit copy)
+  meeting
+
+--- The calendar's line for a draft, or why it cannot be booked.
+pub outcome(draft: Draft) -> Text
+=
+  const booked = attempt book_copy(draft)
+  when booked
+    is Ok(meeting) -> line(meeting)
+    is Err(problem) -> reason(problem)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const ready = planning()
+  @console.print(outcome(ready))
+  var crowded = planning()
+  invite(edit crowded)
+  invite(edit crowded)
+  @console.print(outcome(crowded))
+  @console.print(outcome(draft("Retro")))
+
+test "a draft with hours, a room and guests is booked"
+  do outcome(planning())
+  expect result == "14h to 16h, 2h: Planning (3 of 4 seats)"
+
+test "a draft without hours is not booked"
+  do book_copy(draft("Retro"))
+  expect fails BadHours
+
+test "more guests than seats is not booked"
+  do outcome(Draft(title: "Sync", start: 9, finish: 10, seats: 2, guests: 3))
+  expect result == "3 guests do not fit in 2 seats"
+
+test "a meeting is at least an hour long"
+  do length(Draft(title: "Sync", start: 9, finish: 10, seats: 2, guests: 2))
+  expect result == 1

@@ -1,0 +1,2 @@
+error U5001 at src/checkout.una:78:21: postcondition of `cost` is refuted
+  counterexample: amount = 1, result = -1

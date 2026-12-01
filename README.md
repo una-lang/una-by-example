@@ -19,6 +19,8 @@ A package of edition `0.4` holds `ita.una` and `ita.lock` instead of `una.toml` 
 
 A chapter whose `README.md` says `template: 2` in its front matter is a single long page instead, with its packages under `steps/`, `day-to-day/`, `mistakes/` and `exercises/`, and every block on the page included from them. `TEMPLATE.md` describes it: the parts, the includes, the components, the style guide and the review checklist. The other chapters keep the layout above until they are rewritten.
 
+`patterns/` is a second collection beside the chapters: entries that each take one known problem, a data structure, an algorithm or a design pattern, and show the form its solution takes in Una. An entry is `patterns/<group>/<slug>/`, with its page, the package `program/` and the changes `una check` refuses under `refused/`. `PATTERNS.md` describes it.
+
 ## Checking
 
 ```sh
@@ -27,7 +29,7 @@ python3 -B scripts/check.py --una "$(command -v una)"
 
 On every page and translation, English or translated, template 1 or 2, the check also refuses what the website would render as code that no package backs: a `$$` line, indented code, a fence inside a quote or a list, and invisible or control characters.
 
-This needs Python 3 and the `una` of `una.lock`, which has Z3 built in. The expected outputs of `una report .` are those of macOS on Apple silicon (`aarch64-apple-darwin`): on Linux, their check fails, since a report names the host it ran on. `python3 -B scripts/check.py --self-test` checks the script itself and needs neither; `python3 -B scripts/test_template2.py` runs only the tests of the template 2 rules. `python3 -B scripts/check.py --fill` writes the included text into the blocks of the template 2 pages, and needs no `una`.
+This needs Python 3 and the `una` of `una.lock`, which has Z3 built in. The expected outputs of `una report .` are those of macOS on Apple silicon (`aarch64-apple-darwin`): on Linux, their check fails, since a report names the host it ran on. `python3 -B scripts/check.py --self-test` checks the script itself and needs neither; `python3 -B scripts/test_template2.py` runs only the tests of the template 2 rules, and `python3 -B scripts/test_patterns.py` those of `patterns/`. `python3 -B scripts/check.py --fill` writes the included text into the blocks of the template 2 pages and of the entries of `patterns/`, and needs no `una`.
 
 ## Translations
 

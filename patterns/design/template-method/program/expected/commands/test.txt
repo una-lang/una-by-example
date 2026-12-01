@@ -1,0 +1,6 @@
+$ una test .
+test payroll "a salary above the allowance has the levy withheld" ... ok
+test payroll "a salary just above the allowance loses no more than the part above it" ... ok
+test payroll "a contractor above 160 hours is paid the overtime" ... ok
+
+3 tests: 3 passed, 0 failed

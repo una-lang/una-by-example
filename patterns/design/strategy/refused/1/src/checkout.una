@@ -1,0 +1,78 @@
+module checkout
+
+--- A parcel ready to ship. Weight in grams, value in cents.
+pub kind Parcel
+  weight: Nat
+  value: Nat
+
+--- The rule that prices a delivery. Each way of shipping is one handler of it.
+pub capability Shipping
+  op cost(parcel: Parcel) -> Int
+    ensures result >= 0
+
+--- What the customer pays: the parcel's value and its delivery, by whichever rule is in force.
+pub total(parcel: Parcel) -> Int
+  ensures result >= parcel.value
+  uses @shipping: Shipping[cost]
+=
+  const delivery = @shipping.cost(parcel)
+  parcel.value + delivery
+
+--- One price for any parcel.
+handler flat(price: Nat) for Shipping
+  op cost(parcel) = price
+
+--- One price up to a kilogram, another above it.
+handler by_weight(light: Nat, heavy: Nat) for Shipping
+  op cost(parcel) =
+    if parcel.weight <= 1000
+      light
+    else
+      heavy
+
+--- Free above a value, and another rule below it.
+handler free_above(limit: Int) for Shipping
+  uses @otherwise: Shipping[cost]
+  op cost(parcel) =
+    if parcel.value >= limit
+      0
+    else
+      @otherwise.cost(parcel)
+
+--- This season's offer: free above 40.00, and below it whatever rule the caller has in force.
+pub seasonal_total(parcel: Parcel) -> Int
+  ensures result >= parcel.value
+  uses @otherwise: Shipping[cost]
+=
+  const paid = total(parcel) with @shipping = free_above(limit: 4000)
+  paid
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const parcel = Parcel(weight: 2300, value: 4500)
+  const a = total(parcel) with @shipping = flat(price: 900)
+  @console.print("flat: {a}")
+  const b = total(parcel) with @shipping = by_weight(light: 600, heavy: 1400)
+  @console.print("by weight: {b}")
+  const c = seasonal_total(parcel) with @otherwise = flat(price: 900)
+  @console.print("free above 40.00: {c}")
+
+test "a flat price is added to the value"
+  given @shipping = flat(price: 900)
+  do total(Parcel(weight: 2300, value: 4500))
+  expect result == 5400
+
+test "a parcel above a kilogram pays the heavy price"
+  given @shipping = by_weight(light: 600, heavy: 1400)
+  do total(Parcel(weight: 2300, value: 4500))
+  expect result == 5900
+
+test "below the limit, the other rule prices the delivery"
+  given @otherwise = flat(price: 900)
+  do seasonal_total(Parcel(weight: 2300, value: 2000))
+  expect result == 2900
+
+--- A voucher that pays the customer to take the parcel.
+handler voucher(amount: Int) for Shipping
+  op cost(parcel) = 0 - amount

@@ -1,0 +1,212 @@
+---
+pattern: 1
+title: Singleton
+summary: Every part of a program must agree on one thing, such as its settings, and should not be handed it through every call.
+editions: ["0.5"]
+codes: [U3004, U5001]
+---
+
+# Singleton
+
+One thing for the whole program, installed once where it starts, and named by every function that reads it.
+
+## The problem
+
+A store has one currency and one tax rate. The function that prints a price tag needs them, and so does the one that totals an invoice, and neither should take them as two more arguments on every call. The usual answer is one object that any code can reach. It works until a test needs other settings, or a second store joins the same program, or someone asks which code depends on the tax rate.
+
+## Una's form
+
+Una has no global state to put the object in, so the form is different. The settings are a capability. A function that reads them says so in its header, and the program installs one handler at the top, with `with`, for everything below.
+
+```una include="program/src/store.una#Settings..with_vat"
+--- The settings of one store: what every part of the program must agree on.
+pub capability Settings
+  op currency() -> Text
+  op vat() -> Int
+    ensures 0 <= result and result <= 100
+
+--- The settings, fixed when the program starts.
+handler fixed(currency: Text, vat: Int in 0..100) for Settings
+  op currency() = currency
+  op vat() = vat
+
+--- A price with the store's tax added, rounded down to a cent.
+pub with_vat(cents: Nat) -> Int
+  uses @settings: Settings[vat]
+=
+  const rate = @settings.vat()
+  cents + cents * rate / 100
+```
+
+A function with no `uses` is pure, and cannot read the settings at all. So the dependency a singleton hides is the one thing every header shows, down to which setting: `with_vat` reads the rate and not the currency. The value still does not travel through the arguments. [Capabilities](/learn/capabilities/) is the chapter behind this page.
+
+## The program
+
+```una title="program/src/store.una" verified="check, run, test" include="program/src/store.una"
+module store
+
+--- The settings of one store: what every part of the program must agree on.
+pub capability Settings
+  op currency() -> Text
+  op vat() -> Int
+    ensures 0 <= result and result <= 100
+
+--- The settings, fixed when the program starts.
+handler fixed(currency: Text, vat: Int in 0..100) for Settings
+  op currency() = currency
+  op vat() = vat
+
+--- A price with the store's tax added, rounded down to a cent.
+pub with_vat(cents: Nat) -> Int
+  uses @settings: Settings[vat]
+=
+  const rate = @settings.vat()
+  cents + cents * rate / 100
+
+--- A price tag in the store's currency.
+pub tag(name: Text, cents: Nat) -> Text
+  uses @settings: Settings[currency, vat]
+=
+  const total = with_vat(cents)
+  const code = @settings.currency()
+  "{name}: {total / 100}.{total mod 100 / 10}{total mod 10} {code}"
+
+--- The tags of the shop window. Pure but for the settings: it cannot print them.
+pub window() -> List[Text]
+  uses @settings: Settings[currency, vat]
+=
+  const lamp = tag("Desk lamp", cents: 1990)
+  const desk = tag("Oak desk", cents: 24900)
+  [lamp, desk]
+
+--- Prints the window, with whichever settings the caller installed.
+pub show() -> Unit
+  uses @settings: Settings[currency, vat]
+  uses @console: Console[print]
+=
+  const lines = window()
+  for line in lines
+    @console.print(line)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  show() with @settings = fixed(currency: "EUR", vat: 23)
+  @console.print("-- the same window, for an export order --")
+  show() with @settings = fixed(currency: "USD", vat: 0)
+
+test "the tax is added and rounded down"
+  given @settings = fixed(currency: "EUR", vat: 23)
+  do with_vat(1990)
+  expect result == 2447
+
+test "a tag names the currency"
+  given @settings = fixed(currency: "EUR", vat: 23)
+  do tag("Desk lamp", cents: 1990)
+  expect result == "Desk lamp: 24.47 EUR"
+
+test "other settings need no reset between tests"
+  given @settings = fixed(currency: "USD", vat: 0)
+  do tag("Desk lamp", cents: 1990)
+  expect result == "Desk lamp: 19.90 USD"
+```
+
+`una run .` prints:
+
+```text include="program/expected/output.txt"
+Desk lamp: 24.47 EUR
+Oak desk: 306.27 EUR
+-- the same window, for an export order --
+Desk lamp: 19.90 USD
+Oak desk: 249.00 USD
+```
+
+Three things to read in it:
+
+- `main` installs the settings once for each call of `show`. `show`, `window`, `tag` and `with_vat` pass nothing along; each declares what it reads.
+- The second call of `show` runs the same code under other settings. "One for the whole program" is a decision of `main`, not a property of `Settings`.
+- The tests install the settings they need with `given`. There is no shared instance to reset between them.
+
+`una test .` prints:
+
+```text include="program/expected/commands/test.txt"
+$ una test .
+test store "the tax is added and rounded down" ... ok
+test store "a tag names the currency" ... ok
+test store "other settings need no reset between tests" ... ok
+
+3 tests: 3 passed, 0 failed
+```
+
+## What is proven, tested and assumed
+
+| Claim | Status | How |
+| --- | --- | --- |
+| A function reads the settings only if its header says so, and only the ones it names | proven | The `uses` clauses, checked against each body and each call. |
+| The tax rate is between 0 and 100, whichever handler is installed | proven | The `ensures` of `vat`, against each handler. |
+| The same settings reach every function under one `with` | by construction | A handler is installed for the whole call, and nothing below can replace it without a `with` of its own. |
+| The tags are the ones shown, under both settings | tested | Three tests. |
+| The currency code is a real one | assumed | It is a `Text`; nothing here checks it. |
+
+Read the settings from a function that does not declare them, and the package is refused:
+
+```diff include="program..refused/1:src/store.una"
+--- a/src/store.una
++++ b/src/store.una
+@@ -13,7 +13,6 @@
+ 
+ --- A price with the store's tax added, rounded down to a cent.
+ pub with_vat(cents: Nat) -> Int
+-  uses @settings: Settings[vat]
+ =
+   const rate = @settings.vat()
+   cents + cents * rate / 100
+```
+
+```text include="refused/1/expected/rendered.txt"
+[U3004] Error: `@settings` is used here, but this code declares no `uses`, so it is pure
+    ╭─[ src/store.una:17:16 ]
+    │
+ 17 │   const rate = @settings.vat()
+    │                ────┬────
+    │                    ╰────── `@settings` is used here, but this code declares no `uses`, so it is pure
+    │
+    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @settings: ...` in the header, with the capability and the operations used
+    │
+    │ Note: run `una explain U3004` for an explanation
+────╯
+```
+
+The answer is [U3004](/docs/errors/U3004/). Let the handler take any number as the rate, and it no longer keeps the promise of `vat`, which is [U5001](/docs/errors/U5001/):
+
+```diff include="program..refused/2:src/store.una"
+--- a/src/store.una
++++ b/src/store.una
+@@ -7,7 +7,7 @@
+     ensures 0 <= result and result <= 100
+ 
+ --- The settings, fixed when the program starts.
+-handler fixed(currency: Text, vat: Int in 0..100) for Settings
++handler fixed(currency: Text, vat: Int) for Settings
+   op currency() = currency
+   op vat() = vat
+ 
+```
+
+```text include="refused/2/expected/diagnostics.txt"
+error U5001 at src/store.una:12:14: postcondition of `vat` is refuted
+  counterexample: result = 101, vat = 101
+```
+
+## What it replaces elsewhere
+
+In a language with classes, a singleton is a class with a private constructor and a static method that returns its one instance. Any code can call that method, so nothing in a function's signature says it depends on the instance. Tests share it, and each must put it back as it found it.
+
+In Una the instance is whatever handler the caller installed, and the signature says who depends on it. A test installs its own. The cost is the `uses` line on every function between `main` and the reader, and that line is also the answer to "what breaks if the tax rate changes".
+
+## Limits
+
+- A handler holds no state between calls. This form fits what is fixed for a run: settings, a price list, a catalog. A counter or a cache that changes is a value some function owns and passes with `edit`, or a service of the host behind a capability.
+- Nothing makes the instance the only one. A function may install other settings for a call of its own, as `main` does twice. Where that must not happen, keep the handlers private to the module that starts the program: a function cannot install a handler it cannot name.
+- The `uses` line is repeated at every level. It can be narrowed on the way down and never left out.
+- The rate is multiplied by a price in `with_vat`, so nothing is promised about the result: a product of two unknowns is not something the solver reasons about.

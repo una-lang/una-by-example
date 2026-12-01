@@ -1,0 +1,4 @@
+placed   2 x LAMP-01, PAY-3980, notified: true
+placed   2 x LAMP-01, PAY-3980, notified: false
+refused  2 x LAMP-01: out of stock
+refused  2 x LAMP-01: the card was refused

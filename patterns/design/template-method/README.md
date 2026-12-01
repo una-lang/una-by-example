@@ -1,0 +1,232 @@
+---
+pattern: 1
+title: Template method
+summary: The order of the steps is fixed and belongs to one place, while what some of the steps do differs from case to case.
+editions: ["0.5"]
+codes: [U5001]
+---
+
+# Template method
+
+A fixed sequence that owns its result, and steps that each keep a promise.
+
+## The problem
+
+Every payslip is made the same way: work out the gross pay, work out what is withheld from it, pay the rest. How the gross is worked out differs between an employee on a salary and a contractor, and so does what is withheld. The sequence should be written once, and a new kind of contract should not be able to change it, or to make a payslip that pays less than nothing.
+
+## Una's form
+
+The sequence is one function. The steps that differ are the operations of one capability, each with a contract, and a kind of contract is a handler that gives all of them.
+
+```una include="program/src/payroll.una#PayRules..payslip"
+--- The two steps that differ from one kind of contract to another. The order they run in, and
+--- what is done with their answers, belongs to `payslip`.
+pub capability PayRules
+  op gross(hours: Nat) -> Int
+    ensures result >= 0
+  op withheld(gross: Nat) -> Int
+    ensures 0 <= result and result <= gross
+
+--- The month's payslip: the gross pay, then what is withheld from it, then what is left.
+pub payslip(hours: Nat) -> Payslip
+  ensures result.net >= 0
+  ensures result.net + result.withheld == result.gross
+  uses @rules: PayRules[gross, withheld]
+=
+  const gross = @rules.gross(hours)
+  const withheld = @rules.withheld(gross)
+  Payslip(gross: gross, withheld: withheld, net: gross - withheld)
+```
+
+`payslip` promises that the net pay is not negative and that the three amounts add up. It proves both from the promises of the two steps, without knowing a single handler. A handler is verified against the same promises on its own. The two proofs meet at the capability, so any handler that is accepted works under the sequence. [Capabilities](/learn/capabilities/) and [contracts](/learn/contracts/) are the chapters behind this page.
+
+## The program
+
+```una title="program/src/payroll.una" verified="check, run, test" include="program/src/payroll.una"
+module payroll
+
+--- What one person is paid for a month, in cents.
+pub kind Payslip
+  gross: Int
+  withheld: Int
+  net: Int
+
+--- The two steps that differ from one kind of contract to another. The order they run in, and
+--- what is done with their answers, belongs to `payslip`.
+pub capability PayRules
+  op gross(hours: Nat) -> Int
+    ensures result >= 0
+  op withheld(gross: Nat) -> Int
+    ensures 0 <= result and result <= gross
+
+--- The month's payslip: the gross pay, then what is withheld from it, then what is left.
+pub payslip(hours: Nat) -> Payslip
+  ensures result.net >= 0
+  ensures result.net + result.withheld == result.gross
+  uses @rules: PayRules[gross, withheld]
+=
+  const gross = @rules.gross(hours)
+  const withheld = @rules.withheld(gross)
+  Payslip(gross: gross, withheld: withheld, net: gross - withheld)
+
+--- A fixed salary, with a fixed amount withheld above an allowance.
+handler salaried(salary: Nat, allowance: Nat, levy: Nat) for PayRules
+  op gross(hours) = salary
+  op withheld(gross) =
+    if gross <= allowance
+      0
+    else if gross - allowance < levy
+      gross - allowance
+    else
+      levy
+
+--- A day rate up to 160 hours and a higher one above, with nothing withheld: a contractor pays
+--- their own taxes.
+handler contractor(month: Nat, overtime: Nat) for PayRules
+  op gross(hours) = if hours <= 160 then month else month + overtime
+  op withheld(gross) = 0
+
+--- One line of the payroll.
+pub line(slip: Payslip) -> Text = "gross {slip.gross}, withheld {slip.withheld}, net {slip.net}"
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const rosa = payslip(168) with @rules = salaried(salary: 320000, allowance: 100000, levy: 45000)
+  @console.print("Rosa: {line(rosa)}")
+  const tomas = payslip(168) with @rules = salaried(salary: 120000, allowance: 100000, levy: 45000)
+  @console.print("Tomas: {line(tomas)}")
+  const ines = payslip(172) with @rules = contractor(month: 400000, overtime: 30000)
+  @console.print("Ines: {line(ines)}")
+
+test "a salary above the allowance has the levy withheld"
+  given @rules = salaried(salary: 320000, allowance: 100000, levy: 45000)
+  do payslip(168)
+  expect result.net == 275000
+
+test "a salary just above the allowance loses no more than the part above it"
+  given @rules = salaried(salary: 120000, allowance: 100000, levy: 45000)
+  do payslip(168)
+  expect result.withheld == 20000
+
+test "a contractor above 160 hours is paid the overtime"
+  given @rules = contractor(month: 400000, overtime: 30000)
+  do payslip(172)
+  expect result.net == 430000
+```
+
+`una run .` prints:
+
+```text include="program/expected/output.txt"
+Rosa: gross 320000, withheld 45000, net 275000
+Tomas: gross 120000, withheld 20000, net 100000
+Ines: gross 430000, withheld 0, net 430000
+```
+
+Three things to read in it:
+
+- A handler cannot reach into `payslip`. There is no method to override and no call to a parent to forget: a handler gives the steps and nothing else.
+- `salaried` withholds a fixed levy, but never more than the part of the pay above the allowance. The middle arm is there because of the contract: without it, the handler is refused.
+- A step can be trivial. `contractor` withholds 0, which keeps `0 <= result and result <= gross` for every gross.
+
+`una test .` prints:
+
+```text include="program/expected/commands/test.txt"
+$ una test .
+test payroll "a salary above the allowance has the levy withheld" ... ok
+test payroll "a salary just above the allowance loses no more than the part above it" ... ok
+test payroll "a contractor above 160 hours is paid the overtime" ... ok
+
+3 tests: 3 passed, 0 failed
+```
+
+## What is proven, tested and assumed
+
+| Claim | Status | How |
+| --- | --- | --- |
+| No payslip has a negative net pay | proven | `ensures result.net >= 0` of `payslip`, for every handler and every number of hours. |
+| Net pay and what is withheld add up to the gross | proven | The second `ensures` of `payslip`. |
+| Each kind of contract withholds between 0 and the gross | proven | Each handler's `withheld` against the operation's `ensures`. |
+| The steps run in the order gross, withheld, net | by construction | It is the body of `payslip`, and no handler can change it. |
+| The three sample payslips are the ones shown | tested | Three tests. |
+| The amounts in a handler are the ones the contract of employment says | assumed | They are parameters; nothing here checks them against a document. |
+
+Add a kind of contract that withholds a fixed fee from any pay, and it is refused, with the payslip that breaks it:
+
+```diff include="program..refused/1:src/payroll.una"
+--- a/src/payroll.una
++++ b/src/payroll.una
+@@ -41,6 +41,11 @@
+   op gross(hours) = if hours <= 160 then month else month + overtime
+   op withheld(gross) = 0
+ 
++--- A fixed fee withheld from every payslip, whatever it holds.
++handler union(salary: Nat, fee: Nat) for PayRules
++  op gross(hours) = salary
++  op withheld(gross) = fee
++
+ --- One line of the payroll.
+ pub line(slip: Payslip) -> Text = "gross {slip.gross}, withheld {slip.withheld}, net {slip.net}"
+ 
+```
+
+```text include="refused/1/expected/diagnostics.txt"
+error U5001 at src/payroll.una:47:24: postcondition of `withheld` is refuted
+  counterexample: fee = 1, gross = 0, result = 1, salary = 0
+```
+
+The sequence is held to the steps' contracts too. Pass the hours where the gross goes, two numbers of the same type, and `payslip` can no longer prove its own promise:
+
+```diff include="program..refused/2:src/payroll.una"
+--- a/src/payroll.una
++++ b/src/payroll.una
+@@ -21,7 +21,7 @@
+   uses @rules: PayRules[gross, withheld]
+ =
+   const gross = @rules.gross(hours)
+-  const withheld = @rules.withheld(gross)
++  const withheld = @rules.withheld(hours)
+   Payslip(gross: gross, withheld: withheld, net: gross - withheld)
+ 
+ --- A fixed salary, with a fixed amount withheld above an allowance.
+```
+
+```text include="refused/2/expected/rendered.txt"
+[U5001] Error: postcondition of `payslip` is refuted
+    ╭─[ src/payroll.una:25:3 ]
+    │
+ 19 │   ensures result.net >= 0
+    │           ───────┬───────
+    │                  ╰───────── ensures clause
+    │
+ 25 │   Payslip(gross: gross, withheld: withheld, net: gross - withheld)
+    │   ────────────────────────────────┬───────────────────────────────
+    │                                   ╰───────────────────────────────── postcondition of `payslip` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.net >= 0` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-497a2410d56f (postcondition) is refuted: result.net >= 0
+    │
+    │ Note 2: counterexample: hours = 1, result = Payslip#0, result.net = -1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
+```
+
+Both answers are [U5001](/docs/errors/U5001/).
+
+## What it replaces elsewhere
+
+In a language with classes, the sequence is a method of a base class, and the steps are abstract methods that each subclass overrides. The base class trusts its subclasses: a step may return anything of the right type, and a subclass may override the sequence itself unless the language has a way to forbid it and the author used it.
+
+Una has no inheritance, so the two halves are separate things. The sequence is an ordinary function, which nothing can override. The steps are a capability, which says what each must guarantee. What a base class documents in a comment, "subclasses must not withhold more than the gross", is here a line the verifier enforces.
+
+This is [Strategy](/patterns/design/strategy/) with more than one operation, and the difference is one of emphasis: there the caller swaps a rule, here the sequence is the point and the rules serve it.
+
+## Limits
+
+- Every handler gives every operation. There is no default step to inherit; a handler that wants another handler's answer declares its own `uses` and asks, as `free_above` does in Strategy.
+- The promises must be ones the solver can use. A gross pay of `hours * rate`, two unknowns multiplied, is left uninterpreted, and a promise about it is answered with [U5002](/docs/errors/U5002/). The handlers above use fixed amounts.
+- The order of the steps is fixed by the body, and is not a property the verifier states. What it proves is the result: the two `ensures` of `payslip`.

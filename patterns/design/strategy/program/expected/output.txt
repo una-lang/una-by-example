@@ -1,0 +1,3 @@
+flat: 5400
+by weight: 5900
+free above 40.00: 4500

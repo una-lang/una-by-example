@@ -1,0 +1,3 @@
+Rosa: gross 320000, withheld 45000, net 275000
+Tomas: gross 120000, withheld 20000, net 100000
+Ines: gross 430000, withheld 0, net 430000

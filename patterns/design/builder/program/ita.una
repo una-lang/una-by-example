@@ -1,0 +1,8 @@
+ita booking
+  version 0.1.0
+  edition 0.5
+
+run
+  entry booking
+  grants
+    console
