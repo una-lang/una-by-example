@@ -38,7 +38,7 @@ pub with_vat(cents: Nat) -> Int
   cents + cents * rate / 100
 ```
 
-A function with no `uses` is pure, and cannot read the settings at all. So the dependency a singleton hides is the one thing every header shows, down to which setting: `with_vat` reads the rate and not the currency. The value still does not travel through the arguments. [Capabilities](/learn/capabilities/) is the chapter behind this page.
+A public function with no `uses` is pure, and cannot read the settings at all; a private function's `uses` are worked out from its body and count against its public callers. So the dependency a singleton hides is the one thing every public header shows, down to which setting: `with_vat` reads the rate and not the currency. The value still does not travel through the arguments. [Capabilities](/learn/capabilities/) is the chapter behind this page.
 
 ## The program
 
@@ -142,13 +142,13 @@ test store "other settings need no reset between tests" ... ok
 
 | Claim | Status | How |
 | --- | --- | --- |
-| A function reads the settings only if its header says so, and only the ones it names | proven | The `uses` clauses, checked against each body and each call. |
+| A public function reads the settings only if its header says so, directly or through the functions it calls, and only the ones it names | proven | The `uses` clauses, checked against each body and each call. |
 | The tax rate is between 0 and 100, whichever handler is installed | proven | The `ensures` of `vat`, against each handler. |
 | The same settings reach every function under one `with` | by construction | A handler is installed for the whole call, and nothing below can replace it without a `with` of its own. |
 | The tags are the ones shown, under both settings | tested | Three tests. |
 | The currency code is a real one | assumed | It is a `Text`; nothing here checks it. |
 
-Read the settings from a function that does not declare them, and the package is refused:
+Read the settings from a public function that does not declare them, and the package is refused:
 
 ```diff include="program..refused/1:src/store.una"
 --- a/src/store.una

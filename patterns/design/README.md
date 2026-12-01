@@ -7,3 +7,4 @@ The problems the design patterns solve, and the form each solution takes in Una.
 - [Builder](/patterns/design/builder/): a draft you fill in steps, and a finished kind that only whole values can enter.
 - [Facade](/patterns/design/facade/): one function in front of three services, with a header that lists everything it may touch.
 - [Singleton](/patterns/design/singleton/): one thing for the whole program, installed once where it starts, and named by every function that reads it.
+- [Dependency injection](/patterns/design/dependency-injection/): services named in each header, chosen once where the program starts, and never kept in a field.

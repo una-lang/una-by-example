@@ -1,0 +1,9 @@
+[U2002] Error: `Log` is a capability, not a type; capabilities are not values
+   ╭─[ src/orders.una:8:8 ]
+   │
+ 8 │   log: Log
+   │        ─┬─
+   │         ╰─── `Log` is a capability, not a type; capabilities are not values
+   │
+   │ Note: run `una explain U2002` for an explanation
+───╯

@@ -1,0 +1,33 @@
+module app
+
+import logging (Log, silent, to_console)
+import orders (place)
+import payments (sandbox)
+
+--- A day of the shop. It chooses the payment provider, and the provider logs to the caller's logger.
+pub day() -> Nat
+  uses @log: Log[info]
+=
+  const lamp = place("Desk lamp", cents: 1990) with @gateway = sandbox()
+  const desk = place("Oak desk", cents: 24900) with @gateway = sandbox()
+  lamp + desk
+
+--- Where the program starts, and the one place that chooses the logger.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const total = day() with @log = to_console(prefix: "[shop]")
+  @console.print("total: {total}")
+  const quiet = day() with @log = silent()
+  @console.print("total, logged nowhere: {quiet}")
+
+test "an order is charged what it costs"
+  given @log = silent()
+  given @gateway = sandbox()
+  do place("Desk lamp", cents: 1990)
+  expect result == 1990
+
+test "a day charges both orders"
+  given @log = silent()
+  do day()
+  expect result == 26890

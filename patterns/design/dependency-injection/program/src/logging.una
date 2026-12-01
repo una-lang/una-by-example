@@ -1,0 +1,14 @@
+module logging
+
+--- What any module needs from a logger. Declared once, imported where it is used.
+pub capability Log
+  op info(line: Text) -> Unit
+
+--- A logger that prints each line after a prefix.
+pub handler to_console(prefix: Text) for Log
+  uses @console: Console[print]
+  op info(line) = @console.print("{prefix} {line}")
+
+--- A logger that keeps nothing: for tests, and for code that should be quiet.
+pub handler silent() for Log
+  op info(line) = unit

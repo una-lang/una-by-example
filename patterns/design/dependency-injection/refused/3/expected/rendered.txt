@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `pay` is refuted
+    ╭─[ src/payments.una:19:19 ]
+    │
+  8 │     ensures result == cents
+    │             ───────┬───────
+    │                    ╰───────── ensures clause
+    │
+ 19 │   op pay(cents) = cents + fee
+    │                   ─────┬─────
+    │                        ╰─────── postcondition of `pay` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result == cents` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-1166a6646a91 (postcondition) is refuted: result == cents
+    │
+    │ Note 2: counterexample: cents = 0, fee = 1, result = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
