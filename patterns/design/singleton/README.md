@@ -16,7 +16,7 @@ A store has one currency and one tax rate. The function that prints a price tag 
 
 ## Una's form
 
-Una has no global state to put the object in, so the form is different. The settings are a capability. A function that reads them says so in its header, and the program installs one handler at the top, with `with`, for everything below.
+Una has no global mutable state to put the object in, so the form is different. The settings are a capability. A function that reads them says so in its header, and the program installs one handler at the top, with `with`, for everything below.
 
 ```una include="program/src/store.una#Settings..with_vat"
 --- The settings of one store: what every part of the program must agree on.

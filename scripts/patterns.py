@@ -234,6 +234,10 @@ def check_patterns(root, una_path, failures, scratch):
     check_index(os.path.join(top, "README.md"), f"{DIRECTORY}/README.md", [route(g) for g in groups(root)], failures)
     found = entries(root)
     newest = newest_edition(una_path, root) if found else None
+    if found and newest is None:
+        # Without the release's editions no entry can be held to the newest one: that is a failure,
+        # never a rule left out.
+        failures.add(DIRECTORY, "`una --json --version` lists no editions, so the edition of the entries cannot be checked")
     for group in groups(root):
         if os.path.islink(os.path.join(top, group)):
             continue

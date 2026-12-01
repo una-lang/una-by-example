@@ -192,6 +192,17 @@ class Patterns(shared.Base):
         write(os.path.join(self.root, "ita.una"), "ita rules\n  version 0.1.0\n  edition 0.5\n")
         self.assertEqual(patterns.edition_of(self.root), "0.5")
 
+    def test_a_release_that_lists_no_editions(self):
+        # The edition rule never passes for want of an answer: a release that lists no editions,
+        # or answers with something that is not JSON, fails the check.
+        stub = check.read(self.una)
+        for answer in ('"editions": []', '"edition": ["0.2"]', '"editions": "0.2"', '"editions": ["new"]'):
+            write(self.una, stub.replace('"editions": ["0.2"]', answer))
+            self.assertFails("patterns: `una --json --version` lists no editions")
+        write(self.una, stub.replace('json.dumps({"schema": "una.version/1", "version": "9.9.9", "editions": ["0.2"], "z3": "5.1.0"})', '"una 9.9.9"'))
+        self.assertFails("patterns: `una --json --version` lists no editions")
+        write(self.una, stub)
+
     def test_summary_length(self):
         edit(self.page, "summary: One piece", "summary: " + "long " * 40 + "One piece")
         self.assertFails("`summary` is one sentence of at most 160 characters")
@@ -320,7 +331,7 @@ class Patterns(shared.Base):
 
     def test_fill(self):
         source = os.path.join(self.entry, "program", "src", "rules.una")
-        write(source, check.read(source).replace("flat: 900", "flat: 900") + "-- one more line\n")
+        write(source, check.read(source) + "-- one more line\n")
         self.assertFails("the block is not the text of include=program/src/rules.una")
         changed, problems = patterns.fill(self.root)
         self.assertEqual((changed, problems), (["patterns/design/strategy/README.md"], []))
