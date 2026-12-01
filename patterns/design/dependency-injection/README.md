@@ -39,9 +39,9 @@ pub place(item: Text, cents: Nat) -> Nat
   paid
 ```
 
-The provider is a handler, and the caller chooses it with `with`. Below that `with`, the service passes downward by name, through every call and across modules: no function hands it on, and no function can do without declaring it. [Capabilities](/learn/capabilities/) is the chapter behind this page, and [contracts](/learn/contracts/) the one behind `ensures`.
+The provider is a handler, and the caller chooses it with `with`. Below that `with`, the service passes downward by name, through every call and across modules: no function hands it on. A public function that uses it declares it; a private one has its `uses` worked out from its body, and passes them to the public function that calls it. [Capabilities](/learn/capabilities/) is the chapter behind this page, and [contracts](/learn/contracts/) the one behind `ensures`.
 
-What makes the form Una's own is that a dependency cannot hide. The services a function may use are its `uses` clauses, a function that logs without one is refused, and the contract of a service binds every provider of it, the stand-in of a test included.
+What makes the form Una's own is that a dependency cannot hide. The services a public function may use are its `uses` clauses, a public function that logs without one is refused, a private helper's logging shows in the header of the public function that calls it, and the contract of a service binds every provider of it, the stand-in of a test included.
 
 ## The program
 
@@ -175,13 +175,13 @@ test app "a day charges both orders" ... ok
 
 | Claim | Status | How |
 | --- | --- | --- |
-| A function uses a service only if its header names it | proven | The `uses` clauses, checked against each body and each call, across modules. |
+| A public function uses a service only if its header names it, directly or through the functions it calls | proven | The `uses` clauses, checked against each body and each call, across modules. A private function's `uses` are inferred, and count against its public callers. |
 | A provider is installed only where its own services are in scope | proven | A rule of the checker for `with` and `given`. |
 | Every provider charges exactly the price it is asked for | proven | The `ensures` of `pay`, against each handler. |
 | An order is charged what it costs, whichever provider is installed | proven | The `ensures` of `place`, from the `ensures` of `pay` alone. |
 | One logger reaches every module below one `with` | by construction | A handler is installed for the whole call, and nothing below replaces it without a `with` of its own. |
 | A day charges both orders | tested | Two tests, for the inputs they name. |
-| A real provider moves the money it reports | assumed | Only if `Gateway` is bound to a host service in place of a handler written in Una. This page binds none. |
+| A real provider moves the money it reports | not checked | A real provider would be a handler written in Una over a service of the host. What that service does is assumed; this page has none. |
 
 A dependency that is used but not declared is refused. Here `place` loses the line that names the logger:
 
@@ -205,7 +205,7 @@ error U3001 at src/orders.una:11:3: `@log` is not in scope
 error U3001 at src/orders.una:13:3: `@log` is not in scope
 ```
 
-A service cannot be kept for later, as a constructor keeps it in a field. A record with a logger in it is refused:
+A service cannot be kept for later, as a constructor keeps it in a field. A record with a logger in it is refused, because `Log` is a capability, not a type a field can have:
 
 ```diff include="program..refused/2:src/orders.una"
 --- a/src/orders.una
@@ -236,6 +236,8 @@ A service cannot be kept for later, as a constructor keeps it in a field. A reco
    │ Note: run `una explain U2002` for an explanation
 ───╯
 ```
+
+Keeping the reference itself, `const kept = @log`, is refused as well, with [U3005](/docs/errors/U3005/): a capability reference is never a value.
 
 A provider that breaks the service's contract is refused too, whoever wrote it. This one adds a fee to the price:
 
@@ -289,4 +291,4 @@ In Una the same roles are there, with other names: the interface is a `capabilit
 - A provider is not a value. It cannot be kept in a record, returned, or picked from a table at run time. To choose a provider from data, branch at the call: one `with` in each arm.
 - There is no automatic wiring. Each `with` is written by hand, and a provider that needs another service is installed inside the `with` that provides it. A large program has a long composition root.
 - A handler holds no state between calls. A test cannot ask a stand-in logger which lines it received, so this page tests what `place` returns, not what it logs.
-- Every function between the composition root and the code that logs declares `uses @log`. That is the price of a dependency that cannot hide, and it makes headers longer.
+- Every public function between the composition root and the code that logs declares `uses @log`. That is the price of a dependency that cannot hide, and it makes headers longer.
