@@ -1,0 +1,19 @@
+module payments
+
+import logging (Log)
+
+--- What the shop needs from a payment provider.
+pub capability Gateway
+  op pay(cents: Nat) -> Nat
+    ensures result == cents
+
+--- A provider for trying the shop out: it takes the payment and moves no money.
+pub handler sandbox() for Gateway
+  uses @log: Log[info]
+  op pay(cents) =
+    @log.info("sandbox: paid {cents}")
+    cents
+
+--- A provider that adds its fee to the price.
+pub handler with_fee(fee: Nat) for Gateway
+  op pay(cents) = cents + fee

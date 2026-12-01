@@ -1,0 +1,2 @@
+error U5001 at src/payments.una:19:19: postcondition of `pay` is refuted
+  counterexample: cents = 0, fee = 1, result = 1

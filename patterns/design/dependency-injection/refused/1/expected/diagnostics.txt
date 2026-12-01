@@ -1,0 +1,2 @@
+error U3001 at src/orders.una:11:3: `@log` is not in scope
+error U3001 at src/orders.una:13:3: `@log` is not in scope
