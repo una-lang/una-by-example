@@ -5,3 +5,4 @@ The classic algorithms and data structures, and the form each takes in Una. The 
 - [Binary search](/patterns/structures-and-algorithms/binary-search/): halve a sorted range, with every index proven inside the list.
 - [Merge sort](/patterns/structures-and-algorithms/merge-sort/): split, sort, merge, with the length of every step proven.
 - [Breadth-first search](/patterns/structures-and-algorithms/breadth-first-search/): hops across a network in waves, with every write proven inside the table and a loop that always ends.
+- [Dijkstra's shortest paths](/patterns/structures-and-algorithms/dijkstra/): a priority queue of towns, and road lengths that their type keeps from being negative.

@@ -1,0 +1,67 @@
+module roads
+
+import std.collections (PriorityQueue, lowest_first)
+
+--- A road out of a town: the town it leads to, and its length in kilometers.
+pub kind Road
+  to: Int
+  km: Nat
+
+--- The shortest distance from `start` to each town of `map`, or -1 for a town it cannot reach.
+--- `map` lists, for each town, the roads out of it.
+pub shortest(map: List[List[Road]], start: Int) -> List[Int]
+  requires 0 <= start and start < map.len
+  ensures result.len == map.len
+=
+  var roads = 0
+  for out in map
+    roads = roads + out.len
+  var dist = map.map(each: fn(out) -> -1)
+  edit dist.set(index: start, item: 0)
+  var waiting: PriorityQueue[Int, Int] = lowest_first()
+  edit waiting.push(item: start, priority: 0)
+  for turn in 0..roads
+    const next = edit waiting.pop_ranked()
+    when next
+      is Some(ranked) ->
+        const town = ranked.item
+        const here = ranked.priority
+        if dist.at(index: town) == Some(here)
+          for road in map.at(index: town).or_else(default: [])
+            const through = here + road.km
+            when dist.at(index: road.to)
+              is Some(known) ->
+                if known == -1 or through < known
+                  edit dist.set(index: road.to, item: through)
+                  edit waiting.push(item: road.to, priority: through)
+              is None -> unit
+      is None -> unit
+  dist
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const a = [Road(to: 1, km: 7), Road(to: 2, km: 9), Road(to: 5, km: 14)]
+  const b = [Road(to: 0, km: 7), Road(to: 2, km: 10), Road(to: 3, km: 15)]
+  const c = [Road(to: 0, km: 9), Road(to: 1, km: 10), Road(to: 3, km: 11), Road(to: 5, km: 2)]
+  const d = [Road(to: 1, km: 15), Road(to: 2, km: 11), Road(to: 4, km: 6)]
+  const e = [Road(to: 3, km: 6), Road(to: 5, km: 9)]
+  const f = [Road(to: 0, km: 14), Road(to: 2, km: 2), Road(to: 4, km: 9)]
+  const map = [a, b, c, d, e, f, []]
+  const from_zero = shortest(map, start: 0)
+  @console.print("km from town 0: {from_zero}")
+
+test "the longer path of fewer roads loses"
+  do shortest([[Road(to: 1, km: 10), Road(to: 2, km: 1)], [], [Road(to: 1, km: 2)]], start: 0)
+  expect result == [0, 3, 1]
+
+test "a town with no road to it stays at -1"
+  do shortest([[Road(to: 1, km: 4)], [], []], start: 0)
+  expect result == [0, 4, -1]
+
+test "a road of length zero is allowed"
+  do shortest([[Road(to: 1, km: 0)], []], start: 0)
+  expect result == [0, 0]
+
+--- A road read from a file that gives its length in meters.
+pub road_in_meters(to: Int, meters: Int) -> Road = Road(to, km: meters / 1000)
