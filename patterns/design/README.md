@@ -15,3 +15,14 @@ The problems the design patterns solve, and the form each solution takes in Una.
 - [State](/patterns/design/state/): stages as the variants of a kind, and one total `when` that the checker keeps complete.
 - [Visitor](/patterns/design/visitor/): a tree as a sum kind, and each operation one function by `when`.
 - [Chain of responsibility](/patterns/design/chain-of-responsibility/): a chain built as data, walked by one function that promises who it finds and declares when nobody takes the request.
+- [Factory method](/patterns/design/factory-method/): the step that creates is an operation of a capability, and every handler that makes the value keeps the promise the procedure relies on.
+- [Abstract factory](/patterns/design/abstract-factory/): a family as one capability with an operation per part, installed whole by one `with`, and refused when a part is missing.
+- [Prototype](/patterns/design/prototype/): a copy bound to a `var` and changed field by field, with the original out of reach and every field still in its type.
+- [Bridge](/patterns/design/bridge/): reports as functions and backends as handlers, each side growing without the other, and each report held to the operations its header names.
+- [Composite](/patterns/design/composite/): files and directories as one kind, one recursive function for both, and a refinement that holds at every depth.
+- [Flyweight](/patterns/design/flyweight/): each distinct value kept once in a table, and an index whose range the function that hands it out promises.
+- [Proxy](/patterns/design/proxy/): a stand-in with a capability of its own, whose contract carries the check, and callers whose headers cannot reach around it.
+- [Interpreter](/patterns/design/interpreter/): a grammar as a sum kind, run by one function that fails as a value and is proven never to divide by zero.
+- [Iterator](/patterns/design/iterator/): a cursor that is a value, refined to stay in its range, with steps proven to move forward and leave no gap.
+- [Mediator](/patterns/design/mediator/): parts that send requests as data, and one function that owns the shared state, the only channel back and a proven rule.
+- [Memento](/patterns/design/memento/): snapshots that are plain values, in an undo history whose bound is part of its type.
