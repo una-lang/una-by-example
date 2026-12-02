@@ -1,0 +1,97 @@
+module home
+
+--- What to do to the lights of one room. A dimming carries the level it starts from, `was`, so
+--- it can be undone.
+pub kind Act = On | Off | Dim(level: Nat, was: Nat)
+
+--- One command: a room, and what to do to its lights. It is a value: it can be kept in a list,
+--- shown, compared and carried out later.
+pub kind Command
+  room: Text
+  act: Act
+
+--- A command that carries its own action, as an object with an execute method would.
+pub kind Task
+  name: Text
+  run: fn() -> Unit uses @lights: Lights[switch, dim]
+
+--- The lights of a house, as the program sees them.
+pub capability Lights
+  op switch(room: Text, on: Bool) -> Unit
+  op dim(room: Text, level: Nat) -> Unit
+
+--- The command that undoes `command`: the same room, and the opposite act.
+pub undo(command: Command) -> Command
+  ensures result.room == command.room
+  ensures (command.act is On) == (result.act is Off)
+  ensures (command.act is Off) == (result.act is On)
+  ensures (command.act is Dim) == (result.act is Dim)
+=
+  const room = command.room
+  when command.act
+    is On -> Command(room, act: Off)
+    is Off -> Command(room, act: On)
+    is Dim(level, was) -> Command(room, act: Dim(level: was, was: level))
+
+--- Carries out one command. The only function here that touches the lights.
+pub perform(command: Command) -> Unit
+  uses @lights: Lights[switch, dim]
+=
+  when command.act
+    is On -> @lights.switch(command.room, on: true)
+    is Off -> @lights.switch(command.room, on: false)
+    is Dim(level) -> @lights.dim(command.room, level)
+
+--- Carries out the commands of a list, in order.
+pub perform_all(commands: List[Command]) -> Unit
+  uses @lights: Lights[switch, dim]
+=
+  for command in commands
+    perform(command)
+
+--- A command, for a person to read.
+pub describe(command: Command) -> Text
+=
+  when command.act
+    is On -> "{command.room} on"
+    is Off -> "{command.room} off"
+    is Dim(level, was) -> "{command.room} from {was}% to {level}%"
+
+--- Lights that print what they are told to do.
+handler printed() for Lights
+  uses @console: Console[print]
+  op switch(room, on) =
+    const state = if on then "on" else "off"
+    @console.print("  lights: {room} {state}")
+  op dim(room, level) = @console.print("  lights: {room} at {level}%")
+
+--- The evening scene: a list of commands, made now and carried out later.
+pub evening() -> List[Command]
+=
+  const hall = Command(room: "hall", act: On)
+  const lounge = Command(room: "lounge", act: Dim(level: 30, was: 100))
+  const kitchen = Command(room: "kitchen", act: Off)
+  [hall, lounge, kitchen]
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const scene = evening()
+  for command in scene
+    @console.print("recorded: {describe(command)}")
+  perform_all(scene) with @lights = printed()
+  const last = undo(Command(room: "lounge", act: Dim(level: 30, was: 100)))
+  @console.print("undo: {describe(last)}")
+  perform(last) with @lights = printed()
+
+test "undoing a dimming goes back to the level it started from"
+  do undo(Command(room: "lounge", act: Dim(level: 30, was: 100)))
+  expect result == Command(room: "lounge", act: Dim(level: 100, was: 30))
+
+test "undoing twice gives the command back"
+  do undo(undo(Command(room: "hall", act: On)))
+  expect result == Command(room: "hall", act: On)
+
+test "a scene is plain data"
+  do evening()
+  expect result.len == 3

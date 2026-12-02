@@ -1,0 +1,21 @@
+[U5001] Error: precondition `pounds >= 1` of this call is refuted
+    ╭─[ src/shipping.una:32:5 ]
+    │
+ 11 │     requires pounds >= 1
+    │              ─────┬─────
+    │                   ╰─────── requires clause
+    │
+ 32 │     @carrier.rate(pounds)
+    │     ──────────┬──────────
+    │               ╰──────────── precondition `pounds >= 1` of this call is refuted
+    │
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `pounds >= 1` does not hold
+    │
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, pounds >= 1) else fail <Variant>`
+    │
+    │ Note 1: obligation ob-648ddb073529 (precondition) is refuted: pounds >= 1
+    │
+    │ Note 2: counterexample: grams = 0, pounds = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

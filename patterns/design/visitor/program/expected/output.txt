@@ -1,0 +1,2 @@
+(desk 24900 + lamp 1990) - 2500 + delivery 900
+3 items, 25290 to pay

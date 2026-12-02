@@ -1,0 +1,8 @@
+recorded: hall on
+recorded: lounge from 100% to 30%
+recorded: kitchen off
+  lights: hall on
+  lights: lounge at 30%
+  lights: kitchen off
+undo: lounge from 30% to 100%
+  lights: lounge at 100%

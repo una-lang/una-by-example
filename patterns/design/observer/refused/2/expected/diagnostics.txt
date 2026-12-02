@@ -1,0 +1,2 @@
+error U5001 at src/stock.una:65:16: precondition `10 <= lamps` of this call is refuted
+  counterexample: lamps = 8, listeners = "List#0", listeners.len = 2, more = "List#1", more.len = 3

@@ -1,0 +1,6 @@
+$ una test .
+test quotes "a discount larger than the quote gives zero" ... ok
+test quotes "a discount does not change the number of items" ... ok
+test quotes "two items are added up" ... ok
+
+3 tests: 3 passed, 0 failed

@@ -1,0 +1,2 @@
+error U5001 at src/approvals.una:34:9: postcondition of `walk` is refuted
+  counterexample: amount = 1, approver.limit = 0, chain = "Next", chain.approver = "Approver#1", chain.rest = "End", result = "Approver#1", result.limit = 0

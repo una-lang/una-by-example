@@ -139,7 +139,7 @@ test checkout "below the limit, the other rule prices the delivery" ... ok
 | The customer never pays less than the parcel's value | proven | The `ensures` of `total` and of `seasonal_total`, for every parcel and every rule. |
 | `total` can do nothing but ask for a price | proven | Its header declares `Shipping[cost]` and nothing else: no console, no files, no network. |
 | The three rules give the prices the shop expects | tested | Three tests, for the inputs they name. |
-| A real carrier's price service keeps the promise | assumed | Only if the rule is bound to a host capability in place of a handler written in Una. This page binds none. |
+| A real carrier's price service gives the prices it charges | not checked | A real rule would be a handler written in Una over a service of the host: the `ensures` of `cost` would still be proven against that handler, and only what the outside service answers would be assumed. This page has none. |
 
 Add a rule that breaks the promise, and the package is refused before it runs:
 

@@ -1,0 +1,8 @@
+plain:
+  kept report-may: sales for may
+logged:
+  log: saving report-june
+  kept report-june: sales for june
+logged, then capped at 12:
+  log: saving report-july
+characters kept: 13, 14, 0

@@ -1,0 +1,9 @@
+[U3006] Error: field `run` of `Task` has a function type with `uses` or `fails`, which a kind cannot store
+    ╭─[ src/home.una:16:8 ]
+    │
+ 16 │   run: fn() -> Unit uses @lights: Lights[switch, dim]
+    │        ───────────────────────┬──────────────────────
+    │                               ╰──────────────────────── field `run` of `Task` has a function type with `uses` or `fails`, which a kind cannot store
+    │
+    │ Note: run `una explain U3006` for an explanation
+────╯

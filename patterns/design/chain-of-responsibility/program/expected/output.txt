@@ -1,0 +1,6 @@
+2500: approved by the clerk
+45000: approved by the manager
+300000: approved by the director
+5000000: nobody may approve it
+-- the clerk is away --
+2500: approved by the manager

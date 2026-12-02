@@ -1,0 +1,33 @@
+[U2007] Error: `when` does not match variant `Free` of `Quote`
+    ╭─[ src/quotes.una:13:3 ]
+    │
+ 13 │   when quote
+    │   ──┬─
+    │     ╰─── `when` does not match variant `Free` of `Quote`
+    │
+    │ Help: repair 1: add an arm for each missing variant, such as `is Free`, or an `else` arm
+    │
+    │ Note: run `una explain U2007` for an explanation
+────╯
+[U2007] Error: `when` does not match variant `Free` of `Quote`
+    ╭─[ src/quotes.una:24:3 ]
+    │
+ 24 │   when quote
+    │   ──┬─
+    │     ╰─── `when` does not match variant `Free` of `Quote`
+    │
+    │ Help: repair 1: add an arm for each missing variant, such as `is Free`, or an `else` arm
+    │
+    │ Note: run `una explain U2007` for an explanation
+────╯
+[U2007] Error: `when` does not match variant `Free` of `Quote`
+    ╭─[ src/quotes.una:32:3 ]
+    │
+ 32 │   when quote
+    │   ──┬─
+    │     ╰─── `when` does not match variant `Free` of `Quote`
+    │
+    │ Help: repair 1: add an arm for each missing variant, such as `is Free`, or an `else` arm
+    │
+    │ Note: run `una explain U2007` for an explanation
+────╯

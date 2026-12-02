@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `save` is refuted
+    ╭─[ src/storage.una:43:5 ]
+    │
+  6 │     ensures 0 <= result and result <= body.len
+    │             ─────────────────┬────────────────
+    │                              ╰────────────────── ensures clause
+    │
+ 43 │     kept + 1
+    │     ────┬───
+    │         ╰───── postcondition of `save` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `0 <= result and result <= body.len` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-c76100152da9 (postcondition) is refuted: 0 <= result and result <= body.len
+    │
+    │ Note 2: counterexample: body = Text#0, body.len = 0, result = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

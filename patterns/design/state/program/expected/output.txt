@@ -1,0 +1,5 @@
+cart: 1 items
+cart: 2 items
+paid 4500, waiting to ship
+shipped, 4500 paid
+shipped, 4500 paid

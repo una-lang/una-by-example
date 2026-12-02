@@ -1,0 +1,75 @@
+module stock
+
+--- What happened to the stock of an item.
+pub kind Change = Sold(item: Text, left: Nat) | Low(item: Text, left: Nat)
+
+--- Whoever wants to hear about a change. The code that sells does not know who that is.
+pub capability Changes
+  op announce(change: Change) -> Unit
+
+--- Sells `count` of an item and announces what happened: always the sale, and a warning when
+--- fewer than `floor` are left.
+pub sell(item: Text, stock: Nat, count: Nat, floor: Nat) -> Nat
+  requires count <= stock
+  ensures result == stock - count
+  uses @changes: Changes[announce]
+=
+  const left = stock - count
+  @changes.announce(Sold(item, left))
+  if left < floor
+    @changes.announce(Low(item, left))
+  left
+
+--- Who listens. A listener is data, so a list of them can be kept, changed and passed around.
+pub kind Listener = Till | Buyer(name: Text) | Shelf(aisle: Int)
+
+--- What one listener does with a change.
+deliver(listener: Listener, change: Change) -> Unit
+  uses @console: Console[print]
+=
+  when listener
+    is Till ->
+      when change
+        is Sold(item, left) -> @console.print("till: sold {item}, {left} left")
+        is Low -> unit
+    is Buyer(name) ->
+      when change
+        is Low(item, left) -> @console.print("to {name}: reorder {item}, only {left} left")
+        is Sold -> unit
+    is Shelf(aisle) -> @console.print("aisle {aisle} display: {describe(change)}")
+
+--- A change, in a few words.
+pub describe(change: Change) -> Text
+=
+  when change
+    is Sold(item, left) -> "{item} x{left}"
+    is Low(item) -> "{item} low"
+
+--- Hands every change to every listener of the list, in order.
+handler to_all(listeners: List[Listener]) for Changes
+  uses @console: Console[print]
+  op announce(change) =
+    for listener in listeners
+      deliver(listener, change)
+
+--- Listens to nothing: for tests, and for sales nobody needs to hear about.
+handler nobody() for Changes
+  op announce(change) = unit
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const listeners = [Till, Buyer(name: "purchasing")]
+  const lamps = sell("lamp", stock: 12, count: 4, floor: 5) with @changes = to_all(listeners)
+  const more = append(listeners, item: Shelf(aisle: 3))
+  const left = sell("lamp", stock: lamps, count: 4, floor: 5) with @changes = to_all(more)
+  @console.print("lamps left: {left}")
+
+test "a sale takes the count off the stock"
+  given @changes = nobody()
+  do sell("lamp", stock: 12, count: 4, floor: 5)
+  expect result == 8
+
+test "a change is described in a few words"
+  do describe(Low(item: "lamp", left: 2))
+  expect result == "lamp low"

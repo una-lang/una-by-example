@@ -1,0 +1,1 @@
+error U3006 at src/home.una:16:8: field `run` of `Task` has a function type with `uses` or `fails`, which a kind cannot store

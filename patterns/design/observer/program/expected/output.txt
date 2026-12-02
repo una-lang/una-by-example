@@ -1,0 +1,6 @@
+till: sold lamp, 8 left
+till: sold lamp, 4 left
+aisle 3 display: lamp x4
+to purchasing: reorder lamp, only 4 left
+aisle 3 display: lamp low
+lamps left: 4

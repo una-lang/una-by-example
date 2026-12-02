@@ -1,0 +1,21 @@
+[U5001] Error: precondition `10 <= lamps` of this call is refuted
+    ╭─[ src/stock.una:65:16 ]
+    │
+ 13 │   requires count <= stock
+    │            ───────┬──────
+    │                   ╰──────── requires clause
+    │
+ 65 │   const left = sell("lamp", stock: lamps, count: 10, floor: 5) with @changes = to_all(more)
+    │                ───────────────────────┬───────────────────────
+    │                                       ╰───────────────────────── precondition `10 <= lamps` of this call is refuted
+    │
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `10 <= lamps` does not hold
+    │
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, 10 <= lamps) else fail <Variant>`
+    │
+    │ Note 1: obligation ob-06cb4a31013a (precondition) is refuted: 10 <= lamps
+    │
+    │ Note 2: counterexample: lamps = 8, listeners = List#0, listeners.len = 2, more = List#1, more.len = 3
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
