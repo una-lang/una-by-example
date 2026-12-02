@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `receive` is refuted
+    ╭─[ src/payments.una:23:5 ]
+    │
+ 15 │   ensures result implies seen.len == old(seen).len + 1
+    │           ──────────────────────┬─────────────────────
+    │                                 ╰─────────────────────── ensures clause
+    │
+ 23 │     true
+    │     ──┬─
+    │       ╰─── postcondition of `receive` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result implies seen.len == old(seen).len + 1` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-fd370b5227b5 (postcondition) is refuted: result implies seen.len == old(seen).len + 1
+    │
+    │ Note 2: counterexample: charge = Charge#0, charge.cents = 0, charge.key = Text#0, seen = List#0, seen.len = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

@@ -1,0 +1,73 @@
+module payments
+
+--- A request to charge an order. Every copy of one request has the same key.
+pub kind Charge
+  key: Text
+  cents: Int
+
+--- The bank behind the receiver: each debit moves money.
+pub capability Bank
+  op debit(key: Text, cents: Int) -> Unit
+
+--- Handles one request: debits it the first time its key arrives, and only then.
+--- `seen` is the receiver's ledger of keys, and it grows by the key it debits.
+pub receive(charge: Charge, edit seen: List[Text]) -> Bool
+  ensures result implies seen.len == old(seen).len + 1
+  ensures not result implies seen.len == old(seen).len
+  uses @bank: Bank[debit]
+=
+  if seen.contains(item: charge.key)
+    false
+  else
+    @bank.debit(charge.key, cents: charge.cents)
+    true
+
+--- Handles every request of `inbox` in order, and gives the cents debited.
+pub total_of(inbox: List[Charge]) -> Int
+  uses @bank: Bank[debit]
+=
+  var seen: List[Text] = []
+  var total = 0
+  for charge in inbox
+    const charged = receive(charge, edit seen)
+    if charged
+      total = total + charge.cents
+  total
+
+--- What the network delivered: the request for order 17 came twice, since the sender
+--- timed out and retried while the first copy was on its way.
+pub inbox() -> List[Charge]
+=
+  const first = Charge(key: "order-17", cents: 1990)
+  const second = Charge(key: "order-18", cents: 4500)
+  [first, second, first]
+
+--- A stand-in for the bank that prints each debit.
+pub handler printing() for Bank
+  uses @console: Console[print]
+  op debit(key, cents) = @console.print("debit {cents} cents for {key}")
+
+--- A stand-in for the bank that does nothing.
+pub handler quiet() for Bank
+  op debit(key, cents) = unit
+
+--- Receives the inbox, and says which requests were repeats.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  var seen: List[Text] = []
+  for charge in inbox()
+    const charged = receive(charge, edit seen) with @bank = printing()
+    if not charged
+      @console.print("{charge.key} again: already debited, nothing done")
+  @console.print("ledger: {seen}")
+
+test "a request that arrives twice is debited once"
+  given @bank = quiet()
+  do total_of(inbox())
+  expect result == 6490
+
+test "a key already in the ledger is not debited"
+  given @bank = quiet()
+  do total_of([Charge(key: "order-17", cents: 1990), Charge(key: "order-17", cents: 1990)])
+  expect result == 1990

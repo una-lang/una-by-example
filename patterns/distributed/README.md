@@ -4,3 +4,4 @@ The problems of programs that talk to other programs over a network: calls that 
 
 - [Retry with backoff](/patterns/distributed/retry-with-backoff/): tries that stop, waits that grow, and a longest wait the verifier proves.
 - [Timeout](/patterns/distributed/timeout/): a deadline in milliseconds the checker counts, and a time-out handled at the call like any failure.
+- [Idempotent receiver](/patterns/distributed/idempotent-receiver/): a ledger of keys passed with `edit`, and a contract on how it grows.
