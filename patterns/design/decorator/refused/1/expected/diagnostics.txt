@@ -1,0 +1,2 @@
+error U5001 at src/storage.una:43:5: postcondition of `save` is refuted
+  counterexample: body = "Text#0", body.len = 0, result = 1

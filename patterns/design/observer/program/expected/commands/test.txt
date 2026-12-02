@@ -1,0 +1,5 @@
+$ una test .
+test stock "a sale takes the count off the stock" ... ok
+test stock "a change is described in a few words" ... ok
+
+2 tests: 2 passed, 0 failed

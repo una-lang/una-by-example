@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `walk` is refuted
+    ╭─[ src/approvals.una:34:9 ]
+    │
+ 27 │   ensures amount <= result.limit
+    │           ───────────┬──────────
+    │                      ╰──────────── ensures clause
+    │
+ 34 │         approver
+    │         ────┬───
+    │             ╰───── postcondition of `walk` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `amount <= result.limit` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-974a97f1365e (postcondition) is refuted: amount <= result.limit
+    │
+    │ Note 2: counterexample: amount = 1, approver.limit = 0, chain = Next, chain.approver = Approver#1, chain.rest = End, result = Approver#1, result.limit = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

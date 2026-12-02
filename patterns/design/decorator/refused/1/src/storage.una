@@ -1,0 +1,94 @@
+module storage
+
+--- A place to keep text under a name. It answers how many characters it kept.
+pub capability Store
+  op save(name: Text, body: Text) -> Int
+    ensures 0 <= result and result <= body.len
+
+--- Keeps the month's report. It knows only that a store is there.
+pub archive(month: Text) -> Int
+  uses @store: Store[save]
+=
+  @store.save("report-{month}", body: "sales for {month}")
+
+--- The store itself: here it prints what it keeps.
+handler printed() for Store
+  uses @console: Console[print]
+  op save(name, body) =
+    @console.print("  kept {name}: {body}")
+    body.len
+
+--- Adds a line of log before each save, then hands the save to the store around it.
+handler logged() for Store
+  uses @store: Store[save]
+  uses @console: Console[print]
+  op save(name, body) =
+    @console.print("  log: saving {name}")
+    @store.save(name, body)
+
+--- Keeps nothing longer than `max` characters, and hands the rest to the store around it.
+handler capped(max: Nat) for Store
+  uses @store: Store[save]
+  op save(name, body) =
+    if body.len > max
+      0
+    else
+      @store.save(name, body)
+
+--- Adds a line break at the end of each body it hands on, and counts it as kept.
+handler terminated() for Store
+  uses @store: Store[save]
+  op save(name, body) =
+    const kept = @store.save(name, body)
+    kept + 1
+
+--- The store, with a log in front of it.
+pub archive_logged(month: Text) -> Int
+  uses @store: Store[save]
+  uses @console: Console[print]
+=
+  archive(month) with @store = logged()
+
+--- The store, with a cap in front of it, and a log in front of the cap.
+pub archive_capped(month: Text, max: Nat) -> Int
+  uses @store: Store[save]
+  uses @console: Console[print]
+=
+  archive_logged(month) with @store = capped(max)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  @console.print("plain:")
+  const a = archive("may") with @store = printed()
+  @console.print("logged:")
+  const b = archive_logged("june") with @store = printed()
+  @console.print("logged, then capped at 12:")
+  const c = archive_capped("july", max: 12) with @store = printed()
+  @console.print("characters kept: {a}, {b}, {c}")
+
+--- A store that keeps nothing and says nothing: for tests.
+handler counted() for Store
+  op save(name, body) = body.len
+
+--- A console that prints nothing: for tests.
+handler quiet() for Console
+  op print(line) = unit
+
+test "a log in front changes nothing that is kept"
+  given @store = counted()
+  given @console = quiet()
+  do archive_logged("june")
+  expect result == 14
+
+test "a cap in front keeps a long report out"
+  given @store = counted()
+  given @console = quiet()
+  do archive_capped("september", max: 12)
+  expect result == 0
+
+test "a cap lets a short report through"
+  given @store = counted()
+  given @console = quiet()
+  do archive_capped("may", max: 20)
+  expect result == 13

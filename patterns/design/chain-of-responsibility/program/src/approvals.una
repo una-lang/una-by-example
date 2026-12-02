@@ -1,0 +1,83 @@
+module approvals
+
+--- Someone who may approve a purchase, up to a limit in cents.
+pub kind Approver
+  title: Text
+  limit: Nat
+
+--- The approvers a purchase goes through, the first to be asked first.
+pub kind Chain = End | Next(approver: Approver, rest: Chain)
+
+--- Why a purchase was not approved: the chain has nobody in it, or the amount is above every limit.
+pub kind Unapproved = NoApprovers | TooLarge(amount: Nat)
+
+--- The first approver of the chain whose limit covers the amount.
+pub approver_for(chain: Chain, amount: Nat) -> Approver
+  ensures amount <= result.limit
+  fails Unapproved
+=
+  if chain is End
+    fail NoApprovers
+  else
+    walk(chain, amount)
+      if error pass
+
+--- Asks each approver in turn, and passes the purchase on when it is above their limit.
+walk(chain: Chain, amount: Nat) -> Approver
+  ensures amount <= result.limit
+  fails Unapproved
+=
+  when chain
+    is End -> fail TooLarge(amount)
+    is Next(approver, rest) ->
+      if amount <= approver.limit
+        approver
+      else
+        walk(rest, amount)
+          if error pass
+
+--- The shop's chain: a clerk, then a manager, then the director.
+pub shop() -> Chain
+=
+  const clerk = Approver(title: "clerk", limit: 10000)
+  const manager = Approver(title: "manager", limit: 100000)
+  const director = Approver(title: "director", limit: 1000000)
+  Next(approver: clerk, rest: Next(approver: manager, rest: Next(approver: director, rest: End)))
+
+--- What happens to a purchase, in one line.
+pub decide(chain: Chain, amount: Nat) -> Text
+=
+  const found = attempt approver_for(chain, amount)
+  when found
+    is Ok(approver) -> "{amount}: approved by the {approver.title}"
+    is Err(problem) ->
+      when problem
+        is NoApprovers -> "{amount}: the chain is empty"
+        is TooLarge -> "{amount}: nobody may approve it"
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const chain = shop()
+  const amounts: List[Nat] = [2500, 45000, 300000, 5000000]
+  for amount in amounts
+    @console.print(decide(chain, amount))
+  @console.print("-- the clerk is away --")
+  const away = Next(approver: Approver(title: "manager", limit: 100000), rest: End)
+  @console.print(decide(away, amount: 2500))
+
+test "a small purchase stops at the clerk"
+  do decide(shop(), amount: 2500)
+  expect result == "2500: approved by the clerk"
+
+test "a purchase above every limit is not approved"
+  do decide(shop(), amount: 5000000)
+  expect result == "5000000: nobody may approve it"
+
+test "an empty chain approves nothing"
+  do decide(End, amount: 1)
+  expect result == "1: the chain is empty"
+
+test "an amount at a limit is approved there"
+  do decide(shop(), amount: 100000)
+  expect result == "100000: approved by the manager"

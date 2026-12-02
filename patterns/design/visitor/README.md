@@ -1,0 +1,217 @@
+---
+pattern: 1
+title: Visitor
+summary: A tree of a few kinds of node needs more and more operations, and each new one should not mean editing every kind of node.
+editions: ["0.5"]
+codes: [U2007, U5001]
+---
+
+# Visitor
+
+The nodes are the variants of one sum kind, and each operation is one function that walks the tree with `when`.
+
+## The problem
+
+A shop builds price quotes. A quote is an item at a price, two quotes added up, or a quote with an amount taken off. The shop needs the amount to pay, the number of items, and a line to show the customer, and next month it will need more: a breakdown for the accountant, a check of every discount. The kinds of node change rarely. The operations change often, and each one should be written in one place, without a method added to every kind of node.
+
+## Una's form
+
+The tree is a sum kind whose variants refer to the kind itself. Una has no classes and no methods on them, so there is nothing to visit: an operation is a plain function that decides by `when` and calls itself on the branches.
+
+```una include="program/src/quotes.una#Quote..amount"
+--- A price quote, as a tree: an item at a price, two quotes added up, or a quote with an
+--- amount taken off. Cents throughout.
+pub kind Quote = Item(name: Text, cents: Nat) | Both(a: Quote, b: Quote) | Off(by: Nat, of: Quote)
+
+--- What the customer pays. A discount never takes a quote below zero.
+pub amount(quote: Quote) -> Int
+  ensures result >= 0
+=
+  when quote
+    is Item(cents) -> cents
+    is Both(a, b) -> amount(a) + amount(b)
+    is Off(by, of) ->
+      const before = amount(of)
+      if before > by then before - by else 0
+```
+
+That is the whole form. Where a language has sum types and matching, it is the same form, and this page stays short. Two things are Una's own. A `when` over the kind with no `else` must name every variant, so a node added later is reported in every operation that does not handle it. And an operation can carry a contract, here `result >= 0`, that the verifier proves for every tree, by assuming it for the branches and proving it for the node. [Kinds](/learn/kinds/), [choices](/learn/choices/) and [contracts](/learn/contracts/) are the chapters behind this page.
+
+## The program
+
+```una title="program/src/quotes.una" verified="check, run, test" include="program/src/quotes.una"
+module quotes
+
+--- A price quote, as a tree: an item at a price, two quotes added up, or a quote with an
+--- amount taken off. Cents throughout.
+pub kind Quote = Item(name: Text, cents: Nat) | Both(a: Quote, b: Quote) | Off(by: Nat, of: Quote)
+
+--- What the customer pays. A discount never takes a quote below zero.
+pub amount(quote: Quote) -> Int
+  ensures result >= 0
+=
+  when quote
+    is Item(cents) -> cents
+    is Both(a, b) -> amount(a) + amount(b)
+    is Off(by, of) ->
+      const before = amount(of)
+      if before > by then before - by else 0
+
+--- How many items the quote names.
+pub items(quote: Quote) -> Int
+  ensures result >= 1
+=
+  when quote
+    is Item -> 1
+    is Both(a, b) -> items(a) + items(b)
+    is Off(of) -> items(of)
+
+--- The quote in one line, for a person to read.
+pub show(quote: Quote) -> Text
+=
+  when quote
+    is Item(name, cents) -> "{name} {cents}"
+    is Both(a, b) -> "{show(a)} + {show(b)}"
+    is Off(by, of) -> "({show(of)}) - {by}"
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const desk = Both(a: Item(name: "desk", cents: 24900), b: Item(name: "lamp", cents: 1990))
+  const quote = Both(a: Off(by: 2500, of: desk), b: Item(name: "delivery", cents: 900))
+  @console.print(show(quote))
+  @console.print("{items(quote)} items, {amount(quote)} to pay")
+
+test "a discount larger than the quote gives zero"
+  do amount(Off(by: 5000, of: Item(name: "mug", cents: 1200)))
+  expect result == 0
+
+test "a discount does not change the number of items"
+  do items(Off(by: 100, of: Both(a: Item(name: "a", cents: 1), b: Item(name: "b", cents: 2))))
+  expect result == 2
+
+test "two items are added up"
+  do amount(Both(a: Item(name: "a", cents: 300), b: Item(name: "b", cents: 200)))
+  expect result == 500
+```
+
+`una run .` prints the quote and two of its readings:
+
+```text include="program/expected/output.txt"
+(desk 24900 + lamp 1990) - 2500 + delivery 900
+3 items, 25290 to pay
+```
+
+Three things to read in it:
+
+- `amount`, `items` and `show` are three operations, and `Quote` names none of them. A fourth is one more function, in this module or another.
+- An arm binds only the fields it reads: `is Item -> 1` binds nothing, `is Off(of)` binds one of two.
+- `items` promises at least one item for every quote. The verifier proves it from the shape of the kind: an `Item` gives 1, and the other nodes add up or pass on what their branches give.
+
+`una test .` prints:
+
+```text include="program/expected/commands/test.txt"
+$ una test .
+test quotes "a discount larger than the quote gives zero" ... ok
+test quotes "a discount does not change the number of items" ... ok
+test quotes "two items are added up" ... ok
+
+3 tests: 3 passed, 0 failed
+```
+
+## What is proven, tested and assumed
+
+| Claim | Status | How |
+| --- | --- | --- |
+| Every operation handles every kind of node | proven | A rule of the checker: a `when` over a sum kind with no `else` names every variant. |
+| No quote costs less than zero, however deep its discounts | proven | The `ensures` of `amount`, for every quote, with the recursive calls assumed to keep it. |
+| Every quote names at least one item | proven | The `ensures` of `items`. |
+| The operations only read the tree | proven | They are public and declare no `uses`, and their parameters are not `edit`. |
+| The walk ends | by construction | Each call is on a branch of the node, and a value of a kind is a finite tree. No tool states it here. |
+| The amounts are the expected ones for the quotes the tests name | tested | Three tests. |
+
+Take a discount away without the floor at zero, and the promise of `amount` is broken:
+
+```diff include="program..refused/1:src/quotes.una"
+--- a/src/quotes.una
++++ b/src/quotes.una
+@@ -11,9 +11,7 @@
+   when quote
+     is Item(cents) -> cents
+     is Both(a, b) -> amount(a) + amount(b)
+-    is Off(by, of) ->
+-      const before = amount(of)
+-      if before > by then before - by else 0
++    is Off(by, of) -> amount(of) - by
+ 
+ --- How many items the quote names.
+ pub items(quote: Quote) -> Int
+```
+
+`una check .` answers with [U5001](/docs/errors/U5001/). The counterexample is a discount of 2 on a quote that costs 0. It also lists fields of the other variants, `a`, `b` and `cents`, which an `Off` node does not have; only `by` and `result` matter.
+
+```text include="refused/1/expected/rendered.txt"
+[U5001] Error: postcondition of `amount` is refuted
+    ╭─[ src/quotes.una:14:23 ]
+    │
+  9 │   ensures result >= 0
+    │           ─────┬─────
+    │                ╰─────── ensures clause
+    │
+ 14 │     is Off(by, of) -> amount(of) - by
+    │                       ───────┬───────
+    │                              ╰───────── postcondition of `amount` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result >= 0` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-d69263b2499f (postcondition) is refuted: result >= 0
+    │
+    │ Note 2: counterexample: quote = Off, quote.a = Item, quote.b = Item, quote.by = 2, quote.cents = -1, quote.of = Item, result = -2
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
+```
+
+Add a kind of node, a quote given away, and every operation that does not know it is reported:
+
+```diff include="program..refused/2:src/quotes.una"
+--- a/src/quotes.una
++++ b/src/quotes.una
+@@ -1,8 +1,10 @@
+ module quotes
+ 
+---- A price quote, as a tree: an item at a price, two quotes added up, or a quote with an
+---- amount taken off. Cents throughout.
+-pub kind Quote = Item(name: Text, cents: Nat) | Both(a: Quote, b: Quote) | Off(by: Nat, of: Quote)
++--- A price quote, as a tree: an item at a price, two quotes added up, a quote with an
++--- amount taken off, or a quote given away.
++pub kind Quote = Item(name: Text, cents: Nat) | Both(a: Quote, b: Quote) | Off(by: Nat,
++  of: Quote
++) | Free(of: Quote)
+ 
+ --- What the customer pays. A discount never takes a quote below zero.
+ pub amount(quote: Quote) -> Int
+```
+
+`una check .` answers with [U2007](/docs/errors/U2007/), once for each of the three operations:
+
+```text include="refused/2/expected/diagnostics.txt"
+error U2007 at src/quotes.una:13:3: `when` does not match variant `Free` of `Quote`
+error U2007 at src/quotes.una:24:3: `when` does not match variant `Free` of `Quote`
+error U2007 at src/quotes.una:32:3: `when` does not match variant `Free` of `Quote`
+```
+
+## What it replaces elsewhere
+
+In a language with classes and no sum types, Visitor is an interface with one `visit` method per kind of node, and an `accept` method on every node that calls the right one. The double call recovers the kind of a node from a reference to its base class. Adding an operation is a new class that implements the interface; adding a kind of node means a new method on the interface and on every visitor.
+
+In Una the kind of a node is known from its variant, and `when` reads it directly, so there is no `accept` and no interface of visit methods. The trade-off stays the one Visitor makes: operations are cheap to add, and a new kind of node costs an arm in every operation. The checker lists those arms.
+
+## Limits
+
+- The kinds of node are closed. Code outside the module cannot add a variant to `Quote`; it can only add operations.
+- An `else` arm hides new variants from the check. These operations use none, and that is a choice to keep.
+- Whether the recursion ends is not stated. The verifier proves each contract assuming the calls on the branches return.
+- A product of two unknowns is not something the solver reasons about, so a node such as "n times a quote" would leave `amount` with an unproven obligation, which is an error.

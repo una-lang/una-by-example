@@ -1,0 +1,2 @@
+error U3009 at src/approvals.una:19:10: this code declares no error kind, so it cannot fail with `NoApprovers`; declare `fails` in its header
+error U3008 at src/approvals.una:22:7: `if error pass` passes a `Unapproved` failure, and this code declares no error kind; declare `fails Unapproved`, or handle the failure

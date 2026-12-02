@@ -1,0 +1,4 @@
+error U5001 at src/home.una:28:15: postcondition of `undo` is refuted
+  counterexample: command = "Command#0", command.act = "Off", command.room = "Text#0", result = "Command#1", result.act = "Off"
+error U5001 at src/home.una:28:15: postcondition of `undo` is refuted
+  counterexample: command = "Command#0", command.act = "Off", command.room = "Text#0", result = "Command#1", result.act = "Off"

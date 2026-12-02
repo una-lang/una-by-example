@@ -1,0 +1,59 @@
+module shipping
+
+--- What the shop's code needs: the price, in cents, of sending a parcel of so many grams.
+pub capability Shipping
+  op cost(grams: Nat) -> Int
+    ensures result >= 0
+
+--- What a carrier offers: a price, in cents, by whole pounds, from one pound up.
+pub capability CarrierRates
+  op rate(pounds: Nat) -> Int
+    requires pounds >= 1
+    ensures result >= 100
+
+--- The total of an order: its value and its delivery. It knows only the shop's capability.
+pub total(value: Nat, grams: Nat) -> Int
+  ensures result >= value
+  uses @shipping: Shipping[cost]
+=
+  const delivery = @shipping.cost(grams)
+  value + delivery
+
+--- The carrier's table: 5.00 for the first pound, 2.00 for each one after it.
+handler carrier_table() for CarrierRates
+  op rate(pounds) = 500 + (pounds - 1) * 200
+
+--- The shop's capability, over the carrier's: grams become whole pounds, rounded up, and never
+--- fewer than one.
+handler by_carrier() for Shipping
+  uses @carrier: CarrierRates[rate]
+  op cost(grams) =
+    const pounds = (grams + 453) / 454
+    if pounds < 1
+      @carrier.rate(1)
+    else
+      @carrier.rate(pounds)
+
+--- The shop's prices, through the carrier.
+pub priced(value: Nat, grams: Nat) -> Int
+  uses @carrier: CarrierRates[rate]
+=
+  total(value, grams) with @shipping = by_carrier()
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const weights: List[Nat] = [0, 300, 454, 455, 2000]
+  for grams in weights
+    const paid = priced(1000, grams) with @carrier = carrier_table()
+    @console.print("{grams} g: {paid}")
+
+test "a parcel of no weight still pays for one pound"
+  given @carrier = carrier_table()
+  do priced(1000, grams: 0)
+  expect result == 1500
+
+test "one gram over a pound pays for two"
+  given @carrier = carrier_table()
+  do priced(1000, grams: 455)
+  expect result == 1700

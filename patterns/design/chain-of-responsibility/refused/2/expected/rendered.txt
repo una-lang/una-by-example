@@ -1,0 +1,23 @@
+[U3009] Error: this code declares no error kind, so it cannot fail with `NoApprovers`; declare `fails` in its header
+    ╭─[ src/approvals.una:19:10 ]
+    │
+ 19 │     fail NoApprovers
+    │          ─────┬─────
+    │               ╰─────── this code declares no error kind, so it cannot fail with `NoApprovers`; declare `fails` in its header
+    │
+    │ Help: repair 1: declare `fails Unapproved` in the header; edit src/approvals.una:16:33..16:33 to "\n  fails Unapproved"
+    │
+    │ Note: run `una explain U3009` for an explanation
+────╯
+[U3008] Error: `if error pass` passes a `Unapproved` failure, and this code declares no error kind; declare `fails Unapproved`, or handle the failure
+    ╭─[ src/approvals.una:22:7 ]
+    │
+ 22 │       if error pass
+    │       ──────┬──────
+    │             ╰──────── `if error pass` passes a `Unapproved` failure, and this code declares no error kind; declare `fails Unapproved`, or handle the failure
+    │
+    │ Help: repair 1: declare `fails Unapproved` in the header; edit src/approvals.una:16:33..16:33 to "\n  fails Unapproved"
+    │
+    │ Note: run `una explain U3008` for an explanation
+────╯
+2 of 2 diagnostics have an edit that `una fix` applies (`una fix --dry-run` lists them)

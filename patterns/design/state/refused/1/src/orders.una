@@ -1,0 +1,59 @@
+module orders
+
+--- Where an order is. Each state carries what is known in it, and nothing else.
+pub kind Order = Cart(items: Nat) | Paid(cents: Nat) | Shipped(cents: Nat) | Cancelled(refund: Nat) | Returned(refund: Nat)
+
+--- What a customer or the warehouse asks of an order.
+pub kind Action = Add | Pay(cents: Nat) | Ship | Cancel
+
+--- The order after an action. An action that does not fit the state changes nothing.
+pub step(order: Order, action: Action) -> Order
+  ensures not (order is Shipped) or result == order
+  ensures not (order is Cancelled) or result == order
+=
+  when order
+    is Cart(items) -> in_cart(items, action)
+    is Paid(cents) ->
+      when action
+        is Ship -> Shipped(cents)
+        is Cancel -> Cancelled(refund: cents)
+        else -> order
+    is Shipped -> order
+    is Cancelled -> order
+
+in_cart(items: Nat, action: Action) -> Order
+=
+  when action
+    is Add -> Cart(items: items + 1)
+    is Pay(cents) -> if items > 0 then Paid(cents) else Cart(items)
+    is Ship -> Cart(items)
+    is Cancel -> Cancelled(refund: 0)
+
+--- An order, for a person to read.
+pub describe(order: Order) -> Text
+=
+  when order
+    is Cart(items) -> "cart: {items} items"
+    is Paid(cents) -> "paid {cents}, waiting to ship"
+    is Shipped(cents) -> "shipped, {cents} paid"
+    is Cancelled(refund) -> "cancelled, {refund} refunded"
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  var order = Cart(items: 0)
+  for action in [Add, Add, Pay(cents: 4500), Ship, Cancel]
+    order = step(order, action)
+    @console.print(describe(order))
+
+test "an empty cart cannot be paid"
+  do step(Cart(items: 0), action: Pay(cents: 100))
+  expect result == Cart(items: 0)
+
+test "a paid order can still be cancelled, with the money back"
+  do step(Paid(cents: 4500), action: Cancel)
+  expect result == Cancelled(refund: 4500)
+
+test "a shipped order is not cancelled"
+  do step(Shipped(cents: 4500), action: Cancel)
+  expect result == Shipped(cents: 4500)
