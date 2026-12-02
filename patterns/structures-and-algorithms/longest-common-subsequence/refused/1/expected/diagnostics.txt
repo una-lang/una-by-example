@@ -1,0 +1,2 @@
+error U5001 at src/compare.una:17:9: precondition `0 <= (j + 1) and (j + 1) < current.len` of this call is refuted
+  counterexample: a = "Text#0", a.len = 1, b = "Text#1", b.len = 1, current = "List#1", current.len = 2, diagonal = -1, j = 1, previous = "List#2", previous.len = 2, x = "Text#1", xs = "List#0", xs.len = 1, ys = "List#1", ys.len = 1
