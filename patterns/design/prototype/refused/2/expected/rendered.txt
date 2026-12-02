@@ -1,0 +1,27 @@
+[U2019] Error: `base` is not editable; declare it `var base`, or the parameter `edit base`
+    ╭─[ src/styles.una:43:3 ]
+    │
+ 43 │   base.size = scaled(base.size, steps: 5 - level)
+    │   ──┬─
+    │     ╰─── `base` is not editable; declare it `var base`, or the parameter `edit base`
+    │
+    │ Note: run `una explain U2019` for an explanation
+────╯
+[U2019] Error: `base` is not editable; declare it `var base`, or the parameter `edit base`
+    ╭─[ src/styles.una:44:3 ]
+    │
+ 44 │   base.weight = bold
+    │   ──┬─
+    │     ╰─── `base` is not editable; declare it `var base`, or the parameter `edit base`
+    │
+    │ Note: run `una explain U2019` for an explanation
+────╯
+[U2019] Error: `base` is not editable; declare it `var base`, or the parameter `edit base`
+    ╭─[ src/styles.una:45:3 ]
+    │
+ 45 │   base.space_before = base.size
+    │   ──┬─
+    │     ╰─── `base` is not editable; declare it `var base`, or the parameter `edit base`
+    │
+    │ Note: run `una explain U2019` for an explanation
+────╯

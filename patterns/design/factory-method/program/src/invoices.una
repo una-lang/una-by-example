@@ -1,0 +1,89 @@
+module invoices
+
+--- Rates are in basis points, hundredths of a percent.
+const basis: Nat = 10000
+
+--- Half of `basis`: added before dividing, it rounds half a cent up.
+const half: Nat = 5000
+
+--- The standard rate of tax where the shop is, 21%.
+const standard_rate: Nat = 2100
+
+--- One line of an order: what was bought, and what it costs in cents.
+pub kind Line
+  item: Text
+  cents: Nat
+
+--- An invoice: the amount before tax, the tax, what the customer pays, and why the tax is
+--- what it is.
+pub kind Invoice
+  net: Nat
+  tax: Nat
+  gross: Nat
+  basis_of_tax: Text
+
+--- The one step of billing that differs from one customer to the next: making the invoice for
+--- a net amount. Every way of making it keeps the same promise.
+pub capability Invoicing
+  op issue(net: Nat) -> Invoice
+    ensures result.net == net and result.tax <= net and result.gross == result.net + result.tax
+
+--- Bills an order: adds up its lines, and has the invoice made by the handler in force.
+pub bill(lines: List[Line]) -> Invoice
+  uses @invoicing: Invoicing[issue]
+=
+  var net: Nat = 0
+  for line in lines
+    net = net + line.cents
+  @invoicing.issue(net)
+
+--- A customer in the same country: tax at the standard rate, rounded to the nearest cent.
+handler domestic() for Invoicing
+  op issue(net) =
+    const tax = (net * standard_rate + half) / basis
+    Invoice(net, tax, gross: net + tax, basis_of_tax: "21% standard rate")
+
+--- A business in another country of the same customs union: it accounts for the tax itself.
+handler reverse_charge() for Invoicing
+  op issue(net) = Invoice(net, tax: 0, gross: net, basis_of_tax: "reverse charge")
+
+--- A customer outside the customs union: goods leave the country without tax.
+handler export() for Invoicing
+  op issue(net) = Invoice(net, tax: 0, gross: net, basis_of_tax: "zero-rated export")
+
+--- An invoice in one line, in euros and cents.
+pub show(invoice: Invoice) -> Text = "net {euros(invoice.net)}, tax {euros(invoice.tax)} ({invoice.basis_of_tax}), total {euros(invoice.gross)}"
+
+--- Cents written as euros, with two digits after the point.
+euros(cents: Nat) -> Text
+=
+  const rest = cents mod 100
+  if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const order = [Line(item: "desk", cents: 24900), Line(item: "lamp", cents: 1995),
+    Line(item: "cable", cents: 799)
+  ]
+  const home = bill(order) with @invoicing = domestic()
+  const abroad = bill(order) with @invoicing = reverse_charge()
+  const overseas = bill(order) with @invoicing = export()
+  @console.print("domestic: {show(home)}")
+  @console.print("business abroad: {show(abroad)}")
+  @console.print("overseas: {show(overseas)}")
+
+test "tax at 21% rounds half a cent up"
+  given @invoicing = domestic()
+  do bill([Line(item: "pen", cents: 50)]).tax
+  expect result == 11
+
+test "an order with no lines costs nothing"
+  given @invoicing = domestic()
+  do bill([]).gross
+  expect result == 0
+
+test "a reverse charge bills the net amount"
+  given @invoicing = reverse_charge()
+  do bill([Line(item: "desk", cents: 24900)]).gross
+  expect result == 24900

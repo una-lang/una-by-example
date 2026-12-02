@@ -1,0 +1,7 @@
+$ una test .
+test disk "a one-byte file takes a whole block" ... ok
+test disk "a file of exactly one block takes one block" ... ok
+test disk "an empty directory takes its own block" ... ok
+test disk "a directory adds up what it holds, at every depth" ... ok
+
+4 tests: 4 passed, 0 failed

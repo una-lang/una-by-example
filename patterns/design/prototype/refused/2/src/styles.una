@@ -1,0 +1,85 @@
+module styles
+
+--- A type size the printer accepts, in points.
+pub kind Points = Int in 6..72
+
+--- A font weight, from thin to black.
+pub kind Weight = Int in 100..900
+
+--- How a paragraph is set.
+pub kind Style
+  font: Text
+  size: Points
+  weight: Weight
+  italic: Bool
+  indent: Nat
+  space_before: Nat
+
+--- The style every other style of the document starts from.
+const body: Style = Style(font: "Source Serif", size: 11, weight: 400, italic: false, indent: 0,
+  space_before: 6
+)
+
+--- The largest size the printer accepts.
+const largest: Points = 72
+
+--- Bold, for headings.
+const bold: Weight = 700
+
+--- A size `steps` steps up a scale whose sizes grow by a quarter at each step (the major
+--- third, 5:4), rounded to the nearest point and kept within what the printer accepts.
+pub scaled(size: Points, steps: Nat) -> Points
+=
+  if steps == 0
+    size
+  else
+    const next = min((size * 5 + 2) / 4, b: largest)
+    scaled(next, steps: steps - 1)
+
+--- A heading of a level from 1, the largest, to 4: the style it is given, larger, bold and with
+--- space above it as tall as its size.
+pub heading(base: Style, level: Int in 1..4) -> Style
+=
+  base.size = scaled(base.size, steps: 5 - level)
+  base.weight = bold
+  base.space_before = base.size
+  base
+
+--- A block quotation: the style it is given, in italics and indented.
+pub quotation(base: Style) -> Style
+=
+  var style = base
+  style.italic = true
+  style.indent = base.size * 2
+  style
+
+--- A style in one line, for a person to read.
+pub describe(name: Text, style: Style) -> Text
+=
+  const slant = if style.italic then " italic" else ""
+  "{name}: {style.font} {style.size}pt, weight {style.weight}{slant}, indent {style.indent}pt, {style.space_before}pt above"
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  @console.print(describe("body", style: body))
+  @console.print(describe("quotation", style: quotation(body)))
+  for level in 1..4
+    @console.print(describe("heading {level}", style: heading(body, level)))
+  @console.print(describe("body, after", style: body))
+
+test "the smallest heading is one step above the body"
+  do heading(body, level: 4).size
+  expect result == 14
+
+test "a size near the top of the scale stops at the largest the printer accepts"
+  do scaled(60, steps: 3)
+  expect result == 72
+
+test "a copy that is changed leaves the prototype as it was"
+  do [heading(body, level: 1).size, body.size]
+  expect result == [29, 11]
+
+test "a quotation keeps the size of the style it starts from"
+  do quotation(heading(body, level: 2)).size
+  expect result == 23

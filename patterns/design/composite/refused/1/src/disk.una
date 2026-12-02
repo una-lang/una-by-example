@@ -1,0 +1,83 @@
+module disk
+
+--- The disk hands out space in blocks of this many bytes, and a directory's own list of
+--- entries takes one block.
+const block: Nat = 4096
+
+--- Space is shown in units of this many bytes, as `du -k` shows it.
+const kib: Nat = 1024
+
+--- A file, or a directory that holds any number of files and directories.
+pub kind Node = File(name: Text, bytes: Nat) | Dir(name: Text, entries: List[Node])
+
+--- What a tree holds, and the space it takes on the disk.
+pub kind Footprint
+  bytes: Nat
+  allocated: Nat
+
+--- A footprint whose space on the disk is at least what it holds.
+pub kind Usage = Footprint where it.allocated >= it.bytes
+
+--- The bytes rounded up to whole blocks.
+whole_blocks(bytes: Nat) -> Nat
+  ensures result >= bytes and result < bytes + block
+=
+  bytes / block * block
+
+--- What a file or a whole directory holds, and the space it takes. A file takes whole
+--- blocks; a directory takes its own block and what its entries take. Prints a line for each
+--- directory on the way, deepest first, as `du` does.
+pub usage(node: Node, path: Text) -> Usage
+  uses @console: Console[print]
+=
+  when node
+    is File(bytes) -> Footprint(bytes, allocated: whole_blocks(bytes))
+    is Dir(name, entries) ->
+      const here = "{path}{name}/"
+      var total: Usage = Footprint(bytes: 0, allocated: block)
+      for entry in entries
+        const part = usage(entry, path: here)
+        total = Footprint(bytes: total.bytes + part.bytes,
+          allocated: total.allocated + part.allocated
+        )
+      @console.print("{total.allocated / kib}K\t{total.bytes}\t{here}")
+      total
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const src = Dir(name: "src",
+    entries: [File(name: "main.una", bytes: 5210), File(name: "parse.una", bytes: 13950)]
+  )
+  const docs = Dir(name: "docs",
+    entries: [File(name: "guide.md", bytes: 30000), Dir(name: "drafts", entries: [])]
+  )
+  const project = Dir(name: "project", entries: [src, docs, File(name: "README.md", bytes: 1200)])
+  const total = usage(project, path: "")
+  @console.print("total: {total.bytes} bytes, {total.allocated} on the disk")
+
+--- A console that prints nothing: for tests.
+handler quiet() for Console
+  op print(line) = unit
+
+test "a one-byte file takes a whole block"
+  given @console = quiet()
+  do usage(File(name: "a", bytes: 1), path: "").allocated
+  expect result == 4096
+
+test "a file of exactly one block takes one block"
+  given @console = quiet()
+  do usage(File(name: "a", bytes: 4096), path: "").allocated
+  expect result == 4096
+
+test "an empty directory takes its own block"
+  given @console = quiet()
+  do usage(Dir(name: "d", entries: []), path: "").allocated
+  expect result == 4096
+
+test "a directory adds up what it holds, at every depth"
+  given @console = quiet()
+  do usage(Dir(name: "d",
+      entries: [File(name: "a", bytes: 10), Dir(name: "e", entries: [File(name: "b", bytes: 5000)])]
+    ), path: "").allocated
+  expect result == 20480

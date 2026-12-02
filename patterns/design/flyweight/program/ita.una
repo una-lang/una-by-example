@@ -1,0 +1,8 @@
+ita sheet
+  version 0.1.0
+  edition 0.5
+
+run
+  entry sheet
+  grants
+    console

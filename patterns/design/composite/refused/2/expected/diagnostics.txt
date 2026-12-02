@@ -1,0 +1,2 @@
+error U5001 at src/disk.una:40:17: refinement `Footprint(bytes: total.bytes + part.bytes, allocated: total.allocated + block).allocated >= Footprint(bytes: total.bytes + part.bytes, allocated: total.allocated + block).bytes` is refuted
+  counterexample: entries = "List#0", entries.len = 1, name = "Text#0", node = "Dir", node.entries = "List#0", node.name = "Text#0", part = "Footprint#0", part.allocated = 8193, part.bytes = 8193, total = "Footprint#2", total (assigned) = "Footprint#1", total.allocated = 8192, total.bytes = 8193

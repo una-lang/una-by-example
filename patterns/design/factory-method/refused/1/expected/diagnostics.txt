@@ -1,0 +1,2 @@
+error U5001 at src/invoices.una:48:5: postcondition of `issue` is refuted
+  counterexample: net = 3, result = "Invoice#0", result.gross = 4, result.net = 3, result.tax = 0

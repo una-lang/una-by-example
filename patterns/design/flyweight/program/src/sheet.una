@@ -1,0 +1,103 @@
+module sheet
+
+--- A cell that refers to a shared string stores the string's index in this many bytes.
+const index_bytes: Nat = 4
+
+--- The constants of the sample generator: those of the example `rand` of the C standard.
+const lcg_multiplier: Int = 1103515245
+
+const lcg_increment: Int = 12345
+
+const lcg_modulus: Int = 2147483648
+
+--- Where the sample starts: any value gives a sample, and a fixed one gives the same sample on
+--- every run.
+const sample_seed: Int = 12345
+
+--- Every distinct text of a sheet, once, and where each one is in the list.
+pub kind SharedStrings
+  texts: List[Text]
+  index: Map[Text, Int]
+
+--- A column of text cells, stored as indexes into the shared strings.
+pub kind Column
+  strings: SharedStrings
+  cells: List[Int]
+
+--- The index of `text` in the pool, adding it at the end the first time it is seen.
+intern(edit pool: SharedStrings, text: Text) -> Int
+  ensures 0 <= result and result < pool.texts.len
+  ensures pool.texts.len <= old(pool).texts.len + 1
+=
+  const known = pool.index.get(key: text)
+    if none use -1
+  if 0 <= known and known < pool.texts.len
+    known
+  else
+    const id = pool.texts.len
+    pool.texts = pool.texts.append(item: text)
+    edit pool.index.set(key: text, value: id)
+    id
+
+--- The column, with each distinct text stored once.
+pub store(values: List[Text]) -> Column
+=
+  var pool = SharedStrings(texts: [], index: empty_map())
+  var cells: List[Int] = []
+  for value in values
+    const id = intern(edit pool, text: value)
+    cells = cells.append(item: id)
+  Column(strings: pool, cells)
+
+--- The texts of the column, read back through the shared strings.
+pub values(column: Column) -> List[Text] = column.cells.map(each: fn(id) -> column.strings.texts.at(index: id).or_else(default: ""))
+
+--- The bytes the texts take when each cell holds its own copy.
+pub inline_bytes(values: List[Text]) -> Int = values.map(each: fn(text) -> text.bytes().len).sum()
+
+--- The bytes the column takes with shared strings: each distinct text once, and an index per cell.
+pub shared_bytes(column: Column) -> Int = inline_bytes(column.strings.texts) + column.cells.len * index_bytes
+
+--- The region of each of `rows` orders, drawn by a linear congruential generator so that the
+--- same rows come out on every run.
+pub sample(regions: List[Text], rows: Nat) -> List[Text]
+  requires regions.len > 0
+=
+  var seed = sample_seed
+  var out: List[Text] = []
+  for row in 0..<rows
+    seed = (seed * lcg_multiplier + lcg_increment) mod lcg_modulus
+    const drawn = regions.at(index: seed mod regions.len).or_else(default: "")
+    out = out.append(item: drawn)
+  out
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const regions = ["North America", "Europe", "Asia Pacific", "Latin America",
+    "Middle East and Africa"
+  ]
+  const orders = sample(regions, rows: 1000)
+  const column = store(orders)
+  @console.print("shared strings: {column.strings.texts}")
+  var first: List[Int] = []
+  for row in 0..<10
+    first = first.append(item: column.cells.at(index: row).or_else(default: -1))
+  @console.print("first cells: {first}")
+  @console.print("{orders.len} cells: {inline_bytes(orders)} bytes inline, {shared_bytes(column)} bytes shared")
+
+test "reading the column back gives the texts that were stored"
+  do values(store(["b", "a", "b", "c", "a"]))
+  expect result == ["b", "a", "b", "c", "a"]
+
+test "a text stored a hundred times is kept once"
+  do store(sample(["only"], rows: 100)).strings.texts.len
+  expect result == 1
+
+test "each distinct text gets the next index, in the order first seen"
+  do store(["b", "a", "b", "c", "a"]).cells
+  expect result == [0, 1, 0, 2, 1]
+
+test "a shared column costs each text once and an index per cell"
+  do shared_bytes(store(["Europe", "Europe", "Europe"]))
+  expect result == 18

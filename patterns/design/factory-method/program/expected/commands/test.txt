@@ -1,0 +1,6 @@
+$ una test .
+test invoices "tax at 21% rounds half a cent up" ... ok
+test invoices "an order with no lines costs nothing" ... ok
+test invoices "a reverse charge bills the net amount" ... ok
+
+3 tests: 3 passed, 0 failed

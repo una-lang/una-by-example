@@ -1,0 +1,5 @@
+28K	19160	project/src/
+4K	0	project/docs/drafts/
+40K	30000	project/docs/
+76K	50360	project/
+total: 50360 bytes, 77824 on the disk
