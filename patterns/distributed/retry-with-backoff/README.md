@@ -24,7 +24,7 @@ pub capability Pause
   op wait(delay: Delay) -> Unit
 ```
 
-The schedule of waits is the usual formula, written as its recurrence: the first wait is 100 ms, and each later one is twice the one before, capped at 800 ms. Its contract states the floor and the ceiling that elsewhere live in a comment or a setting ([Contracts](/learn/contracts/)). The verifier proves both for every `round`: the recursive call keeps them, doubling a value of at least 100 ms keeps it above 100 ms, and `min` keeps it under the cap.
+The schedule of waits is the usual formula, written as its recurrence: the first wait is 100 ms, and each later one is twice the one before, capped at 800 ms. Its contract states the floor and the ceiling that elsewhere live in a comment or a setting ([Contracts](/learn/contracts/)). The verifier proves both for every `round`, with the recursive call assumed to keep them: doubling a value of at least 100 ms keeps it above 100 ms, and `min` keeps it under the cap. That the recursion ends is not checked; it does, since `round` goes down by one to 1.
 
 ```una include="program/src/stock.una#backoff"
 --- The wait after try `round` failed: 100 ms, doubled each time, never above 800 ms.
@@ -221,7 +221,8 @@ test stock "a budget of 700 ms is not" ... ok
 
 | Claim | Status | How |
 | --- | --- | --- |
-| No wait is shorter than 100 ms or longer than 800 ms | proven | The two `ensures` of `backoff`, discharged for every `round` from 1: the first wait is 100 ms, and each later one is twice the one before, capped by `min`. |
+| No wait is shorter than 100 ms or longer than 800 ms | proven | The two `ensures` of `backoff`, for every `round` from 1, with the recursive call assumed to keep them: the first wait is 100 ms, and each later one is twice the one before, capped by `min`. |
+| `backoff` returns for every `round` from 1 | by construction | `round` goes down by one on each call and stops at 1. Una does not check that a recursion ends. |
 | No try is made before the first or after the fourth | proven | The `requires` of `try_from`, checked at each call: `stock_of` starts at 1 of 4, and the loop calls itself only while `round < last`. |
 | The units reported are never negative | proven | The `ensures` of the operation `units`, which binds every handler, and of `try_from` and `stock_of`. |
 | A public function that may wait, or call the service, says so in its header | proven | The `uses` clauses, checked against each body and each call. A private function's `uses` are inferred and count against its public callers. |
@@ -273,6 +274,8 @@ A schedule with no ceiling is refused. Here `backoff` keeps doubling and drops t
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
 ```
+
+No run of this change gives 802 ms at round 2: it waits 200 ms there, and passes the cap first at round 5, with 1600 ms. The verifier does not run the recursion. It knows only the contract of the recursive call, `backoff(1) <= 800 * millisecond`, so `2 * 401` is a value it must allow, and the promise is refuted.
 
 A function that waits without saying so is refused too. Here `stock_of` loses the line that names the pause, while the loop it calls still waits:
 
