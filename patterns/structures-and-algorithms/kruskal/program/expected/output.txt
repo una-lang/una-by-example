@@ -1,0 +1,5 @@
+depot to clinic: 1
+school to clinic: 2
+farm to mill: 3
+school to farm: 5
+total: 11
