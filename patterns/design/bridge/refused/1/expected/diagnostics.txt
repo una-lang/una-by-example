@@ -1,0 +1,1 @@
+error U3002 at src/metrics.una:40:9: `@sink` permits `count`, not `gauge`

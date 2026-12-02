@@ -1,0 +1,1 @@
+error U3004 at src/tower.una:56:3: `@radio` is used here, but this code declares no `uses`, so it is pure

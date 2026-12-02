@@ -1,0 +1,22 @@
+[U2007] Error: `when` does not match variant `Rest` of `Arith`
+    ╭─[ src/formulas.una:36:3 ]
+    │
+ 36 │   when arith
+    │   ──┬─
+    │     ╰─── `when` does not match variant `Rest` of `Arith`
+    │
+    │ Help: repair 1: add an arm for each missing variant, such as `is Rest`, or an `else` arm
+    │
+    │ Note: run `una explain U2007` for an explanation
+────╯
+[U2007] Error: `when` does not match variant `Rest` of `Arith`
+    ╭─[ src/formulas.una:76:3 ]
+    │
+ 76 │   when arith
+    │   ──┬─
+    │     ╰─── `when` does not match variant `Rest` of `Arith`
+    │
+    │ Help: repair 1: add an arm for each missing variant, such as `is Rest`, or an `else` arm
+    │
+    │ Note: run `una explain U2007` for an explanation
+────╯

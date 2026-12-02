@@ -1,0 +1,134 @@
+module editor
+
+import std.collections (Queue, empty_queue)
+
+--- The state of the document: its text, and how many changes made it.
+pub kind Draft
+  text: Text
+  revision: Nat
+
+--- A change a person makes to the text.
+pub kind Change = Typed(words: Text) | Erased(count: Nat)
+
+--- Drafts kept for undo, and for redo, at most.
+const depth: Nat = 3
+
+--- Drafts an editor can go back to, the oldest first: never more than `depth`.
+pub kind History = Queue[Draft] where it.len <= depth
+
+--- An editor: the draft on screen, the drafts before it, and the drafts an undo left behind.
+pub kind Editor
+  draft: Draft
+  past: History
+  future: History
+
+--- An editor on an empty text, with nothing to undo or redo.
+pub opened() -> Editor = Editor(draft: Draft(text: "", revision: 0), past: empty_queue(),
+  future: empty_queue()
+)
+
+--- The history with `draft` kept as the newest, and the oldest dropped when there are more
+--- than `depth`.
+pub remember(history: History, draft: Draft) -> History
+=
+  var kept = history
+  edit kept.push(item: draft)
+  kept
+
+--- The draft after one change. The text is the originator's own business: the history never
+--- looks inside a draft.
+pub changed(draft: Draft, change: Change) -> Draft
+=
+  when change
+    is Typed(words) -> Draft(text: "{draft.text}{words}", revision: draft.revision + 1)
+    is Erased(count) ->
+      const keep = max(draft.text.len - count, b: 0)
+      Draft(text: draft.text.slice(start: 0, end: keep), revision: draft.revision + 1)
+
+--- Makes a change: the draft on screen is kept for undo, and nothing is left to redo.
+pub make(editor: Editor, change: Change) -> Editor = Editor(draft: changed(editor.draft, change),
+  past: remember(editor.past, draft: editor.draft), future: empty_queue()
+)
+
+--- Goes back one draft, and keeps the one on screen for redo. With nothing to undo, it
+--- changes nothing.
+pub undo(editor: Editor) -> Editor
+=
+  var past = editor.past
+  const newest = edit past.pop_back()
+  when newest
+    is Some(draft) -> Editor(draft, past, future: remember(editor.future, draft: editor.draft))
+    is None -> editor
+
+--- Goes forward one draft, the reverse of `undo`.
+pub redo(editor: Editor) -> Editor
+=
+  var future = editor.future
+  const newest = edit future.pop_back()
+  when newest
+    is Some(draft) -> Editor(draft, past: remember(editor.past, draft: editor.draft), future)
+    is None -> editor
+
+--- What a person does in the editor.
+pub kind Action = Make(change: Change) | Undo | Redo
+
+--- The editor after one action.
+pub act(editor: Editor, action: Action) -> Editor
+=
+  when action
+    is Make(change) -> make(editor, change)
+    is Undo -> undo(editor)
+    is Redo -> redo(editor)
+
+--- The action, in a few words.
+pub describe(action: Action) -> Text
+=
+  when action
+    is Make(change) ->
+      when change
+        is Typed(words) -> "type \"{words}\""
+        is Erased(count) -> "erase {count}"
+    is Undo -> "undo"
+    is Redo -> "redo"
+
+--- The editor in one line: its text, its revision, and what it can undo and redo.
+pub status(editor: Editor) -> Text = "\"{editor.draft.text}\" r{editor.draft.revision}, {editor.past.len} to undo, {editor.future.len} to redo"
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const session = [Make(Typed(words: "Dear team,")), Make(Typed(words: " the launch moves")),
+    Make(Typed(words: " to May.")), Make(Erased(count: 5)), Make(Typed(words: " June.")), Undo,
+    Undo, Redo, Redo, Redo, Undo, Undo, Undo, Undo
+  ]
+  var editor = opened()
+  for action in session
+    editor = act(editor, action)
+    @console.print("{describe(action)}: {status(editor)}")
+
+--- The editor after each action of `actions`, in order.
+pub replay(actions: List[Action]) -> Editor = actions.fold(initial: opened(),
+  step: fn(editor, action) -> act(editor, action)
+)
+
+test "undo gives back the draft before the change"
+  do replay([Make(Typed(words: "a")), Make(Typed(words: "b")), Undo]).draft
+  expect result == Draft(text: "a", revision: 1)
+
+test "redo gives back the draft that undo left"
+  do replay([Make(Typed(words: "a")), Make(Typed(words: "b")), Undo, Redo]).draft
+  expect result == Draft(text: "ab", revision: 2)
+
+test "a change after an undo leaves nothing to redo"
+  do replay([Make(Typed(words: "a")), Undo, Make(Typed(words: "c"))]).future.len
+  expect result == 0
+
+test "the history keeps only the newest drafts"
+  do replay([Make(Typed(words: "a")), Make(Typed(words: "b")), Make(Typed(words: "c")),
+      Make(Typed(words: "d")), Make(Typed(words: "e"))
+    ]).past.len
+  expect result == 3
+
+test "undo with nothing to undo changes nothing"
+  do replay([Undo]) == opened()
+  expect result == true

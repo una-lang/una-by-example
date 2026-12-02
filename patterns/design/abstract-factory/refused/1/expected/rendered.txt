@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `first_weekday` is refuted
+    ╭─[ src/calendar.una:34:24 ]
+    │
+ 17 │     ensures 0 <= result and result < 7
+    │             ─────────────┬────────────
+    │                          ╰────────────── ensures clause
+    │
+ 34 │   op first_weekday() = 7
+    │                        ┬
+    │                        ╰── postcondition of `first_weekday` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `0 <= result and result < 7` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-4a2c3336a6d7 (postcondition) is refuted: 0 <= result and result < 7
+    │
+    │ Note 2: counterexample: result = 7
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

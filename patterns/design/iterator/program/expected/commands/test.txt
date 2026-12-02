@@ -1,0 +1,7 @@
+$ una test .
+test backfill "the windows cover every hour once" ... ok
+test backfill "100 hours in windows of 24 are 5 windows, the last one short" ... ok
+test backfill "an empty span has no window" ... ok
+test backfill "skipping past the end stops at the end" ... ok
+
+4 tests: 4 passed, 0 failed

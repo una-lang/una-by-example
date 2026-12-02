@@ -1,0 +1,7 @@
+body: Source Serif 11pt, weight 400, indent 0pt, 6pt above
+quotation: Source Serif 11pt, weight 400 italic, indent 22pt, 6pt above
+heading 1: Source Serif 29pt, weight 700, indent 0pt, 29pt above
+heading 2: Source Serif 23pt, weight 700, indent 0pt, 23pt above
+heading 3: Source Serif 18pt, weight 700, indent 0pt, 18pt above
+heading 4: Source Serif 14pt, weight 700, indent 0pt, 14pt above
+body, after: Source Serif 11pt, weight 400, indent 0pt, 6pt above

@@ -1,0 +1,11 @@
+backfill of hours 0..<100, a day at a time:
+  hours 0..<24: 960 rows
+  hours 24..<48: 960 rows
+  hours 48..<72: 960 rows
+  hours 72..<96: 960 rows
+  hours 96..<100: 160 rows
+4000 rows
+again, from a cursor kept after 3 windows (Walk(at: 72, stop: 100, width: 24)):
+  hours 72..<96: 960 rows
+  hours 96..<100: 160 rows
+1120 rows

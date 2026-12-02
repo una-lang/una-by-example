@@ -1,0 +1,7 @@
+$ una test .
+test styles "the smallest heading is one step above the body" ... ok
+test styles "a size near the top of the scale stops at the largest the printer accepts" ... ok
+test styles "a copy that is changed leaves the prototype as it was" ... ok
+test styles "a quotation keeps the size of the style it starts from" ... ok
+
+4 tests: 4 passed, 0 failed

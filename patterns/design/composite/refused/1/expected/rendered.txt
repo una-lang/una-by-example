@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `whole_blocks` is refuted
+    ╭─[ src/disk.una:25:3 ]
+    │
+ 23 │   ensures result >= bytes and result < bytes + block
+    │           ─────────────────────┬────────────────────
+    │                                ╰────────────────────── ensures clause
+    │
+ 25 │   bytes / block * block
+    │   ──────────┬──────────
+    │             ╰──────────── postcondition of `whole_blocks` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result >= bytes and result < bytes + block` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-41f614d1ac1d (postcondition) is refuted: result >= bytes and result < bytes + block
+    │
+    │ Note 2: counterexample: bytes = 1, result = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

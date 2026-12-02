@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `issue` is refuted
+    ╭─[ src/invoices.una:48:5 ]
+    │
+ 32 │     ensures result.net == net and result.tax <= net and result.gross == result.net + result.tax
+    │             ─────────────────────────────────────────┬─────────────────────────────────────────
+    │                                                      ╰─────────────────────────────────────────── ensures clause
+    │
+ 48 │     Invoice(net, tax, gross, basis_of_tax: "21% standard rate")
+    │     ─────────────────────────────┬─────────────────────────────
+    │                                  ╰─────────────────────────────── postcondition of `issue` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.net == net and result.tax <= net and result.gross == result.net + result.tax` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-69c60fd48aa1 (postcondition) is refuted: result.net == net and result.tax <= net and result.gross == result.net + result.tax
+    │
+    │ Note 2: counterexample: net = 3, result = Invoice#0, result.gross = 4, result.net = 3, result.tax = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

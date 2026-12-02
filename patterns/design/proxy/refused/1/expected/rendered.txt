@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `request` is refuted
+    ╭─[ src/records.una:35:5 ]
+    │
+ 26 │     ensures releasable(result.level)
+    │             ────────────┬───────────
+    │                         ╰───────────── ensures clause
+    │
+ 35 │     document
+    │     ────┬───
+    │         ╰───── postcondition of `request` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `releasable(result.level)` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-49cd286121e3 (postcondition) is refuted: releasable(result.level)
+    │
+    │ Note 2: counterexample: result = Document#0, result.level = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

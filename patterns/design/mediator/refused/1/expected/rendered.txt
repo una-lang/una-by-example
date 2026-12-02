@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `schedule` is refuted
+    ╭─[ src/tower.una:47:3 ]
+    │
+ 43 │   ensures result.minute >= runway.free
+    │           ──────────────┬─────────────
+    │                         ╰─────────────── ensures clause
+    │
+ 47 │   Slot(minute, after: Runway(free: minute + occupancy(request.movement)))
+    │   ───────────────────────────────────┬───────────────────────────────────
+    │                                      ╰───────────────────────────────────── postcondition of `schedule` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.minute >= runway.free` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-b61ecbe6f2a7 (postcondition) is refuted: result.minute >= runway.free
+    │
+    │ Note 2: counterexample: request = Request#0, request.earliest = 0, request.movement = Landing, result = Slot#0, result.minute = 0, runway = Runway#0, runway.free = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

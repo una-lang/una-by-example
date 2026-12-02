@@ -1,0 +1,7 @@
+$ una test .
+test tower "a request on a free runway goes at its earliest minute" ... ok
+test tower "a request behind another waits for the runway" ... ok
+test tower "three landings at one minute end nine minutes later" ... ok
+test tower "a minute of the day reads as a clock" ... ok
+
+4 tests: 4 passed, 0 failed

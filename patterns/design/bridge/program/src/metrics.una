@@ -1,0 +1,94 @@
+module metrics
+
+--- Where measurements go. Each backend that stores them is one handler of it.
+pub capability Sink
+  --- A value as it is now, such as a latency.
+  op gauge(name: Text, value: Int) -> Unit
+  --- A number of events to add to a running total, such as requests served.
+  op count(name: Text, events: Nat) -> Unit
+
+--- The percentiles a latency report gives.
+const percentiles: List[Int] = [50, 95, 99]
+
+--- The value at a percentile of a sorted sample, by the nearest-rank method: the smallest value
+--- with at least `percent`% of the sample at or below it.
+pub nearest_rank(sorted: List[Int], percent: Int) -> Int
+=
+  const rank = (percent * sorted.len + 99) / 100
+  sorted.at(index: rank - 1).or_else(default: 0)
+
+--- Reports the latencies of a system: its median, 95th and 99th percentiles, as gauges.
+pub report_latency(system: Text, millis: List[Int]) -> Unit
+  uses @sink: Sink[gauge]
+=
+  const sorted = millis.sort()
+  for percent in percentiles
+    const value = nearest_rank(sorted, percent)
+    @sink.gauge("{system}.latency.p{percent}", value)
+
+--- Reports the requests of a system and how many of them failed on the server's side (a status
+--- of 500 to 599), as counts.
+pub report_errors(system: Text, statuses: List[Int]) -> Unit
+  uses @sink: Sink[count]
+=
+  var failed: Nat = 0
+  for status in statuses
+    if status / 100 == 5
+      failed = failed + 1
+  @sink.count("{system}.requests", events: statuses.len)
+  @sink.count("{system}.errors", events: failed)
+
+--- The StatsD line protocol: `name:value|g` for a gauge and `name:value|c` for a count.
+handler statsd() for Sink
+  uses @console: Console[print]
+  op gauge(name, value) = @console.print("{name}:{value}|g")
+  op count(name, events) = @console.print("{name}:{events}|c")
+
+--- A name as the Prometheus text format spells it: with underscores where the dots are.
+underscored(name: Text) -> Text = name.replace(pattern: ".", by: "_")
+
+--- The Prometheus text format: `name value`, and counters ending in `_total`.
+handler prometheus() for Sink
+  uses @console: Console[print]
+  op gauge(name, value) = @console.print("{underscored(name)} {value}")
+  op count(name, events) = @console.print("{underscored(name)}_total {events}")
+
+--- Both reports of one system, to whichever sink is in force.
+pub report(system: Text, millis: List[Int], statuses: List[Int]) -> Unit
+  uses @sink: Sink[gauge, count]
+=
+  report_latency(system, millis)
+  report_errors(system, statuses)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const millis = [12, 15, 11, 240, 18, 14, 13, 16, 19, 17, 12, 15, 980, 14, 13, 18, 16, 12, 15, 21]
+  const statuses = [200, 200, 404, 200, 503, 200, 200, 500, 200, 201]
+  @console.print("-- statsd --")
+  report("checkout", millis, statuses) with @sink = statsd()
+  @console.print("-- prometheus --")
+  report("checkout", millis, statuses) with @sink = prometheus()
+
+--- A sink that keeps nothing: for tests.
+handler discard() for Sink
+  op gauge(name, value) = unit
+  op count(name, events) = unit
+
+test "the median of ten values is the fifth"
+  do nearest_rank([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], percent: 50)
+  expect result == 5
+
+test "the 95th percentile of ten values is the largest"
+  do nearest_rank([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], percent: 95)
+  expect result == 10
+
+test "an empty sample gives 0"
+  do nearest_rank([], percent: 99)
+  expect result == 0
+
+test "a latency report sends gauges and no counts"
+  given @sink = discard()
+  do report_latency("checkout", millis: [30, 10, 20])
+  expect performed @sink.gauge
+  expect not performed @sink.count

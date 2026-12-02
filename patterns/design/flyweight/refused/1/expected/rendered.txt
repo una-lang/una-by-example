@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `intern` is refuted
+    ╭─[ src/sheet.una:40:5 ]
+    │
+ 29 │   ensures 0 <= result and result < pool.texts.len
+    │           ───────────────────┬───────────────────
+    │                              ╰───────────────────── ensures clause
+    │
+ 40 │     id
+    │     ─┬
+    │      ╰── postcondition of `intern` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `0 <= result and result < pool.texts.len` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-aa5b3f15f2d2 (postcondition) is refuted: 0 <= result and result < pool.texts.len
+    │
+    │ Note 2: counterexample: pool = SharedStrings#0, pool.index = Map#0, pool.texts = List#1, pool.texts.len = 0, text = Text#0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

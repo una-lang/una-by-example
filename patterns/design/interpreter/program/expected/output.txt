@@ -1,0 +1,3 @@
+let net = (units * price) in (net + ((net * 20) / 100)) = 18000
+(units / packs): divided by zero
+((units * price) - coupon): `coupon` is not a value of the order

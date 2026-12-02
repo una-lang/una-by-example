@@ -1,0 +1,10 @@
+$ una test .
+test calendar "1970-01-01 is day zero" ... ok
+test calendar "2000-01-01 was a Saturday" ... ok
+test calendar "February has 29 days in a leap year, and 1900 was not one" ... ok
+test calendar "the months alternate, with July and August both long" ... ok
+test calendar "a week from Monday puts Sunday in the last column" ... ok
+test calendar "a date in the United States is month first" ... ok
+test calendar "a date in ISO 8601 is year first, with two digits for month and day" ... ok
+
+7 tests: 7 passed, 0 failed

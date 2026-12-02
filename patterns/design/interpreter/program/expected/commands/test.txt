@@ -1,0 +1,7 @@
+$ una test .
+test formulas "a `let` hides an outer name of the same name" ... ok
+test formulas "division rounds down" ... ok
+test formulas "a division by a value that is zero is a failure" ... ok
+test formulas "a name the scope does not bind is a failure" ... ok
+
+4 tests: 4 passed, 0 failed

@@ -1,0 +1,11 @@
+[U3002] Error: `@sink` permits `count`, not `gauge`
+    ╭─[ src/metrics.una:40:9 ]
+    │
+ 40 │   @sink.gauge("{system}.errors_per_thousand", value: failed * 1000 / max(statuses.len, b: 1))
+    │         ──┬──
+    │           ╰──── `@sink` permits `count`, not `gauge`
+    │
+    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): add `gauge` to the `uses` clause of `@sink`; this is an authority change of the public header of `report_errors`, which every caller in every module must then hold; edit src/metrics.una:32:3..32:26 to "uses @sink: Sink[gauge, count]"
+    │
+    │ Note: run `una explain U3002` for an explanation
+────╯

@@ -1,0 +1,8 @@
+$ una test .
+test editor "undo gives back the draft before the change" ... ok
+test editor "redo gives back the draft that undo left" ... ok
+test editor "a change after an undo leaves nothing to redo" ... ok
+test editor "the history keeps only the newest drafts" ... ok
+test editor "undo with nothing to undo changes nothing" ... ok
+
+5 tests: 5 passed, 0 failed

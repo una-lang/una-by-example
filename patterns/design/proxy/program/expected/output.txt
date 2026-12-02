@@ -1,0 +1,5 @@
+#0  public: Annual budget  staff: Annual budget, level 0
+#1  public: withheld  staff: Staff salaries, level 2
+#2  public: withheld  staff: Building plans, level 1
+#3  public: Council minutes  staff: Council minutes, level 0
+#4  public: no such document  staff: no such document

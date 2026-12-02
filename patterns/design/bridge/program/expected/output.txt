@@ -1,0 +1,12 @@
+-- statsd --
+checkout.latency.p50:15|g
+checkout.latency.p95:240|g
+checkout.latency.p99:980|g
+checkout.requests:10|c
+checkout.errors:2|c
+-- prometheus --
+checkout_latency_p50 15
+checkout_latency_p95 240
+checkout_latency_p99 980
+checkout_requests_total 10
+checkout_errors_total 2

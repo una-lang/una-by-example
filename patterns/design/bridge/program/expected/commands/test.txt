@@ -1,0 +1,7 @@
+$ una test .
+test metrics "the median of ten values is the fifth" ... ok
+test metrics "the 95th percentile of ten values is the largest" ... ok
+test metrics "an empty sample gives 0" ... ok
+test metrics "a latency report sends gauges and no counts" ... ok
+
+4 tests: 4 passed, 0 failed

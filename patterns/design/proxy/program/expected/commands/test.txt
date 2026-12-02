@@ -1,0 +1,5 @@
+$ una test .
+test records "a public document goes through" ... ok
+test records "a restricted document is withheld" ... ok
+
+2 tests: 2 passed, 0 failed

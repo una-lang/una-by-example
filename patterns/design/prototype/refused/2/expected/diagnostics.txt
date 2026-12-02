@@ -1,0 +1,3 @@
+error U2019 at src/styles.una:43:3: `base` is not editable; declare it `var base`, or the parameter `edit base`
+error U2019 at src/styles.una:44:3: `base` is not editable; declare it `var base`, or the parameter `edit base`
+error U2019 at src/styles.una:45:3: `base` is not editable; declare it `var base`, or the parameter `edit base`

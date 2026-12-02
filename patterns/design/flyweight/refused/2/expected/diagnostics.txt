@@ -1,0 +1,2 @@
+error U5001 at src/sheet.una:35:5: postcondition of `intern` is refuted
+  counterexample: pool = "SharedStrings#0", pool.index = "Map#2", pool.texts = "List#3", text = "Text#0"

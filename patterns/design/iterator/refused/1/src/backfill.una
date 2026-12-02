@@ -1,0 +1,136 @@
+module backfill
+
+--- A width of a window, in hours: at least one.
+pub kind Width = Int where it >= 1
+
+--- Hours from `start` up to `end`, `end` left out.
+pub kind Span
+  start: Int
+  end: Int
+
+--- A span that holds at least one hour.
+pub kind Window = Span where it.start < it.end
+
+--- A walk over the hours from `at` up to `stop`, in windows of `width` hours.
+pub kind Walk
+  at: Int
+  stop: Int
+  width: Width
+
+--- Where a walk stands: never past its stop. A cursor is a value, so keeping it, copying it
+--- or starting again from it costs nothing and changes nothing.
+pub kind Cursor = Walk where it.at <= it.stop
+
+--- A walk over the hours from `first` up to `stop`.
+pub windows(first: Int, stop: Int, width: Width) -> Cursor
+  requires first <= stop
+=
+  Walk(at: first, stop, width)
+
+--- Whether the walk has a window left.
+pub predicate reflect has_next(cursor: Cursor) -> Bool = cursor.at < cursor.stop
+
+--- The window the cursor stands on: it starts at the cursor, and ends after `width` hours or
+--- at the stop, whichever comes first.
+pub current(cursor: Cursor) -> Window
+  requires has_next(cursor)
+  ensures result.start == cursor.at
+  ensures result.end <= cursor.at + cursor.width and result.end <= cursor.stop
+  ensures result.end == cursor.at + cursor.width or result.end == cursor.stop
+=
+  Span(start: cursor.at, end: min(cursor.at + cursor.width, b: cursor.stop))
+
+--- The cursor on the next window. Its position is pinned by the same three facts as the end of
+--- the current window, so the next window starts where this one ends.
+pub advance(cursor: Cursor) -> Cursor
+  requires has_next(cursor)
+  ensures result.at > cursor.at
+  ensures result.at <= cursor.at + cursor.width and result.at <= cursor.stop
+  ensures result.at == cursor.at + cursor.width or result.at == cursor.stop
+  ensures result.stop == cursor.stop and result.width == cursor.width
+=
+  Walk(at: cursor.at + cursor.width, stop: cursor.stop, width: cursor.width)
+
+--- The hours between the end of the current window and the start of the next: none. The two
+--- contracts above pin both to the same number, and this one makes the verifier say so.
+pub gap(cursor: Cursor) -> Int
+  requires has_next(cursor)
+  ensures result == 0
+=
+  advance(cursor).at - current(cursor).end
+
+--- The cursor `count` windows further on, or at the stop if the walk ends first.
+pub skip(cursor: Cursor, count: Nat) -> Cursor
+  ensures result.stop == cursor.stop and result.at >= cursor.at
+=
+  if count == 0 or not has_next(cursor)
+    cursor
+  else
+    skip(advance(cursor), count: count - 1)
+
+--- Where the rows of a window go. It answers how many rows it loaded.
+pub capability Loader
+  op load(window: Window) -> Int
+    ensures result >= 0
+
+--- Loads every window from the cursor to the stop, in order, and answers the rows loaded.
+pub drain(cursor: Cursor) -> Int
+  ensures result >= 0
+  uses @loader: Loader[load]
+=
+  if has_next(cursor)
+    const rows = @loader.load(current(cursor))
+    const rest = drain(advance(cursor))
+    rows + rest
+  else
+    0
+
+--- Rows the stand-in table holds for each hour.
+const rows_per_hour: Nat = 40
+
+--- A stand-in for the table: it says what it loads, at `rows_per_hour` rows an hour.
+pub handler printed() for Loader
+  uses @console: Console[print]
+  op load(window) =
+    const rows = rows_per_hour * (window.end - window.start)
+    @console.print("  hours {window.start}..<{window.end}: {rows} rows")
+    rows
+
+--- A stand-in that loads nothing and counts the hours: for tests.
+pub handler hours() for Loader
+  op load(window) = window.end - window.start
+
+--- A stand-in that loads nothing and counts the windows: for tests.
+pub handler counted() for Loader
+  op load(window) = 1
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const span = windows(first: 0, stop: 100, width: 24)
+  @console.print("backfill of hours 0..<100, a day at a time:")
+  const rows = drain(span) with @loader = printed()
+  @console.print("{rows} rows")
+  const kept = skip(span, count: 3)
+  @console.print("again, from a cursor kept after 3 windows ({kept}):")
+  const again = drain(kept) with @loader = printed()
+  @console.print("{again} rows")
+
+test "the windows cover every hour once"
+  given @loader = hours()
+  do drain(windows(first: 7, stop: 107, width: 24))
+  expect result == 100
+
+test "100 hours in windows of 24 are 5 windows, the last one short"
+  given @loader = counted()
+  do drain(windows(first: 0, stop: 100, width: 24))
+  expect result == 5
+
+test "an empty span has no window"
+  given @loader = counted()
+  do drain(windows(first: 50, stop: 50, width: 24))
+  expect result == 0
+
+test "skipping past the end stops at the end"
+  do skip(windows(first: 0, stop: 100, width: 24), count: 9).at
+  expect result == 100
