@@ -1,0 +1,239 @@
+---
+pattern: 1
+title: Timeout
+summary: A call to a remote service may never answer, and the caller must stop waiting at a known time and say what it does then.
+editions: ["0.5"]
+codes: [U2028, U3008]
+---
+
+# Timeout
+
+A deadline written in milliseconds that the checker counts, a time-out that is a failure like any other, and a test that waits nine hundred milliseconds in no time at all.
+
+## The problem
+
+A checkout page shows a price in the customer's currency, and asks a remote exchange-rate service for the rate. Most of the time the service answers in a few milliseconds. Sometimes it hangs: the connection is open, and nothing comes back. A page that waits for it hangs too. The shop wants every call to the service to stop at a known time, and the page to say "no price" rather than spin. It wants the time limit to be clearly a duration, not a bare number someone may read as seconds, and it wants the case "too late" to be handled wherever the call is made, not discovered in production.
+
+## Una's form
+
+`within` puts a deadline on one statement ([Concurrency](/learn/concurrency/)). The deadline is an `Int of Millisecond`, a number with a unit of measure from `std.time`, so a bare `250` is refused. A `within` can always fail, so the line under it says what happens then, as for any call that can fail ([Results and failures](/learn/failure/)):
+
+```una include="program/src/rates.una#price"
+--- The price of `amount` units of `currency`, if the service answers within 250 ms.
+pub price(amount: Int, currency: Text) -> Int
+  requires amount >= 0
+  uses @rates: Rates[rate]
+  fails QuoteError
+=
+  const cents = @rates.rate(currency) within 250 * millisecond
+    if error pass
+  amount * cents
+```
+
+`if error pass` passes a time-out on as the function's own `TimedOut`, so the kind of failures names it next to the failures of the service:
+
+```una include="program/src/rates.una#QuoteError"
+--- How a quote can fail: the service said no, or it did not answer in time.
+pub kind QuoteError = Unavailable | TimedOut
+```
+
+What makes the form Una's own is that the time-out is not an exception thrown from a timer, and not a special value. It is a variant of a declared kind, it appears in the header through `fails QuoteError`, and every caller of `price` must say what it does with it. The rule that an answer at the deadline is late is part of the language, so a test can state it.
+
+## The program
+
+```una title="program/src/rates.una" verified="check, run, test" include="program/src/rates.una"
+module rates
+
+import std.testing (elapse)
+import std.time (Millisecond, millisecond)
+
+--- How a quote can fail: the service said no, or it did not answer in time.
+pub kind QuoteError = Unavailable | TimedOut
+
+--- A wait, in milliseconds, of at least zero.
+pub kind Delay = Int of Millisecond where it >= 0
+
+--- The remote exchange-rate service: the price of one unit of `currency`, in cents.
+pub capability Rates
+  op rate(currency: Text) -> Int
+    ensures result >= 1
+    fails QuoteError
+
+--- The price of `amount` units of `currency`, if the service answers within 250 ms.
+pub price(amount: Int, currency: Text) -> Int
+  requires amount >= 0
+  uses @rates: Rates[rate]
+  fails QuoteError
+=
+  const cents = @rates.rate(currency) within 250 * millisecond
+    if error pass
+  amount * cents
+
+--- What a checkout page shows: the price, or why there is none.
+pub shown(amount: Int, currency: Text) -> Text
+  requires amount >= 0
+  uses @rates: Rates[rate]
+=
+  const found = attempt price(amount, currency: currency)
+  when found
+    is Ok(cents) -> "{amount} {currency}: {cents} cents"
+    is Err(failure) -> "{amount} {currency}: no price, {failure}"
+
+--- A stand-in for the service that answers at once.
+pub handler instant(cents: Int) for Rates
+  op rate(currency) =
+    if cents >= 1
+      cents
+    else
+      fail Unavailable
+
+--- A stand-in for the service that is down.
+pub handler down() for Rates
+  op rate(currency) = fail Unavailable
+
+--- A stand-in for the service that takes `delay` to answer, on the test's virtual clock.
+pub handler slow(delay: Delay, cents: Int) for Rates
+  op rate(currency) =
+    elapse(delay)
+    if cents >= 1
+      cents
+    else
+      fail Unavailable
+
+--- Two quotes: one from a service that answers, one from a service that is down.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const euros = shown(3, currency: "EUR") with @rates = instant(cents: 108)
+  @console.print(euros)
+  const yen = shown(500, currency: "JPY") with @rates = down()
+  @console.print(yen)
+
+test "an answer after 100 ms is in time"
+  given @rates = slow(delay: 100 * millisecond, cents: 108)
+  do shown(3, currency: "EUR")
+  expect result == "3 EUR: 324 cents"
+
+test "an answer after 900 ms is cut at 250 ms"
+  given @rates = slow(delay: 900 * millisecond, cents: 108)
+  do shown(3, currency: "EUR")
+  expect result == "3 EUR: no price, TimedOut"
+
+test "an answer at exactly 250 ms is late"
+  given @rates = slow(delay: 250 * millisecond, cents: 108)
+  do shown(3, currency: "EUR")
+  expect result == "3 EUR: no price, TimedOut"
+```
+
+`una run .` prints:
+
+```text include="program/expected/output.txt"
+3 EUR: 324 cents
+500 JPY: no price, Unavailable
+```
+
+Three things to read in it:
+
+- The service is a capability, and the stand-ins are handlers written in Una. `main` installs one that answers at once and one that is down, so the run is the same every time and takes no real time. The real network is not on this page.
+- The handler `slow` waits with `elapse` of `std.testing`, which moves the test's virtual clock. Under it a deadline passes only through the program's own waits, so the test of a 900 ms answer is exact and instant. `elapse` may be used only in a handler that tests install with `given`; `main` cannot install `slow`.
+- `shown` keeps the failure as a value with `attempt`, and prints its variant. The page tells the customer whether the service said no or did not answer in time.
+
+`una test .` prints:
+
+```text include="program/expected/commands/test.txt"
+$ una test .
+test rates "an answer after 100 ms is in time" ... ok
+test rates "an answer after 900 ms is cut at 250 ms" ... ok
+test rates "an answer at exactly 250 ms is late" ... ok
+
+3 tests: 3 passed, 0 failed
+```
+
+## What is proven, tested and assumed
+
+| Claim | Status | How |
+| --- | --- | --- |
+| The deadline is a duration in milliseconds, of at least 1 | proven | Its type, `Int of Millisecond`, and the `refinement` obligation the checker puts on every deadline. |
+| A time-out is handled at the call that can time out | proven | A rule of the checker: a `within` without an `if error` clause or `attempt` is refused. |
+| A time-out reaches a caller of `price` only as `TimedOut` of `QuoteError` | proven | `if error pass` after `within` is accepted only when the function's kind has `TimedOut` without fields. |
+| Every rate the service gives is at least 1 cent | proven | The `ensures` of the operation `rate`, against each handler. |
+| An answer after 100 ms is used; one after 900 ms, or at exactly 250 ms, is not | tested | Three tests, on the virtual clock, for the delays they name. |
+| A request cut at its deadline may still have reached the service | assumed | A fact of networks: what was sent stays sent. Una's runtime marks such a request as an effect in doubt; see Limits. |
+| The real service answers in time on most days | assumed | A fact about the service. The page has no real client. |
+
+A deadline without its unit is refused. Here the `250 * millisecond` loses its unit:
+
+```diff include="program..refused/1:src/rates.una"
+--- a/src/rates.una
++++ b/src/rates.una
+@@ -21,7 +21,7 @@
+   uses @rates: Rates[rate]
+   fails QuoteError
+ =
+-  const cents = @rates.rate(currency) within 250 * millisecond
++  const cents = @rates.rate(currency) within 250
+     if error pass
+   amount * cents
+ 
+```
+
+`una check .` answers with [U2028](/docs/errors/U2028/):
+
+```text include="refused/1/expected/rendered.txt"
+[U2028] Error: the deadline of `within` is an `Int of Millisecond` from `std.time`, found `Int`
+    ╭─[ src/rates.una:24:46 ]
+    │
+ 24 │   const cents = @rates.rate(currency) within 250
+    │                                              ─┬─
+    │                                               ╰─── the deadline of `within` is an `Int of Millisecond` from `std.time`, found `Int`
+    │
+    │ Help: repair 1: write the deadline in milliseconds, as `100 * millisecond` with `import std.time (millisecond)`
+    │
+    │ Note: run `una explain U2028` for an explanation
+────╯
+```
+
+A time-out cannot slip into a kind of failures that has no word for it. Here `QuoteError` loses its `TimedOut`, and `price` still passes its failures on:
+
+```diff include="program..refused/2:src/rates.una"
+--- a/src/rates.una
++++ b/src/rates.una
+@@ -3,8 +3,8 @@
+ import std.testing (elapse)
+ import std.time (Millisecond, millisecond)
+ 
+---- How a quote can fail: the service said no, or it did not answer in time.
+-pub kind QuoteError = Unavailable | TimedOut
++--- How a quote can fail: the service said no.
++pub kind QuoteError = | Unavailable
+ 
+ --- A wait, in milliseconds, of at least zero.
+ pub kind Delay = Int of Millisecond where it >= 0
+```
+
+`una check .` answers with [U3008](/docs/errors/U3008/), and names the two ways out:
+
+```text include="refused/2/expected/rendered.txt"
+[U3008] Error: `if error pass` after `within` passes its time-out as `TimedOut` of `QuoteError`, which has no variant `TimedOut` without fields; add one to `QuoteError`, or handle the failure with `if error use` or `if error fail`
+    ╭─[ src/rates.una:25:5 ]
+    │
+ 25 │     if error pass
+    │     ──────┬──────
+    │           ╰──────── `if error pass` after `within` passes its time-out as `TimedOut` of `QuoteError`, which has no variant `TimedOut` without fields; add one to `QuoteError`, or handle the failure with `if error use` or `if error fail`
+    │
+    │ Note: run `una explain U3008` for an explanation
+────╯
+```
+
+## What it replaces elsewhere
+
+Elsewhere a time-out is often an option of an HTTP client, set in seconds or milliseconds by the name of a field, and a call that passes it throws an exception of a timer type, or returns an error value the caller may ignore. Another common form is a context or a cancellation token passed down every call, with a deadline inside it, which each function must remember to look at.
+
+In Una the deadline belongs to the statement it bounds, its unit is checked, and its expiry is a variant of a declared kind, handled where the call is made. A deadline also cancels the work below it at its next check point, so no function needs to look at a token. A test sets the time with handlers instead of with a fake clock passed through the code.
+
+## Limits
+
+- The deadline bounds how long the caller waits, not what the service does. A request cut at its deadline may have reached the service and been done there. A call that changes something, and may be cut, needs a receiver that recognizes a repeat. See [Idempotent receiver](/patterns/distributed/idempotent-receiver/).
+- In edition 0.5, only operations of `Http` are interrupted while they wait. Other work inside a `within`, such as a long computation in a handler, stops at its next check point, and an operation in progress completes first.
+- Whether a `within` timed out depends on timing. The checker gives each `within` a timing label, so a time-out over work on `secret` data cannot change what a `public` line prints. This page uses only `public` data.
+- The verifier proves the shape of the handling, not that 250 ms is the right deadline. That is a choice about the service, which only measurement informs.

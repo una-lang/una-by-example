@@ -8,3 +8,4 @@ The groups:
 
 - [Structures and algorithms](/patterns/structures-and-algorithms/): searches, sorts, trees and graphs, with the bounds and sizes their headers promise.
 - [Design](/patterns/design/): the problems of the classic design patterns and of more recent ones.
+- [Distributed](/patterns/distributed/): calls over a network that fail, come late or arrive twice, and the forms Una gives their answers.

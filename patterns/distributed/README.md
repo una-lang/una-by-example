@@ -1,0 +1,6 @@
+# Distributed
+
+The problems of programs that talk to other programs over a network: calls that fail, answers that come late or never, and requests that arrive twice. An entry is named after the pattern that is known for the problem. In Una the network is a capability, so a function that may call it, or wait, says so in its header, and each program here stands in for the network with handlers written in Una. What the real network does is assumed, and each entry says so.
+
+- [Retry with backoff](/patterns/distributed/retry-with-backoff/): tries that stop, waits that grow, and a longest wait the verifier proves.
+- [Timeout](/patterns/distributed/timeout/): a deadline in milliseconds the checker counts, and a time-out handled at the call like any failure.

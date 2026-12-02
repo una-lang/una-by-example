@@ -1,0 +1,9 @@
+LAMP-01: 12 units
+  wait 100 ms
+  wait 200 ms
+DESK-02: 12 units
+  wait 100 ms
+  wait 200 ms
+  wait 400 ms
+RUG-07: gave up, Unavailable
+CHAIR-09: gave up, Rejected

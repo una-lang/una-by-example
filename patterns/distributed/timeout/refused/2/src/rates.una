@@ -1,0 +1,81 @@
+module rates
+
+import std.testing (elapse)
+import std.time (Millisecond, millisecond)
+
+--- How a quote can fail: the service said no.
+pub kind QuoteError = | Unavailable
+
+--- A wait, in milliseconds, of at least zero.
+pub kind Delay = Int of Millisecond where it >= 0
+
+--- The remote exchange-rate service: the price of one unit of `currency`, in cents.
+pub capability Rates
+  op rate(currency: Text) -> Int
+    ensures result >= 1
+    fails QuoteError
+
+--- The price of `amount` units of `currency`, if the service answers within 250 ms.
+pub price(amount: Int, currency: Text) -> Int
+  requires amount >= 0
+  uses @rates: Rates[rate]
+  fails QuoteError
+=
+  const cents = @rates.rate(currency) within 250 * millisecond
+    if error pass
+  amount * cents
+
+--- What a checkout page shows: the price, or why there is none.
+pub shown(amount: Int, currency: Text) -> Text
+  requires amount >= 0
+  uses @rates: Rates[rate]
+=
+  const found = attempt price(amount, currency: currency)
+  when found
+    is Ok(cents) -> "{amount} {currency}: {cents} cents"
+    is Err(failure) -> "{amount} {currency}: no price, {failure}"
+
+--- A stand-in for the service that answers at once.
+pub handler instant(cents: Int) for Rates
+  op rate(currency) =
+    if cents >= 1
+      cents
+    else
+      fail Unavailable
+
+--- A stand-in for the service that is down.
+pub handler down() for Rates
+  op rate(currency) = fail Unavailable
+
+--- A stand-in for the service that takes `delay` to answer, on the test's virtual clock.
+pub handler slow(delay: Delay, cents: Int) for Rates
+  op rate(currency) =
+    elapse(delay)
+    if cents >= 1
+      cents
+    else
+      fail Unavailable
+
+--- Two quotes: one from a service that answers, one from a service that is down.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const euros = shown(3, currency: "EUR") with @rates = instant(cents: 108)
+  @console.print(euros)
+  const yen = shown(500, currency: "JPY") with @rates = down()
+  @console.print(yen)
+
+test "an answer after 100 ms is in time"
+  given @rates = slow(delay: 100 * millisecond, cents: 108)
+  do shown(3, currency: "EUR")
+  expect result == "3 EUR: 324 cents"
+
+test "an answer after 900 ms is cut at 250 ms"
+  given @rates = slow(delay: 900 * millisecond, cents: 108)
+  do shown(3, currency: "EUR")
+  expect result == "3 EUR: no price, TimedOut"
+
+test "an answer at exactly 250 ms is late"
+  given @rates = slow(delay: 250 * millisecond, cents: 108)
+  do shown(3, currency: "EUR")
+  expect result == "3 EUR: no price, TimedOut"

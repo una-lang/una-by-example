@@ -1,0 +1,6 @@
+$ una test .
+test stock "a service down twice answers on the third try" ... ok
+test stock "three failures wait 700 ms, so a budget of 701 ms is enough" ... ok
+test stock "a budget of 700 ms is not" ... ok
+
+3 tests: 3 passed, 0 failed

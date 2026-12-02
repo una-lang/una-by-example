@@ -1,0 +1,6 @@
+$ una test .
+test rates "an answer after 100 ms is in time" ... ok
+test rates "an answer after 900 ms is cut at 250 ms" ... ok
+test rates "an answer at exactly 250 ms is late" ... ok
+
+3 tests: 3 passed, 0 failed
