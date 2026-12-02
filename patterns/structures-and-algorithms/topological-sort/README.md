@@ -1,0 +1,223 @@
+---
+pattern: 1
+title: Topological sort
+summary: Steps wait for other steps; in which order can they run, and what happens when two of them wait for each other?
+editions: ["0.5"]
+codes: [U5002]
+---
+
+# Topological sort
+
+An order where every step follows what it waits for, or a declared failure when there is none.
+
+## The problem
+
+A build has steps: fetch the sources, configure, compile, test, package. Some steps wait for others. A build tool must run them in an order where no step starts before the steps it waits for. Kahn's method counts, for each step, how many steps it still waits for, runs the steps that wait for nothing, and lowers the counts of the steps they unlock. When steps wait for each other in a cycle, no order exists, and the usual bug is to return the steps placed so far as if they were the whole plan.
+
+## Una's form
+
+The cycle is not a special value hidden in the result. It is a failure, declared in the header with `fails`, and the header also promises that a plan that comes back holds one entry per step:
+
+```una include="program/src/build.una#Planning..order_of"
+--- Why no order exists.
+pub kind Planning = | Cycle(left: Int)
+
+--- An order of the steps in which each step comes after every step it waits for.
+--- `unlocks` lists, for each step, the steps that wait for it. It fails when some steps wait
+--- for each other in a cycle, and says how many steps were left.
+pub order_of(unlocks: List[List[Int]]) -> List[Int]
+  ensures result.len == unlocks.len
+  fails Planning
+=
+  var waits = unlocks.map(each: fn(next) -> 0)
+  for next in unlocks
+    for step in next
+      when waits.at(index: step)
+        is Some(count) ->
+          edit waits.set(index: step, item: count + 1)
+        is None -> unit
+  var ready: Queue[Int] = empty_queue()
+  for step in 0..<unlocks.len
+    if waits.at(index: step) == Some(0)
+      edit ready.push(item: step)
+  var done: List[Int] = []
+  for turn in 0..<unlocks.len
+    const next = edit ready.pop()
+    when next
+      is Some(step) ->
+        done = done.append(item: step)
+        for later in unlocks.at(index: step).or_else(default: [])
+          when waits.at(index: later)
+            is Some(count) ->
+              edit waits.set(index: later, item: count - 1)
+              if count == 1
+                edit ready.push(item: later)
+            is None -> unit
+      is None -> unit
+  if done.len != unlocks.len
+    fail Cycle(left: unlocks.len - done.len)
+  done
+```
+
+A function that `fails` can only be called where its failure is handled, with an `if error` clause or by `attempt`, which turns it into a `Result`. The check at the end, `if done.len != unlocks.len`, is what makes `ensures result.len == unlocks.len` hold on every normal return. [Failure](/learn/failure/) teaches `fails`, `fail` and `attempt`; [loops](/learn/loops/) and [collections](/learn/collections/) teach the rest.
+
+## The program
+
+```una title="program/src/build.una" verified="check, run, test" include="program/src/build.una"
+module build
+
+import std.collections (Queue, empty_queue)
+
+--- Why no order exists.
+pub kind Planning = | Cycle(left: Int)
+
+--- An order of the steps in which each step comes after every step it waits for.
+--- `unlocks` lists, for each step, the steps that wait for it. It fails when some steps wait
+--- for each other in a cycle, and says how many steps were left.
+pub order_of(unlocks: List[List[Int]]) -> List[Int]
+  ensures result.len == unlocks.len
+  fails Planning
+=
+  var waits = unlocks.map(each: fn(next) -> 0)
+  for next in unlocks
+    for step in next
+      when waits.at(index: step)
+        is Some(count) ->
+          edit waits.set(index: step, item: count + 1)
+        is None -> unit
+  var ready: Queue[Int] = empty_queue()
+  for step in 0..<unlocks.len
+    if waits.at(index: step) == Some(0)
+      edit ready.push(item: step)
+  var done: List[Int] = []
+  for turn in 0..<unlocks.len
+    const next = edit ready.pop()
+    when next
+      is Some(step) ->
+        done = done.append(item: step)
+        for later in unlocks.at(index: step).or_else(default: [])
+          when waits.at(index: later)
+            is Some(count) ->
+              edit waits.set(index: later, item: count - 1)
+              if count == 1
+                edit ready.push(item: later)
+            is None -> unit
+      is None -> unit
+  if done.len != unlocks.len
+    fail Cycle(left: unlocks.len - done.len)
+  done
+
+--- One line that says what came of a plan.
+report(planned: Result[List[Int], Planning], steps: List[Text]) -> Text
+=
+  when planned
+    is Ok(done) -> done.map(each: fn(step) -> steps.at(index: step).or_else(default: "?")).join(separator: ", ")
+    is Err(problem) ->
+      when problem
+        is Cycle(left) -> "a cycle: {left} steps left"
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const steps = ["fetch", "configure", "compile", "test", "package"]
+  const unlocks = [[1, 2], [2], [3, 4], [4], []]
+  const planned = attempt order_of(unlocks)
+  @console.print(report(planned, steps))
+  const looped = attempt order_of([[1], [2, 3], [1], []])
+  @console.print(report(looped, steps))
+
+test "a chain keeps its order"
+  do order_of([[1], [2], []])
+  expect result == [0, 1, 2]
+
+test "independent steps keep their numbering"
+  do order_of([[], [], []])
+  expect result == [0, 1, 2]
+
+test "two steps that wait for each other fail"
+  do order_of([[1], [0]])
+  expect fails Cycle
+```
+
+`una run .` prints the order of the five steps, then the answer for a plan in which steps 1 and 2 wait for each other:
+
+```text include="program/expected/output.txt"
+fetch, configure, compile, test, package
+a cycle: 3 steps left
+```
+
+Three things to read in it:
+
+- `main` calls `order_of` with `attempt`, which gives a `Result`, and `report` reads both cases. A call with neither `attempt` nor an `if error` clause is refused with U3007.
+- A step is pushed onto the queue exactly when its count falls from 1 to 0, so each step enters the queue at most once, and `unlocks.len` turns are enough.
+- Each write to `waits` sits in an arm where `at` gave `Some`, so the verifier knows the index is inside the list, and a step number that does not exist is skipped.
+
+`una test .` prints:
+
+```text include="program/expected/commands/test.txt"
+$ una test .
+test build "a chain keeps its order" ... ok
+test build "independent steps keep their numbering" ... ok
+test build "two steps that wait for each other fail" ... ok
+
+3 tests: 3 passed, 0 failed
+```
+
+## What is proven, tested and assumed
+
+| Claim | Status | How |
+| --- | --- | --- |
+| A plan that comes back holds one entry per step | proven | The `ensures` of `order_of`, on its only normal return. |
+| A cycle is never ignored by a caller | proven | A rule of the checker: a call of a function that `fails` must handle the failure. |
+| Every write to the counts is inside the list | proven | The precondition of `set`, at both calls. |
+| The sort ends | by construction | Every loop walks a range or a list fixed before it starts. |
+| Each step comes after the steps it waits for | tested | The run and three tests, for the plans they name. |
+| A plan holds each step once | by construction | A step is pushed only when its count reaches 0, which happens once. No contract states it. |
+
+Drop the final check, and return whatever was placed, and the package is refused:
+
+```diff include="program..refused/1:src/build.una"
+--- a/src/build.una
++++ b/src/build.una
+@@ -37,8 +37,6 @@
+                 edit ready.push(item: later)
+             is None -> unit
+       is None -> unit
+-  if done.len != unlocks.len
+-    fail Cycle(left: unlocks.len - done.len)
+   done
+ 
+ --- One line that says what came of a plan.
+```
+
+This time `una check .` answers with [U5002](/docs/errors/U5002/), "could not be proven", not with a counterexample. After the loop, the verifier knows nothing about the length of `done`, and its message says so. An unknown is an error, never a pass, so the check that the page removed is the one way to keep the promise.
+
+```text include="refused/1/expected/rendered.txt"
+[U5002] Error: postcondition of `order_of` could not be proven (the loop forgets every fact about the list `done` and the list `waits` but the refinements of their types, and the length of `done` and `waits` when the loop only `set`s its elements, so the counterexample sets `done` and `waits` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
+    ╭─[ src/build.una:12:11 ]
+    │
+ 12 │   ensures result.len == unlocks.len
+    │           ────────────┬────────────
+    │                       ╰────────────── postcondition of `order_of` could not be proven (the loop forgets every fact about the list `done` and the list `waits` but the refinements of their types, and the length of `done` and `waits` when the loop only `set`s its elements, so the counterexample sets `done` and `waits` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
+    │                       │
+    │                       ╰────────────── ensures clause
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.len == unlocks.len` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-97087aa431b6 (postcondition) is unknown: result.len == unlocks.len
+    │
+    │ Note 2: run `una explain U5002` for an explanation
+────╯
+```
+
+## What it replaces elsewhere
+
+Elsewhere a topological sort returns a list, and a cycle is a special case: an exception, an empty list, a null, or a flag the caller is meant to test. Forgetting to test it gives a build that skips steps. In Una the cycle is a variant of a declared failure kind, the caller must handle it to compile, and the length of a plan that does come back is proven.
+
+## Limits
+
+- The order itself is not proven. The contracts can speak of the plan's length, not of which step comes before which, so "every step after the steps it waits for" is tested.
+- The proof of the length comes from the check at the end, not from the loop. As the refused change shows, the verifier forgets what a loop does to a list it appends to. The message of U5002 proposes the way around it: a helper with an `edit` parameter, whose `ensures` states one turn.
+- `Cycle` reports how many steps were left, not which steps form the cycle. Finding the cycle is a second search.

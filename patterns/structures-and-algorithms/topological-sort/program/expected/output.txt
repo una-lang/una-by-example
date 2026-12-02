@@ -1,0 +1,2 @@
+fetch, configure, compile, test, package
+a cycle: 3 steps left
