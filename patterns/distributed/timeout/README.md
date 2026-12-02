@@ -37,7 +37,7 @@ pub price(amount: Int, currency: Text) -> Int
 pub kind QuoteError = Unavailable | TimedOut
 ```
 
-What makes the form Una's own is that the time-out is not an exception thrown from a timer, and not a special value. It is a variant of a declared kind, it appears in the header through `fails QuoteError`, and every caller of `price` must say what it does with it. The rule that an answer at the deadline is late is part of the language, so a test can state it.
+What makes the form Una's own is that the time-out is not an exception thrown from a timer, and not a special value. It is a variant of a declared kind, it appears in the header through `fails QuoteError`, and every caller of `price` must say what it does with it. That holds for the stand-ins on this page; over the host's `Http` the time-out is `internal`, and what that changes is in Limits. The rule that an answer at the deadline is late is part of the language, so a test can state it.
 
 ## The program
 
@@ -234,6 +234,7 @@ In Una the deadline belongs to the statement it bounds, its unit is checked, and
 ## Limits
 
 - The deadline bounds how long the caller waits, not what the service does. A request cut at its deadline may have reached the service and been done there. A call that changes something, and may be cut, needs a receiver that recognizes a repeat. See [Idempotent receiver](/patterns/distributed/idempotent-receiver/).
-- In edition 0.5, only operations of `Http` are interrupted while they wait. Other work inside a `within`, such as a long computation in a handler, stops at its next check point, and an operation in progress completes first.
-- Whether a `within` timed out depends on timing. The checker gives each `within` a timing label, so a time-out over work on `secret` data cannot change what a `public` line prints. This page uses only `public` data.
+- In edition 0.5, only operations of `Http` and `acquire` of `std.limit` are interrupted while they wait. Other work inside a `within`, such as a long computation in a handler, stops at its next check point, and an operation in progress completes first.
+- Whether a `within` timed out depends on timing. The checker gives each `within` a timing label, joined from the data that can change how long the work takes, `secret` data included, and from what runs beside it: in a program whose started tasks or races make `Http` requests, every `within` is at least `internal`. A time-out above `public` cannot change what a `public` line prints, and `if error pass` or `if error fail` on it is refused.
+- Over the host's `Http`, a response and every failure, a time-out included, are labeled `internal`. The form of `price` would not survive as written: `if error pass` and `if error fail` on an `internal` failure are refused, so a real client handles the time-out with `if error use` or `attempt` under an `internal` result, and printing what came back needs a policy. `Rates` here is declared without labels, so a handler over `Http` cannot serve it as written, and this page does not show that client.
 - The verifier proves the shape of the handling, not that 250 ms is the right deadline. That is a choice about the service, which only measurement informs.

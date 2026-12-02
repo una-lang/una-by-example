@@ -232,7 +232,7 @@ The ledger cannot be hidden in a handler either. Here a bank tries to keep it in
 
 Elsewhere an idempotent receiver usually keeps the keys it has seen in a field of a service object, or in a table that a middleware looks at before the handler runs. The rule "record the key with the work" lives in a comment or in a transaction, and a reader learns which code touches the record by searching for the field.
 
-In Una the record is a value that one loop owns and passes on with `edit`. The function that may change it says so in its header, and its contract states how it changes, so a receiver that forgets to record a key is refused by the verifier rather than found in a duplicate charge.
+In Una the record is a value that one loop owns and passes on with `edit`. The function that may change it says so in its header, and its contract states how it changes, so a receiver that records no key is refused by the verifier rather than found in a duplicate charge. The contract counts the keys; that the key recorded is the request's own rests on the code.
 
 ## Limits
 

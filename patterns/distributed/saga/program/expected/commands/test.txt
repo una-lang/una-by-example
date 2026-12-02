@@ -2,5 +2,6 @@ $ una test .
 test checkout "an order whose steps all succeed is shipped" ... ok
 test checkout "no stock fails first, with nothing to undo" ... ok
 test checkout "no carrier undoes the charge, then the hold" ... ok
+test checkout "no carrier performs the refund and the release" ... ok
 
-3 tests: 3 passed, 0 failed
+4 tests: 4 passed, 0 failed

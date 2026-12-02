@@ -8,11 +8,11 @@ codes: [U5001]
 
 # Circuit breaker
 
-The breaker's state is a value that the calling loop owns, and the rule "while open, never call" is a postcondition the verifier proves.
+The breaker's state is a value that the calling loop owns, and the rule "while open, refuse and leave the state alone" is a postcondition the verifier proves; that it never calls the service then follows from the shape of the code.
 
 ## The problem
 
-A shop's pages ask a remote inventory service for stock counts. When the service goes down, each request waits, fails, and the next one does the same: pages slow down, and the service, once it restarts, meets a crowd of requests at once. The shop wants a switch in front of the service. After three failures in a row, it opens, and for a second every call fails at once without touching the network. Then it lets a call through again, and if that call answers, things go back to normal. The switch must never call the service while it is open, and the count of failures must never run past the limit.
+A shop's pages ask a remote inventory service for stock counts. When the service goes down, each request waits, fails, and the next one does the same: pages slow down, and the service, once it restarts, meets a crowd of requests at once. The shop wants a switch in front of the service. After three failures in a row, it opens, and for a second every call fails at once without touching the network. Then it lets calls through again, and counts failures from zero. The switch must never call the service while it is open, and the count of failures must never run past the limit.
 
 ## Una's form
 
@@ -54,7 +54,7 @@ pub call(sku: Text, now: Int, edit breaker: Breaker) -> Outcome
         Failed
 ```
 
-What makes the form Una's own is that the breaker's promises are checked, not documented. The refinement on `Count` is an obligation at every place a count is built, and the two `ensures` hold on every path of `call`, for any state and any time.
+What makes the form Una's own is that the breaker's promises about its state are checked, not documented. The refinement on `Count` is an obligation at every place a count is built, and the two `ensures` hold on every path of `call`, for any state and any time. They speak of the result and the state, not of the operation: that an open breaker does not call the service rests on the code, where the only call is in the other branch.
 
 ## The program
 
@@ -177,7 +177,7 @@ test "a service that never fails never trips it"
 
 Three things to read in it:
 
-- The service is down from 200 ms to 1500 ms. The breaker opens on the third failure, at 600 ms, refuses the calls at 800 to 1400 ms at once, and lets the call at 1600 ms through, which answers.
+- The service is down from 200 ms to 1500 ms. The breaker opens on the third failure, at 600 ms, refuses the calls at 800 to 1400 ms without calling the service, and lets the call at 1600 ms through, which answers.
 - The time of each call is a value, `now`, from a fixed schedule, so the run is the same every time. A real program would read it from the `Clock` capability. The stand-in service is a handler written in Una that is down for a window of time; it learns the time from the request, since a handler keeps no state and holds no clock of its own here. The real network is assumed.
 - `main` and `day` each own their breaker, a `var`. Two loops never share one by accident: a breaker is passed, by name, to the call that may change it.
 
@@ -318,4 +318,5 @@ In Una the same state machine is a kind and a function. The state is a value tha
 - One breaker belongs to one loop. Tasks that call the service side by side cannot share it, since a task cannot change a binding declared outside it; each task, or a loop that serves them, owns its own.
 - After the pause, this breaker counts failures from zero. A common variant lets one trial call through and opens again at once if it fails; that is one more variant of the state, not shown here.
 - The time is a parameter. Reading it from `Clock` inside a program with tasks or deadlines gives it a timing label, which the checker then follows into everything the breaker decides.
-- The verifier proves what `call` does with the state. It does not prove that three failures and one second are the right numbers for a service: that is measurement.
+- Over the host's `Http`, a response and every failure are labeled `internal`. A real client's operation would return `internal` values, and the outcome of a call, decided by them, would be `internal` too: printing it needs a policy. `Inventory` here is declared without labels, so a handler over `Http` cannot serve it as written, and this page does not show that client.
+- The verifier proves what `call` does with the state, not that it skips the operation while open: a body that also called the service in that branch would keep both `ensures`. It does not prove that three failures and one second are the right numbers for a service: that is measurement.

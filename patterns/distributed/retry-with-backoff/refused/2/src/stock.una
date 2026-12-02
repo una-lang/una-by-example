@@ -47,15 +47,16 @@ try_from(sku: Text, round: Int, last: Int) -> Int
   when outcome
     is Ok(units) -> units
     is Err(failure) ->
-      if failure is Rejected
-        fail Rejected
-      else if round == last
-        fail Unavailable
-      else
-        @pause.wait(backoff(round))
-        const units = try_from(sku, round: round + 1, last: last)
-          if error pass
-        units
+      when failure
+        is Rejected -> fail Rejected
+        is Unavailable ->
+          if round == last
+            fail Unavailable
+          else
+            @pause.wait(backoff(round))
+            const units = try_from(sku, round: round + 1, last: last)
+              if error pass
+            units
 
 --- The units of `sku` on the shelf, in at most four tries.
 pub stock_of(sku: Text) -> Int

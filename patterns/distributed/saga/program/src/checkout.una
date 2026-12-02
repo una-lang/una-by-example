@@ -138,3 +138,13 @@ test "no carrier undoes the charge, then the hold"
     approves: true, up: false
   )
   expect result == "o-3: no carrier; refunded, then released the stock"
+
+test "no carrier performs the refund and the release"
+  given @log = silent()
+  given @warehouse = warehouse(stocked: true)
+  given @payments = payments(approves: true)
+  given @carrier = carrier(up: false)
+  do place(Order(key: "o-4", sku: "LAMP-01", units: 1, cents: 1990))
+  expect result == "o-4: no carrier; refunded, then released the stock"
+  expect performed @payments.refund
+  expect performed @warehouse.release

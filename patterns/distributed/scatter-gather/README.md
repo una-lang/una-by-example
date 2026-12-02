@@ -42,7 +42,7 @@ ask(supplier: Text, sku: Text) -> Offer
     is Err(failure) -> Offer(supplier: supplier, cents: None)
 ```
 
-What makes the form Una's own is that the gather cannot race. There is no shared list to lock, because a task cannot write one, and the verifier proves that the gather gives exactly one offer per supplier. Every service the tasks call is named in the header with `uses`, and the block ends only once every task has ended, so no request outlives the function that made it.
+What makes the form Una's own is that the gather cannot race. There is no shared list to lock, because a task cannot write one, and the verifier proves that the gather gives exactly one offer per supplier. Every service the tasks call is named in the header with `uses`, and the block ends only once every task has ended, so no task outlives the function that started it.
 
 ## The program
 
@@ -289,4 +289,6 @@ In Una the workers are the tasks of one block. They return their replies, so the
 - `together for` waits for every task. A gather that stops as soon as it has enough replies, say the first two of five, needs another form: `first of` gives the first reply only, and a quorum is not shown here.
 - Each task's deadline starts when the task does. On the real clock the tasks start together, so the whole gather takes about 200 ms at most; in the interpreter, which runs them in turn, the deadlines add up.
 - The verifier proves the shape of the gather, not that the cheapest offer is chosen: `cheapest` is tested, not proven.
-- In edition 0.5 only operations of `Http` are interrupted while they wait. A stand-in that computes for long inside a handler stops only at its next check point.
+- No task outlives the block, but a request cut by a deadline may leave its lookup or connection on a pool thread for a moment, and what it sent stays sent.
+- Over the host's `Http`, a response and every failure are labeled `internal`. A real supplier's price would be `internal`, the offers and the verdict made from it too, and printing them needs a policy. `Quotes` here is declared without labels, so a handler over `Http` cannot serve it as written, and this page does not show that client.
+- In edition 0.5 only operations of `Http` and `acquire` of `std.limit` are interrupted while they wait. A stand-in that computes for long inside a handler stops only at its next check point.

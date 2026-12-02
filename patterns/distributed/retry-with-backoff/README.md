@@ -16,7 +16,7 @@ A shop asks a remote inventory service how many units of a product are on the sh
 
 ## Una's form
 
-Three things of Una carry the form. The service is a capability whose operation says how it can fail, with `fails` ([Results and failures](/learn/failure/)). The wait is a capability too, so a function that may wait says so in its header with `uses`, and a test installs a wait that takes no time ([Capabilities](/learn/capabilities/), [Testing](/learn/testing/)):
+Three things of Una carry the form. The service is a capability whose operation says how it can fail, with `fails` ([Results and failures](/learn/failure/)). The wait is a capability too, so a public function that may wait says so in its header with `uses`, and a test installs a wait that takes no time ([Capabilities](/learn/capabilities/), [Testing](/learn/testing/)):
 
 ```una include="program/src/stock.una#Pause"
 --- Waiting between two tries.
@@ -43,9 +43,9 @@ pub backoff(round: Int) -> Delay
     800 * millisecond
 ```
 
-The loop is a recursive function that owns the number of its try. A handler in Una keeps no state between calls, so the count cannot live in the service's client: it is a parameter, and each try passes the next one on. Its `requires` clauses bound it: the first try is 1 and no try is past `last`. A failure is a value of the kind `FetchError`, and `attempt` keeps it so the loop can choose: `Rejected` stops at once, `Unavailable` waits and tries again, until the last try.
+The loop is a recursive function that owns the number of its try. A handler in Una keeps no state between calls, so the count cannot live in the service's client: it is a parameter, and each try passes the next one on. Its `requires` clauses bound it: the first try is 1 and no try is past `last`. A failure is a value of the kind `FetchError`. `attempt` keeps it, and a `when` with one arm per variant chooses: `Rejected` stops at once, `Unavailable` waits and tries again, until the last try. A `when` must cover every variant, so a new variant of `FetchError` is refused until the loop says whether it retries.
 
-What makes the form Una's own is that every part of the policy is in a header: the function that may wait names `@pause`, the one that calls the network names `@inventory`, the failures it may still give are `fails FetchError`, and the longest wait is an `ensures` the verifier proves.
+What makes the form Una's own is that every part of the policy is in the public header of `stock_of`: it names `@pause`, since it may wait, and `@inventory`, since it calls the network; the failures it may still give are `fails FetchError`; and the longest wait is an `ensures` the verifier proves. The private helper `try_from` declares its `uses` too, but it need not: a private function's `uses` are inferred, and its waiting then shows in the header of the public function that calls it.
 
 ## The program
 
@@ -99,15 +99,16 @@ try_from(sku: Text, round: Int, last: Int) -> Int
   when outcome
     is Ok(units) -> units
     is Err(failure) ->
-      if failure is Rejected
-        fail Rejected
-      else if round == last
-        fail Unavailable
-      else
-        @pause.wait(backoff(round))
-        const units = try_from(sku, round: round + 1, last: last)
-          if error pass
-        units
+      when failure
+        is Rejected -> fail Rejected
+        is Unavailable ->
+          if round == last
+            fail Unavailable
+          else
+            @pause.wait(backoff(round))
+            const units = try_from(sku, round: round + 1, last: last)
+              if error pass
+            units
 
 --- The units of `sku` on the shelf, in at most four tries.
 pub stock_of(sku: Text) -> Int
@@ -209,7 +210,7 @@ CHAIR-09: gave up, Rejected
 
 Three things to read in it:
 
-- The stand-ins for the service are handlers written in Una: `down_for(tries: 2)` fails the first two tries and then answers. A handler keeps no state, so it learns which try it serves from the request, which carries the number of its try. A real client would be a handler over the host's `Http`, and the number would be a header the service may ignore.
+- The stand-ins for the service are handlers written in Una: `down_for(tries: 2)` fails the first two tries and then answers. A handler keeps no state, so it learns which try it serves from the request, which carries the number of its try. A real client over the host's `Http` would change more than the handler; see Limits.
 - `main` installs `told()`, a pause that prints the wait it stands for and takes no time, so the output is the same on every run. The tests install `virtual()`, which moves the test's virtual clock with `elapse` of `std.testing`, so a test of a 700 ms schedule takes no real time.
 - `stock_within` puts a deadline on the whole retry with `within`. Three failures wait 100, 200 and 400 ms: with a budget of 701 ms the fourth try answers in time; with 700 ms the retry has used its whole budget, and an answer at the deadline is late.
 
@@ -231,10 +232,12 @@ test stock "a budget of 700 ms is not" ... ok
 | No wait is shorter than 100 ms or longer than 800 ms | proven | The two `ensures` of `backoff`, discharged for every `round` from 1. |
 | No try is made before the first or after the fourth | proven | The `requires` of `try_from`, checked at each call: `stock_of` starts at 1 of 4, and the loop calls itself only while `round < last`. |
 | The units reported are never negative | proven | The `ensures` of the operation `units`, which binds every handler, and of `try_from` and `stock_of`. |
-| A function that may wait, or call the service, says so in its header | proven | The `uses` clauses, checked against each body and each call. |
+| A public function that may wait, or call the service, says so in its header | proven | The `uses` clauses, checked against each body and each call. A private function's `uses` are inferred and count against its public callers. |
+| Every variant of `FetchError` is either retried or not, by a decision in the loop | proven | The `when` over the failure must cover every variant; a new variant is refused until it has an arm. |
 | A refused request is not tried again | by construction | The arm for `Rejected` fails at once; no tool states it as a claim. |
 | A service down twice answers on the third try; a budget of 701 ms is enough for three failures and 700 ms is not | tested | Three tests, on the virtual clock, for the inputs they name. |
 | The real network fails in the ways `FetchError` names, and a try after a wait often works | assumed | A fact about the service and the network. The page has no real client. |
+| A handler over the host's `Http` can serve `Inventory` as it is declared | not checked | Over `Http`, responses and failures are `internal`; see Limits. |
 | Many clients that back off do not all retry at the same moment | not checked | The schedule has no random part; see Limits. |
 
 A schedule with no ceiling is refused. Here the last step of `backoff` waits 1600 ms:
@@ -284,7 +287,7 @@ A function that waits without saying so is refused too. Here `stock_of` loses th
 ```diff include="program..refused/2:src/stock.una"
 --- a/src/stock.una
 +++ b/src/stock.una
-@@ -61,7 +61,6 @@
+@@ -62,7 +62,6 @@
  pub stock_of(sku: Text) -> Int
    ensures result >= 0
    uses @inventory: Inventory[units]
@@ -298,13 +301,13 @@ A function that waits without saying so is refused too. Here `stock_of` loses th
 
 ```text include="refused/2/expected/rendered.txt"
 [U3001] Error: `try_from` needs `@pause: Pause[wait]`, which is not in scope here
-    ╭─[ src/stock.una:66:17 ]
+    ╭─[ src/stock.una:67:17 ]
     │
- 66 │   const units = try_from(sku, round: 1, last: 4)
+ 67 │   const units = try_from(sku, round: 1, last: 4)
     │                 ────────────────┬───────────────
     │                                 ╰───────────────── `try_from` needs `@pause: Pause[wait]`, which is not in scope here
     │
-    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @pause: Pause[wait]` in the header; this is an authority change of the public header of `stock_of`, which every caller in every module must then hold; edit src/stock.una:64:3..64:3 to "uses @pause: Pause[wait]\n  "
+    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @pause: Pause[wait]` in the header; this is an authority change of the public header of `stock_of`, which every caller in every module must then hold; edit src/stock.una:65:3..65:3 to "uses @pause: Pause[wait]\n  "
     │
     │ Note: run `una explain U3001` for an explanation
 ────╯
@@ -314,10 +317,11 @@ A function that waits without saying so is refused too. Here `stock_of` loses th
 
 Elsewhere a retry is often a library wrapper or an annotation around a call: a count of tries, a base wait, a factor and a ceiling, set in configuration, with a list of the exceptions to retry. The wait is a sleep of the thread, so a test either waits for real or replaces the clock through a hook the library offers. Which calls retry, and how long a caller may block, is learned from the configuration and the annotation, not from the function's type.
 
-In Una the same parts are there in plain code. The list of failures to retry is a `when` over a declared kind, so a new variant of `FetchError` is a decision the loop must make. The sleep is an operation of a capability, so a function that may block names it, and a test installs a pause on its virtual clock. The ceiling is a postcondition, proven for every try rather than read from a setting.
+In Una the same parts are there in plain code. The list of failures to retry is a `when` over a declared kind, with one arm per variant, so a new variant of `FetchError` is a decision the loop must make. The sleep is an operation of a capability, so a public function that may block names it, and a test installs a pause on its virtual clock. The ceiling is a postcondition, proven for every try rather than read from a setting.
 
 ## Limits
 
+- Over the host's `Http`, a response and every failure, a time-out included, are labeled `internal`. A real client's operation would return `internal` values, a failure decided by `internal` data cannot be passed on with `if error pass` or `if error fail` as a public failure, and printing what came back needs a policy. `Inventory` here is declared without labels, so a handler over `Http` cannot serve it as written. This page does not show that client.
 - The schedule is fixed. Real clients add jitter, a random part of each wait, so that many clients do not retry together. Una has no ambient source of randomness: jitter would be one more capability, with a handler that gives fixed numbers in tests.
 - A handler keeps no state, so the count of tries lives in the loop, and the stand-in service learns the try from the request. A service whose failures depend on its own history cannot be written as a handler; it needs a program that owns that history.
 - Retrying is safe only when the request may be repeated. Reading a stock count may; charging a card may not, unless the service recognizes a repeat. See [Idempotent receiver](/patterns/distributed/idempotent-receiver/).

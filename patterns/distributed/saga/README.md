@@ -200,6 +200,16 @@ test "no carrier undoes the charge, then the hold"
     approves: true, up: false
   )
   expect result == "o-3: no carrier; refunded, then released the stock"
+
+test "no carrier performs the refund and the release"
+  given @log = silent()
+  given @warehouse = warehouse(stocked: true)
+  given @payments = payments(approves: true)
+  given @carrier = carrier(up: false)
+  do place(Order(key: "o-4", sku: "LAMP-01", units: 1, cents: 1990))
+  expect result == "o-4: no carrier; refunded, then released the stock"
+  expect performed @payments.refund
+  expect performed @warehouse.release
 ```
 
 `una run .` prints:
@@ -223,7 +233,7 @@ Three things to read in it:
 
 - Order 19 shows the whole saga: the hold and the charge succeed, the carrier is down, and the log shows the refund, then the release.
 - The three services are stand-ins written in Una, each with a switch for the state it is in, and each says what it did through a `Log` capability. `main` installs a log that prints; the tests install one that keeps nothing. The real services, and the network between, are assumed.
-- `place` names no stand-in and no log. The same function would run against real clients installed with `with` in the same place.
+- `place` names no stand-in and no log. Real clients would be installed with `with` in the same place, but not as these capabilities are declared; see Limits.
 
 `una test .` prints:
 
@@ -232,8 +242,9 @@ $ una test .
 test checkout "an order whose steps all succeed is shipped" ... ok
 test checkout "no stock fails first, with nothing to undo" ... ok
 test checkout "no carrier undoes the charge, then the hold" ... ok
+test checkout "no carrier performs the refund and the release" ... ok
 
-3 tests: 3 passed, 0 failed
+4 tests: 4 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -243,9 +254,10 @@ test checkout "no carrier undoes the charge, then the hold" ... ok
 | Every failure of a step is handled in `place` | proven | A rule of the checker: each operation that can fail is handled where it is called, here with `attempt`. `place` declares no `fails`, so no failure leaves it. |
 | Undoing a step cannot fail | proven | `release` and `refund` declare no failure, and a handler of an operation without `fails` cannot fail. |
 | `place` performs only the operations its header lists, the undoing ones included | proven | The `uses` clauses, with the operations each grants. |
-| A failed step undoes every step before it, latest first, and none after it | by construction | The nesting of the `when` arms in `place`. |
+| A failed step undoes every step before it, latest first, and none after it | by construction | The nesting of the `when` arms in `place`, in this program, where no deadline or cancellation stops `place` midway; see Limits. |
 | Order 19 is refunded, then released | tested | Read in the output of `una run .`, which the check compares byte for byte. |
-| Each outcome is reported: shipped, no stock, no carrier | tested | Three tests, for the states they name. They check what `place` returns, not which operations ran: a handler keeps nothing a test could read. |
+| Each outcome is reported: shipped, no stock, no carrier | tested | Three tests, for the states they name. They check what `place` returns. |
+| With no carrier, the refund and the release are performed | tested | A test with `expect performed`, which reads the operations the test's handlers served. It does not check their order or count. |
 | A refund and a release done by a real service take effect | assumed | A fact about the services. "Cannot fail" is a promise of the handler; a real client over a network has to keep it, for instance by queueing the undo until it is done. |
 
 An undo that may fail must be handled where it is called. Here `refund` declares a failure:
@@ -319,5 +331,7 @@ In Una the steps and their undoing are plain operations of capabilities, and the
 
 - The saga runs in one process and keeps its progress in its own frames. If the process stops between two steps, nothing remembers that a charge needs a refund. A saga that must survive a restart writes its progress to a store, a capability not shown here, and resumes from it.
 - Declaring that an undo cannot fail moves the burden to its handler. A real refund over a network can fail; a handler that promises it cannot must retry, queue, or alert, and that work is assumed here.
+- A deadline or a cancellation around `place` stops it at its next call or operation, an undo included: a saga under a `within`, or in a task that can be canceled, may leave a charge unrefunded. Such a saga records its progress first, so the undo can be done later.
+- Over the host's `Http`, a response and every failure are labeled `internal`. A real carrier's tracking number would be `internal`, a failure it decides cannot be raised with a public `fail`, and the texts `place` returns would be `internal` too. The capabilities here are declared without labels, so handlers over `Http` cannot serve them as written, and this page does not show those clients.
 - Nesting grows with the number of steps. A long saga is better written as a list of steps and a loop over it, which this page does not show.
 - The verifier proves that every failure is handled and that undoing cannot fail. It does not prove that the undo matches its step, that `refund` gives back what `charge` took: the receipt ties them, and the tests do not see the money.
