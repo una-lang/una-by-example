@@ -210,4 +210,4 @@ Dijkstra's method is the same in every language: a priority queue, a table of di
 - "Shortest" is not proven. The contracts can speak of the table's length, not of the values in it, so the meaning of each entry is tested, not stated.
 - The bound on the turns is an argument on this page, not a proof. If it were wrong, the loop would still end, but could leave a town at a distance too long. Only the tests would show it.
 - The distances are `Int`, which has no bound in Una, so a sum of lengths never overflows.
-- The queue may hold up to one entry per road. A queue with a decrease-key operation would hold one per town; `PriorityQueue` has none.
+- The queue may hold up to one entry per road, plus one for the start. A queue with a decrease-key operation would hold one per town; `PriorityQueue` has none.

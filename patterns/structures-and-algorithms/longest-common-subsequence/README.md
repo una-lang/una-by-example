@@ -101,7 +101,7 @@ two strands of DNA: 20
 
 Three things to read in it:
 
-- Two rows, not a table of `(a.len + 1) * (b.len + 1)` entries. The memory is one row per text, and the index of an entry is `j`, not `i * width + j`.
+- Two rows, not a table of `(a.len + 1) * (b.len + 1)` entries. The memory is two rows over the second text, the one before and the one being filled, and the index of an entry is `j`, not `i * width + j`.
 - `previous = current` hands the finished row over. The next turn builds a fresh `current`, so a row of one turn never leaks into the next.
 - The texts are walked as lists of characters with `chars()`, so a character outside ASCII counts as one, as `.len` counts it.
 

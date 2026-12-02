@@ -134,7 +134,7 @@ total: 11
 
 Three things to read in it:
 
-- `parent` changes only through `set`, which keeps a list's length, so every call of `root_of` in the loop meets its `requires`.
+- Every call of `root_of` in the loop meets its `requires` because of the `if` just before it, which compares both ends of the cable with the table's length. `root_of` then keeps its own `ensures`, so the two roots it returns are indexes the `set` may use.
 - `total` is declared `Nat`, a whole number from 0 up. Each rebind of it is an obligation, and the type survives the loop, so the `Plan` is built with a cost the verifier knows is at least 0.
 - A cable that names a site that does not exist is skipped by the `if` before it touches the table, as the last test shows.
 

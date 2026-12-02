@@ -152,7 +152,7 @@ test sorting "the result is the prelude's sort" ... ok
 | Claim | Status | How |
 | --- | --- | --- |
 | The result is exactly as long as the input | proven | The `ensures` of `merge_sort`, from those of `sort_range`, `merge` and `copy_range`. |
-| No step reads outside a range of the list | proven | The `requires` of `copy_range` and `sort_range`, at every call. |
+| Every range the sort works on lies inside the list | proven | The `requires` of `copy_range` and `sort_range`, at every call. `copy_range` and `merge` also read the place just past a range's end, through `at`, which answers `None` past the end of the list; `copy_range` keeps the value it reads there only when it lies inside the range. |
 | The merge uses up both halves | proven | The `ensures` of `merge` at the arm that returns `acc`. |
 | The result is ascending | tested | Four tests, for the lists they name, one against the prelude's `sort`. |
 | The result holds the same elements as the input | tested | The same tests. A length proof rules out a lost element only together with this. |

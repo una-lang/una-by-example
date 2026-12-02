@@ -190,7 +190,7 @@ Drop the final check, and return whatever was placed, and the package is refused
  --- One line that says what came of a plan.
 ```
 
-This time `una check .` answers with [U5002](/docs/errors/U5002/), "could not be proven", not with a counterexample. After the loop, the verifier knows nothing about the length of `done`, and its message says so. An unknown is an error, never a pass, so the check that the page removed is the one way to keep the promise.
+This time `una check .` answers with [U5002](/docs/errors/U5002/), "could not be proven", not with a counterexample. After the loop, the verifier knows nothing about the length of `done`, and its message says so. An unknown is an error, never a pass, so the promise needs a way to be proven: the check that the page removed is one, and a helper with an `edit` parameter is another, as Limits says.
 
 ```text include="refused/1/expected/rendered.txt"
 [U5002] Error: postcondition of `order_of` could not be proven (the loop forgets every fact about the list `done` and the list `waits` but the refinements of their types, and the length of `done` and `waits` when the loop only `set`s its elements, so the counterexample sets `done` and `waits` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
