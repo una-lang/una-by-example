@@ -24,7 +24,7 @@ pub capability Pause
   op wait(delay: Delay) -> Unit
 ```
 
-The schedule of waits is a plain function, and its contract states the ceiling that elsewhere lives in a comment or a setting ([Contracts](/learn/contracts/)):
+The schedule of waits is the usual formula, written as its recurrence: the first wait is 100 ms, and each later one is twice the one before, capped at 800 ms. Its contract states the floor and the ceiling that elsewhere live in a comment or a setting ([Contracts](/learn/contracts/)). The verifier proves both for every `round`: the recursive call keeps them, doubling a value of at least 100 ms keeps it above 100 ms, and `min` keeps it under the cap.
 
 ```una include="program/src/stock.una#backoff"
 --- The wait after try `round` failed: 100 ms, doubled each time, never above 800 ms.
@@ -35,12 +35,8 @@ pub backoff(round: Int) -> Delay
 =
   if round == 1
     100 * millisecond
-  else if round == 2
-    200 * millisecond
-  else if round == 3
-    400 * millisecond
   else
-    800 * millisecond
+    min(2 * backoff(round - 1), b: 800 * millisecond)
 ```
 
 The loop is a recursive function that owns the number of its try. A handler in Una keeps no state between calls, so the count cannot live in the service's client: it is a parameter, and each try passes the next one on. Its `requires` clauses bound it: the first try is 1 and no try is past `last`. A failure is a value of the kind `FetchError`. `attempt` keeps it, and a `when` with one arm per variant chooses: `Rejected` stops at once, `Unavailable` waits and tries again, until the last try. A `when` must cover every variant, so a new variant of `FetchError` is refused until the loop says whether it retries.
@@ -79,12 +75,8 @@ pub backoff(round: Int) -> Delay
 =
   if round == 1
     100 * millisecond
-  else if round == 2
-    200 * millisecond
-  else if round == 3
-    400 * millisecond
   else
-    800 * millisecond
+    min(2 * backoff(round - 1), b: 800 * millisecond)
 
 --- The units of `sku`, from try `round` to try `last`, waiting after each failure that may pass.
 try_from(sku: Text, round: Int, last: Int) -> Int
@@ -229,7 +221,7 @@ test stock "a budget of 700 ms is not" ... ok
 
 | Claim | Status | How |
 | --- | --- | --- |
-| No wait is shorter than 100 ms or longer than 800 ms | proven | The two `ensures` of `backoff`, discharged for every `round` from 1. |
+| No wait is shorter than 100 ms or longer than 800 ms | proven | The two `ensures` of `backoff`, discharged for every `round` from 1: the first wait is 100 ms, and each later one is twice the one before, capped by `min`. |
 | No try is made before the first or after the fourth | proven | The `requires` of `try_from`, checked at each call: `stock_of` starts at 1 of 4, and the loop calls itself only while `round < last`. |
 | The units reported are never negative | proven | The `ensures` of the operation `units`, which binds every handler, and of `try_from` and `stock_of`. |
 | A public function that may wait, or call the service, says so in its header | proven | The `uses` clauses, checked against each body and each call. A private function's `uses` are inferred and count against its public callers. |
@@ -240,17 +232,17 @@ test stock "a budget of 700 ms is not" ... ok
 | A handler over the host's `Http` can serve `Inventory` as it is declared | not checked | Over `Http`, responses and failures are `internal`; see Limits. |
 | Many clients that back off do not all retry at the same moment | not checked | The schedule has no random part; see Limits. |
 
-A schedule with no ceiling is refused. Here the last step of `backoff` waits 1600 ms:
+A schedule with no ceiling is refused. Here `backoff` keeps doubling and drops the cap:
 
 ```diff include="program..refused/1:src/stock.una"
 --- a/src/stock.una
 +++ b/src/stock.una
-@@ -32,7 +32,7 @@
-   else if round == 3
-     400 * millisecond
+@@ -28,7 +28,7 @@
+   if round == 1
+     100 * millisecond
    else
--    800 * millisecond
-+    1600 * millisecond
+-    min(2 * backoff(round - 1), b: 800 * millisecond)
++    2 * backoff(round - 1)
  
  --- The units of `sku`, from try `round` to try `last`, waiting after each failure that may pass.
  try_from(sku: Text, round: Int, last: Int) -> Int
@@ -260,15 +252,15 @@ A schedule with no ceiling is refused. Here the last step of `backoff` waits 160
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: postcondition of `backoff` is refuted
-    ╭─[ src/stock.una:35:5 ]
+    ╭─[ src/stock.una:31:5 ]
     │
  26 │   ensures result <= 800 * millisecond
     │           ─────────────┬─────────────
     │                        ╰─────────────── ensures clause
     │
- 35 │     1600 * millisecond
-    │     ─────────┬────────
-    │              ╰────────── postcondition of `backoff` is refuted
+ 31 │     2 * backoff(round - 1)
+    │     ───────────┬──────────
+    │                ╰──────────── postcondition of `backoff` is refuted
     │
     │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result <= 800 * millisecond` holds
     │
@@ -276,7 +268,7 @@ A schedule with no ceiling is refused. Here the last step of `backoff` waits 160
     │
     │ Note 1: obligation ob-f4a97c3878d2 (postcondition) is refuted: result <= 800 * millisecond
     │
-    │ Note 2: counterexample: result = 1600, round = 4
+    │ Note 2: counterexample: result = 802, round = 2
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
@@ -287,7 +279,7 @@ A function that waits without saying so is refused too. Here `stock_of` loses th
 ```diff include="program..refused/2:src/stock.una"
 --- a/src/stock.una
 +++ b/src/stock.una
-@@ -62,7 +62,6 @@
+@@ -58,7 +58,6 @@
  pub stock_of(sku: Text) -> Int
    ensures result >= 0
    uses @inventory: Inventory[units]
@@ -301,13 +293,13 @@ A function that waits without saying so is refused too. Here `stock_of` loses th
 
 ```text include="refused/2/expected/rendered.txt"
 [U3001] Error: `try_from` needs `@pause: Pause[wait]`, which is not in scope here
-    ╭─[ src/stock.una:67:17 ]
+    ╭─[ src/stock.una:63:17 ]
     │
- 67 │   const units = try_from(sku, round: 1, last: 4)
+ 63 │   const units = try_from(sku, round: 1, last: 4)
     │                 ────────────────┬───────────────
     │                                 ╰───────────────── `try_from` needs `@pause: Pause[wait]`, which is not in scope here
     │
-    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @pause: Pause[wait]` in the header; this is an authority change of the public header of `stock_of`, which every caller in every module must then hold; edit src/stock.una:65:3..65:3 to "uses @pause: Pause[wait]\n  "
+    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @pause: Pause[wait]` in the header; this is an authority change of the public header of `stock_of`, which every caller in every module must then hold; edit src/stock.una:61:3..61:3 to "uses @pause: Pause[wait]\n  "
     │
     │ Note: run `una explain U3001` for an explanation
 ────╯
