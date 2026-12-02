@@ -1,0 +1,9 @@
+[U3008] Error: `if error pass` after `within` passes its time-out as `TimedOut` of `QuoteError`, which has no variant `TimedOut` without fields; add one to `QuoteError`, or handle the failure with `if error use` or `if error fail`
+    ╭─[ src/rates.una:25:5 ]
+    │
+ 25 │     if error pass
+    │     ──────┬──────
+    │           ╰──────── `if error pass` after `within` passes its time-out as `TimedOut` of `QuoteError`, which has no variant `TimedOut` without fields; add one to `QuoteError`, or handle the failure with `if error use` or `if error fail`
+    │
+    │ Note: run `una explain U3008` for an explanation
+────╯

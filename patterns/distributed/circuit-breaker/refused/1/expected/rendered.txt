@@ -1,0 +1,42 @@
+[U5001] Error: postcondition of `call` is refuted
+    ╭─[ src/breaker.una:42:7 ]
+    │
+ 28 │   ensures now < old(breaker).open_until implies result is Refused
+    │           ───────────────────────────┬───────────────────────────
+    │                                      ╰───────────────────────────── ensures clause
+    │
+ 42 │       Failed
+    │       ───┬──
+    │          ╰──── postcondition of `call` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `now < old(breaker).open_until implies result is Refused` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-2f987a3d9bb7 (postcondition) is refuted: now < old(breaker).open_until implies result is Refused
+    │
+    │ Note 2: counterexample: breaker = Breaker#2, breaker.failures = 1, breaker.open_until = 3, found.failure = Unknown#0, found.value = 5, now = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
+[U5001] Error: postcondition of `call` is refuted
+    ╭─[ src/breaker.una:42:7 ]
+    │
+ 29 │   ensures now < old(breaker).open_until implies breaker == old(breaker)
+    │           ──────────────────────────────┬──────────────────────────────
+    │                                         ╰──────────────────────────────── ensures clause
+    │
+ 42 │       Failed
+    │       ───┬──
+    │          ╰──── postcondition of `call` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `now < old(breaker).open_until implies breaker == old(breaker)` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-597f7dfc90b1 (postcondition) is refuted: now < old(breaker).open_until implies breaker == old(breaker)
+    │
+    │ Note 2: counterexample: breaker = Breaker#2, breaker.failures = 1, breaker.open_until = 4, found.failure = Unknown#0, found.value = 6, now = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

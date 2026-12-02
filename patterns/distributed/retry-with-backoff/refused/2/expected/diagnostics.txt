@@ -1,0 +1,1 @@
+error U3001 at src/stock.una:67:17: `try_from` needs `@pause: Pause[wait]`, which is not in scope here

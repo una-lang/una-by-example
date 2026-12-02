@@ -1,0 +1,6 @@
+$ una test .
+test suppliers "the cheapest supplier that answers in time wins" ... ok
+test suppliers "a supplier slower than 200 ms is left out" ... ok
+test suppliers "no supplier, no offer" ... ok
+
+3 tests: 3 passed, 0 failed

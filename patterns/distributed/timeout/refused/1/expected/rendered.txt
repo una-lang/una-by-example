@@ -1,0 +1,11 @@
+[U2028] Error: the deadline of `within` is an `Int of Millisecond` from `std.time`, found `Int`
+    ╭─[ src/rates.una:24:46 ]
+    │
+ 24 │   const cents = @rates.rate(currency) within 250
+    │                                              ─┬─
+    │                                               ╰─── the deadline of `within` is an `Int of Millisecond` from `std.time`, found `Int`
+    │
+    │ Help: repair 1: write the deadline in milliseconds, as `100 * millisecond` with `import std.time (millisecond)`
+    │
+    │ Note: run `una explain U2028` for an explanation
+────╯

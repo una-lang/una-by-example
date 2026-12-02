@@ -1,0 +1,96 @@
+module notices
+
+--- What the bucket holds: from none to a burst of 3.
+pub kind Tokens = Int where it >= 0 and it <= 3
+
+--- A token bucket: the tokens left, and the time, in ms, up to which refills are counted.
+--- One token comes back every 500 ms, up to 3.
+pub kind Bucket
+  tokens: Tokens
+  counted: Int
+
+--- A full bucket at time `now`.
+pub full(now: Int) -> Bucket = Bucket(tokens: 3, counted: now)
+
+--- The bucket at time `now`, with the tokens earned since it was last counted.
+refill(bucket: Bucket, now: Int) -> Bucket
+  requires now >= bucket.counted
+  ensures result.counted <= now
+  ensures result.tokens >= bucket.tokens
+=
+  const earned = (now - bucket.counted) / 500
+  const tokens = bucket.tokens + earned
+  Bucket(tokens: tokens, counted: bucket.counted + earned * 500)
+
+--- Takes a token at time `now`, if one is left. Holds back the call otherwise.
+pub admit(now: Int, edit bucket: Bucket) -> Bool
+  requires now >= bucket.counted
+  ensures bucket.counted <= now
+  ensures result implies bucket.tokens < 3
+=
+  const ready = refill(bucket, now: now)
+  if ready.tokens >= 1
+    bucket = Bucket(tokens: ready.tokens - 1, counted: ready.counted)
+    true
+  else
+    bucket = ready
+    false
+
+--- The remote notification service, which allows a few calls per second.
+pub capability Api
+  op notify(customer: Text) -> Unit
+
+--- A notice to send, and the time it is ready, in ms.
+pub kind Notice
+  customer: Text
+  at: Int
+
+--- Sends the notices, each only with a token, and gives how many went out. They come in
+--- order of time; one older than the bucket's count is held back too.
+pub send_all(notices: List[Notice]) -> Int
+  uses @api: Api[notify]
+=
+  var bucket = full(0)
+  var sent = 0
+  for notice in notices
+    if notice.at >= bucket.counted
+      const admitted = admit(notice.at, edit bucket)
+      if admitted
+        @api.notify(notice.customer)
+        sent = sent + 1
+  sent
+
+--- A burst of five notices at once, then two later ones.
+pub morning() -> List[Notice] = [Notice(customer: "ana", at: 0), Notice(customer: "ben", at: 0),
+  Notice(customer: "chloe", at: 10), Notice(customer: "dev", at: 20),
+  Notice(customer: "eli", at: 30), Notice(customer: "fay", at: 600),
+  Notice(customer: "gus", at: 1700)
+]
+
+--- A stand-in for the service that prints each call.
+pub handler printing() for Api
+  uses @console: Console[print]
+  op notify(customer) = @console.print("notify {customer}")
+
+--- A stand-in for the service that does nothing.
+pub handler quiet() for Api
+  op notify(customer) = unit
+
+--- Sends the morning's notices, and says how many went out.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const sent = send_all(morning()) with @api = printing()
+  @console.print("{sent} of 7 sent")
+
+test "a burst passes 3, and refills let more through later"
+  given @api = quiet()
+  do send_all(morning())
+  expect result == 5
+
+test "notices 500 ms apart all pass"
+  given @api = quiet()
+  do send_all([Notice(customer: "a", at: 0), Notice(customer: "b", at: 500),
+      Notice(customer: "c", at: 1000), Notice(customer: "d", at: 1500)
+    ])
+  expect result == 4

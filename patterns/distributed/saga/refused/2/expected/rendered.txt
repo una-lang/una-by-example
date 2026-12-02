@@ -1,0 +1,11 @@
+[U3002] Error: `@payments` permits `charge`, not `refund`
+    ╭─[ src/checkout.una:54:25 ]
+    │
+ 54 │               @payments.refund(receipt)
+    │                         ───┬──
+    │                            ╰──── `@payments` permits `charge`, not `refund`
+    │
+    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): add `refund` to the `uses` clause of `@payments`; this is an authority change of the public header of `place`, which every caller in every module must then hold; edit src/checkout.una:38:3..38:35 to "uses @payments: Payments[charge, refund]"
+    │
+    │ Note: run `una explain U3002` for an explanation
+────╯

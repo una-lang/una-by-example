@@ -1,0 +1,142 @@
+module stock
+
+import std.testing (elapse)
+import std.time (Millisecond, millisecond)
+
+--- How a call to the inventory service can fail. `Unavailable` may pass; `Rejected` will not.
+pub kind FetchError = Unavailable | Rejected
+
+--- A wait, in milliseconds, of at least zero.
+pub kind Delay = Int of Millisecond where it >= 0
+
+--- The remote inventory service. Each request carries the number of its try.
+pub capability Inventory
+  op units(sku: Text, round: Int) -> Int
+    ensures result >= 0
+    fails FetchError
+
+--- Waiting between two tries.
+pub capability Pause
+  op wait(delay: Delay) -> Unit
+
+--- The wait after try `round` failed: 100 ms, doubled each time, never above 800 ms.
+pub backoff(round: Int) -> Delay
+  requires round >= 1
+  ensures result >= 100 * millisecond
+  ensures result <= 800 * millisecond
+=
+  if round == 1
+    100 * millisecond
+  else if round == 2
+    200 * millisecond
+  else if round == 3
+    400 * millisecond
+  else
+    800 * millisecond
+
+--- The units of `sku`, from try `round` to try `last`, waiting after each failure that may pass.
+try_from(sku: Text, round: Int, last: Int) -> Int
+  requires round >= 1
+  requires round <= last
+  ensures result >= 0
+  uses @inventory: Inventory[units]
+  uses @pause: Pause[wait]
+  fails FetchError
+=
+  const outcome = attempt @inventory.units(sku, round: round)
+  when outcome
+    is Ok(units) -> units
+    is Err(failure) ->
+      when failure
+        is Rejected -> fail Rejected
+        is Unavailable ->
+          if round == last
+            fail Unavailable
+          else
+            @pause.wait(backoff(round))
+            const units = try_from(sku, round: round + 1, last: last)
+              if error pass
+            units
+
+--- The units of `sku` on the shelf, in at most four tries.
+pub stock_of(sku: Text) -> Int
+  ensures result >= 0
+  uses @inventory: Inventory[units]
+  uses @pause: Pause[wait]
+  fails FetchError
+=
+  const units = try_from(sku, round: 1, last: 4)
+    if error pass
+  units
+
+--- A stand-in for the service: down for the first `tries` tries, then up with 12 units.
+pub handler down_for(tries: Int) for Inventory
+  op units(sku, round) =
+    if round <= tries
+      fail Unavailable
+    else
+      12
+
+--- A stand-in for the service: it refuses the request, however often it is sent.
+pub handler refusing() for Inventory
+  op units(sku, round) = fail Rejected
+
+--- A pause that says how long it would wait.
+pub handler told() for Pause
+  uses @console: Console[print]
+  op wait(delay) = @console.print("  wait {delay} ms")
+
+--- A pause on the test's virtual clock.
+pub handler virtual() for Pause
+  op wait(delay) = elapse(delay)
+
+--- What a stock report shows for `sku`.
+pub report(sku: Text) -> Text
+  uses @inventory: Inventory[units]
+  uses @pause: Pause[wait]
+=
+  const found = attempt stock_of(sku)
+  when found
+    is Ok(units) -> "{sku}: {units} units"
+    is Err(failure) -> "{sku}: gave up, {failure}"
+
+--- The units of `sku`, or -1 when the tries take `budget` or longer.
+pub stock_within(sku: Text, budget: Delay) -> Int
+  requires budget >= 1 * millisecond
+  uses @inventory: Inventory[units]
+  uses @pause: Pause[wait]
+=
+  const units = stock_of(sku) within budget
+    if error use -1
+  units
+
+--- Four days of the stock report, each against another state of the service.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const lamp = report("LAMP-01") with @inventory = down_for(tries: 0), @pause = told()
+  @console.print(lamp)
+  const desk = report("DESK-02") with @inventory = down_for(tries: 2), @pause = told()
+  @console.print(desk)
+  const rug = report("RUG-07") with @inventory = down_for(tries: 9), @pause = told()
+  @console.print(rug)
+  const chair = report("CHAIR-09") with @inventory = refusing(), @pause = told()
+  @console.print(chair)
+
+test "a service down twice answers on the third try"
+  given @inventory = down_for(tries: 2)
+  given @pause = virtual()
+  do stock_of("DESK-02")
+  expect result == 12
+
+test "three failures wait 700 ms, so a budget of 701 ms is enough"
+  given @inventory = down_for(tries: 3)
+  given @pause = virtual()
+  do stock_within("DESK-02", budget: 701 * millisecond)
+  expect result == 12
+
+test "a budget of 700 ms is not"
+  given @inventory = down_for(tries: 3)
+  given @pause = virtual()
+  do stock_within("DESK-02", budget: 700 * millisecond)
+  expect result == -1

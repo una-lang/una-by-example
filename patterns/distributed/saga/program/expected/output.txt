@@ -1,0 +1,12 @@
+  warehouse: hold 7 for 2 x LAMP-01
+  payments: charged 3980 cents for order-17, receipt 41
+  carrier: picked up order-17
+order-17: shipped as TRK-order-17
+  warehouse: hold 7 for 1 x DESK-02
+  warehouse: released hold 7
+order-18: payment refused; released the stock
+  warehouse: hold 7 for 1 x RUG-07
+  payments: charged 8900 cents for order-19, receipt 41
+  payments: refunded receipt 41
+  warehouse: released hold 7
+order-19: no carrier; refunded, then released the stock

@@ -1,0 +1,5 @@
+$ una test .
+test payments "a request that arrives twice is debited once" ... ok
+test payments "a key already in the ledger is not debited" ... ok
+
+2 tests: 2 passed, 0 failed

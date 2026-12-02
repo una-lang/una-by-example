@@ -1,0 +1,294 @@
+---
+pattern: 1
+title: Scatter-gather
+summary: One answer needs the replies of several remote services, asked side by side, and a slow or failed one must not hold up the rest.
+editions: ["0.5"]
+codes: [U2023, U5001]
+---
+
+# Scatter-gather
+
+One task per service with `together for`, a deadline inside each task, and replies gathered as the tasks' values, never through shared state.
+
+## The problem
+
+A shop buys desk lamps from several suppliers, and each supplier has a remote service that quotes a price. To choose, the shop asks all of them and takes the cheapest. Asking one after another adds up their delays, so the shop asks them side by side. One supplier is often down, and another is sometimes slow; the shop wants a reply from each that answers in time, and a verdict from what came, without waiting for the slowest. Gathering the replies is where such code often goes wrong: several workers write to one list or one counter at once.
+
+## Una's form
+
+`together for` runs its body once per element, each as a task, and gives the list of the tasks' values, in the order of the elements ([Concurrency](/learn/concurrency/)). A task cannot change a binding declared outside it, so the only way a reply comes back is as the task's value:
+
+```una include="program/src/suppliers.una#gather"
+--- Asks every supplier side by side, and gathers one offer per supplier.
+pub gather(suppliers: List[Text], sku: Text) -> List[Offer]
+  ensures result.len == suppliers.len
+  uses @quotes: Quotes[price]
+=
+  const offers = together for supplier in suppliers
+    ask(supplier, sku: sku)
+  offers
+```
+
+Each task bounds its own wait with `within`, and keeps a failure or a time-out as a value with `attempt`, so one slow supplier costs at most 200 ms and one failed supplier costs its offer and nothing else ([Results and failures](/learn/failure/)):
+
+```una include="program/src/suppliers.una#ask"
+--- Asks one supplier, and waits for it at most 200 ms.
+ask(supplier: Text, sku: Text) -> Offer
+  uses @quotes: Quotes[price]
+=
+  const answer = attempt @quotes.price(supplier, sku: sku) within 200 * millisecond
+  when answer
+    is Ok(cents) -> Offer(supplier: supplier, cents: Some(cents))
+    is Err(failure) -> Offer(supplier: supplier, cents: None)
+```
+
+What makes the form Una's own is that the gather cannot race. There is no shared list to lock, because a task cannot write one, and the verifier proves that the gather gives exactly one offer per supplier. Every service the tasks call is named in the header with `uses`, and the block ends only once every task has ended, so no task outlives the function that started it.
+
+## The program
+
+```una title="program/src/suppliers.una" verified="check, run, test" include="program/src/suppliers.una"
+module suppliers
+
+import std.testing (elapse)
+import std.time (Millisecond, millisecond)
+
+--- How a supplier's quote can fail.
+pub kind QuoteError = | Unavailable
+
+--- A wait, in milliseconds, of at least zero.
+pub kind Delay = Int of Millisecond where it >= 0
+
+--- The suppliers' remote quote services, one request per supplier.
+pub capability Quotes
+  op price(supplier: Text, sku: Text) -> Int
+    ensures result >= 1
+    fails QuoteError
+
+--- One supplier's answer: its price, or none when it failed or was too slow.
+pub kind Offer
+  supplier: Text
+  cents: Option[Int]
+
+--- Asks one supplier, and waits for it at most 200 ms.
+ask(supplier: Text, sku: Text) -> Offer
+  uses @quotes: Quotes[price]
+=
+  const answer = attempt @quotes.price(supplier, sku: sku) within 200 * millisecond
+  when answer
+    is Ok(cents) -> Offer(supplier: supplier, cents: Some(cents))
+    is Err(failure) -> Offer(supplier: supplier, cents: None)
+
+--- Asks every supplier side by side, and gathers one offer per supplier.
+pub gather(suppliers: List[Text], sku: Text) -> List[Offer]
+  ensures result.len == suppliers.len
+  uses @quotes: Quotes[price]
+=
+  const offers = together for supplier in suppliers
+    ask(supplier, sku: sku)
+  offers
+
+--- The better of the best offer so far and `offer`: the one with a price, and the lower price.
+better(best: Option[Offer], offer: Offer) -> Option[Offer]
+=
+  when offer.cents
+    is None -> best
+    is Some(cents) ->
+      when best
+        is None -> Some(offer)
+        is Some(kept) -> if cents < kept.cents.or_else(default: cents + 1) then Some(offer) else best
+
+--- The cheapest of the offers that came, or `None` when none came.
+pub cheapest(offers: List[Offer]) -> Option[Offer]
+=
+  var best: Option[Offer] = None
+  for offer in offers
+    best = better(best, offer: offer)
+  best
+
+--- What a buyer reads: who sells `sku` cheapest, at what price.
+pub summary(offers: List[Offer], sku: Text) -> Text
+=
+  const best = cheapest(offers)
+  when best
+    is Some(offer) -> "{sku}: {offer.supplier} at {offer.cents.or_else(default: 0)} cents"
+    is None -> "{sku}: no offer"
+
+--- Asks every supplier for `sku`, and gives the summary.
+pub verdict(suppliers: List[Text], sku: Text) -> Text
+  uses @quotes: Quotes[price]
+=
+  const offers = gather(suppliers, sku: sku)
+  summary(offers, sku: sku)
+
+--- A stand-in for the suppliers: north and south answer at once, east is down.
+pub handler catalog() for Quotes
+  op price(supplier, sku) =
+    if supplier == "north"
+      1200
+    else if supplier == "south"
+      1150
+    else
+      fail Unavailable
+
+--- The same suppliers on the test's virtual clock, with south taking `delay` to answer.
+pub handler south_takes(delay: Delay) for Quotes
+  op price(supplier, sku) =
+    if supplier == "north"
+      1200
+    else if supplier == "south"
+      elapse(delay)
+      1150
+    else
+      fail Unavailable
+
+--- Asks three suppliers for a desk lamp, and prints every offer and the verdict.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const suppliers = ["north", "south", "east"]
+  const offers = gather(suppliers, sku: "LAMP-01") with @quotes = catalog()
+  for offer in offers
+    @console.print("{offer.supplier}: {offer.cents}")
+  @console.print(summary(offers, sku: "LAMP-01"))
+
+test "the cheapest supplier that answers in time wins"
+  given @quotes = south_takes(delay: 50 * millisecond)
+  do verdict(["north", "south", "east"], sku: "LAMP-01")
+  expect result == "LAMP-01: south at 1150 cents"
+
+test "a supplier slower than 200 ms is left out"
+  given @quotes = south_takes(delay: 500 * millisecond)
+  do verdict(["north", "south", "east"], sku: "LAMP-01")
+  expect result == "LAMP-01: north at 1200 cents"
+
+test "no supplier, no offer"
+  given @quotes = catalog()
+  do verdict(["east"], sku: "LAMP-01")
+  expect result == "LAMP-01: no offer"
+```
+
+`una run .` prints:
+
+```text include="program/expected/output.txt"
+north: Some(1200)
+south: Some(1150)
+east: None
+LAMP-01: south at 1150 cents
+```
+
+Three things to read in it:
+
+- East is down, so its task gives an offer with no price, and the verdict is made from the two that came.
+- The suppliers' services are a capability, and the stand-ins are handlers written in Una. `catalog()` answers at once; `south_takes(delay)` makes south wait on the test's virtual clock with `elapse`, so the test of a supplier slower than 200 ms is exact and instant. The real network is assumed.
+- The interpreter runs the tasks of `together for` one after another, in order, which is one schedule the language allows; a built program on the real clock runs them at the same time. The output is the same either way, because each task's value goes to its own place in the list.
+
+`una test .` prints:
+
+```text include="program/expected/commands/test.txt"
+$ una test .
+test suppliers "the cheapest supplier that answers in time wins" ... ok
+test suppliers "a supplier slower than 200 ms is left out" ... ok
+test suppliers "no supplier, no offer" ... ok
+
+3 tests: 3 passed, 0 failed
+```
+
+## What is proven, tested and assumed
+
+| Claim | Status | How |
+| --- | --- | --- |
+| The gather gives exactly one offer per supplier asked | proven | The `ensures` of `gather`, from the length of the list `together for` gives. |
+| No task writes a binding shared with another | proven | A rule of the checker for tasks. |
+| Each supplier's wait has a deadline of 200 ms | by construction | The `within` in `ask`, whose deadline has the checked type `Int of Millisecond`. That the wait ends at it is the runtime's promise. |
+| Every price a supplier quotes is at least 1 cent | proven | The `ensures` of the operation `price`, against each handler. |
+| The cheapest supplier that answers in time wins; a supplier slower than 200 ms is left out; no supplier gives no offer | tested | Three tests, on the virtual clock, for the inputs they name. |
+| The suppliers are asked at the same time | assumed | The runtime's schedule. The interpreter asks them in turn; a built program on the real clock runs the tasks on several workers. |
+| The real services answer in the ways `QuoteError` names | assumed | A fact about the suppliers. The page has no real client. |
+
+Gathering through a shared counter is refused. Here each task counts the suppliers it asked into one `var`:
+
+```diff include="program..refused/1:src/suppliers.una"
+--- a/src/suppliers.una
++++ b/src/suppliers.una
+@@ -34,7 +34,9 @@
+   ensures result.len == suppliers.len
+   uses @quotes: Quotes[price]
+ =
++  var asked = 0
+   const offers = together for supplier in suppliers
++    asked = asked + 1
+     ask(supplier, sku: sku)
+   offers
+ 
+```
+
+`una check .` answers with [U2023](/docs/errors/U2023/), and names the repair, which is the form above:
+
+```text include="refused/1/expected/rendered.txt"
+[U2023] Error: `asked` is declared outside this `together` task, which captures its value and cannot change it, so it cannot be assigned here; return the new value from the task instead
+    ╭─[ src/suppliers.una:39:5 ]
+    │
+ 39 │     asked = asked + 1
+    │     ──┬──
+    │       ╰──── `asked` is declared outside this `together` task, which captures its value and cannot change it, so it cannot be assigned here; return the new value from the task instead
+    │
+    │ Note: run `una explain U2023` for an explanation
+────╯
+```
+
+A supplier whose stand-in quotes a price of 0 breaks the promise every handler of `Quotes` keeps:
+
+```diff include="program..refused/2:src/suppliers.una"
+--- a/src/suppliers.una
++++ b/src/suppliers.una
+@@ -78,6 +78,8 @@
+       1200
+     else if supplier == "south"
+       1150
++    else if supplier == "west"
++      0
+     else
+       fail Unavailable
+ 
+```
+
+`una check .` answers with [U5001](/docs/errors/U5001/), with the supplier that breaks it:
+
+```text include="refused/2/expected/rendered.txt"
+[U5001] Error: postcondition of `price` is refuted
+    ╭─[ src/suppliers.una:82:7 ]
+    │
+ 15 │     ensures result >= 1
+    │             ─────┬─────
+    │                  ╰─────── ensures clause
+    │
+ 82 │       0
+    │       ┬
+    │       ╰── postcondition of `price` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result >= 1` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-3040249ffb6a (postcondition) is refuted: result >= 1
+    │
+    │ Note 2: counterexample: result = 0, supplier = "west"
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
+```
+
+## What it replaces elsewhere
+
+Elsewhere a scatter-gather is often a pool of threads or a set of futures, started in a loop, with a shared collection that each worker adds to under a lock, or a list of futures awaited one by one with a time-out each. Forgetting the lock, or a future that is never awaited and keeps running after the caller returned, are the usual bugs.
+
+In Una the workers are the tasks of one block. They return their replies, so there is no collection to share, and the block waits for all of them, so none outlives it. The time-out of each reply is a `within`, and its failure a value the task turns into an offer with no price.
+
+## Limits
+
+- `together for` waits for every task. A gather that stops as soon as it has enough replies, say the first two of five, needs another form: `first of` gives the first reply only, and a quorum is not shown here.
+- Each task's deadline starts when the task does. On the real clock the tasks start together, so the whole gather takes about 200 ms at most; in the interpreter, which runs them in turn, the deadlines add up.
+- The verifier proves the shape of the gather, not that the cheapest offer is chosen: `cheapest` is tested, not proven.
+- No task outlives the block, but a request cut by a deadline may leave its lookup or connection on a pool thread for a moment, and what it sent stays sent.
+- Over the host's `Http`, a response and every failure are labeled `internal`. A real supplier's price would be `internal`, the offers and the verdict made from it too, and printing them needs a policy. `Quotes` here is declared without labels, so a handler over `Http` cannot serve it as written, and this page does not show that client.
+- In edition 0.5 only operations of `Http` and `acquire` of `std.limit` are interrupted while they wait. A stand-in that computes for long inside a handler stops only at its next check point.
