@@ -163,7 +163,7 @@ test disk "a directory adds up what it holds, at every depth" ... ok
 | Every file and every directory, at any depth, takes at least as much space as it holds | proven | The `where` clause of `Usage`, at the file arm, at the start of each directory and at each step of its loop, with the recursive call assumed to keep it. |
 | `usage` handles both kinds of entry | proven | A rule of the checker: a `when` over a sum kind with no `else` names every variant. |
 | `usage` may print and do nothing else | proven | Its header declares `Console[print]` and nothing else. |
-| The walk ends | by construction | Each call is on an entry of the directory, and a value of a kind is a finite tree. No tool states it. |
+| The walk ends | not checked | Termination is not checked. It does end: each call is on an entry of the directory, and a value of a kind is a finite tree. |
 | The sizes are the expected ones for the trees the tests name | tested | Four tests. |
 | The sizes match a real disk | assumed | The block of 4096 bytes and the block per directory are a common layout, not a fact this program reads from a disk. |
 

@@ -236,7 +236,7 @@ test editor "undo with nothing to undo changes nothing" ... ok
 | Claim | Status | How |
 | --- | --- | --- |
 | No history holds more than 3 drafts, the undo and the redo history alike | proven | The refinement of `History`, `it.len <= depth`, for every value that `remember`, `undo`, `redo` and `opened` answer. |
-| A draft kept in the history is never altered | by construction | A rule of the language: a value does not change, and a function that changes a draft answers a new one. |
+| A draft kept in the history is never altered | proven | A rule of the checker: a value does not change, and a function that changes a draft answers a new one. |
 | Erasing never cuts the text at a position outside it | proven | The precondition of `slice`, `0 <= keep and keep <= draft.text.len`, discharged in `changed` by the `max`. |
 | Undo gives back the draft before the change, and redo the draft undo left | tested | Two tests. |
 | A change after an undo leaves nothing to redo, and an undo with nothing to undo changes nothing | tested | Two tests. |

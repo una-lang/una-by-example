@@ -218,7 +218,7 @@ test formulas "a name the scope does not bind is a failure" ... ok
 | `eval`, `show` and `apply` handle every rule of the grammar | proven | A rule of the checker: each `when` over `Formula` and `Arith` has no `else` and names every variant. |
 | The interpreter only reads and computes | proven | `eval` is public and declares no `uses`. |
 | A `let` hides an outer name, division rounds down, and the two failures are reported | tested | Four tests, for the formulas they name. |
-| The walk ends | by construction | Each call of `eval` is on a branch of the node, and a value of a kind is a finite tree. No tool states it here. |
+| The walk ends | not checked | Termination is not checked. It does end: each call of `eval` is on a branch of the node, and a value of a kind is a finite tree. |
 
 Divide without looking at the divisor:
 

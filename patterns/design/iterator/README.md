@@ -257,7 +257,7 @@ test backfill "skipping past the end stops at the end" ... ok
 | `drain` and `skip` keep their contracts | proven | Their `ensures`, with the recursive call assumed to keep them. |
 | The walk ends | not checked | Termination is not checked. It does end, since the stop never changes and each step moves the cursor forward by at least one hour. |
 | 100 hours in windows of 24 make 5 windows that cover every hour once | tested | Four tests, for the spans they name. |
-| The loader keeps what it is given | not checked | `printed` stands in for it; a real loader would be a handler over a service of the host, whose answers are assumed. |
+| The loader keeps what it is given | not checked | `printed` stands in for it; a real loader would be a Una handler that uses a capability of the host, such as `Http`, whose answers are assumed. |
 
 Advance by the full width, without stopping at the end:
 

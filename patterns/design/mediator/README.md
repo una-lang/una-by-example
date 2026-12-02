@@ -16,7 +16,7 @@ One runway serves landings and takeoffs. If each aircraft had to agree with ever
 
 ## Una's form
 
-The parts are data. A request is a record, and an aircraft's code builds one and has no `uses`, so it can say nothing on the radio and call nobody:
+The parts are data. A request is a record, and an aircraft's public functions build one and declare no `uses`, so they can say nothing on the radio and call nobody:
 
 ```una include="program/src/tower.una#landing..takeoff"
 --- An aircraft's call to land. A call is data: aircraft know nothing of each other, and cannot
@@ -41,7 +41,7 @@ pub schedule(runway: Runway, request: Request) -> Slot
   Slot(minute, after: Runway(free: minute + occupancy(request.movement)))
 ```
 
-What makes the form Una's own is that the separation between the parts is a rule of the checker, not a convention. A pure function, one with no `uses`, cannot reach the radio, so a request cannot become a message to the other aircraft. And the shared state cannot hide in the tower's handler: a handler in Una holds no state between calls, so the runway is a value that `sequence` owns and passes along.
+What makes the form Una's own is that the separation between the parts is a rule of the checker, not a convention. A public function that declares no `uses` is pure and cannot reach the radio, so a request cannot become a message to the other aircraft. And the shared state cannot hide in the tower's handler: a handler in Una holds no state between calls, so the runway is a value that `sequence` owns and passes along.
 
 ## The program
 
@@ -199,7 +199,7 @@ test tower "a minute of the day reads as a clock" ... ok
 | No aircraft is cleared before the runway is free | proven | `ensures result.minute >= runway.free` of `schedule`. |
 | After a movement, the runway stays busy for at least 2 minutes | proven | `ensures result.after.free >= result.minute + takeoff_gap`, from the contract of `occupancy`. |
 | Two movements are never cleared for the same minute | by construction | `sequence` passes each `after` on as the next runway, so the next minute is at least 2 later by the two promises above. No single obligation states it across the list. |
-| The aircraft's code cannot speak on the radio | proven | A rule of the checker: `landing` and `takeoff` declare no `uses`, so they are pure. |
+| `landing` and `takeoff` cannot speak on the radio | proven | A rule of the checker: they are public and declare no `uses`, so they are pure. A private function's `uses` are inferred, so the rule covers the public functions only. |
 | The minutes are the expected ones for the requests the tests name | tested | Four tests. |
 | The aircraft are where they say they are | assumed | A request's minute is what the aircraft reports. |
 
@@ -293,4 +293,5 @@ In Una there are no references to keep. The colleagues are data, the mediator is
 - The tower handles one batch of requests. A tower that runs all day, taking requests as they come, needs the runway value kept by whoever calls it, since a handler holds no state; [Command](/patterns/design/command/) shows requests queued as values.
 - The promise across the whole sequence is by construction: each step is proven, and the loop that chains them is read, not verified.
 - The rule is first come, first served. It does not reorder requests to reduce waiting, and nothing here bounds how long an aircraft waits.
-- The aircraft are told by `Radio`, and `spoken` prints. A real radio would be a handler over a service of the host, whose delivery is assumed.
+- The aircraft are told by `Radio`, and `spoken` prints. A real radio link would be a Una handler that uses a capability of the host, whose delivery is assumed. The host capability for the network today is `Http`.
+- Purity is promised for public functions. A private helper of the aircraft's code has its `uses` inferred, so it could reach the radio wherever the radio is in scope. What keeps the aircraft off the air is that their public functions declare no `uses`.

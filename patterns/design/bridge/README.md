@@ -165,7 +165,7 @@ Three things to read in it:
 
 - Two reports and two backends take four pieces of code, not four combinations. A third backend is one more handler, and a third report one more function.
 - `nearest_rank` computes a percentile by a formula: the value at position ⌈p·n/100⌉ of the sorted sample. Of twenty latencies, the 95th percentile is the 19th, 240 ms, and one slow request of 980 ms is the 99th.
-- `statsd` and `prometheus` print. A real backend is a handler over a service of the host that sends the line over the network.
+- `statsd` and `prometheus` print. A real backend would be a Una handler that uses a capability of the host, such as `Http`, to send the lines. Una has no UDP capability today, so a StatsD backend that sends over UDP cannot be written yet; a Prometheus push over `Http` can.
 
 `una test .` prints:
 

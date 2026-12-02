@@ -166,7 +166,7 @@ test styles "a quotation keeps the size of the style it starts from" ... ok
 | --- | --- | --- |
 | Changing a copy never changes the prototype | proven | A rule of the checker: only a `var` binding or an `edit` parameter can be assigned, and `base` is neither. |
 | Every style made has a size the printer accepts, and a valid weight | proven | The refinements of `Points` and `Weight`, at each assignment and at each step of `scaled`, with the recursive call assumed to keep them. |
-| `scaled` ends | by construction | `steps` is a `Nat` and goes down by one at each call. No tool states it. |
+| `scaled` ends | not checked | Termination is not checked. It does end: `steps` is a `Nat` and goes down by one at each call. |
 | The scale gives the sizes expected for the body size of 11 points | tested | Two tests, and the output. |
 | The prototype is unchanged after a copy is changed | tested | One test, besides the rule above. |
 | The sizes look right on a page | not checked | A scale of 5:4 is a common choice of typographers, not a fact a tool can check. |
