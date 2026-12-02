@@ -27,12 +27,8 @@ pub backoff(round: Int) -> Delay
 =
   if round == 1
     100 * millisecond
-  else if round == 2
-    200 * millisecond
-  else if round == 3
-    400 * millisecond
   else
-    800 * millisecond
+    min(2 * backoff(round - 1), b: 800 * millisecond)
 
 --- The units of `sku`, from try `round` to try `last`, waiting after each failure that may pass.
 try_from(sku: Text, round: Int, last: Int) -> Int

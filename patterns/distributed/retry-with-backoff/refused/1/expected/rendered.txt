@@ -1,13 +1,13 @@
 [U5001] Error: postcondition of `backoff` is refuted
-    ╭─[ src/stock.una:35:5 ]
+    ╭─[ src/stock.una:31:5 ]
     │
  26 │   ensures result <= 800 * millisecond
     │           ─────────────┬─────────────
     │                        ╰─────────────── ensures clause
     │
- 35 │     1600 * millisecond
-    │     ─────────┬────────
-    │              ╰────────── postcondition of `backoff` is refuted
+ 31 │     2 * backoff(round - 1)
+    │     ───────────┬──────────
+    │                ╰──────────── postcondition of `backoff` is refuted
     │
     │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result <= 800 * millisecond` holds
     │
@@ -15,7 +15,7 @@
     │
     │ Note 1: obligation ob-f4a97c3878d2 (postcondition) is refuted: result <= 800 * millisecond
     │
-    │ Note 2: counterexample: result = 1600, round = 4
+    │ Note 2: counterexample: result = 802, round = 2
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
