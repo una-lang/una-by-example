@@ -1,0 +1,2 @@
+error U5001 at src/shelf.una:49:3: postcondition of `stock` is refuted
+  counterexample: price = 3, prices = "Set#1", prices.len = 1, result = "Set#0", result.len = 1
