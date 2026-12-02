@@ -147,7 +147,7 @@ test shipping "one gram over a pound pays for two" ... ok
 | The carrier's table keeps the carrier's promise | proven | The `ensures` of `rate`, against `carrier_table`. |
 | Grams are turned into pounds, rounded up | tested | Two tests and the run, for the weights they name. No contract states the rounding. |
 | `grams` holds grams and `pounds` holds pounds | not checked | Both are `Nat`. The types do not tell the two units apart. |
-| A real carrier keeps its promise | assumed | `carrier_table` stands in for it here. A real carrier's rates would come from a service of the host, and its promise is then assumed. |
+| A real carrier's rates are the ones it charges | not checked | `carrier_table` stands in for it here. A real carrier would be a handler written in Una over a service of the host: the `ensures` of `rate` would still be proven against that handler, and only what the outside service answers would be assumed. This page has none. |
 
 Drop the guard, and a parcel of no weight asks the carrier for zero pounds:
 

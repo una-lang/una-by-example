@@ -214,4 +214,4 @@ In Una the kind of a node is known from its variant, and `when` reads it directl
 - The kinds of node are closed. Code outside the module cannot add a variant to `Quote`; it can only add operations.
 - An `else` arm hides new variants from the check. These operations use none, and that is a choice to keep.
 - Whether the recursion ends is not stated. The verifier proves each contract assuming the calls on the branches return.
-- A product of two unknowns is not something the solver reasons about, so a node such as "n times a quote" would leave `amount` with an unproven obligation, which is an error.
+- A product of two unknowns is left uninterpreted by the verifier's encoding, so a node such as "n times a quote" would leave `amount` with an unproven obligation, which is an error.

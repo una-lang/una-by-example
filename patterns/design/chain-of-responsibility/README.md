@@ -60,7 +60,7 @@ walk(chain: Chain, amount: Nat) -> Approver
           if error pass
 ```
 
-What makes the form Una's own is that both ends of the chain are in the header. The `ensures` says that the approver found has a high enough limit, and the verifier proves it for every chain. The `fails` says that the walk can end with nobody, so a caller cannot forget that case: `attempt` turns the failure into a value it must match. [Kinds](/learn/kinds/), [contracts](/learn/contracts/) and [failure](/learn/failure/) are the chapters behind this page.
+What makes the form Una's own is that both ends of the chain are in the header. The `ensures` says that the approver found has a high enough limit, and the verifier proves it for every chain. The `fails` says that the walk can end with nobody, so a caller cannot forget that case: it turns the failure into a value with `attempt`, or passes it on and declares it in its own header. [Kinds](/learn/kinds/), [contracts](/learn/contracts/) and [failure](/learn/failure/) are the chapters behind this page.
 
 ## The program
 
