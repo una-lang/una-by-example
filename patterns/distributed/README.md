@@ -6,3 +6,4 @@ The problems of programs that talk to other programs over a network: calls that 
 - [Timeout](/patterns/distributed/timeout/): a deadline in milliseconds the checker counts, and a time-out handled at the call like any failure.
 - [Circuit breaker](/patterns/distributed/circuit-breaker/): a state the calling loop owns, and a proof that an open breaker never calls.
 - [Idempotent receiver](/patterns/distributed/idempotent-receiver/): a ledger of keys passed with `edit`, and a contract on how it grows.
+- [Scatter-gather](/patterns/distributed/scatter-gather/): one task per service, a deadline in each, and replies gathered as values, never through shared state.

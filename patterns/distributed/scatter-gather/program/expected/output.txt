@@ -1,0 +1,4 @@
+north: Some(1200)
+south: Some(1150)
+east: None
+LAMP-01: south at 1150 cents

@@ -1,0 +1,120 @@
+module suppliers
+
+import std.testing (elapse)
+import std.time (Millisecond, millisecond)
+
+--- How a supplier's quote can fail.
+pub kind QuoteError = | Unavailable
+
+--- A wait, in milliseconds, of at least zero.
+pub kind Delay = Int of Millisecond where it >= 0
+
+--- The suppliers' remote quote services, one request per supplier.
+pub capability Quotes
+  op price(supplier: Text, sku: Text) -> Int
+    ensures result >= 1
+    fails QuoteError
+
+--- One supplier's answer: its price, or none when it failed or was too slow.
+pub kind Offer
+  supplier: Text
+  cents: Option[Int]
+
+--- Asks one supplier, and waits for it at most 200 ms.
+ask(supplier: Text, sku: Text) -> Offer
+  uses @quotes: Quotes[price]
+=
+  const answer = attempt @quotes.price(supplier, sku: sku) within 200 * millisecond
+  when answer
+    is Ok(cents) -> Offer(supplier: supplier, cents: Some(cents))
+    is Err(failure) -> Offer(supplier: supplier, cents: None)
+
+--- Asks every supplier side by side, and gathers one offer per supplier.
+pub gather(suppliers: List[Text], sku: Text) -> List[Offer]
+  ensures result.len == suppliers.len
+  uses @quotes: Quotes[price]
+=
+  const offers = together for supplier in suppliers
+    ask(supplier, sku: sku)
+  offers
+
+--- The better of the best offer so far and `offer`: the one with a price, and the lower price.
+better(best: Option[Offer], offer: Offer) -> Option[Offer]
+=
+  when offer.cents
+    is None -> best
+    is Some(cents) ->
+      when best
+        is None -> Some(offer)
+        is Some(kept) -> if cents < kept.cents.or_else(default: cents + 1) then Some(offer) else best
+
+--- The cheapest of the offers that came, or `None` when none came.
+pub cheapest(offers: List[Offer]) -> Option[Offer]
+=
+  var best: Option[Offer] = None
+  for offer in offers
+    best = better(best, offer: offer)
+  best
+
+--- What a buyer reads: who sells `sku` cheapest, at what price.
+pub summary(offers: List[Offer], sku: Text) -> Text
+=
+  const best = cheapest(offers)
+  when best
+    is Some(offer) -> "{sku}: {offer.supplier} at {offer.cents.or_else(default: 0)} cents"
+    is None -> "{sku}: no offer"
+
+--- Asks every supplier for `sku`, and gives the summary.
+pub verdict(suppliers: List[Text], sku: Text) -> Text
+  uses @quotes: Quotes[price]
+=
+  const offers = gather(suppliers, sku: sku)
+  summary(offers, sku: sku)
+
+--- A stand-in for the suppliers: north and south answer at once, east is down.
+pub handler catalog() for Quotes
+  op price(supplier, sku) =
+    if supplier == "north"
+      1200
+    else if supplier == "south"
+      1150
+    else if supplier == "west"
+      0
+    else
+      fail Unavailable
+
+--- The same suppliers on the test's virtual clock, with south taking `delay` to answer.
+pub handler south_takes(delay: Delay) for Quotes
+  op price(supplier, sku) =
+    if supplier == "north"
+      1200
+    else if supplier == "south"
+      elapse(delay)
+      1150
+    else
+      fail Unavailable
+
+--- Asks three suppliers for a desk lamp, and prints every offer and the verdict.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const suppliers = ["north", "south", "east"]
+  const offers = gather(suppliers, sku: "LAMP-01") with @quotes = catalog()
+  for offer in offers
+    @console.print("{offer.supplier}: {offer.cents}")
+  @console.print(summary(offers, sku: "LAMP-01"))
+
+test "the cheapest supplier that answers in time wins"
+  given @quotes = south_takes(delay: 50 * millisecond)
+  do verdict(["north", "south", "east"], sku: "LAMP-01")
+  expect result == "LAMP-01: south at 1150 cents"
+
+test "a supplier slower than 200 ms is left out"
+  given @quotes = south_takes(delay: 500 * millisecond)
+  do verdict(["north", "south", "east"], sku: "LAMP-01")
+  expect result == "LAMP-01: north at 1200 cents"
+
+test "no supplier, no offer"
+  given @quotes = catalog()
+  do verdict(["east"], sku: "LAMP-01")
+  expect result == "LAMP-01: no offer"

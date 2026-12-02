@@ -1,0 +1,2 @@
+error U5001 at src/suppliers.una:82:7: postcondition of `price` is refuted
+  counterexample: result = 0, supplier = "\"west\""
