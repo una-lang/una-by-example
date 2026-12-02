@@ -1,0 +1,321 @@
+---
+pattern: 1
+title: Circuit breaker
+summary: A remote service is down, and every caller keeps waiting on it; after a few failures the callers should stop calling for a while.
+editions: ["0.5"]
+codes: [U5001]
+---
+
+# Circuit breaker
+
+The breaker's state is a value that the calling loop owns, and the rule "while open, never call" is a postcondition the verifier proves.
+
+## The problem
+
+A shop's pages ask a remote inventory service for stock counts. When the service goes down, each request waits, fails, and the next one does the same: pages slow down, and the service, once it restarts, meets a crowd of requests at once. The shop wants a switch in front of the service. After three failures in a row, it opens, and for a second every call fails at once without touching the network. Then it lets a call through again, and if that call answers, things go back to normal. The switch must never call the service while it is open, and the count of failures must never run past the limit.
+
+## Una's form
+
+A handler in Una keeps no state between calls, so a breaker cannot be a hidden object that wraps the client ([Capabilities](/learn/capabilities/)). Its state is a value of a kind of its own, and the count of failures has a refinement type that states its limit ([Kinds](/learn/kinds/), [Contracts](/learn/contracts/)):
+
+```una include="program/src/breaker.una#Count..Breaker"
+--- The failures in a row since the last answer, below the 3 that open the breaker.
+pub kind Count = Int where it >= 0 and it < 3
+
+--- The breaker's state: failures in a row, and the time before which it refuses every call.
+pub kind Breaker
+  failures: Count
+  open_until: Int
+```
+
+One call through the breaker is a function that takes the state as an `edit` parameter and says, in two `ensures`, what happens while it is open: the result is `Refused` and the state is left as it was. Since the only call of the service is in the other branch, a refused call never reaches the network ([Memory](/learn/memory/)):
+
+```una include="program/src/breaker.una#call"
+--- One call at time `now`, through the breaker. While it is open, the service is not called.
+--- The third failure in a row opens it for 1000 ms.
+pub call(sku: Text, now: Int, edit breaker: Breaker) -> Outcome
+  ensures now < old(breaker).open_until implies result is Refused
+  ensures now < old(breaker).open_until implies breaker == old(breaker)
+  uses @inventory: Inventory[units]
+=
+  if now < breaker.open_until
+    Refused
+  else
+    const found = attempt @inventory.units(sku, sent: now)
+    when found
+      is Ok(units) ->
+        breaker = Breaker(failures: 0, open_until: breaker.open_until)
+        Answered(units)
+      is Err(failure) ->
+        breaker = if breaker.failures == 2
+          Breaker(failures: 0, open_until: now + 1000)
+        else
+          Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
+        Failed
+```
+
+What makes the form Una's own is that the breaker's promises are checked, not documented. The refinement on `Count` is an obligation at every place a count is built, and the two `ensures` hold on every path of `call`, for any state and any time.
+
+## The program
+
+```una title="program/src/breaker.una" verified="check, run, test" include="program/src/breaker.una"
+module breaker
+
+--- How a call to the inventory service can fail.
+pub kind FetchError = | Unavailable
+
+--- The remote inventory service. Each request carries the time it was sent, in ms.
+pub capability Inventory
+  op units(sku: Text, sent: Int) -> Int
+    fails FetchError
+
+--- The failures in a row since the last answer, below the 3 that open the breaker.
+pub kind Count = Int where it >= 0 and it < 3
+
+--- The breaker's state: failures in a row, and the time before which it refuses every call.
+pub kind Breaker
+  failures: Count
+  open_until: Int
+
+--- What one call came to.
+pub kind Outcome = Answered(units: Int) | Failed | Refused
+
+--- A breaker that lets calls through.
+pub closed() -> Breaker = Breaker(failures: 0, open_until: 0)
+
+--- One call at time `now`, through the breaker. While it is open, the service is not called.
+--- The third failure in a row opens it for 1000 ms.
+pub call(sku: Text, now: Int, edit breaker: Breaker) -> Outcome
+  ensures now < old(breaker).open_until implies result is Refused
+  ensures now < old(breaker).open_until implies breaker == old(breaker)
+  uses @inventory: Inventory[units]
+=
+  if now < breaker.open_until
+    Refused
+  else
+    const found = attempt @inventory.units(sku, sent: now)
+    when found
+      is Ok(units) ->
+        breaker = Breaker(failures: 0, open_until: breaker.open_until)
+        Answered(units)
+      is Err(failure) ->
+        breaker = if breaker.failures == 2
+          Breaker(failures: 0, open_until: now + 1000)
+        else
+          Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
+        Failed
+
+--- One letter per call: A answered, F failed, R refused without a call.
+pub letter(outcome: Outcome) -> Text
+=
+  when outcome
+    is Answered(units) -> "A"
+    is Failed -> "F"
+    is Refused -> "R"
+
+--- The calls of a day, one every 200 ms from 0 to 2000, as letters.
+pub day() -> Text
+  uses @inventory: Inventory[units]
+=
+  var breaker = closed()
+  var letters = ""
+  for step in 0..10
+    const outcome = call("LAMP-01", now: step * 200, edit breaker)
+    letters = "{letters}{letter(outcome)}"
+  letters
+
+--- A stand-in for the service: down from `starts` up to `ends`, in ms, and up with 12 units outside.
+pub handler down_between(starts: Int, ends: Int) for Inventory
+  op units(sku, sent) =
+    if sent >= starts and sent < ends
+      fail Unavailable
+    else
+      12
+
+--- A day against a service that is down from 200 ms to 1500 ms.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  var breaker = closed()
+  for step in 0..10
+    const now = step * 200
+    const outcome = call("LAMP-01", now: now,
+      edit breaker
+    ) with @inventory = down_between(starts: 200, ends: 1500)
+    const shown = when outcome
+      is Answered(units) -> "{units} units"
+      is Failed -> if breaker.open_until > now then "failed, so it opens until {breaker.open_until}" else "failed, {breaker.failures} in a row"
+      is Refused -> "refused at once, open until {breaker.open_until}"
+    @console.print("{now} ms: {shown}")
+
+test "the breaker opens on the third failure, refuses until it cools, then lets a call through"
+  given @inventory = down_between(starts: 200, ends: 1500)
+  do day()
+  expect result == "AFFFRRRRAAA"
+
+test "a service that never fails never trips it"
+  given @inventory = down_between(starts: 0, ends: 0)
+  do day()
+  expect result == "AAAAAAAAAAA"
+```
+
+`una run .` prints:
+
+```text include="program/expected/output.txt"
+0 ms: 12 units
+200 ms: failed, 1 in a row
+400 ms: failed, 2 in a row
+600 ms: failed, so it opens until 1600
+800 ms: refused at once, open until 1600
+1000 ms: refused at once, open until 1600
+1200 ms: refused at once, open until 1600
+1400 ms: refused at once, open until 1600
+1600 ms: 12 units
+1800 ms: 12 units
+2000 ms: 12 units
+```
+
+Three things to read in it:
+
+- The service is down from 200 ms to 1500 ms. The breaker opens on the third failure, at 600 ms, refuses the calls at 800 to 1400 ms at once, and lets the call at 1600 ms through, which answers.
+- The time of each call is a value, `now`, from a fixed schedule, so the run is the same every time. A real program would read it from the `Clock` capability. The stand-in service is a handler written in Una that is down for a window of time; it learns the time from the request, since a handler keeps no state and holds no clock of its own here. The real network is assumed.
+- `main` and `day` each own their breaker, a `var`. Two loops never share one by accident: a breaker is passed, by name, to the call that may change it.
+
+`una test .` prints:
+
+```text include="program/expected/commands/test.txt"
+$ una test .
+test breaker "the breaker opens on the third failure, refuses until it cools, then lets a call through" ... ok
+test breaker "a service that never fails never trips it" ... ok
+
+2 tests: 2 passed, 0 failed
+```
+
+## What is proven, tested and assumed
+
+| Claim | Status | How |
+| --- | --- | --- |
+| While the breaker is open, a call is refused and the state does not change | proven | The two `ensures` of `call`, on every path of its body. |
+| While the breaker is open, the service is not called | by construction | The only operation on `@inventory` is in the branch where `now` is past `open_until`; together with the first `ensures`, a refused call is the other branch. |
+| The count of failures in a row stays from 0 to 2 | proven | The refinement of `Count`, an obligation at each `Breaker(...)` built in `call`. |
+| The third failure in a row opens the breaker for 1000 ms | by construction | The arm for a failure; the tests show it. |
+| A day against a service down from 200 to 1500 ms gives `AFFFRRRRAAA`; a service that never fails never trips the breaker | tested | Two tests, for the schedules they name. |
+| The real service fails in a way a short pause helps | assumed | A fact about the service. The page has no real client. |
+
+A breaker that forgets to look at its own state is refused. Here `call` calls the service whatever the state:
+
+```diff include="program..refused/1:src/breaker.una"
+--- a/src/breaker.una
++++ b/src/breaker.una
+@@ -29,20 +29,17 @@
+   ensures now < old(breaker).open_until implies breaker == old(breaker)
+   uses @inventory: Inventory[units]
+ =
+-  if now < breaker.open_until
+-    Refused
+-  else
+-    const found = attempt @inventory.units(sku, sent: now)
+-    when found
+-      is Ok(units) ->
+-        breaker = Breaker(failures: 0, open_until: breaker.open_until)
+-        Answered(units)
+-      is Err(failure) ->
+-        breaker = if breaker.failures == 2
+-          Breaker(failures: 0, open_until: now + 1000)
+-        else
+-          Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
+-        Failed
++  const found = attempt @inventory.units(sku, sent: now)
++  when found
++    is Ok(units) ->
++      breaker = Breaker(failures: 0, open_until: breaker.open_until)
++      Answered(units)
++    is Err(failure) ->
++      breaker = if breaker.failures == 2
++        Breaker(failures: 0, open_until: now + 1000)
++      else
++        Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
++      Failed
+ 
+ --- One letter per call: A answered, F failed, R refused without a call.
+ pub letter(outcome: Outcome) -> Text
+```
+
+`una check .` answers with [U5001](/docs/errors/U5001/), once for each arm that can be reached while the breaker is open, with a time before `open_until` in the counterexample. The first of the two:
+
+```text include="refused/1/expected/rendered.txt#L1-L19"
+[U5001] Error: postcondition of `call` is refuted
+    ╭─[ src/breaker.una:42:7 ]
+    │
+ 28 │   ensures now < old(breaker).open_until implies result is Refused
+    │           ───────────────────────────┬───────────────────────────
+    │                                      ╰───────────────────────────── ensures clause
+    │
+ 42 │       Failed
+    │       ───┬──
+    │          ╰──── postcondition of `call` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `now < old(breaker).open_until implies result is Refused` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-2f987a3d9bb7 (postcondition) is refuted: now < old(breaker).open_until implies result is Refused
+    │
+    │ Note 2: counterexample: breaker = Breaker#2, breaker.failures = 1, breaker.open_until = 3, found.failure = Unknown#0, found.value = 5, now = 0
+    │
+```
+
+A breaker whose count runs past its limit is refused too. Here it opens on the fourth failure instead of the third, so the count would reach 3:
+
+```diff include="program..refused/2:src/breaker.una"
+--- a/src/breaker.una
++++ b/src/breaker.una
+@@ -38,7 +38,7 @@
+         breaker = Breaker(failures: 0, open_until: breaker.open_until)
+         Answered(units)
+       is Err(failure) ->
+-        breaker = if breaker.failures == 2
++        breaker = if breaker.failures == 3
+           Breaker(failures: 0, open_until: now + 1000)
+         else
+           Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
+```
+
+`una check .` answers with [U5001](/docs/errors/U5001/), at the count that breaks the refinement of `Count`:
+
+```text include="refused/2/expected/rendered.txt"
+[U5001] Error: refinement `(breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3` is refuted
+    ╭─[ src/breaker.una:44:29 ]
+    │
+ 12 │ pub kind Count = Int where it >= 0 and it < 3
+    │                            ─────────┬────────
+    │                                     ╰────────── where clause
+    │
+ 44 │           Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
+    │                             ──────────┬─────────
+    │                                       ╰─────────── refinement `(breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3` is refuted
+    │
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `(breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3` does not hold
+    │
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, (breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3) else fail <Variant>`
+    │
+    │ Note 1: obligation ob-755345758047 (refinement) is refuted: (breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3
+    │
+    │ Note 2: counterexample: breaker = Breaker#0, breaker.failures = 2, breaker.open_until = 0, failure = Unavailable, found = Err, found.failure = Unknown#0, found.value = 0, now = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
+```
+
+## What it replaces elsewhere
+
+Elsewhere a circuit breaker is usually an object from a resilience library, wrapped around a client, with its state in private fields and its thresholds in configuration. It is shared by every caller of the client, and a test reaches its state through the library's own hooks, or waits for real time to pass.
+
+In Una the same state machine is a kind and a function. The state is a value that its owner passes with `edit`, so who may change it is in the code. The thresholds are in types and contracts, and the verifier holds every path to them. A test runs a whole day of calls in no time, from a schedule of times.
+
+## Limits
+
+- One breaker belongs to one loop. Tasks that call the service side by side cannot share it, since a task cannot change a binding declared outside it; each task, or a loop that serves them, owns its own.
+- After the pause, this breaker counts failures from zero. A common variant lets one trial call through and opens again at once if it fails; that is one more variant of the state, not shown here.
+- The time is a parameter. Reading it from `Clock` inside a program with tasks or deadlines gives it a timing label, which the checker then follows into everything the breaker decides.
+- The verifier proves what `call` does with the state. It does not prove that three failures and one second are the right numbers for a service: that is measurement.

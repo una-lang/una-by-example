@@ -1,0 +1,5 @@
+$ una test .
+test breaker "the breaker opens on the third failure, refuses until it cools, then lets a call through" ... ok
+test breaker "a service that never fails never trips it" ... ok
+
+2 tests: 2 passed, 0 failed

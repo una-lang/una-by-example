@@ -1,0 +1,11 @@
+0 ms: 12 units
+200 ms: failed, 1 in a row
+400 ms: failed, 2 in a row
+600 ms: failed, so it opens until 1600
+800 ms: refused at once, open until 1600
+1000 ms: refused at once, open until 1600
+1200 ms: refused at once, open until 1600
+1400 ms: refused at once, open until 1600
+1600 ms: 12 units
+1800 ms: 12 units
+2000 ms: 12 units

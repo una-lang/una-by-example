@@ -1,0 +1,98 @@
+module breaker
+
+--- How a call to the inventory service can fail.
+pub kind FetchError = | Unavailable
+
+--- The remote inventory service. Each request carries the time it was sent, in ms.
+pub capability Inventory
+  op units(sku: Text, sent: Int) -> Int
+    fails FetchError
+
+--- The failures in a row since the last answer, below the 3 that open the breaker.
+pub kind Count = Int where it >= 0 and it < 3
+
+--- The breaker's state: failures in a row, and the time before which it refuses every call.
+pub kind Breaker
+  failures: Count
+  open_until: Int
+
+--- What one call came to.
+pub kind Outcome = Answered(units: Int) | Failed | Refused
+
+--- A breaker that lets calls through.
+pub closed() -> Breaker = Breaker(failures: 0, open_until: 0)
+
+--- One call at time `now`, through the breaker. While it is open, the service is not called.
+--- The third failure in a row opens it for 1000 ms.
+pub call(sku: Text, now: Int, edit breaker: Breaker) -> Outcome
+  ensures now < old(breaker).open_until implies result is Refused
+  ensures now < old(breaker).open_until implies breaker == old(breaker)
+  uses @inventory: Inventory[units]
+=
+  if now < breaker.open_until
+    Refused
+  else
+    const found = attempt @inventory.units(sku, sent: now)
+    when found
+      is Ok(units) ->
+        breaker = Breaker(failures: 0, open_until: breaker.open_until)
+        Answered(units)
+      is Err(failure) ->
+        breaker = if breaker.failures == 3
+          Breaker(failures: 0, open_until: now + 1000)
+        else
+          Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
+        Failed
+
+--- One letter per call: A answered, F failed, R refused without a call.
+pub letter(outcome: Outcome) -> Text
+=
+  when outcome
+    is Answered(units) -> "A"
+    is Failed -> "F"
+    is Refused -> "R"
+
+--- The calls of a day, one every 200 ms from 0 to 2000, as letters.
+pub day() -> Text
+  uses @inventory: Inventory[units]
+=
+  var breaker = closed()
+  var letters = ""
+  for step in 0..10
+    const outcome = call("LAMP-01", now: step * 200, edit breaker)
+    letters = "{letters}{letter(outcome)}"
+  letters
+
+--- A stand-in for the service: down from `starts` up to `ends`, in ms, and up with 12 units outside.
+pub handler down_between(starts: Int, ends: Int) for Inventory
+  op units(sku, sent) =
+    if sent >= starts and sent < ends
+      fail Unavailable
+    else
+      12
+
+--- A day against a service that is down from 200 ms to 1500 ms.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  var breaker = closed()
+  for step in 0..10
+    const now = step * 200
+    const outcome = call("LAMP-01", now: now,
+      edit breaker
+    ) with @inventory = down_between(starts: 200, ends: 1500)
+    const shown = when outcome
+      is Answered(units) -> "{units} units"
+      is Failed -> if breaker.open_until > now then "failed, so it opens until {breaker.open_until}" else "failed, {breaker.failures} in a row"
+      is Refused -> "refused at once, open until {breaker.open_until}"
+    @console.print("{now} ms: {shown}")
+
+test "the breaker opens on the third failure, refuses until it cools, then lets a call through"
+  given @inventory = down_between(starts: 200, ends: 1500)
+  do day()
+  expect result == "AFFFRRRRAAA"
+
+test "a service that never fails never trips it"
+  given @inventory = down_between(starts: 0, ends: 0)
+  do day()
+  expect result == "AAAAAAAAAAA"
