@@ -1,0 +1,6 @@
+notify ana
+notify ben
+notify chloe
+notify fay
+notify gus
+5 of 7 sent

@@ -1,0 +1,5 @@
+$ una test .
+test notices "a burst passes 3, and refills let more through later" ... ok
+test notices "notices 500 ms apart all pass" ... ok
+
+2 tests: 2 passed, 0 failed
