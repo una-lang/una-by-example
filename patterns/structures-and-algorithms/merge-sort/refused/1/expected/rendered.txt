@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `merge` is refuted
+    ╭─[ src/sorting.una:22:16 ]
+    │
+ 19 │   ensures result.len == a.len + b.len
+    │           ─────────────┬─────────────
+    │                        ╰─────────────── ensures clause
+    │
+ 22 │     is None -> acc
+    │                ─┬─
+    │                 ╰─── postcondition of `merge` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.len == a.len + b.len` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-90f2ff8c4461 (postcondition) is refuted: result.len == a.len + b.len
+    │
+    │ Note 2: counterexample: a = List#6, a.len = 0, acc = List#7, acc.len = 0, b = List#8, b.len = 1, i = 0, j = 0, result = List#7, result.len = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

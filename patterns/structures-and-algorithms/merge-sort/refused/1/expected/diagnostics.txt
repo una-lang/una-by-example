@@ -1,0 +1,2 @@
+error U5001 at src/sorting.una:22:16: postcondition of `merge` is refuted
+  counterexample: a = "List#6", a.len = 0, acc = "List#7", acc.len = 0, b = "List#8", b.len = 1, i = 0, j = 0, result = "List#7", result.len = 0

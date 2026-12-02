@@ -1,0 +1,7 @@
+$ una test .
+test sorting "a list in reverse order comes out ascending" ... ok
+test sorting "equal elements are all kept" ... ok
+test sorting "the empty list stays empty" ... ok
+test sorting "the result is the prelude's sort" ... ok
+
+4 tests: 4 passed, 0 failed

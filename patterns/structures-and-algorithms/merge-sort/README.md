@@ -1,0 +1,217 @@
+---
+pattern: 1
+title: Merge sort
+summary: A list must come out in order, with no element lost or added on the way.
+editions: ["0.5"]
+codes: [U5001]
+---
+
+# Merge sort
+
+Split, sort each half, merge, and a proof that the result is as long as the input.
+
+## The problem
+
+A queue of jobs has one time each, and a report wants them shortest first. The sort must be fast on a long list, keep every job, and invent none. A merge sort splits the list in two, sorts each half, and merges the two sorted halves by taking the smaller front element each time. Its classic bug is in the merge: when one half runs out, the rest of the other half must still be copied, and a merge that forgets it drops jobs without a word.
+
+## Una's form
+
+Each step is a recursive function whose header says how long its result is. The merge carries the count of what it has merged so far in its `requires` clause, and promises the length of the whole:
+
+```una include="program/src/sorting.una#merge"
+--- `a` and `b`, each sorted, merged into one sorted list. `acc` holds what is merged so far.
+merge(a: List[Int], b: List[Int], i: Int, j: Int, acc: List[Int]) -> List[Int]
+  requires 0 <= i and i <= a.len and 0 <= j and j <= b.len and acc.len == i + j
+  ensures result.len == a.len + b.len
+=
+  when a.at(index: i)
+    is None ->
+      when b.at(index: j)
+        is None -> acc
+        is Some(y) -> merge(a, b, i, j: j + 1, acc: acc.append(item: y))
+    is Some(x) ->
+      when b.at(index: j)
+        is None -> merge(a, b, i: i + 1, j, acc: acc.append(item: x))
+        is Some(y) ->
+          if x <= y
+            merge(a, b, i: i + 1, j, acc: acc.append(item: x))
+          else
+            merge(a, b, i, j: j + 1, acc: acc.append(item: y))
+```
+
+The `requires` clause is the merge's invariant: `i` elements of `a` and `j` of `b` are in `acc`. The verifier checks it at every recursive call, and checks the `ensures` clause where the merge stops. It knows from the contract of `at` that `None` means the index has reached the end, so it can prove that both halves are used up when the merge returns `acc`. [Contracts](/learn/contracts/) teaches the clauses, and [collections](/learn/collections/) teaches `at` and `append`.
+
+## The program
+
+```una title="program/src/sorting.una" verified="check, run, test" include="program/src/sorting.una"
+module sorting
+
+--- The elements of `xs` from `low` up to `high`, `high` left out, added after `acc`.
+copy_range(xs: List[Int], low: Int, high: Int, acc: List[Int]) -> List[Int]
+  requires 0 <= low and low <= high and high <= xs.len
+  ensures result.len == acc.len + high - low
+=
+  when xs.at(index: low)
+    is Some(x) ->
+      if low < high
+        copy_range(xs, low: low + 1, high, acc: acc.append(item: x))
+      else
+        acc
+    is None -> acc
+
+--- `a` and `b`, each sorted, merged into one sorted list. `acc` holds what is merged so far.
+merge(a: List[Int], b: List[Int], i: Int, j: Int, acc: List[Int]) -> List[Int]
+  requires 0 <= i and i <= a.len and 0 <= j and j <= b.len and acc.len == i + j
+  ensures result.len == a.len + b.len
+=
+  when a.at(index: i)
+    is None ->
+      when b.at(index: j)
+        is None -> acc
+        is Some(y) -> merge(a, b, i, j: j + 1, acc: acc.append(item: y))
+    is Some(x) ->
+      when b.at(index: j)
+        is None -> merge(a, b, i: i + 1, j, acc: acc.append(item: x))
+        is Some(y) ->
+          if x <= y
+            merge(a, b, i: i + 1, j, acc: acc.append(item: x))
+          else
+            merge(a, b, i, j: j + 1, acc: acc.append(item: y))
+
+--- The elements of `xs` from `low` up to `high`, sorted.
+sort_range(xs: List[Int], low: Int, high: Int) -> List[Int]
+  requires 0 <= low and low <= high and high <= xs.len
+  ensures result.len == high - low
+=
+  if high - low <= 1
+    copy_range(xs, low, high, acc: [])
+  else
+    const middle = low + (high - low) / 2
+    const left = sort_range(xs, low, high: middle)
+    const right = sort_range(xs, low: middle, high)
+    merge(left, b: right, i: 0, j: 0, acc: [])
+
+--- `xs`, sorted ascending, by merge sort.
+pub merge_sort(xs: List[Int]) -> List[Int]
+  ensures result.len == xs.len
+=
+  sort_range(xs, low: 0, high: xs.len)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const times = [42, 7, 19, 7, 3, 88, 25]
+  const sorted = merge_sort(times)
+  @console.print("before: {times}")
+  @console.print("after: {sorted}")
+
+test "a list in reverse order comes out ascending"
+  do merge_sort([5, 4, 3, 2, 1])
+  expect result == [1, 2, 3, 4, 5]
+
+test "equal elements are all kept"
+  do merge_sort([2, 1, 2, 1])
+  expect result == [1, 1, 2, 2]
+
+test "the empty list stays empty"
+  do merge_sort([])
+  expect result == []
+
+test "the result is the prelude's sort"
+  do merge_sort([42, 7, 19, 7, 3, 88, 25])
+  expect result == sort([42, 7, 19, 7, 3, 88, 25])
+```
+
+`una run .` prints:
+
+```text include="program/expected/output.txt"
+before: [42, 7, 19, 7, 3, 88, 25]
+after: [3, 7, 7, 19, 25, 42, 88]
+```
+
+Three things to read in it:
+
+- The list is never cut. `sort_range` works on a range of positions, `low` up to `high`, and `copy_range` copies a range of one element or none. Every range is checked against the list's length.
+- `sort_range` proves its length from the lengths its parts promise: two halves of `middle - low` and `high - middle` elements, merged into one of `high - low`.
+- The last test compares the result with the prelude's `sort`, which is stable and ascending. A test can say "sorted" where a contract cannot.
+
+`una test .` prints:
+
+```text include="program/expected/commands/test.txt"
+$ una test .
+test sorting "a list in reverse order comes out ascending" ... ok
+test sorting "equal elements are all kept" ... ok
+test sorting "the empty list stays empty" ... ok
+test sorting "the result is the prelude's sort" ... ok
+
+4 tests: 4 passed, 0 failed
+```
+
+## What is proven, tested and assumed
+
+| Claim | Status | How |
+| --- | --- | --- |
+| The result is exactly as long as the input | proven | The `ensures` of `merge_sort`, from those of `sort_range`, `merge` and `copy_range`. |
+| No step reads outside a range of the list | proven | The `requires` of `copy_range` and `sort_range`, at every call. |
+| The merge uses up both halves | proven | The `ensures` of `merge` at the arm that returns `acc`. |
+| The result is ascending | tested | Four tests, for the lists they name, one against the prelude's `sort`. |
+| The result holds the same elements as the input | tested | The same tests. A length proof rules out a lost element only together with this. |
+| The sort ends | not checked | Every recursive call works on a smaller range, but the verifier does not check that a recursion ends. |
+
+Make the merge stop as soon as the first half runs out, the classic bug, and the package is refused:
+
+```diff include="program..refused/1:src/sorting.una"
+--- a/src/sorting.una
++++ b/src/sorting.una
+@@ -19,10 +19,7 @@
+   ensures result.len == a.len + b.len
+ =
+   when a.at(index: i)
+-    is None ->
+-      when b.at(index: j)
+-        is None -> acc
+-        is Some(y) -> merge(a, b, i, j: j + 1, acc: acc.append(item: y))
++    is None -> acc
+     is Some(x) ->
+       when b.at(index: j)
+         is None -> merge(a, b, i: i + 1, j, acc: acc.append(item: x))
+```
+
+`una check .` answers with [U5001](/docs/errors/U5001/), and its counterexample is the case the bug forgets: an empty first half and a second half of one element.
+
+```text include="refused/1/expected/rendered.txt"
+[U5001] Error: postcondition of `merge` is refuted
+    ╭─[ src/sorting.una:22:16 ]
+    │
+ 19 │   ensures result.len == a.len + b.len
+    │           ─────────────┬─────────────
+    │                        ╰─────────────── ensures clause
+    │
+ 22 │     is None -> acc
+    │                ─┬─
+    │                 ╰─── postcondition of `merge` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.len == a.len + b.len` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-90f2ff8c4461 (postcondition) is refuted: result.len == a.len + b.len
+    │
+    │ Note 2: counterexample: a = List#6, a.len = 0, acc = List#7, acc.len = 0, b = List#8, b.len = 1, i = 0, j = 0, result = List#7, result.len = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
+```
+
+## What it replaces elsewhere
+
+A merge sort elsewhere is the same algorithm, usually written over slices or with a buffer, and tested on a few lists. Its invariants are comments in the merge loop. Here the invariant is a `requires` clause, and the one quantity a contract can state about a list, its length, is proven at every step. The lost-element bug becomes an error of `una check` with an example of the halves that trigger it.
+
+For a real program, the prelude's `sort` is the answer: it is stable and ascending, and promises the same length. This page shows how that promise is kept, not a faster sort.
+
+## Limits
+
+- Order is not stated. A contract can speak of a list's length, not of its elements, so "the result is ascending" and "the result is a permutation of the input" are tests, not proofs.
+- The length proof alone does not rule out a duplicated element that replaces a lost one. The tests cover that, for the lists they name.
+- Termination is not proven: the verifier checks no measure for a recursion.
+- No contract speaks of time. The O(n log n) of a merge sort follows from its shape, and the program is written to be read, not to be the fastest sort.

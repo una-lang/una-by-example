@@ -1,0 +1,6 @@
+# Structures and algorithms
+
+The classic algorithms and data structures, and the form each takes in Una. The algorithm is often the same as everywhere else. What changes is what its header promises: the bounds of every index, the size of every result, a measure that shows a loop ends. Each entry says which of those the verifier proves, which the tests show, and which nothing checks.
+
+- [Binary search](/patterns/structures-and-algorithms/binary-search/): halve a sorted range, with every index proven inside the list.
+- [Merge sort](/patterns/structures-and-algorithms/merge-sort/): split, sort, merge, with the length of every step proven.

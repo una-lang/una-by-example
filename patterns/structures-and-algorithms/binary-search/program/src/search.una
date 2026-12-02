@@ -1,0 +1,51 @@
+module search
+
+--- Where `target` stands in `xs[low..high]`, or -1. `xs` is sorted ascending.
+find(xs: List[Int], target: Int, low: Int, high: Int) -> Int
+  requires 0 <= low and high < xs.len
+  ensures -1 <= result and result < xs.len
+=
+  if low > high
+    -1
+  else
+    const middle = low + (high - low) / 2
+    when xs.at(index: middle)
+      is Some(value) ->
+        if value == target
+          middle
+        else if value < target
+          find(xs, target, low: middle + 1, high: high)
+        else
+          find(xs, target, low: low, high: middle - 1)
+      is None -> -1
+
+--- Where `target` stands in `xs`, sorted ascending, or -1 when it is not there.
+pub position(xs: List[Int], target: Int) -> Int
+  ensures -1 <= result and result < xs.len
+=
+  find(xs, target, low: 0, high: xs.len - 1)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const prices = [120, 250, 399, 400, 875, 1200]
+  const a = position(prices, target: 400)
+  @console.print("400 is at {a}")
+  const b = position(prices, target: 120)
+  @console.print("120 is at {b}")
+  const c = position(prices, target: 1200)
+  @console.print("1200 is at {c}")
+  const d = position(prices, target: 500)
+  @console.print("500 is at {d}")
+
+test "the first price is found"
+  do position([120, 250, 399], target: 120)
+  expect result == 0
+
+test "a price that is not there gives -1"
+  do position([120, 250, 399], target: 300)
+  expect result == -1
+
+test "an empty list gives -1"
+  do position([], target: 7)
+  expect result == -1

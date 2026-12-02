@@ -1,0 +1,2 @@
+error U5001 at src/search.una:26:3: precondition `0 <= 0 and xs.len < xs.len` of this call is refuted
+  counterexample: xs = "List#0", xs.len = 0

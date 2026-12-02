@@ -1,0 +1,4 @@
+400 is at 3
+120 is at 0
+1200 is at 5
+500 is at -1
