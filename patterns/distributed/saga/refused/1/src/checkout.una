@@ -1,0 +1,141 @@
+module checkout
+
+--- Why a step of an order failed.
+pub kind StepError = | Refused
+
+--- The remote warehouse: holds units of a product, and lets a hold go.
+pub capability Warehouse
+  op reserve(sku: Text, units: Int) -> Int
+    fails StepError
+  op release(hold: Int) -> Unit
+
+--- The remote payment service: charges an order, and refunds a charge.
+pub capability Payments
+  op charge(key: Text, cents: Int) -> Int
+    fails StepError
+  op refund(receipt: Int) -> Unit
+    fails StepError
+
+--- The remote carrier: ships an order, and gives its tracking number.
+pub capability Carrier
+  op ship(key: Text) -> Text
+    fails StepError
+
+--- Where the stand-ins say what the remote services did.
+pub capability Log
+  op line(text: Text) -> Unit
+
+--- An order of `units` of `sku`, for `cents`.
+pub kind Order
+  key: Text
+  sku: Text
+  units: Int
+  cents: Int
+
+--- Places an order in three remote steps. When a step fails, the steps already done are
+--- undone, the latest first. Undoing cannot fail: its operations declare no failure.
+pub place(order: Order) -> Text
+  uses @warehouse: Warehouse[reserve, release]
+  uses @payments: Payments[charge, refund]
+  uses @carrier: Carrier[ship]
+=
+  const reserved = attempt @warehouse.reserve(order.sku, units: order.units)
+  when reserved
+    is Err(failure) -> "{order.key}: no stock; nothing to undo"
+    is Ok(hold) ->
+      const charged = attempt @payments.charge(order.key, cents: order.cents)
+      when charged
+        is Err(failure) ->
+          @warehouse.release(hold)
+          "{order.key}: payment refused; released the stock"
+        is Ok(receipt) ->
+          const shipped = attempt @carrier.ship(order.key)
+          when shipped
+            is Err(failure) ->
+              @payments.refund(receipt)
+              @warehouse.release(hold)
+              "{order.key}: no carrier; refunded, then released the stock"
+            is Ok(tracking) -> "{order.key}: shipped as {tracking}"
+
+--- A stand-in for the warehouse, with or without stock.
+pub handler warehouse(stocked: Bool) for Warehouse
+  uses @log: Log[line]
+  op reserve(sku, units) =
+    if stocked
+      @log.line("  warehouse: hold 7 for {units} x {sku}")
+      7
+    else
+      fail Refused
+  op release(hold) = @log.line("  warehouse: released hold {hold}")
+
+--- A stand-in for the payment service, that approves or refuses.
+pub handler payments(approves: Bool) for Payments
+  uses @log: Log[line]
+  op charge(key, cents) =
+    if approves
+      @log.line("  payments: charged {cents} cents for {key}, receipt 41")
+      41
+    else
+      fail Refused
+  op refund(receipt) = @log.line("  payments: refunded receipt {receipt}")
+
+--- A stand-in for the carrier, up or down.
+pub handler carrier(up: Bool) for Carrier
+  uses @log: Log[line]
+  op ship(key) =
+    if up
+      @log.line("  carrier: picked up {key}")
+      "TRK-{key}"
+    else
+      fail Refused
+
+--- A log that prints.
+pub handler printed() for Log
+  uses @console: Console[print]
+  op line(text) = @console.print(text)
+
+--- A log that keeps nothing.
+pub handler silent() for Log
+  op line(text) = unit
+
+--- Places one order with services in the states given.
+pub run_order(order: Order, stocked: Bool, approves: Bool, up: Bool) -> Text
+  uses @log: Log[line]
+=
+  const said = place(order) with @warehouse = warehouse(stocked: stocked), @payments = payments(approves: approves), @carrier = carrier(up: up)
+  said
+
+--- Three orders: one that goes through, one whose payment is refused, one with no carrier.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const lamp = Order(key: "order-17", sku: "LAMP-01", units: 2, cents: 3980)
+  const first = run_order(lamp, stocked: true, approves: true, up: true) with @log = printed()
+  @console.print(first)
+  const desk = Order(key: "order-18", sku: "DESK-02", units: 1, cents: 15900)
+  const second = run_order(desk, stocked: true, approves: false, up: true) with @log = printed()
+  @console.print(second)
+  const rug = Order(key: "order-19", sku: "RUG-07", units: 1, cents: 8900)
+  const third = run_order(rug, stocked: true, approves: true, up: false) with @log = printed()
+  @console.print(third)
+
+test "an order whose steps all succeed is shipped"
+  given @log = silent()
+  do run_order(Order(key: "o-1", sku: "LAMP-01", units: 1, cents: 1990), stocked: true,
+    approves: true, up: true
+  )
+  expect result == "o-1: shipped as TRK-o-1"
+
+test "no stock fails first, with nothing to undo"
+  given @log = silent()
+  do run_order(Order(key: "o-2", sku: "LAMP-01", units: 1, cents: 1990), stocked: false,
+    approves: true, up: true
+  )
+  expect result == "o-2: no stock; nothing to undo"
+
+test "no carrier undoes the charge, then the hold"
+  given @log = silent()
+  do run_order(Order(key: "o-3", sku: "LAMP-01", units: 1, cents: 1990), stocked: true,
+    approves: true, up: false
+  )
+  expect result == "o-3: no carrier; refunded, then released the stock"

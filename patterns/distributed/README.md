@@ -7,3 +7,4 @@ The problems of programs that talk to other programs over a network: calls that 
 - [Circuit breaker](/patterns/distributed/circuit-breaker/): a state the calling loop owns, and a proof that an open breaker never calls.
 - [Idempotent receiver](/patterns/distributed/idempotent-receiver/): a ledger of keys passed with `edit`, and a contract on how it grows.
 - [Scatter-gather](/patterns/distributed/scatter-gather/): one task per service, a deadline in each, and replies gathered as values, never through shared state.
+- [Saga](/patterns/distributed/saga/): remote steps that may fail, undo steps that may not, and a header that lists both.
