@@ -1,0 +1,4 @@
+error U5001 at src/backfill.una:52:3: refinement `result.at <= result.stop` is refuted
+  counterexample: cursor = "Walk#0", cursor.at = -1, cursor.stop = 0, cursor.width = 2, result = "Walk#1", result.at = 1, result.stop = 0
+error U5001 at src/backfill.una:52:3: postcondition of `advance` is refuted
+  counterexample: cursor = "Walk#0", cursor.at = -1, cursor.stop = 0, cursor.width = 2, result = "Walk#1", result.at = 1

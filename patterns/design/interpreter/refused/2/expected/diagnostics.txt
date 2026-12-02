@@ -1,0 +1,2 @@
+error U2007 at src/formulas.una:36:3: `when` does not match variant `Rest` of `Arith`
+error U2007 at src/formulas.una:76:3: `when` does not match variant `Rest` of `Arith`

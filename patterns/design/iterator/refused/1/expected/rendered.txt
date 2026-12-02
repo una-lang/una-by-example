@@ -1,0 +1,42 @@
+[U5001] Error: refinement `result.at <= result.stop` is refuted
+    ╭─[ src/backfill.una:52:3 ]
+    │
+ 22 │ pub kind Cursor = Walk where it.at <= it.stop
+    │                              ────────┬───────
+    │                                      ╰───────── where clause
+    │
+ 52 │   Walk(at: cursor.at + cursor.width, stop: cursor.stop, width: cursor.width)
+    │   ─────────────────────────────────────┬────────────────────────────────────
+    │                                        ╰────────────────────────────────────── refinement `result.at <= result.stop` is refuted
+    │
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `result.at <= result.stop` does not hold
+    │
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, result.at <= result.stop) else fail <Variant>`
+    │
+    │ Note 1: obligation ob-d85c4edcd361 (refinement) is refuted: result.at <= result.stop
+    │
+    │ Note 2: counterexample: cursor = Walk#0, cursor.at = -1, cursor.stop = 0, cursor.width = 2, result = Walk#1, result.at = 1, result.stop = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
+[U5001] Error: postcondition of `advance` is refuted
+    ╭─[ src/backfill.una:52:3 ]
+    │
+ 48 │   ensures result.at <= cursor.at + cursor.width and result.at <= cursor.stop
+    │           ─────────────────────────────────┬────────────────────────────────
+    │                                            ╰────────────────────────────────── ensures clause
+    │
+ 52 │   Walk(at: cursor.at + cursor.width, stop: cursor.stop, width: cursor.width)
+    │   ─────────────────────────────────────┬────────────────────────────────────
+    │                                        ╰────────────────────────────────────── postcondition of `advance` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.at <= cursor.at + cursor.width and result.at <= cursor.stop` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-91f074c413f1 (postcondition) is refuted: result.at <= cursor.at + cursor.width and result.at <= cursor.stop
+    │
+    │ Note 2: counterexample: cursor = Walk#0, cursor.at = -1, cursor.stop = 0, cursor.width = 2, result = Walk#1, result.at = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

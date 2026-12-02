@@ -1,0 +1,105 @@
+module records
+
+--- A document of the archive, with its classification: 0 is public, and a higher level is
+--- more restricted.
+pub kind Document
+  title: Text
+  level: Nat
+
+--- The highest level the public may read.
+const public_level: Nat = 0
+
+--- Whether a document may leave the archive for the public.
+pub predicate reflect releasable(level: Nat) -> Bool = level <= public_level
+
+--- Why a document was not handed over. A withheld document does not say its level.
+pub kind RequestError = Missing(id: Int) | Withheld(id: Int)
+
+--- The archive itself: every document, whatever its level. Only staff code names it.
+pub capability Archive
+  op fetch(id: Int) -> Document
+    fails RequestError
+
+--- The archive as the public sees it: a document comes back only when it is releasable.
+pub capability Releases
+  op request(id: Int) -> Document
+    ensures releasable(result.level)
+    fails RequestError
+
+--- The proxy: it fetches from the archive, and hands over a document only below the line.
+pub handler screened() for Releases
+  uses @archive: Archive[fetch]
+  op request(id) =
+    const document = @archive.fetch(id)
+      if error pass
+    document
+
+--- A stand-in for the archive: the documents of a list, each found by its position.
+pub handler shelf(documents: List[Document]) for Archive
+  op fetch(id) =
+    const found = documents.at(index: id)
+    when found
+      is Some(document) -> document
+      is None -> fail Missing(id)
+
+--- What the public portal shows for a request. It knows only `Releases`.
+pub portal(id: Int) -> Text
+  uses @releases: Releases[request]
+=
+  const outcome = attempt @releases.request(id)
+  when outcome
+    is Ok(document) -> document.title
+    is Err(problem) ->
+      when problem
+        is Missing -> "no such document"
+        is Withheld -> "withheld"
+
+--- The archive's documents.
+pub holdings() -> List[Document] = [Document(title: "Annual budget", level: 0),
+  Document(title: "Staff salaries", level: 2), Document(title: "Building plans", level: 1),
+  Document(title: "Council minutes", level: 0)
+]
+
+--- What staff see for a request: the archive itself, with no screen.
+pub staff(id: Int) -> Text
+  uses @archive: Archive[fetch]
+=
+  const outcome = attempt @archive.fetch(id)
+  when outcome
+    is Ok(document) -> "{document.title}, level {document.level}"
+    is Err -> "no such document"
+
+--- The public desk: the portal, with the screen installed over the archive.
+pub public_desk(id: Int) -> Text
+  uses @archive: Archive[fetch]
+=
+  portal(id) with @releases = screened()
+
+--- Answers each request twice: through the portal, and at the staff desk.
+pub serve(last: Int) -> Unit
+  uses @archive: Archive[fetch]
+  uses @console: Console[print]
+=
+  for id in 0..last
+    const seen = public_desk(id)
+    const kept = staff(id)
+    @console.print("#{id}  public: {seen}  staff: {kept}")
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  serve(last: 4) with @archive = shelf(holdings())
+
+--- An archive of one document at `level`: for tests.
+handler single(level: Nat) for Archive
+  op fetch(id) = Document(title: "report", level)
+
+test "a public document goes through"
+  given @archive = single(level: 0)
+  do public_desk(7)
+  expect result == "report"
+
+test "a restricted document is withheld"
+  given @archive = single(level: 3)
+  do public_desk(7)
+  expect result == "withheld"

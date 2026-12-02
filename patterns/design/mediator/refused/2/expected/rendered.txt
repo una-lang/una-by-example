@@ -1,0 +1,11 @@
+[U3004] Error: `@radio` is used here, but this code declares no `uses`, so it is pure
+    ╭─[ src/tower.una:56:3 ]
+    │
+ 56 │   @radio.clear(flight, movement: Takeoff, minute: at)
+    │   ───┬──
+    │      ╰──── `@radio` is used here, but this code declares no `uses`, so it is pure
+    │
+    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @radio: ...` in the header, with the capability and the operations used
+    │
+    │ Note: run `una explain U3004` for an explanation
+────╯

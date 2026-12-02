@@ -1,0 +1,128 @@
+module formulas
+
+--- The four operations of whole numbers, and the remainder of a division. Division rounds
+--- down, as Una's `/` does.
+pub kind Arith = Plus | Minus | Times | Over | Rest
+
+--- A pricing formula, as a tree: a number, a value of the order read by its name, one
+--- operation on two formulas, or `let`, which names a value for the formula under it.
+pub kind Formula = Num(value: Int) | Ref(name: Text) | Op(arith: Arith, a: Formula,
+  b: Formula
+) | Let(name: Text, bound: Formula, body: Formula)
+
+--- The names a formula can read, each bound to a value; the newest binding first.
+pub kind Scope = Empty | Bind(name: Text, value: Int, outer: Scope)
+
+--- Why a formula has no value.
+pub kind EvalError = Unbound(name: Text) | DividedByZero
+
+--- The value bound to `name`, from the newest binding outwards.
+pub lookup(scope: Scope, name: Text) -> Int
+  fails EvalError
+=
+  when scope
+    is Empty -> fail Unbound(name)
+    is Bind(name: bound, value, outer) ->
+      if bound == name
+        value
+      else
+        lookup(outer, name)
+          if error pass
+
+--- One operation on two values. Dividing by zero is a failure, never a crash.
+pub apply(arith: Arith, x: Int, y: Int) -> Int
+  fails EvalError
+=
+  when arith
+    is Plus -> x + y
+    is Minus -> x - y
+    is Times -> x * y
+    is Over -> if y == 0 then fail DividedByZero else x / y
+
+--- The value of `formula`, with the names of `scope` in force.
+pub eval(formula: Formula, scope: Scope) -> Int
+  fails EvalError
+=
+  when formula
+    is Num(value) -> value
+    is Ref(name) ->
+      lookup(scope, name)
+        if error pass
+    is Op(arith, a, b) ->
+      const x = eval(a, scope)
+        if error pass
+      const y = eval(b, scope)
+        if error pass
+      apply(arith, x, y)
+        if error pass
+    is Let(name, bound, body) ->
+      const value = eval(bound, scope)
+        if error pass
+      eval(body, scope: Bind(name, value, outer: scope))
+        if error pass
+
+--- The formula as a person writes it, with every operation in brackets.
+pub show(formula: Formula) -> Text
+=
+  when formula
+    is Num(value) -> "{value}"
+    is Ref(name) -> name
+    is Op(arith, a, b) -> "({show(a)} {symbol(arith)} {show(b)})"
+    is Let(name, bound, body) -> "let {name} = {show(bound)} in {show(body)}"
+
+--- The sign of an operation.
+pub symbol(arith: Arith) -> Text
+=
+  when arith
+    is Plus -> "+"
+    is Minus -> "-"
+    is Times -> "*"
+    is Over -> "/"
+
+--- The formula's value, or what stopped it, in one line.
+pub report(formula: Formula, scope: Scope) -> Text
+=
+  const outcome = attempt eval(formula, scope)
+  when outcome
+    is Ok(value) -> "{show(formula)} = {value}"
+    is Err(problem) ->
+      when problem
+        is Unbound(name) -> "{show(formula)}: `{name}` is not a value of the order"
+        is DividedByZero -> "{show(formula)}: divided by zero"
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const order = Bind(name: "units", value: 12,
+    outer: Bind(name: "price", value: 1250, outer: Bind(name: "packs", value: 0, outer: Empty))
+  )
+  const net = Op(arith: Times, a: Ref(name: "units"), b: Ref(name: "price"))
+  const tax = Op(arith: Over, a: Op(arith: Times, a: Ref(name: "net"), b: Num(value: 20)),
+    b: Num(value: 100)
+  )
+  const gross = Let(name: "net", bound: net, body: Op(arith: Plus, a: Ref(name: "net"), b: tax))
+  const per_pack = Op(arith: Over, a: Ref(name: "units"), b: Ref(name: "packs"))
+  const coupon = Op(arith: Minus, a: net, b: Ref(name: "coupon"))
+  const formulas = [gross, per_pack, coupon]
+  for formula in formulas
+    @console.print(report(formula, scope: order))
+
+test "a `let` hides an outer name of the same name"
+  do report(Let(name: "price", bound: Num(value: 1000), body: Ref(name: "price")),
+    scope: Bind(name: "price", value: 1250, outer: Empty)
+  )
+  expect result == "let price = 1000 in price = 1000"
+
+test "division rounds down"
+  do report(Op(arith: Over, a: Num(value: -7), b: Num(value: 2)), scope: Empty)
+  expect result == "(-7 / 2) = -4"
+
+test "a division by a value that is zero is a failure"
+  do report(Op(arith: Over, a: Num(value: 5),
+      b: Op(arith: Minus, a: Num(value: 3), b: Num(value: 3))
+    ), scope: Empty)
+  expect result == "(5 / (3 - 3)): divided by zero"
+
+test "a name the scope does not bind is a failure"
+  do report(Ref(name: "discount"), scope: Empty)
+  expect result == "discount: `discount` is not a value of the order"

@@ -1,0 +1,11 @@
+[U3001] Error: `@archive` is not in scope
+    ╭─[ src/records.una:52:27 ]
+    │
+ 52 │   const outcome = attempt @archive.fetch(id)
+    │                           ────┬───
+    │                               ╰───── `@archive` is not in scope
+    │
+    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @archive: ...` in the header, with the capability and the operations used; this is an authority change of the public header of `portal`, which every caller in every module must then hold
+    │
+    │ Note: run `una explain U3001` for an explanation
+────╯

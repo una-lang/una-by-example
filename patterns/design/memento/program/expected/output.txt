@@ -1,0 +1,14 @@
+type "Dear team,": "Dear team," r1, 1 to undo, 0 to redo
+type " the launch moves": "Dear team, the launch moves" r2, 2 to undo, 0 to redo
+type " to May.": "Dear team, the launch moves to May." r3, 3 to undo, 0 to redo
+erase 5: "Dear team, the launch moves to" r4, 3 to undo, 0 to redo
+type " June.": "Dear team, the launch moves to June." r5, 3 to undo, 0 to redo
+undo: "Dear team, the launch moves to" r4, 2 to undo, 1 to redo
+undo: "Dear team, the launch moves to May." r3, 1 to undo, 2 to redo
+redo: "Dear team, the launch moves to" r4, 2 to undo, 1 to redo
+redo: "Dear team, the launch moves to June." r5, 3 to undo, 0 to redo
+redo: "Dear team, the launch moves to June." r5, 3 to undo, 0 to redo
+undo: "Dear team, the launch moves to" r4, 2 to undo, 1 to redo
+undo: "Dear team, the launch moves to May." r3, 1 to undo, 2 to redo
+undo: "Dear team, the launch moves" r2, 0 to undo, 3 to redo
+undo: "Dear team, the launch moves" r2, 0 to undo, 3 to redo

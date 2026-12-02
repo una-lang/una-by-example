@@ -1,0 +1,114 @@
+module tower
+
+--- What an aircraft wants from the runway.
+pub kind Movement = Landing | Takeoff
+
+--- An aircraft's request: its flight, what it wants, and the first minute of the day it can
+--- be on the runway.
+pub kind Request
+  flight: Text
+  movement: Movement
+  earliest: Int
+
+--- The runway, as the tower sees it: the first minute it is free.
+pub kind Runway
+  free: Int
+
+--- A movement the tower has cleared, and the runway after it.
+pub kind Slot
+  minute: Int
+  after: Runway
+
+--- What the tower says on the radio. Only the tower names it.
+pub capability Radio
+  op clear(flight: Text, movement: Movement, minute: Int) -> Unit
+
+--- Minutes the runway stays busy after a landing, and after a takeoff.
+const landing_gap: Nat = 3
+
+const takeoff_gap: Nat = 2
+
+--- How long a movement keeps the runway busy.
+pub occupancy(movement: Movement) -> Nat
+  ensures result >= takeoff_gap
+=
+  when movement
+    is Landing -> landing_gap
+    is Takeoff -> takeoff_gap
+
+--- The tower's rule for one request: the aircraft goes at its earliest minute, or when the
+--- runway is free if that is later, and the runway is then busy for the movement's time.
+pub schedule(runway: Runway, request: Request) -> Slot
+  ensures result.minute >= request.earliest
+  ensures result.minute >= runway.free
+  ensures result.after.free >= result.minute + takeoff_gap
+=
+  const minute = max(request.earliest, b: runway.free)
+  Slot(minute, after: Runway(free: minute + occupancy(request.movement)))
+
+--- An aircraft's call to land. A call is data: aircraft know nothing of each other, and cannot
+--- speak on the radio.
+pub landing(flight: Text, at: Int) -> Request = Request(flight, movement: Landing, earliest: at)
+
+--- An aircraft's call to take off, data as well.
+pub takeoff(flight: Text, at: Int) -> Request = Request(flight, movement: Takeoff, earliest: at)
+
+--- The tower: it takes the requests in the order they called, clears each one on the radio,
+--- and answers the runway after the last movement.
+pub sequence(requests: List[Request], opening: Runway) -> Runway
+  uses @radio: Radio[clear]
+=
+  var runway = opening
+  for request in requests
+    const slot = schedule(runway, request)
+    @radio.clear(request.flight, movement: request.movement, minute: slot.minute)
+    runway = slot.after
+  runway
+
+--- A minute of the day as h:mm.
+pub clock(minute: Int) -> Text
+=
+  const hours = minute / 60
+  const rest = minute - 60 * hours
+  if rest < 10 then "{hours}:0{rest}" else "{hours}:{rest}"
+
+--- The radio, printed.
+pub handler spoken() for Radio
+  uses @console: Console[print]
+  op clear(flight, movement, minute) =
+    const what = when movement
+      is Landing -> "to land"
+      is Takeoff -> "for takeoff"
+    @console.print("{flight}, cleared {what} at {clock(minute)}")
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const calls = [landing("flight 201", at: 487), takeoff("flight 55", at: 487),
+    landing("flight 318", at: 488), takeoff("flight 77", at: 494), landing("flight 940", at: 499)
+  ]
+  const after = sequence(calls, opening: Runway(free: 480)) with @radio = spoken()
+  @console.print("runway free at {clock(after.free)}")
+
+--- A radio that says nothing: for tests.
+handler silent() for Radio
+  op clear(flight, movement, minute) = unit
+
+test "a request on a free runway goes at its earliest minute"
+  do schedule(Runway(free: 400), request: landing("a", at: 487)).minute
+  expect result == 487
+
+test "a request behind another waits for the runway"
+  do schedule(Runway(free: 490), request: takeoff("a", at: 487)).minute
+  expect result == 490
+
+test "three landings at one minute end nine minutes later"
+  given @radio = silent()
+  do sequence([landing("a", at: 600), landing("b", at: 600), landing("c", at: 600)],
+    opening: Runway(free: 0)
+  ).free
+  expect result == 609
+
+test "a minute of the day reads as a clock"
+  do clock(487)
+  expect result == "8:07"

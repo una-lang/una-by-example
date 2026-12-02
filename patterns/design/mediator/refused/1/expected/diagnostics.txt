@@ -1,0 +1,2 @@
+error U5001 at src/tower.una:47:3: postcondition of `schedule` is refuted
+  counterexample: request = "Request#0", request.earliest = 0, request.movement = "Landing", result = "Slot#0", result.minute = 0, runway = "Runway#0", runway.free = 1

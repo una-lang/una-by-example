@@ -1,0 +1,15 @@
+[U5001] Error: division obligation `y != 0` is refuted
+    ╭─[ src/formulas.una:39:16 ]
+    │
+ 39 │     is Over -> x / y
+    │                ──┬──
+    │                  ╰──── division obligation `y != 0` is refuted
+    │
+    │ Help: repair 1: guard the division with `if y != 0`
+    │
+    │ Note 1: obligation ob-4cc605cac8ce (division) is refuted: y != 0
+    │
+    │ Note 2: counterexample: arith = Over, y = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

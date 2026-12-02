@@ -1,0 +1,2 @@
+error U5001 at src/editor.una:36:3: refinement `result.len <= 3` is refuted
+  counterexample: draft = "Draft#1", history = "Queue#0", history.len = 3, kept.len = 4, result = "Queue#1", result.len = 4
