@@ -1,0 +1,2 @@
+kitten, sitting: 4
+two strands of DNA: 20

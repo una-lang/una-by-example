@@ -1,0 +1,81 @@
+module shelf
+
+import std.collections (Set, empty_set)
+
+--- A binary search tree of prices: smaller keys to the left, larger to the right.
+pub kind Tree = Leaf | Node(left: Tree, key: Int, right: Tree)
+
+--- `tree` with `key` in it. A key already there is not added twice.
+pub insert(tree: Tree, key: Int) -> Tree
+=
+  when tree
+    is Leaf -> Node(left: Leaf, key, right: Leaf)
+    is Node(left, key: here, right) ->
+      if key < here
+        Node(left: insert(left, key), key: here, right)
+      else if key > here
+        Node(left, key: here, right: insert(right, key))
+      else
+        tree
+
+--- Whether `tree` holds `key`, looking down one path only.
+pub holds(tree: Tree, key: Int) -> Bool
+=
+  when tree
+    is Leaf -> false
+    is Node(left, key: here, right) ->
+      if key < here
+        holds(left, key)
+      else if key > here
+        holds(right, key)
+      else
+        true
+
+--- The keys of `tree`, smallest first, added after `acc`.
+pub keys(tree: Tree, acc: List[Int]) -> List[Int]
+  ensures result.len >= acc.len
+=
+  when tree
+    is Leaf -> acc
+    is Node(left, key: here, right) ->
+      const before = keys(left, acc)
+      keys(right, acc: before.append(item: here))
+
+--- `prices` with `price` in it, in the ordered set of `std.collections`.
+pub stock(prices: Set[Int], price: Int) -> Set[Int]
+  ensures result.has(item: price)
+  ensures prices.has(item: price) implies result.len == prices.len
+  ensures not prices.has(item: price) implies result.len == prices.len + 1
+=
+  prices.with(item: price)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  var tree = Leaf
+  for price in [400, 120, 875, 250, 1200, 399, 250]
+    tree = insert(tree, key: price)
+  const listed = keys(tree, acc: [])
+  @console.print("tree: {listed}")
+  @console.print("tree holds 399: {holds(tree, key: 399)}")
+  var shelf: Set[Int] = empty_set()
+  for price in [400, 120, 875, 250, 1200, 399, 250]
+    shelf = stock(shelf, price)
+  @console.print("set: {shelf}")
+  @console.print("from 200 to 500: {shelf.between(low: 200, high: 500)}")
+
+test "a key added is found"
+  do holds(insert(insert(Leaf, key: 5), key: 3), key: 3)
+  expect result
+
+test "a key never added is not found"
+  do holds(insert(insert(Leaf, key: 5), key: 3), key: 4)
+  expect not result
+
+test "the keys come out smallest first, each once"
+  do keys(insert(insert(insert(Leaf, key: 5), key: 3), key: 5), acc: [])
+  expect result == [3, 5]
+
+test "the tree and the set list the same keys"
+  do keys(insert(insert(Leaf, key: 9), key: 1), acc: [])
+  expect result == stock(stock(empty_set(), price: 9), price: 1).items()

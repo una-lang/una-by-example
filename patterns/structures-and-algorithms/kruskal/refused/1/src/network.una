@@ -1,0 +1,81 @@
+module network
+
+import std.collections (PriorityQueue, lowest_first)
+
+--- A cable that could join two sites, and what it costs to lay.
+pub kind Cable
+  a: Int
+  b: Int
+  cost: Nat
+
+--- The cables chosen, and what they cost together.
+pub kind Plan
+  cables: List[Cable]
+  cost: Nat
+
+--- The root of the group that holds `site`. `parent` holds, for each site, the site above it,
+--- or -1 for the root of a group.
+root_of(parent: List[Int], site: Int) -> Int
+  requires 0 <= site and site < parent.len
+  ensures 0 <= result and result < parent.len
+=
+  when parent.at(index: site)
+    is Some(above) ->
+      if above >= 0
+        root_of(parent, site: above)
+      else
+        site
+    is None -> site
+
+--- The cheapest set of cables that joins every site that can be joined (Kruskal's method).
+pub cheapest(sites: List[Text], offers: List[Cable]) -> Plan
+  ensures result.cost >= 0
+=
+  var parent = sites.map(each: fn(name) -> -1)
+  var waiting: PriorityQueue[Cable, Int] = lowest_first()
+  for offer in offers
+    edit waiting.push(item: offer, priority: offer.cost)
+  var chosen: List[Cable] = []
+  var total: Nat = 0
+  for turn in 0..<offers.len
+    const next = edit waiting.pop()
+    when next
+      is Some(cable) ->
+        if 0 <= cable.a and cable.a < parent.len and 0 <= cable.b and cable.b < parent.len
+          const one = root_of(parent, site: cable.a)
+          const other = root_of(parent, site: cable.b)
+          if one != other
+            edit parent.set(index: one, item: other)
+            chosen = chosen.append(item: cable)
+            total = total + cable.cost
+      is None -> unit
+  Plan(cables: chosen, cost: total)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const sites = ["depot", "school", "clinic", "farm", "mill"]
+  const offers = [Cable(a: 0, b: 1, cost: 4), Cable(a: 0, b: 2, cost: 1),
+    Cable(a: 1, b: 2, cost: 2), Cable(a: 1, b: 3, cost: 5), Cable(a: 2, b: 3, cost: 8),
+    Cable(a: 3, b: 4, cost: 3), Cable(a: 2, b: 4, cost: 9)
+  ]
+  const plan = cheapest(sites, offers)
+  for cable in plan.cables
+    const one = sites.at(index: cable.a).or_else(default: "?")
+    const other = sites.at(index: cable.b).or_else(default: "?")
+    @console.print("{one} to {other}: {cable.cost}")
+  @console.print("total: {plan.cost}")
+
+test "the dearest cable of a triangle is left out"
+  do cheapest(["a", "b", "c"],
+    offers: [Cable(a: 0, b: 1, cost: 1), Cable(a: 1, b: 2, cost: 2), Cable(a: 0, b: 2, cost: 3)]
+  ).cost
+  expect result == 3
+
+test "a site no cable reaches is left alone"
+  do cheapest(["a", "b", "c"], offers: [Cable(a: 0, b: 1, cost: 6)]).cost
+  expect result == 6
+
+test "a cable to a site that does not exist is ignored"
+  do cheapest(["a", "b"], offers: [Cable(a: 0, b: 7, cost: 1), Cable(a: 0, b: 1, cost: 2)]).cost
+  expect result == 2

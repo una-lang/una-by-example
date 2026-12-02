@@ -1,0 +1,6 @@
+$ una test .
+test roads "the longer path of fewer roads loses" ... ok
+test roads "a town with no road to it stays at -1" ... ok
+test roads "a road of length zero is allowed" ... ok
+
+3 tests: 3 passed, 0 failed

@@ -1,0 +1,6 @@
+$ una test .
+test build "a chain keeps its order" ... ok
+test build "independent steps keep their numbering" ... ok
+test build "two steps that wait for each other fail" ... ok
+
+3 tests: 3 passed, 0 failed

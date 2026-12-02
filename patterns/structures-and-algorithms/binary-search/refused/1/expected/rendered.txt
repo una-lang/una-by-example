@@ -1,0 +1,21 @@
+[U5001] Error: precondition `0 <= 0 and xs.len < xs.len` of this call is refuted
+    ╭─[ src/search.una:26:3 ]
+    │
+  5 │   requires 0 <= low and high < xs.len
+    │            ─────────────┬────────────
+    │                         ╰────────────── requires clause
+    │
+ 26 │   find(xs, target, low: 0, high: xs.len)
+    │   ───────────────────┬──────────────────
+    │                      ╰──────────────────── precondition `0 <= 0 and xs.len < xs.len` of this call is refuted
+    │
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `0 <= 0 and xs.len < xs.len` does not hold
+    │
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, 0 <= 0 and xs.len < xs.len) else fail <Variant>`
+    │
+    │ Note 1: obligation ob-e7c111042989 (precondition) is refuted: 0 <= 0 and xs.len < xs.len
+    │
+    │ Note 2: counterexample: xs = List#0, xs.len = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

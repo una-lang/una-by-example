@@ -1,0 +1,6 @@
+$ una test .
+test network "the dearest cable of a triangle is left out" ... ok
+test network "a site no cable reaches is left alone" ... ok
+test network "a cable to a site that does not exist is ignored" ... ok
+
+3 tests: 3 passed, 0 failed

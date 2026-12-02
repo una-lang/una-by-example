@@ -1,0 +1,7 @@
+$ una test .
+test shelf "a key added is found" ... ok
+test shelf "a key never added is not found" ... ok
+test shelf "the keys come out smallest first, each once" ... ok
+test shelf "the tree and the set list the same keys" ... ok
+
+4 tests: 4 passed, 0 failed

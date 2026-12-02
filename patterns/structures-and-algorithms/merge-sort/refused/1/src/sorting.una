@@ -1,0 +1,73 @@
+module sorting
+
+--- The elements of `xs` from `low` up to `high`, `high` left out, added after `acc`.
+copy_range(xs: List[Int], low: Int, high: Int, acc: List[Int]) -> List[Int]
+  requires 0 <= low and low <= high and high <= xs.len
+  ensures result.len == acc.len + high - low
+=
+  when xs.at(index: low)
+    is Some(x) ->
+      if low < high
+        copy_range(xs, low: low + 1, high, acc: acc.append(item: x))
+      else
+        acc
+    is None -> acc
+
+--- `a` and `b`, each sorted, merged into one sorted list. `acc` holds what is merged so far.
+merge(a: List[Int], b: List[Int], i: Int, j: Int, acc: List[Int]) -> List[Int]
+  requires 0 <= i and i <= a.len and 0 <= j and j <= b.len and acc.len == i + j
+  ensures result.len == a.len + b.len
+=
+  when a.at(index: i)
+    is None -> acc
+    is Some(x) ->
+      when b.at(index: j)
+        is None -> merge(a, b, i: i + 1, j, acc: acc.append(item: x))
+        is Some(y) ->
+          if x <= y
+            merge(a, b, i: i + 1, j, acc: acc.append(item: x))
+          else
+            merge(a, b, i, j: j + 1, acc: acc.append(item: y))
+
+--- The elements of `xs` from `low` up to `high`, sorted.
+sort_range(xs: List[Int], low: Int, high: Int) -> List[Int]
+  requires 0 <= low and low <= high and high <= xs.len
+  ensures result.len == high - low
+=
+  if high - low <= 1
+    copy_range(xs, low, high, acc: [])
+  else
+    const middle = low + (high - low) / 2
+    const left = sort_range(xs, low, high: middle)
+    const right = sort_range(xs, low: middle, high)
+    merge(left, b: right, i: 0, j: 0, acc: [])
+
+--- `xs`, sorted ascending, by merge sort.
+pub merge_sort(xs: List[Int]) -> List[Int]
+  ensures result.len == xs.len
+=
+  sort_range(xs, low: 0, high: xs.len)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const times = [42, 7, 19, 7, 3, 88, 25]
+  const sorted = merge_sort(times)
+  @console.print("before: {times}")
+  @console.print("after: {sorted}")
+
+test "a list in reverse order comes out ascending"
+  do merge_sort([5, 4, 3, 2, 1])
+  expect result == [1, 2, 3, 4, 5]
+
+test "equal elements are all kept"
+  do merge_sort([2, 1, 2, 1])
+  expect result == [1, 1, 2, 2]
+
+test "the empty list stays empty"
+  do merge_sort([])
+  expect result == []
+
+test "the result is the prelude's sort"
+  do merge_sort([42, 7, 19, 7, 3, 88, 25])
+  expect result == sort([42, 7, 19, 7, 3, 88, 25])

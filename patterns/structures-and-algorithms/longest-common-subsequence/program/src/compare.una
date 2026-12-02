@@ -1,0 +1,45 @@
+module compare
+
+--- The length of the longest common subsequence of `a` and `b`: the most characters that
+--- both texts hold in the same order, not always side by side.
+pub common(a: Text, b: Text) -> Int
+=
+  const xs = a.chars()
+  const ys = b.chars()
+  var previous: List[Int] = ys.map(each: fn(y) -> 0).append(item: 0)
+  for x in xs
+    var current: List[Int] = ys.map(each: fn(y) -> 0).append(item: 0)
+    for j in 1..ys.len
+      const diagonal = previous.at(index: j - 1).or_else(default: 0)
+      const above = previous.at(index: j).or_else(default: 0)
+      const left = current.at(index: j - 1).or_else(default: 0)
+      if ys.at(index: j - 1) == Some(x)
+        edit current.set(index: j, item: diagonal + 1)
+      else
+        edit current.set(index: j, item: max(above, b: left))
+    previous = current
+  previous.at(index: ys.len).or_else(default: 0)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const one = common("kitten", b: "sitting")
+  @console.print("kitten, sitting: {one}")
+  const two = common("ACCGGTCGAGTGCGCGGAAGCCGGCCGAA", b: "GTCGTTCGGAATGCCGTTGCTCTGTAAA")
+  @console.print("two strands of DNA: {two}")
+
+test "a text shares all of itself"
+  do common("abc", b: "abc")
+  expect result == 3
+
+test "no character in common"
+  do common("abc", b: "xyz")
+  expect result == 0
+
+test "the common characters need not be side by side"
+  do common("abcde", b: "ace")
+  expect result == 3
+
+test "an empty text shares nothing"
+  do common("", b: "abc")
+  expect result == 0

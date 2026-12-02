@@ -1,0 +1,6 @@
+$ una test .
+test search "the first price is found" ... ok
+test search "a price that is not there gives -1" ... ok
+test search "an empty list gives -1" ... ok
+
+3 tests: 3 passed, 0 failed

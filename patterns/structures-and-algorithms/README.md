@@ -1,0 +1,12 @@
+# Structures and algorithms
+
+The classic algorithms and data structures, and the form each takes in Una. The algorithm is often the same as everywhere else. What changes is what its header promises: the bounds of every index, the size of every result, a loop whose number of turns is fixed. Each entry says which of those the verifier proves, which the tests show, and which nothing checks.
+
+- [Binary search](/patterns/structures-and-algorithms/binary-search/): halve a sorted range, with every index proven inside the list.
+- [Merge sort](/patterns/structures-and-algorithms/merge-sort/): split, sort, merge, with the length of every step proven.
+- [Binary search tree](/patterns/structures-and-algorithms/binary-search-tree/): a recursive kind you write, and the ordered `Set` whose membership the verifier knows.
+- [Breadth-first search](/patterns/structures-and-algorithms/breadth-first-search/): hops across a network in waves, with every write proven inside the table and a loop that always ends.
+- [Dijkstra's shortest paths](/patterns/structures-and-algorithms/dijkstra/): a priority queue of towns, and road lengths that their type keeps from being negative.
+- [Kruskal's minimum spanning tree](/patterns/structures-and-algorithms/kruskal/): the cheapest cables first, and a union-find table proven never to be read outside itself.
+- [Topological sort](/patterns/structures-and-algorithms/topological-sort/): steps in an order that respects what each waits for, and a cycle as a declared failure.
+- [Longest common subsequence](/patterns/structures-and-algorithms/longest-common-subsequence/): dynamic programming over two rows, with every write proven inside its row.

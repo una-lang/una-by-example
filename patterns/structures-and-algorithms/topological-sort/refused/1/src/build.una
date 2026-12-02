@@ -1,0 +1,71 @@
+module build
+
+import std.collections (Queue, empty_queue)
+
+--- Why no order exists.
+pub kind Planning = | Cycle(left: Int)
+
+--- An order of the steps in which each step comes after every step it waits for.
+--- `unlocks` lists, for each step, the steps that wait for it. It fails when some steps wait
+--- for each other in a cycle, and says how many steps were left.
+pub order_of(unlocks: List[List[Int]]) -> List[Int]
+  ensures result.len == unlocks.len
+  fails Planning
+=
+  var waits = unlocks.map(each: fn(next) -> 0)
+  for next in unlocks
+    for step in next
+      when waits.at(index: step)
+        is Some(count) ->
+          edit waits.set(index: step, item: count + 1)
+        is None -> unit
+  var ready: Queue[Int] = empty_queue()
+  for step in 0..<unlocks.len
+    if waits.at(index: step) == Some(0)
+      edit ready.push(item: step)
+  var done: List[Int] = []
+  for turn in 0..<unlocks.len
+    const next = edit ready.pop()
+    when next
+      is Some(step) ->
+        done = done.append(item: step)
+        for later in unlocks.at(index: step).or_else(default: [])
+          when waits.at(index: later)
+            is Some(count) ->
+              edit waits.set(index: later, item: count - 1)
+              if count == 1
+                edit ready.push(item: later)
+            is None -> unit
+      is None -> unit
+  done
+
+--- One line that says what came of a plan.
+report(planned: Result[List[Int], Planning], steps: List[Text]) -> Text
+=
+  when planned
+    is Ok(done) -> done.map(each: fn(step) -> steps.at(index: step).or_else(default: "?")).join(separator: ", ")
+    is Err(problem) ->
+      when problem
+        is Cycle(left) -> "a cycle: {left} steps left"
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const steps = ["fetch", "configure", "compile", "test", "package"]
+  const unlocks = [[1, 2], [2], [3, 4], [4], []]
+  const planned = attempt order_of(unlocks)
+  @console.print(report(planned, steps))
+  const looped = attempt order_of([[1], [2, 3], [1], []])
+  @console.print(report(looped, steps))
+
+test "a chain keeps its order"
+  do order_of([[1], [2], []])
+  expect result == [0, 1, 2]
+
+test "independent steps keep their numbering"
+  do order_of([[], [], []])
+  expect result == [0, 1, 2]
+
+test "two steps that wait for each other fail"
+  do order_of([[1], [0]])
+  expect fails Cycle

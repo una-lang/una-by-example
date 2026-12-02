@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `stock` is refuted
+    ╭─[ src/shelf.una:49:3 ]
+    │
+ 47 │   ensures result.len == prices.len + 1
+    │           ──────────────┬─────────────
+    │                         ╰─────────────── ensures clause
+    │
+ 49 │   prices.with(item: price)
+    │   ────────────┬───────────
+    │               ╰───────────── postcondition of `stock` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.len == prices.len + 1` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-c415d3a0e5a7 (postcondition) is refuted: result.len == prices.len + 1
+    │
+    │ Note 2: counterexample: price = 3, prices = Set#1, prices.len = 1, result = Set#0, result.len = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

@@ -6,4 +6,5 @@ Every entry has the same six parts: the problem, Una's form, the program, what i
 
 The groups:
 
+- [Structures and algorithms](/patterns/structures-and-algorithms/): searches, sorts, trees and graphs, with the bounds and sizes their headers promise.
 - [Design](/patterns/design/): the problems of the classic design patterns and of more recent ones.
