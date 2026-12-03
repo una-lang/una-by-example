@@ -161,7 +161,7 @@ run
     console
 ```
 
-The manifest is written in Una's own layout: words, and lines indented by two spaces. It holds no code, only settings, and every line has one of a few fixed forms, so a line of any other form is an error at that line, U7008. It has two parts:
+The manifest is written in Una's own layout: words, and lines indented by two spaces. It holds no code, only settings, and every line has one of a few fixed forms. An error in `ita.una`, such as a line of another form or an `entry` that names a module the package does not have, is U7008, at its line. It has two parts:
 
 - The **head**, `ita hello`, names the package. The two lines indented under it give its version, `0.1.0`, written as it is with no quotes, and its **edition**: the version of the Una language its code is written in. An edition fixes the language a package sees, so that the package keeps its meaning when `una` gets newer.
 - The section `run` says how `una run` starts the program. `entry` names the module that holds `main`, and `grants` lists, one per line indented under it, what the program may use outside itself when it runs: here, the console. [Section 1.5](#s1-5) explains grants.
@@ -1471,7 +1471,7 @@ The hours are still written once, in `opening_hours`. When they change, the Sund
 ### For agents
 
 :::agents
-`una --json check .` prints each diagnostic with its `code`, `message`, `primary` span and `repairs`; `una --json test .` prints each test's outcome. U0003, U1001 (often), U1008 and U2004 carry exact edits, which `una fix .` applies. U3003's repair adds a `uses` line, which gives the function more authority, so `una fix` never applies it: add it by hand. U0001, U0101, U2001 and U3004 depend on intent: their repairs are descriptions only. The compact rule: *a package is `ita.una` (edition `0.5`), `ita.lock` written by `una ita lock`, and `src/<module>.una` with a matching `module` line; the entry module has `pub main() -> Unit`; a function that prints declares `uses @console: Console[print]`, and the run grants `console`.*
+`una --json check .` prints each diagnostic with its `code`, `message`, `primary` span and `repairs`; `una --json test .` prints each test's outcome. U0003, U1001 (when it can name the operation meant), U1008 and U2004 carry exact edits, which `una fix .` applies. U3003's repair adds a `uses` line, which gives the function more authority, so `una fix` never applies it: add it by hand. U0001, U0101, U2001 and U3004 depend on intent, so their repairs, when they have one, are descriptions only. The compact rule: *a package is `ita.una` (edition `0.5`), `ita.lock` and `src/<module>.una` with a matching `module` line; the entry module has `pub main() -> Unit`; a function that prints declares `uses @console: Console[print]`, and the run grants `console`.*
 :::
 
 ### Recap
@@ -1479,9 +1479,9 @@ The hours are still written once, in `opening_hours`. When they change, the Sund
 :::recap
 - A package is `ita.una`, `ita.lock` and modules under `src/`; `una ita lock` writes the lock, `una check .` checks, and `una run .` runs.
 - The file `src/morning.una` holds the module `morning`, and its first line says `module morning`.
-- A run starts at `pub main() -> Unit` of the `entry` module, and runs its steps in order.
+- A run starts at `pub main() -> Unit` of the `entry` module.
 - A function is a header, `=`, and a body: one line in the short form, several steps in the long form.
-- Every argument after the first carries its label: `section("Hours", notice: opening_hours())`.
+- Every argument after the first carries its label, or is a name equal to its parameter's: `section("Hours", notice: opening_hours())`.
 - A public function that prints says so, `uses @console: Console[print]`, and so does every public function that calls it; the run grants `console` in `ita.una`.
 - Comments start with `--`; doc comments, `---`, document the declaration under them.
 - A test calls a function and states its result: `do greeting()`, then `expect result == "Good morning"`.
