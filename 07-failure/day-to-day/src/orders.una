@@ -6,7 +6,9 @@ pub kind Order
   quantity: Int
 
 --- Why an order line was rejected. Each variant carries what a person needs to act on it.
-pub kind OrderError = Malformed(line: Text) | BadQuantity(line: Text) | UnknownSku(sku: Text) | OutOfStock(sku: Text, wanted: Int, left: Int) | Unavailable(sku: Text)
+pub kind OrderError = Malformed(line: Text) | BadQuantity(line: Text) | UnknownSku(sku: Text) | OutOfStock(sku: Text,
+  wanted: Int, left: Int
+) | Unavailable(sku: Text)
 
 --- Why the stock list cannot give a count.
 pub kind StockError = | BeingCounted(sku: Text)
@@ -29,10 +31,10 @@ pub on_hand(sku: Text) -> Option[Int]
 pub parse_order(line: Text) -> Order
   fails OrderError
 =
-  let comma = line.find(text: ",")
+  const comma = line.find(text: ",")
     if none fail Malformed(line)
-  let sku = line.slice(start: 0, end: comma).trim
-  let quantity = line.slice(start: comma + 1, end: line.len).trim.to_int()
+  const sku = line.slice(start: 0, end: comma).trim
+  const quantity = line.slice(start: comma + 1, end: line.len).trim.to_int()
     if none fail BadQuantity(line)
   if quantity < 1
     fail BadQuantity(line)
@@ -43,7 +45,7 @@ pub parse_order(line: Text) -> Order
 pub check_stock(order: Order) -> Order
   fails OrderError
 =
-  let left = on_hand(order.sku)
+  const left = on_hand(order.sku)
     if error fail Unavailable(sku: order.sku)
     if none fail UnknownSku(sku: order.sku)
   if order.quantity > left
@@ -55,7 +57,7 @@ pub check_stock(order: Order) -> Order
 pub accept(line: Text) -> Order
   fails OrderError
 =
-  let order = parse_order(line)
+  const order = parse_order(line)
     if error pass
   check_stock(order)
     if error pass
@@ -73,7 +75,7 @@ pub reason(failure: OrderError) -> Text
 --- One line of the report: the order line accepted, or the reason it was not.
 pub report(line: Text) -> Text
 =
-  let outcome = attempt accept(line)
+  const outcome = attempt accept(line)
   when outcome
     is Ok(order) -> "ok      {order.quantity} x {order.sku}"
     is Err(failure) -> "reject  {reason(failure)}"
@@ -89,38 +91,38 @@ pub main() -> Unit
   @console.print(report("LAMP-01, two"))
   @console.print(report("LAMP-01"))
 
-example "a line in stock is accepted"
+test "a line in stock is accepted"
   do accept("LAMP-01, 2")
   expect result == Order(sku: "LAMP-01", quantity: 2)
 
-example "the spaces around the SKU and the quantity do not matter"
+test "the spaces around the SKU and the quantity do not matter"
   do parse_order(" DESK-02 , 1 ")
   expect result == Order(sku: "DESK-02", quantity: 1)
 
-example "a line without a comma is Malformed"
+test "a line without a comma is Malformed"
   do accept("LAMP-01")
   expect fails Malformed
 
-example "a quantity that is not a number is BadQuantity"
+test "a quantity that is not a number is BadQuantity"
   do accept("LAMP-01, two")
   expect fails BadQuantity
 
-example "a quantity of 0 is BadQuantity"
+test "a quantity of 0 is BadQuantity"
   do accept("LAMP-01, 0")
   expect fails BadQuantity
 
-example "a SKU the stock list does not know is UnknownSku"
+test "a SKU the stock list does not know is UnknownSku"
   do accept("CHAIR-09, 1")
   expect fails UnknownSku
 
-example "a shelf being counted is Unavailable"
+test "a shelf being counted is Unavailable"
   do accept("RUG-07, 1")
   expect fails Unavailable
 
-example "too many units are out of stock"
+test "too many units are out of stock"
   do accept("LAMP-01, 9")
   expect fails OutOfStock
 
-example "the report says how many units are left"
+test "the report says how many units are left"
   do report("DESK-02, 3")
   expect result == "reject  3 of DESK-02 wanted, 1 left"

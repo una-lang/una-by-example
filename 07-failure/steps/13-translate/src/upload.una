@@ -8,7 +8,7 @@ kind LineError = MissingQuantity(line: Int) | BadQuantity(line: Int, cause: Quan
 parse_quantity(raw: Text) -> Int
   fails QuantityError
 =
-  let n = raw.trim.to_int()
+  const n = raw.trim.to_int()
     if none fail NotANumber(raw)
   if n < 1 or n > 99
     fail OutOfRange(value: n)
@@ -19,9 +19,9 @@ parse_quantity(raw: Text) -> Int
 quantity_on_line(number: Int, text: Text) -> Int
   fails LineError
 =
-  let comma = text.find(text: ",")
+  const comma = text.find(text: ",")
     if none fail MissingQuantity(line: number)
-  let raw = text.slice(start: comma + 1, end: text.len)
+  const raw = text.slice(start: comma + 1, end: text.len)
   parse_quantity(raw)
     if error fail BadQuantity(line: number, cause: error)
 
@@ -39,7 +39,7 @@ cause_text(cause: QuantityError) -> Text
 
 show(number: Int, text: Text) -> Text
 =
-  let outcome = attempt quantity_on_line(number, text: text)
+  const outcome = attempt quantity_on_line(number, text: text)
   when outcome
     is Ok(value) -> "line {number}: {value} units"
     is Err(failure) -> explain(failure)

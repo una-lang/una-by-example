@@ -39,7 +39,7 @@ pub kind Payment
 pub line_total(line: Line) -> Cents
   ensures result >= line.unit_cents
 =
-  let total = line.unit_cents * line.quantity
+  const total = line.unit_cents * line.quantity
   if total < line.unit_cents then line.unit_cents else total
 
 --- The sum of an invoice of two lines.
@@ -50,7 +50,7 @@ pub subtotal(first: Line, second: Line) -> Cents = line_total(first) + line_tota
 percent_of(amount: Cents, rate: Percent) -> Cents
   ensures result <= amount
 =
-  let part = amount * rate / 100
+  const part = amount * rate / 100
   if part < 0 or part > amount then 0 else part
 
 --- What a coupon takes off `amount`: never more than `amount`.
@@ -69,7 +69,9 @@ pub pay(total: Cents, credit: Cents) -> Payment
   ensures result.credit <= credit
   derived from BILLING_1
 =
-  if credit >= total then Payment(credit: total, card: 0) else Payment(credit: credit, card: total - credit)
+  if credit >= total then Payment(credit: total, card: 0) else Payment(credit: credit,
+    card: total - credit
+  )
 
 --- What a refund pays back: what was asked, which may not be more than what was paid.
 pub refund(paid: Cents, asked: Cents) -> Cents
@@ -92,7 +94,7 @@ pub refund_again(paid: Cents, already: Cents, asked: Cents) -> Cents
 --- An amount for a person to read, such as 19.90.
 pub money(cents: Cents) -> Text
 =
-  let rest = cents mod 100
+  const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
 
 --- One line of the invoice as it is printed.
@@ -104,63 +106,65 @@ pub refund_line(paid: Cents, asked: Cents) -> Text
   if asked > paid
     "refund {money(asked)}: refused, only {money(paid)} was paid"
   else
-    let back = refund(paid, asked: asked)
+    const back = refund(paid, asked: asked)
     "refund {money(back)}: paid back"
 
 --- Prices an invoice of two lines, pays it, and checks two refunds.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Line(sku: "LAMP-01", unit_cents: 1990, quantity: 2)
-  let desk = Line(sku: "DESK-02", unit_cents: 14900, quantity: 1)
+  const lamp = Line(sku: "LAMP-01", unit_cents: 1990, quantity: 2)
+  const desk = Line(sku: "DESK-02", unit_cents: 14900, quantity: 1)
   @console.print(line_text(lamp))
   @console.print(line_text(desk))
-  let gross = subtotal(lamp, second: desk)
-  let off = discount(gross, coupon: PercentOff(rate: 10))
-  let total: Cents = gross - off
-  let payment = pay(total, credit: 5000)
+  const gross = subtotal(lamp, second: desk)
+  const off = discount(gross, coupon: PercentOff(rate: 10))
+  const total: Cents = gross - off
+  const payment = pay(total, credit: 5000)
   @console.print("subtotal {money(gross)}, coupon -{money(off)}, total {money(total)}")
   @console.print("store credit {money(payment.credit)}, card {money(payment.card)}")
   @console.print(refund_line(total, asked: 3980))
   @console.print(refund_line(total, asked: 20000))
 
-example "two lines add up"
-  do subtotal(Line(sku: "LAMP-01", unit_cents: 1990, quantity: 2), second: Line(sku: "DESK-02", unit_cents: 14900, quantity: 1))
+test "two lines add up"
+  do subtotal(Line(sku: "LAMP-01", unit_cents: 1990, quantity: 2),
+    second: Line(sku: "DESK-02", unit_cents: 14900, quantity: 1)
+  )
   expect result == 18880
 
-example "a coupon worth more than the invoice takes the whole invoice"
+test "a coupon worth more than the invoice takes the whole invoice"
   do discount(1000, coupon: CentsOff(amount: 1500))
   expect result == 1000
 
-example "ten percent is rounded down"
+test "ten percent is rounded down"
   do discount(18885, coupon: PercentOff(rate: 10))
   expect result == 1888
 
-example "store credit pays first"
+test "store credit pays first"
   do pay(16992, credit: 5000)
   expect result.credit == 5000
   expect result.card == 11992
 
-example "credit larger than the total leaves nothing for the card"
+test "credit larger than the total leaves nothing for the card"
   do pay(1990, credit: 5000)
   expect result.card == 0
 
-example "a refund within what was paid pays back what was asked"
+test "a refund within what was paid pays back what was asked"
   do refund(16992, asked: 3980)
   expect result == 3980
 
-example "a refund of more than was paid is refused"
+test "a refund of more than was paid is refused"
   do refund_line(16992, asked: 20000)
   expect result == "refund 200.00: refused, only 169.92 was paid"
 
-example "an amount below 10 cents keeps its zero"
+test "an amount below 10 cents keeps its zero"
   do money(1905)
   expect result == "19.05"
 
-example "a second refund cannot pass what is left"
+test "a second refund cannot pass what is left"
   do refund_again(16992, already: 10000, asked: 8000)
   expect result == 0
 
-example "a second refund within what is left is paid back"
+test "a second refund within what is left is paid back"
   do refund_again(16992, already: 10000, asked: 6992)
   expect result == 6992

@@ -2,10 +2,10 @@
 +++ b/src/fees.una
 @@ -17,7 +17,7 @@
  =
-   let kilos = (grams + 999) / 1_000
-   let extra = kilos - 1
+   const kilos = (grams + 999) / 1_000
+   const extra = kilos - 1
 -  450 + extra * 250
-+  let rate = 450 + extra * 250
++  const rate = 450 + extra * 250
  
  --- The quote for an order. The result is a value of a kind of this module.
  pub quote(goods: Int, grams: Int) -> Quote

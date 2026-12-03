@@ -1,7 +1,7 @@
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -124,3 +124,15 @@
- example "the report says how many units are left"
+@@ -126,3 +126,15 @@
+ test "the report says how many units are left"
    do report("DESK-02, 3")
    expect result == "reject  3 of DESK-02 wanted, 1 left"
 +
@@ -9,10 +9,10 @@
 +--- Exercise 3: replace the 0.
 +pub units_of(line: Text) -> Int = 0
 +
-+example "an accepted line ships its quantity"
++test "an accepted line ships its quantity"
 +  do units_of("LAMP-01, 2")
 +  expect result == 2
 +
-+example "a rejected line ships nothing"
++test "a rejected line ships nothing"
 +  do units_of("DESK-02, 3")
 +  expect result == 0

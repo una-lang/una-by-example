@@ -24,7 +24,7 @@ stock_note(sku: Text, on_hand: Int) -> Unit
   uses @console: Console[print]
 =
   if on_hand < 5
-    let missing = 5 - on_hand
+    const missing = 5 - on_hand
     @console.print("{sku}: order {missing} more")
     if on_hand == 0
       @console.print("{sku}: hide it from the shop")
@@ -62,9 +62,9 @@ pub main() -> Unit
   packing_notes(24, fragile: true)
   stock_note("LAMP-01", on_hand: 12)
   stock_note("RUG-07", on_hand: 0)
-  let typed = quantity(12)
+  const typed = quantity(12)
     if error use 0
-  let too_many = quantity(140)
+  const too_many = quantity(140)
     if error use 0
   @console.print("{typed}, {too_many}")
   @console.print("carton of 3")

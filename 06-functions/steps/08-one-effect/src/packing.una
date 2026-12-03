@@ -11,6 +11,6 @@ pack(sku: Text) -> Text
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let first = pack("LAMP-01")
-  let second = pack("RUG-07")
+  const first = pack("LAMP-01")
+  const second = pack("RUG-07")
   @console.print("{first}, then {second}")

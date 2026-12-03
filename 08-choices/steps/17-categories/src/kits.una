@@ -23,8 +23,8 @@ depth(category: Category) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lighting = Category(name: "Lighting", parent: None)
-  let lamps = Category(name: "Lamps", parent: Some(lighting))
-  let desk_lamps = Category(name: "Desk lamps", parent: Some(lamps))
+  const lighting = Category(name: "Lighting", parent: None)
+  const lamps = Category(name: "Lamps", parent: Some(lighting))
+  const desk_lamps = Category(name: "Desk lamps", parent: Some(lamps))
   @console.print("{lamps}")
   @console.print("{path(desk_lamps)}, {depth(desk_lamps)} levels down")

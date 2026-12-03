@@ -15,15 +15,15 @@ pub ships_free(goods: Int) -> Bool = goods >= 10_000
 --- each kilogram or part of one after it. A body of several lines, in the long form.
 pub parcel_rate(grams: Int) -> Int
 =
-  let kilos = (grams + 999) / 1_000
-  let extra = kilos - 1
-  let rate = 450 + extra * 250
+  const kilos = (grams + 999) / 1_000
+  const extra = kilos - 1
+  const rate = 450 + extra * 250
 
 --- The quote for an order. The result is a value of a kind of this module.
 pub quote(goods: Int, grams: Int) -> Quote
 =
-  let free = ships_free(goods)
-  let cents = if free then 0 else parcel_rate(grams)
+  const free = ships_free(goods)
+  const cents = if free then 0 else parcel_rate(grams)
   Quote(cents, free)
 
 --- Prints a quote. It is called for what it prints, so its result is `Unit`.

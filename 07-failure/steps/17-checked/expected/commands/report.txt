@@ -1,8 +1,8 @@
 $ una report .
 package sku 0.1.0
 profile: app
-edition: 0.2
-lock: z3 5.1.0, sha256 3ae01f54b3b40760c00b7537ac3ba510a2288a5a4dd42a583dab76ea66719c3c
+edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 1 site)
+lock: z3 5.1.0, sha256 fbf750751d1fa2967b75854dcf3da72c280f95c7e272993a3da9d94d244d2db4
 proven: 4 semantic obligations; security and authority by typing
 obligations: 4 proven, 0 refuted, 0 unknown; 0 cached
 authority:

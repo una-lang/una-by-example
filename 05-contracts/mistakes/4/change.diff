@@ -9,7 +9,7 @@
  pub line_total(line: Line) -> Cents
    ensures result >= line.unit_cents
  =
--  let total = line.unit_cents * line.quantity
+-  const total = line.unit_cents * line.quantity
 -  if total < line.unit_cents then line.unit_cents else total
 +  line.unit_cents * line.quantity
  

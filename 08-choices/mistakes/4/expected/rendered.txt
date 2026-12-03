@@ -1,7 +1,7 @@
 [U0101] Error: unexpected end of line, expected `else`
-     ╭─[ src/tracking.una:110:38 ]
+     ╭─[ src/tracking.una:116:38 ]
      │
- 110 │         if paid > 600 then paid - 600
+ 116 │         if paid > 600 then paid - 600
      │                                      ┬
      │                                      ╰── unexpected end of line, expected `else`
      │

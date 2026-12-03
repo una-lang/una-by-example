@@ -1,10 +1,10 @@
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -27,7 +27,6 @@
+@@ -29,7 +29,6 @@
  
  --- Reads `"SKU, quantity"`. It only looks at the text.
  pub parse_order(line: Text) -> Order
 -  fails OrderError
  =
-   let comma = line.find(text: ",")
+   const comma = line.find(text: ",")
      if none fail Malformed(line)

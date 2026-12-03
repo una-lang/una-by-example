@@ -1,7 +1,7 @@
 ---
 learn: "7"
 title: Results and failures
-editions: ["0.2"]
+editions: ["0.5"]
 codes: [U0101, U0102, U1001, U2001, U2007, U2016, U3007, U3008, U3009, U3013, U5001, U7003]
 time: 60
 builds: An order intake that accepts or rejects each order line, with a reason for every rejection
@@ -78,7 +78,7 @@ In Una the type says it. Each example of this chapter is a package, made as [cha
 --- a/src/lookup.una
 +++ b/src/lookup.una
 @@ -21,5 +21,3 @@
-   let found = find_product(sku)
+   const found = find_product(sku)
 -  when found
 -    is Some(product) -> Some(product.cents)
 -    is None -> None
@@ -130,7 +130,7 @@ needs_count(count: Option[Int]) -> Bool = count is None
 --- The units typed by a clerk, or 0 when the text is not a number: `if none use`.
 typed_units(raw: Text) -> Int
 =
-  let units = raw.trim.to_int()
+  const units = raw.trim.to_int()
     if none use 0
   units
 ```
@@ -138,8 +138,8 @@ typed_units(raw: Text) -> Int
 #### Making one: `Some`, `None`, and the functions that return one
 
 ```una include="steps/03-option-forms/src/counts.una#L33-L35" title="steps/03-option-forms/src/counts.una"
-  let counted = Some(14)
-  let missing: Option[Int] = None
+  const counted = Some(14)
+  const missing: Option[Int] = None
   @console.print("{counted} {missing}")
 ```
 
@@ -147,13 +147,13 @@ typed_units(raw: Text) -> Int
 Some(14) None
 ```
 
-`Some(14)` wraps a value. `None` holds nothing, so it says nothing about the type: write the type on the name, `let missing: Option[Int] = None`, as [section 2.1](/learn/numbers/#s2-1) shows for any `let`. More often an `Option` comes from a function. Two functions of the prelude on a text return one: `to_int`, which reads a whole number, and `find`, which gives the position of the first place a smaller text appears:
+`Some(14)` wraps a value. `None` holds nothing, so it says nothing about the type: write the type on the name, `const missing: Option[Int] = None`, as [section 2.1](/learn/numbers/#s2-1) shows for any `const`. More often an `Option` comes from a function. Two functions of the prelude on a text return one: `to_int`, which reads a whole number, and `find`, which gives the position of the first place a smaller text appears:
 
 ```una include="steps/03-option-forms/src/counts.una#L44-L48" title="steps/03-option-forms/src/counts.una"
-  let sku = "LAMP-01"
-  let dash = sku.find(text: "-")
-  let number = sku.slice(start: 5, end: 7).to_int()
-  let slash = sku.find(text: "/")
+  const sku = "LAMP-01"
+  const dash = sku.find(text: "-")
+  const number = sku.slice(start: 5, end: 7).to_int()
+  const slash = sku.find(text: "/")
   @console.print("{dash} {number} {slash}")
 ```
 
@@ -216,8 +216,8 @@ true false
 `typed_units` writes the default on its own line under the call: `if none use 0`. After that line, `units` is a plain `Int`. This line is a **handling clause**. It and `if none fail`, which turns a missing value into a failure, are taught with the other clauses in [section 7.3](#s7-3).
 
 ```una include="steps/03-option-forms/src/counts.una#L40-L42" title="steps/03-option-forms/src/counts.una"
-  let typed = typed_units(" 7 ")
-  let spelled = typed_units("seven")
+  const typed = typed_units(" 7 ")
+  const spelled = typed_units("seven")
   @console.print("{typed} {spelled}")
 ```
 
@@ -251,7 +251,7 @@ find_product(sku: Text) -> Option[Product]
 --- The price of `sku`, or `None` when the store does not sell it.
 price_of(sku: Text) -> Option[Int]
 =
-  let found = find_product(sku)
+  const found = find_product(sku)
   when found
     is Some(product) -> Some(product.cents)
     is None -> None
@@ -259,7 +259,7 @@ price_of(sku: Text) -> Option[Int]
 --- What a product page shows for `sku`.
 label(sku: Text) -> Text
 =
-  let price = price_of(sku)
+  const price = price_of(sku)
   when price
     is Some(cents) -> "{sku}: {cents} cents"
     is None -> "{sku}: not sold here"
@@ -270,10 +270,10 @@ pub main() -> Unit
 =
   @console.print(label("DESK-02"))
   @console.print(label("CHAIR-09"))
-  let missing = price_of("CHAIR-09")
+  const missing = price_of("CHAIR-09")
   @console.print("{missing} or {missing.or_else(default: 0)}")
-  let typed = "3".to_int()
-  let dash = "LAMP-01".find(text: "-")
+  const typed = "3".to_int()
+  const dash = "LAMP-01".find(text: "-")
   @console.print("{typed} and {dash}")
 ```
 
@@ -332,7 +332,7 @@ true true
 #### The default of `or_else` is computed first
 
 > [!NOTE]
-> The default of `or_else` is an argument like any other, so it is computed before the call, whether it is used or not. Keep it a plain value, such as `0` or `"other"`. A call that prints or can fail cannot be the default: give its result a name with `let` first.
+> The default of `or_else` is an argument like any other, so it is computed before the call, whether it is used or not. Keep it a plain value, such as `0` or `"other"`. A call that prints or can fail cannot be the default: give its result a name with `const` first.
 
 ### Choosing how to use an `Option`
 
@@ -392,13 +392,13 @@ module quantity
 --- 0, so the caller cannot tell a bad quantity from what went wrong with it.
 quantity_or_zero(raw: Text) -> Int
 =
-  let n = raw.trim.to_int().or_else(default: 0)
+  const n = raw.trim.to_int().or_else(default: 0)
   if n < 1 or n > 99 then 0 else n
 
 --- One line of an order form: the typed text, the units, and the price of that many lamps.
 priced(raw: Text) -> Text
 =
-  let units = quantity_or_zero(raw)
+  const units = quantity_or_zero(raw)
   "'{raw}': {units} units, {units * 1990} cents"
 
 --- Prints four typed quantities, priced.
@@ -439,7 +439,7 @@ kind QuantityError = NotANumber(raw: Text) | TooSmall(value: Int) | TooLarge(val
 parse_quantity(raw: Text) -> Int
   fails QuantityError
 =
-  let n = raw.trim.to_int()
+  const n = raw.trim.to_int()
     if none fail NotANumber(raw)
   if n < 1
     fail TooSmall(value: n)
@@ -452,9 +452,9 @@ parse_quantity(raw: Text) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let typed = parse_quantity(" 3 ")
+  const typed = parse_quantity(" 3 ")
     if error use 0
-  let spelled = parse_quantity("three")
+  const spelled = parse_quantity("three")
     if error use 0
   @console.print("{typed} and {spelled}")
 ```
@@ -569,17 +569,17 @@ always_down(cents: Int) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let paid = charge(4500, limit: 10000)
+  const paid = charge(4500, limit: 10000)
     if error use 0
-  let refused = charge(24000, limit: 10000)
+  const refused = charge(24000, limit: 10000)
     if error use 0
-  let until = valid_until(11, today: 10)
+  const until = valid_until(11, today: 10)
     if error use 0
-  let expired = valid_until(3, today: 10)
+  const expired = valid_until(3, today: 10)
     if error use 0
-  let offline = always_down(4500)
+  const offline = always_down(4500)
     if error use 0
-  let declined = refuse(4500)
+  const declined = refuse(4500)
     if error use 0
   @console.print("{paid} {refused} {until} {expired} {offline} {declined}")
 ```
@@ -680,11 +680,11 @@ A parameter of the type `fn(Text) -> Int` holds a function that gives an `Int` a
 
 ```text include="steps/10-no-fails-of/expected/rendered.txt#L1-L8"
 [U3009] Error: this function can fail with `PriceError`, which the expected function type does not allow
-    ╭─[ src/pricing.una:34:65 ]
+    ╭─[ src/pricing.una:34:67 ]
     │
- 34 │   let known = total_of_two("LAMP-01", second: "DESK-02", price: listed)
-    │                                                                 ───┬──
-    │                                                                    ╰──── this function can fail with `PriceError`, which the expected function type does not allow
+ 34 │   const known = total_of_two("LAMP-01", second: "DESK-02", price: listed)
+    │                                                                   ───┬──
+    │                                                                      ╰──── this function can fail with `PriceError`, which the expected function type does not allow
     │
     │ Note: run `una explain U3009` for an explanation
 ```
@@ -701,9 +701,9 @@ The mark points at the argument, `listed`. The message says that `listed` can fa
 pub total_of_two(first: Text, second: Text, price: fn(Text) -> Int) -> Int
   fails of price
 =
-  let first_cents = price(first)
+  const first_cents = price(first)
     if error pass
-  let second_cents = price(second)
+  const second_cents = price(second)
     if error pass
   first_cents + second_cents
 ```
@@ -711,9 +711,9 @@ pub total_of_two(first: Text, second: Text, price: fn(Text) -> Int) -> Int
 At each call of `total_of_two`, the failure is that of the argument. `listed` fails with `PriceError`, so a call with `listed` needs a clause; `flat` cannot fail, so a call with it needs none:
 
 ```una include="steps/09-fails-of/src/pricing.una#L35-L38" title="steps/09-fails-of/src/pricing.una"
-  let known = total_of_two("LAMP-01", second: "DESK-02", price: listed)
+  const known = total_of_two("LAMP-01", second: "DESK-02", price: listed)
     if error use -1
-  let flat_total = total_of_two("LAMP-01", second: "VASE-03", price: flat)
+  const flat_total = total_of_two("LAMP-01", second: "VASE-03", price: flat)
   @console.print("{known} {flat_total}")
 ```
 
@@ -726,7 +726,7 @@ At each call of `total_of_two`, the failure is that of the argument. `listed` fa
 - `fails of p` exists from edition `0.2` on. Its twin for capabilities, `uses of p`, is taught in [section 12.4](/learn/capabilities/#s12-4).
 - `fails E` and `fails of p` can both appear in one header. When both are there, the argument for `p` must fail with `E` (U3009 at the argument), so that the function keeps one error kind.
 - A private function may leave `fails of p` out, and the checker infers it when the body only passes on the failures of `p`, as it infers `fails` ([Public functions declare; private ones may infer](#public-functions-declare-private-ones-may-infer)). That is why `total_of_two` is `pub` here: the line is what its callers rely on.
-- In edition `0.2`, the prelude's functions that take a function and apply it to each element of a list declare `fails of` it ([section 10.3](/learn/collections/#s10-3)).
+- In edition `0.5`, the prelude's functions that take a function and apply it to each element of a list declare `fails of` it ([section 10.3](/learn/collections/#s10-3)).
 
 ### A sentinel, an `Option` or a failure
 
@@ -747,9 +747,9 @@ A price lookup for a SKU the store does not sell gives `None`: that is a normal 
 Both calls fail. Predict the line:
 
 ```una include="steps/07-fail-forms/src/payment.una#L56-L60" title="steps/07-fail-forms/src/payment.una"
-  let over = charge(30000, limit: 10000)
+  const over = charge(30000, limit: 10000)
     if error use -1
-  let lapsed = valid_until(3, today: 10)
+  const lapsed = valid_until(3, today: 10)
     if error use 99
   @console.print("{over} {lapsed}")
 ```
@@ -765,7 +765,7 @@ Both calls fail. Predict the line:
 And one about `fails of`. `VASE-03` is not in the price list:
 
 ```una include="steps/09-fails-of/src/pricing.una#L39-L41" title="steps/09-fails-of/src/pricing.una"
-  let unknown = total_of_two("LAMP-01", second: "VASE-03", price: listed)
+  const unknown = total_of_two("LAMP-01", second: "VASE-03", price: listed)
     if error use -1
   @console.print("{unknown}")
 ```
@@ -801,7 +801,7 @@ Una passes no failure on by itself. A call that can fail with no clause under it
 --- a/src/shelves.una
 +++ b/src/shelves.una
 @@ -20,3 +20,2 @@
-   let units = read_count(raw)
+   const units = read_count(raw)
 -    if error use 0
    units
 ```
@@ -810,11 +810,11 @@ Una passes no failure on by itself. A call that can fail with no clause under it
 
 ```text include="steps/12-no-clause/expected/rendered.txt"
 [U3007] Error: `read_count` can fail with `CountError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
-    ╭─[ src/shelves.una:20:15 ]
+    ╭─[ src/shelves.una:20:17 ]
     │
- 20 │   let units = read_count(raw)
-    │               ───────┬───────
-    │                      ╰───────── `read_count` can fail with `CountError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
+ 20 │   const units = read_count(raw)
+    │                 ───────┬───────
+    │                        ╰───────── `read_count` can fail with `CountError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
     │
     │ Note: run `una explain U3007` for an explanation
 ────╯
@@ -845,7 +845,7 @@ kind AuditError = | BadShelf(shelf: Text, cause: CountError)
 read_count(raw: Text) -> Int
   fails CountError
 =
-  let units = raw.trim.to_int()
+  const units = raw.trim.to_int()
     if none fail Unreadable(raw)
   units
 ```
@@ -860,7 +860,7 @@ read_count(raw: Text) -> Int
 --- `if error use`: carry on with 0 when the count cannot be read.
 count_or_zero(raw: Text) -> Int
 =
-  let units = read_count(raw)
+  const units = read_count(raw)
     if error use 0
   units
 ```
@@ -874,7 +874,7 @@ When `read_count` fails, `units` is 0, and the function goes on. `count_or_zero`
 count_label(raw: Text) -> Text
   fails CountError
 =
-  let units = read_count(raw)
+  const units = read_count(raw)
     if error pass
   "{units} units"
 ```
@@ -887,7 +887,7 @@ count_label(raw: Text) -> Text
 --- `if error use`, with `error` in the value: a failure becomes a sentence.
 shown(raw: Text) -> Text
 =
-  let text = count_label(raw)
+  const text = count_label(raw)
     if error use explain(error)
   text
 ```
@@ -914,7 +914,7 @@ audit(shelf: Text, raw: Text) -> Int
     if error fail BadShelf(shelf, cause: error)
 ```
 
-`audit` fails with `AuditError`, another kind, so it cannot pass a `CountError` on. `if error fail BadShelf(shelf, cause: error)` fails with its own variant instead, and keeps the original failure in the field `cause`, so nothing is lost. The clause here stands under the function's last line, the call whose value the function gives back: a clause may follow any statement that can fail, not only a `let`.
+`audit` fails with `AuditError`, another kind, so it cannot pass a `CountError` on. `if error fail BadShelf(shelf, cause: error)` fails with its own variant instead, and keeps the original failure in the field `cause`, so nothing is lost. The clause here stands under the function's last line, the call whose value the function gives back: a clause may follow any statement that can fail, not only a `const`.
 
 #### Carry on when a value is missing: `if none use`
 
@@ -922,7 +922,7 @@ audit(shelf: Text, raw: Text) -> Int
 --- `if none use`: a shelf with no count entered counts as 0.
 counted(shelf: Text, entered: Option[Int]) -> Int
 =
-  let units = entered
+  const units = entered
     if none use 0
   units
 
@@ -930,7 +930,7 @@ counted(shelf: Text, entered: Option[Int]) -> Int
 required(shelf: Text, entered: Option[Int]) -> Int
   fails CountError
 =
-  let units = entered
+  const units = entered
     if none fail NotCounted(shelf)
   units
 ```
@@ -942,17 +942,17 @@ A clerk may not have entered a count yet, so `entered` is an `Option[Int]`. An `
 `main` calls each function. To print what `audit` failed with, it uses `attempt`, which keeps a failure as a value that can be printed, `Err(…)`; [section 7.4](#s7-4) explains it.
 
 ```una include="steps/11-clauses/src/shelves.una#L72-L83" title="steps/11-clauses/src/shelves.una"
-  let typed = count_or_zero(" 7 ")
-  let spelled = count_or_zero("seven")
-  let three = shown("3")
-  let cross = shown("x")
+  const typed = count_or_zero(" 7 ")
+  const spelled = count_or_zero("seven")
+  const three = shown("3")
+  const cross = shown("x")
   @console.print("{typed} {spelled} / {three} / {cross}")
-  let audited = attempt audit("A-12", raw: "seven")
+  const audited = attempt audit("A-12", raw: "seven")
   @console.print("{audited}")
-  let missing = required("B-03", entered: None)
+  const missing = required("B-03", entered: None)
     if error use -1
-  let found = counted("A-12", entered: Some(7))
-  let absent = counted("B-03", entered: None)
+  const found = counted("A-12", entered: Some(7))
+  const absent = counted("B-03", entered: None)
   @console.print("{found} {absent} {missing}")
 ```
 
@@ -980,7 +980,7 @@ kind LineError = MissingQuantity(line: Int) | BadQuantity(line: Int, cause: Quan
 parse_quantity(raw: Text) -> Int
   fails QuantityError
 =
-  let n = raw.trim.to_int()
+  const n = raw.trim.to_int()
     if none fail NotANumber(raw)
   if n < 1 or n > 99
     fail OutOfRange(value: n)
@@ -991,9 +991,9 @@ parse_quantity(raw: Text) -> Int
 quantity_on_line(number: Int, text: Text) -> Int
   fails LineError
 =
-  let comma = text.find(text: ",")
+  const comma = text.find(text: ",")
     if none fail MissingQuantity(line: number)
-  let raw = text.slice(start: comma + 1, end: text.len)
+  const raw = text.slice(start: comma + 1, end: text.len)
   parse_quantity(raw)
     if error fail BadQuantity(line: number, cause: error)
 
@@ -1011,7 +1011,7 @@ cause_text(cause: QuantityError) -> Text
 
 show(number: Int, text: Text) -> Text
 =
-  let outcome = attempt quantity_on_line(number, text: text)
+  const outcome = attempt quantity_on_line(number, text: text)
   when outcome
     is Ok(value) -> "line {number}: {value} units"
     is Err(failure) -> explain(failure)
@@ -1050,7 +1050,7 @@ A clause goes on its own line, indented one level under the statement. Written o
 
 #### One call that can fail per statement
 
-A call that can fail must be the whole expression of its statement or `let`, so that its clause handles exactly one call. Nesting it inside another call, as `check_stock(parse_order(line))`, is U3013 ([nesting a call that can fail](#nesting-a-call-that-can-fail-u3013)): give the inner call's result a name with `let` first, with its own clause.
+A call that can fail must be the whole expression of a statement, or of a `const` or `var`, so that its clause handles exactly one call. Nesting it inside another call, as `check_stock(parse_order(line))`, is U3013 ([nesting a call that can fail](#nesting-a-call-that-can-fail-u3013)): give the inner call's result a name with `const` first, with its own clause.
 
 #### What each clause requires
 
@@ -1061,7 +1061,7 @@ A call that can fail must be the whole expression of its statement or `let`, so 
 
 #### A clause on a call that cannot fail
 
-In editions `0.1` and `0.2`, which this book uses, an `if error` clause under a call that cannot fail is accepted, and never runs. In edition `0.3`, it is U3025, and `una fix` deletes it ([chapter 19](/learn/editions/)).
+An `if error` clause under a call that cannot fail would never run. In edition `0.5`, the edition of this chapter's packages, it is U3025, and `una fix` deletes it. Editions `0.1` and `0.2` accept it ([chapter 19](/learn/editions/)).
 
 ### Choosing a clause
 
@@ -1084,8 +1084,8 @@ Prefer `fail` with your own variant over `use` with a value that only looks like
 `shown` passes through `count_label`, and `count_or_zero` carries on with 0. Predict the line:
 
 ```una include="steps/11-clauses/src/shelves.una#L84-L86" title="steps/11-clauses/src/shelves.una"
-  let padded = shown(" 12 ")
-  let blank = count_or_zero("")
+  const padded = shown(" 12 ")
+  const blank = count_or_zero("")
   @console.print("{padded} / {blank}")
 ```
 
@@ -1124,11 +1124,11 @@ module batch
 total_units(first: Text, second: Text, third: Text) -> Int
   fails ParseError
 =
-  let first_units = first.parse_int()
+  const first_units = first.parse_int()
     if error pass
-  let second_units = second.parse_int()
+  const second_units = second.parse_int()
     if error pass
-  let third_units = third.parse_int()
+  const third_units = third.parse_int()
     if error pass
   first_units + second_units + third_units
 
@@ -1136,9 +1136,9 @@ total_units(first: Text, second: Text, third: Text) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let good = total_units("12", second: "3", third: "5")
+  const good = total_units("12", second: "3", third: "5")
     if error use -1
-  let mixed = total_units("12", second: "", third: "3x")
+  const mixed = total_units("12", second: "", third: "3x")
     if error use -1
   @console.print("{good} and {mixed}")
 ```
@@ -1153,9 +1153,9 @@ The first form adds up to 20. The second holds one good quantity and two bad one
 
 ### How to write `attempt`
 
-#### `attempt` and a `let`
+#### `attempt` and a `const`
 
-The usual form gives the outcome a name: `let outcome = attempt raw.parse_int()`. `attempt` is followed by exactly one call, and no clause goes under it: `attempt` is the handling.
+The usual form gives the outcome a name: `const outcome = attempt raw.parse_int()`. `attempt` is followed by exactly one call, and no clause goes under it: `attempt` is the handling.
 
 #### `attempt` as the whole body
 
@@ -1190,7 +1190,7 @@ describe(raw: Text, outcome: Result[Int, ParseError]) -> Text
 This step reports each of four typed quantities with the reason `ParseError` gives, and counts the good ones:
 
 :::steps
-```una include="steps/15-attempt/src/batch.una#L1-L40" title="steps/15-attempt/src/batch.una"
+```una include="steps/15-attempt/src/batch.una#L1-L41" title="steps/15-attempt/src/batch.una"
 module batch
 
 --- A typed quantity as a number, or the reason it is not one. The whole body is `attempt`.
@@ -1215,7 +1215,7 @@ describe(raw: Text, outcome: Result[Int, ParseError]) -> Text
 --- The report line of a typed quantity: `attempt` keeps the outcome, and `describe` reads it.
 report(raw: Text) -> Text
 =
-  let outcome = attempt raw.parse_int()
+  const outcome = attempt raw.parse_int()
   describe(raw, outcome: outcome)
 
 --- 1 for a typed quantity that is a number, 0 for one that is not: `is_ok` in a condition.
@@ -1229,13 +1229,14 @@ pub main() -> Unit
   @console.print(report(""))
   @console.print(report("-"))
   @console.print(report("3x"))
-  let count = accepted("12") + accepted("") + accepted("-") + accepted("3x")
-  let last = parse_typed("7")
+  const count = accepted("12") + accepted("") + accepted("-") + accepted("3x")
+  const last = parse_typed("7")
+  @console.print("{count} of 4 accepted, then {last}")
 ```
 
 1. **`parse_typed(raw: Text) -> Result[Int, ParseError] = attempt raw.parse_int()`.** The whole body is `attempt`, so the function returns the outcome and cannot fail itself.
 2. **`explain`.** A `when` turns each variant of `ParseError` into words.
-3. **`let outcome = attempt raw.parse_int()`, in `report`.** The usual form. Nothing fails, even for a bad quantity: the failure is a value in `outcome`, which `describe` reads.
+3. **`const outcome = attempt raw.parse_int()`, in `report`.** The usual form. Nothing fails, even for a bad quantity: the failure is a value in `outcome`, which `describe` reads.
 4. **`parse_typed(raw).is_ok()`, in `accepted`.** `is_ok` says whether a `Result` is `Ok`, and the `if` turns the answer into 1 or 0, so `main` can add them up.
 :::
 
@@ -1262,8 +1263,8 @@ Every quantity gets its line, with its own reason. The last value is printed as 
 +++ b/src/batch.una
 @@ -24,3 +24,3 @@
  =
--  let outcome = attempt raw.parse_int()
-+  let outcome = attempt raw.parse_int().is_ok()
+-  const outcome = attempt raw.parse_int()
++  const outcome = attempt raw.parse_int().is_ok()
    describe(raw, outcome: outcome)
 ```
 
@@ -1271,16 +1272,16 @@ Every quantity gets its line, with its own reason. The last value is printed as 
 
 ```text include="steps/16-attempt-expression/expected/rendered.txt#L1-L8"
 [U2001] Error: argument `r` of `is_ok` must be `Result[_, _]`, found `Int`
-    ╭─[ src/batch.una:25:25 ]
+    ╭─[ src/batch.una:25:27 ]
     │
- 25 │   let outcome = attempt raw.parse_int().is_ok()
-    │                         ───────┬───────
-    │                                ╰───────── argument `r` of `is_ok` must be `Result[_, _]`, found `Int`
+ 25 │   const outcome = attempt raw.parse_int().is_ok()
+    │                           ───────┬───────
+    │                                  ╰───────── argument `r` of `is_ok` must be `Result[_, _]`, found `Int`
     │
     │ Note: run `una explain U2001` for an explanation
 ```
 
-`attempt` took the whole of `raw.parse_int().is_ok()`, which is the call `is_ok(raw.parse_int())`. Its argument `r` is the `Int` that `parse_int` gives, not a `Result`, so the types do not match. The other two errors follow from the same line: `parse_int` is now nested inside another call (U3013), and `outcome` has become a `Result` of a `Bool`. The fix is two lines: `let outcome = attempt raw.parse_int()`, then `outcome.is_ok()` where the question is asked.
+`attempt` took the whole of `raw.parse_int().is_ok()`, which is the call `is_ok(raw.parse_int())`. Its argument `r` is the `Int` that `parse_int` gives, not a `Result`, so the types do not match. The other two errors follow from the same line: `parse_int` is now nested inside another call (U3013), and `outcome` has become a `Result` of a `Bool`. The fix is two lines: `const outcome = attempt raw.parse_int()`, then `outcome.is_ok()` where the question is asked.
 
 #### What an `Ok` value keeps
 
@@ -1292,7 +1293,7 @@ An `Err(failure)` is a value. `fail` names a variant where a failure is decided,
 
 #### `attempt` of a call that cannot fail
 
-In editions `0.1` and `0.2`, `attempt` of a call that cannot fail is accepted. In edition `0.3`, it is U3026: remove the `attempt` and use the value directly.
+In edition `0.5`, `attempt` of a call that cannot fail is U3026: the `Result` it gives is never an `Err`, so remove the `attempt` and use the value directly. Editions `0.1` and `0.2` accept it.
 
 ### Choosing how to handle a failure
 
@@ -1314,9 +1315,9 @@ The table compares the handling clauses, `attempt`, and `checked`, which [sectio
 
 `parse_int` does not trim spaces. Predict what this prints:
 
-```una include="steps/15-attempt/src/batch.una#L41-L42" title="steps/15-attempt/src/batch.una"
-  @console.print("{count} of 4 accepted, then {last}")
-  let padded = parse_typed(" 5")
+```una include="steps/15-attempt/src/batch.una#L42-L43" title="steps/15-attempt/src/batch.una"
+  const padded = parse_typed(" 5")
+  @console.print("{padded}")
 ```
 
 :::answer Show the answer
@@ -1352,11 +1353,11 @@ An opaque predicate may be named in a kind's `where` clause, as `kind Sku = Text
 ```diff include="steps/17-checked..steps/18-unchecked:src/sku.una" context="1" title="src/sku.una"
 --- a/src/sku.una
 +++ b/src/sku.una
-@@ -19,8 +19,3 @@
+@@ -21,8 +21,3 @@
  
 -show(raw: Text) -> Text
 -=
--  let outcome = attempt parse_sku(raw)
+-  const outcome = attempt parse_sku(raw)
 -  when outcome
 -    is Ok(value) -> shelf_label(value)
 -    is Err -> "not a sku: {raw}"
@@ -1368,13 +1369,13 @@ An opaque predicate may be named in a kind's `where` clause, as `kind Sku = Text
 
 ```text include="steps/18-unchecked/expected/rendered.txt"
 [U5001] Error: refinement `well_formed(raw)` is refuted
-    ╭─[ src/sku.una:20:39 ]
+    ╭─[ src/sku.una:22:39 ]
     │
-  7 │ kind Sku = Text where well_formed(it)
+  9 │ kind Sku = Text where well_formed(it)
     │                       ───────┬───────
     │                              ╰───────── where clause
     │
- 20 │ show(raw: Text) -> Text = shelf_label(raw)
+ 22 │ show(raw: Text) -> Text = shelf_label(raw)
     │                                       ─┬─
     │                                        ╰─── refinement `well_formed(raw)` is refuted
     │
@@ -1414,7 +1415,9 @@ module sku
 
 --- A SKU as the warehouse prints it: seven characters, ending in a dash and two digits, as in `LAMP-01`.
 --- The rule is checked when the program runs, so the predicate is opaque to proofs.
-predicate opaque well_formed(t: Text) -> Bool = t.len == 7 and t.slice(start: 4, end: 5) == "-" and is_digits(t.slice(start: 5, end: 7))
+predicate opaque well_formed(t: Text) -> Bool = t.len == 7 and t.slice(start: 4,
+  end: 5
+) == "-" and is_digits(t.slice(start: 5, end: 7))
 
 kind Sku = Text where well_formed(it)
 
@@ -1431,7 +1434,7 @@ shelf_label(sku: Sku) -> Text = "sku {sku}"
 
 show(raw: Text) -> Text
 =
-  let outcome = attempt parse_sku(raw)
+  const outcome = attempt parse_sku(raw)
   when outcome
     is Ok(value) -> shelf_label(value)
     is Err -> "not a sku: {raw}"
@@ -1484,7 +1487,7 @@ price_tag(code: Barcode, cents: Int) -> Text = "{code}: {cents} cents"
 --- What the till shows for a scan.
 describe(raw: Text) -> Text
 =
-  let outcome = attempt read_barcode(raw)
+  const outcome = attempt read_barcode(raw)
   when outcome
     is Ok(code) -> price_tag(code, cents: 1990)
     is Err -> "not a barcode: {raw}"
@@ -1507,23 +1510,23 @@ not a barcode: 12-34
 ### The escape budget
 
 > [!WARNING]
-> `checked` replaces a proof with a test, so `una.toml` limits how many uses each module may have, and `una report .` counts them under `escapes`.
+> `checked` replaces a proof with a test, so `ita.una` limits how many uses each module may have, and `una report .` counts them under `escapes`.
 
-```toml include="steps/17-checked/una.toml" title="steps/17-checked/una.toml"
-[package]
-name = "sku"
-version = "0.1.0"
-edition = "0.2"
+```una include="steps/17-checked/ita.una" title="steps/17-checked/ita.una"
+ita sku
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "sku"
-grants = ["console"]
+escapes
+  checked per module 1
 
-[escape_budget]
-checked_per_module = 1
+run
+  entry sku
+  grants
+    console
 ```
 
-The table `[escape_budget]` is the **escape budget**: `checked_per_module = 1` allows one use in each module. It is a line of the manifest, so raising it is a change a reviewer sees. `una report .` lists the use, next to the budget:
+The section `escapes` is the **escape budget**: its line `checked per module 1` allows one use in each module. It is a line of the manifest, so raising it is a change a reviewer sees. `una report .` lists the use, next to the budget:
 
 ```text include="steps/17-checked/expected/commands/report.txt#L2,L12-L13"
 package sku 0.1.0
@@ -1531,7 +1534,7 @@ escapes:
   sku: 1 checked, budget 1
 ```
 
-Without an `[escape_budget]` table the budget is 0. Remove the table, and the first `checked` in a module does not check:
+Without an `escapes` section the budget is 0. Remove the section, and the first `checked` in a module does not check:
 
 ```text include="steps/19-no-budget/expected/rendered.txt#L1,L8-L12"
 [U7003] Error: module `sku` uses `checked` 1 time, and `[escape_budget] checked_per_module` allows 0
@@ -1542,7 +1545,7 @@ Without an `[escape_budget]` table the budget is 0. Remove the table, and the fi
     │ Help 3: repair 3 (escape: escape_budget; the module may use more runtime tests in place of proofs; each one is listed in the build report and needs review): raise `checked_per_module` in `[escape_budget]` of `una.toml`
 ```
 
-The message counts the uses and the budget. The first two repairs remove the `checked` in favor of a proof or a guard; only the third raises the budget, and it says what that costs: each use is listed in the report and needs review.
+The message counts the uses and the budget. It names the budget as it is written in `una.toml`, the manifest of editions `0.1` to `0.3`: `[escape_budget] checked_per_module`. In `ita.una`, that is the line `checked per module` of the section `escapes`. The first two repairs remove the `checked` in favor of a proof or a guard; only the third raises the budget, and it says what that costs: each use is listed in the report and needs review.
 
 ### How `checked` behaves
 
@@ -1565,7 +1568,7 @@ Call `is_barcode` in an `if`, and `una check .` refuses:
  --- What the till shows for a scan.
 -describe(raw: Text) -> Text
 -=
--  let outcome = attempt read_barcode(raw)
+-  const outcome = attempt read_barcode(raw)
 -  when outcome
 -    is Ok(code) -> price_tag(code, cents: 1990)
 -    is Err -> "not a barcode: {raw}"
@@ -1620,7 +1623,7 @@ Prefer a guard to `checked` whenever the condition is in the refinement language
 
 `well_formed` wants seven characters, a dash at position 4, and two digits. What do these two lines print?
 
-```una include="steps/17-checked/src/sku.una#L33-L34" title="steps/17-checked/src/sku.una"
+```una include="steps/17-checked/src/sku.una#L35-L36" title="steps/17-checked/src/sku.una"
   @console.print(show(" LAMP-02 "))
   @console.print(show("RUG-07"))
 ```
@@ -1660,7 +1663,7 @@ kind RateError = | NotANumber(raw: Text)
 parse_rate(raw: Text) -> Percent
   fails RateError
 =
-  let n = raw.trim.to_int()
+  const n = raw.trim.to_int()
     if none fail NotANumber(raw)
   n
 ```
@@ -1719,18 +1722,18 @@ by_check(n: Int) -> Percent
   checked(n, it in 0..100) else fail OutOfRange(value: n)
 ```
 
-```toml include="steps/23-check-forms/una.toml" title="steps/23-check-forms/una.toml"
-[package]
-name = "rates"
-version = "0.1.0"
-edition = "0.2"
+```una include="steps/23-check-forms/ita.una" title="steps/23-check-forms/ita.una"
+ita rates
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "rates"
-grants = ["console"]
+escapes
+  checked per module 1
 
-[escape_budget]
-checked_per_module = 1
+run
+  entry rates
+  grants
+    console
 ```
 
 #### A guard that fails
@@ -1739,7 +1742,7 @@ checked_per_module = 1
 
 #### `checked`
 
-`by_check` writes the test as `checked(n, it in 0..100) else fail OutOfRange(value: n)`: the value, the condition with `it` for the value, and the failure ([section 7.5](#s7-5)). It counts against the module's escape budget, so its `una.toml` allows one.
+`by_check` writes the test as `checked(n, it in 0..100) else fail OutOfRange(value: n)`: the value, the condition with `it` for the value, and the failure ([section 7.5](#s7-5)). It counts against the module's escape budget, so its `ita.una` allows one.
 
 #### Running the forms
 
@@ -1769,7 +1772,7 @@ kind RateError = NotANumber(raw: Text) | OutOfRange(value: Int)
 parse_rate(raw: Text) -> Percent
   fails RateError
 =
-  let n = raw.trim.to_int()
+  const n = raw.trim.to_int()
     if none fail NotANumber(raw)
   if n < 0 or n > 100
     fail OutOfRange(value: n)
@@ -1788,7 +1791,7 @@ explain(failure: RateError) -> Text
 
 describe(raw: Text) -> Text
 =
-  let outcome = attempt parse_rate(raw)
+  const outcome = attempt parse_rate(raw)
   when outcome
     is Ok(rate) -> "{rate}% off: the customer pays {rest_of(rate)}%"
     is Err(failure) -> explain(failure)
@@ -1832,7 +1835,7 @@ Once `parse_rate` exists, a `Percent` can come from nowhere but a proof: a liter
 
 #### Fail, do not return an `Option`
 
-A boundary function fails with a reason, rather than giving back `None`. The reason tells a person what to fix. And in edition `0.2` an `Option[Percent]` is not even allowed: a refined kind cannot be a type argument, as [Refinements of refinements, and type arguments](/learn/contracts/#refinements-of-refinements-and-type-arguments) says.
+A boundary function fails with a reason, rather than giving back `None`. The reason tells a person what to fix. An `Option[Percent]` is a valid type in edition `0.5`, but its `None` would say only that there is no rate: `150` and `ten` are wrong in different ways, and a person needs to know which.
 
 ### Check yourself: boundaries
 
@@ -1842,7 +1845,7 @@ Someone adds a function to the back-office module of [A discount rate typed in t
 --- A rest computed from typed text, without `parse_rate`.
 quick_rest(raw: Text) -> Percent
 =
-  let n = raw.trim.to_int()
+  const n = raw.trim.to_int()
     if none use 0
   rest_of(n)
 ```
@@ -1866,7 +1869,7 @@ It does not check:
 
 Now the program from [What you'll build](#what-youll-build). Orders arrive as lines of text, such as `LAMP-01, 2`. Each line must have a comma, a whole number of at least 1 after it, and a SKU the store's stock list knows, and it must ask for no more units than are on hand. A shelf that is being counted has no count for now. Every line gets its own report line, and a rejected line says why, in words an operator can act on.
 
-The design follows from that, and each part uses one section of this chapter: one error kind for the order layer, `OrderError`, whose variants carry what an operator needs ([section 7.2](#s7-2)); one for the stock list, `StockError`, which the order layer translates with a clause ([section 7.3](#s7-3)); an `Option` for a SKU the stock list does not know ([section 7.1](#s7-1)); and `attempt` around each line, so that every line gets its report ([section 7.4](#s7-4)). Every function except `main` is pure: it only computes, so each one can be tested with a plain example.
+The design follows from that, and each part uses one section of this chapter: one error kind for the order layer, `OrderError`, whose variants carry what an operator needs ([section 7.2](#s7-2)); one for the stock list, `StockError`, which the order layer translates with a clause ([section 7.3](#s7-3)); an `Option` for a SKU the stock list does not know ([section 7.1](#s7-1)); and `attempt` around each line, so that every line gets its report ([section 7.4](#s7-4)). Every function except `main` is pure: it only computes, so a test can check each one with a single call.
 
 ### The kinds and the stock list
 
@@ -1877,7 +1880,9 @@ pub kind Order
   quantity: Int
 
 --- Why an order line was rejected. Each variant carries what a person needs to act on it.
-pub kind OrderError = Malformed(line: Text) | BadQuantity(line: Text) | UnknownSku(sku: Text) | OutOfStock(sku: Text, wanted: Int, left: Int) | Unavailable(sku: Text)
+pub kind OrderError = Malformed(line: Text) | BadQuantity(line: Text) | UnknownSku(sku: Text) | OutOfStock(sku: Text,
+  wanted: Int, left: Int
+) | Unavailable(sku: Text)
 
 --- Why the stock list cannot give a count.
 pub kind StockError = | BeingCounted(sku: Text)
@@ -1910,10 +1915,10 @@ pub on_hand(sku: Text) -> Option[Int]
 pub parse_order(line: Text) -> Order
   fails OrderError
 =
-  let comma = line.find(text: ",")
+  const comma = line.find(text: ",")
     if none fail Malformed(line)
-  let sku = line.slice(start: 0, end: comma).trim
-  let quantity = line.slice(start: comma + 1, end: line.len).trim.to_int()
+  const sku = line.slice(start: 0, end: comma).trim
+  const quantity = line.slice(start: comma + 1, end: line.len).trim.to_int()
     if none fail BadQuantity(line)
   if quantity < 1
     fail BadQuantity(line)
@@ -1932,7 +1937,7 @@ Two clauses handle the one call: the stock list's failure becomes `Unavailable`,
 pub check_stock(order: Order) -> Order
   fails OrderError
 =
-  let left = on_hand(order.sku)
+  const left = on_hand(order.sku)
     if error fail Unavailable(sku: order.sku)
     if none fail UnknownSku(sku: order.sku)
   if order.quantity > left
@@ -1952,7 +1957,7 @@ Both steps fail with `OrderError`, the same kind as `accept`, so `if error pass`
 pub accept(line: Text) -> Order
   fails OrderError
 =
-  let order = parse_order(line)
+  const order = parse_order(line)
     if error pass
   check_stock(order)
     if error pass
@@ -1976,7 +1981,7 @@ pub reason(failure: OrderError) -> Text
 --- One line of the report: the order line accepted, or the reason it was not.
 pub report(line: Text) -> Text
 =
-  let outcome = attempt accept(line)
+  const outcome = attempt accept(line)
   when outcome
     is Ok(order) -> "ok      {order.quantity} x {order.sku}"
     is Err(failure) -> "reject  {reason(failure)}"
@@ -2023,7 +2028,9 @@ pub kind Order
   quantity: Int
 
 --- Why an order line was rejected. Each variant carries what a person needs to act on it.
-pub kind OrderError = Malformed(line: Text) | BadQuantity(line: Text) | UnknownSku(sku: Text) | OutOfStock(sku: Text, wanted: Int, left: Int) | Unavailable(sku: Text)
+pub kind OrderError = Malformed(line: Text) | BadQuantity(line: Text) | UnknownSku(sku: Text) | OutOfStock(sku: Text,
+  wanted: Int, left: Int
+) | Unavailable(sku: Text)
 
 --- Why the stock list cannot give a count.
 pub kind StockError = | BeingCounted(sku: Text)
@@ -2046,10 +2053,10 @@ pub on_hand(sku: Text) -> Option[Int]
 pub parse_order(line: Text) -> Order
   fails OrderError
 =
-  let comma = line.find(text: ",")
+  const comma = line.find(text: ",")
     if none fail Malformed(line)
-  let sku = line.slice(start: 0, end: comma).trim
-  let quantity = line.slice(start: comma + 1, end: line.len).trim.to_int()
+  const sku = line.slice(start: 0, end: comma).trim
+  const quantity = line.slice(start: comma + 1, end: line.len).trim.to_int()
     if none fail BadQuantity(line)
   if quantity < 1
     fail BadQuantity(line)
@@ -2060,7 +2067,7 @@ pub parse_order(line: Text) -> Order
 pub check_stock(order: Order) -> Order
   fails OrderError
 =
-  let left = on_hand(order.sku)
+  const left = on_hand(order.sku)
     if error fail Unavailable(sku: order.sku)
     if none fail UnknownSku(sku: order.sku)
   if order.quantity > left
@@ -2072,7 +2079,7 @@ pub check_stock(order: Order) -> Order
 pub accept(line: Text) -> Order
   fails OrderError
 =
-  let order = parse_order(line)
+  const order = parse_order(line)
     if error pass
   check_stock(order)
     if error pass
@@ -2090,7 +2097,7 @@ pub reason(failure: OrderError) -> Text
 --- One line of the report: the order line accepted, or the reason it was not.
 pub report(line: Text) -> Text
 =
-  let outcome = attempt accept(line)
+  const outcome = attempt accept(line)
   when outcome
     is Ok(order) -> "ok      {order.quantity} x {order.sku}"
     is Err(failure) -> "reject  {reason(failure)}"
@@ -2106,119 +2113,119 @@ pub main() -> Unit
   @console.print(report("LAMP-01, two"))
   @console.print(report("LAMP-01"))
 
-example "a line in stock is accepted"
+test "a line in stock is accepted"
   do accept("LAMP-01, 2")
   expect result == Order(sku: "LAMP-01", quantity: 2)
 
-example "the spaces around the SKU and the quantity do not matter"
+test "the spaces around the SKU and the quantity do not matter"
   do parse_order(" DESK-02 , 1 ")
   expect result == Order(sku: "DESK-02", quantity: 1)
 
-example "a line without a comma is Malformed"
+test "a line without a comma is Malformed"
   do accept("LAMP-01")
   expect fails Malformed
 
-example "a quantity that is not a number is BadQuantity"
+test "a quantity that is not a number is BadQuantity"
   do accept("LAMP-01, two")
   expect fails BadQuantity
 
-example "a quantity of 0 is BadQuantity"
+test "a quantity of 0 is BadQuantity"
   do accept("LAMP-01, 0")
   expect fails BadQuantity
 
-example "a SKU the stock list does not know is UnknownSku"
+test "a SKU the stock list does not know is UnknownSku"
   do accept("CHAIR-09, 1")
   expect fails UnknownSku
 
-example "a shelf being counted is Unavailable"
+test "a shelf being counted is Unavailable"
   do accept("RUG-07, 1")
   expect fails Unavailable
 
-example "too many units are out of stock"
+test "too many units are out of stock"
   do accept("LAMP-01, 9")
   expect fails OutOfStock
 
-example "the report says how many units are left"
+test "the report says how many units are left"
   do report("DESK-02, 3")
   expect result == "reject  3 of DESK-02 wanted, 1 left"
 ```
 
 ## 7.8 Testing it
 
-### One example per path
+### One test per path
 
-Each way `accept` can end is a **path**: it gives back an order, or it fails with one of the variants of `OrderError`. Every path gets an example, and since every function here is pure, each example is one call and one `expect` line, with nothing to set up. Each example states one fact, so when one fails, `una test .` names it and says which `expect` line did not hold, as [the exercises](#s7-10) show.
+Each way `accept` can end is a **path**: it gives back an order, or it fails with one of the variants of `OrderError`. Every path gets a test, and since every function here is pure, each test is one call and one `expect` line, with nothing to set up. Each test states one fact, so when one fails, `una test .` names it and says which `expect` line did not hold, as [the exercises](#s7-10) show.
 
 ### The accepted line: `expect result`
 
-```una include="day-to-day/src/orders.una#L92-L98" title="day-to-day/src/orders.una" caption="the accepted lines"
-example "a line in stock is accepted"
+```una include="day-to-day/src/orders.una#L94-L100" title="day-to-day/src/orders.una" caption="the accepted lines"
+test "a line in stock is accepted"
   do accept("LAMP-01, 2")
   expect result == Order(sku: "LAMP-01", quantity: 2)
 
-example "the spaces around the SKU and the quantity do not matter"
+test "the spaces around the SKU and the quantity do not matter"
   do parse_order(" DESK-02 , 1 ")
   expect result == Order(sku: "DESK-02", quantity: 1)
 ```
 
-`expect result == Order(…)` compares the whole order that the call gave back with the one it should be: two records are equal when every field is ([section 4.1](/learn/kinds/#s4-1)). The second example calls `parse_order` alone, to show that the spaces around both parts are trimmed.
+`expect result == Order(…)` compares the whole order that the call gave back with the one it should be: two records are equal when every field is ([section 4.1](/learn/kinds/#s4-1)). The second test calls `parse_order` alone, to show that the spaces around both parts are trimmed.
 
 ### The failure paths: `expect fails`
 
-```una include="day-to-day/src/orders.una#L100-L122" title="day-to-day/src/orders.una" caption="the failure paths"
-example "a line without a comma is Malformed"
+```una include="day-to-day/src/orders.una#L102-L124" title="day-to-day/src/orders.una" caption="the failure paths"
+test "a line without a comma is Malformed"
   do accept("LAMP-01")
   expect fails Malformed
 
-example "a quantity that is not a number is BadQuantity"
+test "a quantity that is not a number is BadQuantity"
   do accept("LAMP-01, two")
   expect fails BadQuantity
 
-example "a quantity of 0 is BadQuantity"
+test "a quantity of 0 is BadQuantity"
   do accept("LAMP-01, 0")
   expect fails BadQuantity
 
-example "a SKU the stock list does not know is UnknownSku"
+test "a SKU the stock list does not know is UnknownSku"
   do accept("CHAIR-09, 1")
   expect fails UnknownSku
 
-example "a shelf being counted is Unavailable"
+test "a shelf being counted is Unavailable"
   do accept("RUG-07, 1")
   expect fails Unavailable
 
-example "too many units are out of stock"
+test "too many units are out of stock"
   do accept("LAMP-01, 9")
   expect fails OutOfStock
 ```
 
-`expect fails OutOfStock` holds when the `do` call failed with that variant, and the example fails when the call returned instead. [Section 14.2](/learn/testing/#s14-2) covers `expect fails` in full. There is one example for each variant of `OrderError`, and two for `BadQuantity`, since a quantity can be wrong in two ways: not a number, or below 1. A `do` line needs no handling clause: the example itself catches the failure.
+`expect fails OutOfStock` holds when the `do` call failed with that variant, and the test fails when the call returned instead. [Section 14.2](/learn/testing/#s14-2) covers `expect fails` in full. There is one test for each variant of `OrderError`, and two for `BadQuantity`, since a quantity can be wrong in two ways: not a number, or below 1. A `do` line needs no handling clause: the test itself catches the failure.
 
 ### The report line
 
-```una include="day-to-day/src/orders.una#L124-L126" title="day-to-day/src/orders.una" caption="the report"
-example "the report says how many units are left"
+```una include="day-to-day/src/orders.una#L126-L128" title="day-to-day/src/orders.una" caption="the report"
+test "the report says how many units are left"
   do report("DESK-02, 3")
   expect result == "reject  3 of DESK-02 wanted, 1 left"
 ```
 
-One example checks the whole text of a report line, so that a change to a message, or to the fields it uses, shows up.
+One test checks the whole text of a report line, so that a change to a message, or to the fields it uses, shows up.
 
-### Running the examples
+### Running the tests
 
 `una test .` prints:
 
 ```text include="day-to-day/expected/commands/test.txt#L2-L12"
-example orders "a line in stock is accepted" ... ok
-example orders "the spaces around the SKU and the quantity do not matter" ... ok
-example orders "a line without a comma is Malformed" ... ok
-example orders "a quantity that is not a number is BadQuantity" ... ok
-example orders "a quantity of 0 is BadQuantity" ... ok
-example orders "a SKU the stock list does not know is UnknownSku" ... ok
-example orders "a shelf being counted is Unavailable" ... ok
-example orders "too many units are out of stock" ... ok
-example orders "the report says how many units are left" ... ok
+test orders "a line in stock is accepted" ... ok
+test orders "the spaces around the SKU and the quantity do not matter" ... ok
+test orders "a line without a comma is Malformed" ... ok
+test orders "a quantity that is not a number is BadQuantity" ... ok
+test orders "a quantity of 0 is BadQuantity" ... ok
+test orders "a SKU the stock list does not know is UnknownSku" ... ok
+test orders "a shelf being counted is Unavailable" ... ok
+test orders "too many units are out of stock" ... ok
+test orders "the report says how many units are left" ... ok
 
-9 examples: 9 passed, 0 failed
+9 tests: 9 passed, 0 failed
 ```
 
 ## 7.9 Common mistakes
@@ -2228,24 +2235,24 @@ Each mistake is a small change to `day-to-day/src/orders.una`, followed by what 
 ### Forgetting the clause (U3007)
 
 :::mistake
-Remove `if error pass` under `let order = parse_order(line)`:
+Remove `if error pass` under `const order = parse_order(line)`:
 
 ```diff include="day-to-day..mistakes/1:src/orders.una" context="1" title="src/orders.una"
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -58,3 +58,2 @@
-   let order = parse_order(line)
+@@ -60,3 +60,2 @@
+   const order = parse_order(line)
 -    if error pass
    check_stock(order)
 ```
 
 ```text include="mistakes/1/expected/rendered.txt"
 [U3007] Error: `parse_order` can fail with `OrderError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
-    ╭─[ src/orders.una:58:15 ]
+    ╭─[ src/orders.una:60:17 ]
     │
- 58 │   let order = parse_order(line)
-    │               ────────┬────────
-    │                       ╰────────── `parse_order` can fail with `OrderError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
+ 60 │   const order = parse_order(line)
+    │                 ────────┬────────
+    │                         ╰────────── `parse_order` can fail with `OrderError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
     │
     │ Note: run `una explain U3007` for an explanation
 ────╯
@@ -2264,8 +2271,8 @@ In `check_stock`, write `if error pass` instead of `if error fail Unavailable(sk
 ```diff include="day-to-day..mistakes/2:src/orders.una" context="1" title="src/orders.una"
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -46,3 +46,3 @@
-   let left = on_hand(order.sku)
+@@ -48,3 +48,3 @@
+   const left = on_hand(order.sku)
 -    if error fail Unavailable(sku: order.sku)
 +    if error pass
      if none fail UnknownSku(sku: order.sku)
@@ -2288,8 +2295,8 @@ Write `if error fail BeingCounted(sku: order.sku)` in `check_stock`:
 ```diff include="day-to-day..mistakes/3:src/orders.una" context="1" title="src/orders.una"
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -46,3 +46,3 @@
-   let left = on_hand(order.sku)
+@@ -48,3 +48,3 @@
+   const left = on_hand(order.sku)
 -    if error fail Unavailable(sku: order.sku)
 +    if error fail BeingCounted(sku: order.sku)
      if none fail UnknownSku(sku: order.sku)
@@ -2312,7 +2319,7 @@ Remove `fails OrderError` from `parse_order`:
 ```diff include="day-to-day..mistakes/4:src/orders.una" context="1" title="src/orders.una"
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -29,3 +29,2 @@
+@@ -31,3 +31,2 @@
  pub parse_order(line: Text) -> Order
 -  fails OrderError
  =
@@ -2320,7 +2327,7 @@ Remove `fails OrderError` from `parse_order`:
 
 ```text include="mistakes/4/expected/rendered.txt#L1,L8"
 [U3009] Error: this code declares no error kind, so it cannot fail with `Malformed`; declare `fails` in its header
-    │ Help: repair 1: declare `fails OrderError` in the header; edit src/orders.una:29:37..29:37 to "\n  fails OrderError"
+    │ Help: repair 1: declare `fails OrderError` in the header; edit src/orders.una:31:37..31:37 to "\n  fails OrderError"
 ```
 
 `una check` reports this once for every way the body fails, three times here.
@@ -2338,9 +2345,9 @@ Write `check_stock(parse_order(line))`:
 ```diff include="day-to-day..mistakes/5:src/orders.una" context="1" title="src/orders.una"
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -57,5 +57,3 @@
+@@ -59,5 +59,3 @@
  =
--  let order = parse_order(line)
+-  const order = parse_order(line)
 -    if error pass
 -  check_stock(order)
 +  check_stock(parse_order(line))
@@ -2348,33 +2355,33 @@ Write `check_stock(parse_order(line))`:
 ```
 
 ```text include="mistakes/5/expected/rendered.txt#L1"
-[U3013] Error: `parse_order` has effects or can fail, so it must be the whole expression of a statement or `let`; bind its result with `let` first
+[U3013] Error: `parse_order` has effects or can fail, so it must be the whole expression of a statement, or of a `const` or `var`; bind its result with `const` first
 ```
 
-*Why:* nesting calls is how many languages chain steps. In Una a call that can fail is the whole expression of its statement, so that each failure has its own handling line and the order of the work stays visible. The message names the inner call, `parse_order`, and says what to do: give its result a name with `let` first.
+*Why:* nesting calls is how many languages chain steps. In Una a call that can fail is the whole expression of its statement, so that each failure has its own handling line and the order of the work stays visible. The message names the inner call, `parse_order`, and says what to do: give its result a name with `const` first.
 
-*Fix:* `let order = parse_order(line)` with its clause, then `check_stock(order)` with its own. A `do` line of an example is the one place where calls that can fail may nest. See [U3013](/docs/errors/U3013/).
+*Fix:* `const order = parse_order(line)` with its clause, then `check_stock(order)` with its own. A `do` line of a test is the one place where calls that can fail may nest. See [U3013](/docs/errors/U3013/).
 :::
 
 ### The clause on the same line (U0101)
 
 :::mistake
-Write `let order = parse_order(line) if error pass`:
+Write `const order = parse_order(line) if error pass`:
 
 ```diff include="day-to-day..mistakes/6:src/orders.una" context="1" title="src/orders.una"
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -57,4 +57,3 @@
+@@ -59,4 +59,3 @@
  =
--  let order = parse_order(line)
+-  const order = parse_order(line)
 -    if error pass
-+  let order = parse_order(line) if error pass
++  const order = parse_order(line) if error pass
    check_stock(order)
 ```
 
 ```text include="mistakes/6/expected/rendered.txt#L1,L8"
 [U0101] Error: a handling clause goes on its own line, indented under the expression it handles
-    │ Help: repair 1: move the clause to its own line; edit src/orders.una:58:32..58:46 to "\n    if error pass"
+    │ Help: repair 1: move the clause to its own line; edit src/orders.una:60:34..60:48 to "\n    if error pass"
 ```
 
 *Why:* the clause reads like part of the sentence, so it is natural to write it on the same line. But a clause is a line of its own, so that every handling decision starts a line a reviewer can scan. The help line gives the exact edit: the clause moves to the next line, indented.
@@ -2390,8 +2397,8 @@ Swap the two clauses under `on_hand(order.sku)` in `check_stock`:
 ```diff include="day-to-day..mistakes/7:src/orders.una" context="1" title="src/orders.una"
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -46,4 +46,4 @@
-   let left = on_hand(order.sku)
+@@ -48,4 +48,4 @@
+   const left = on_hand(order.sku)
 +    if none fail UnknownSku(sku: order.sku)
      if error fail Unavailable(sku: order.sku)
 -    if none fail UnknownSku(sku: order.sku)
@@ -2415,7 +2422,7 @@ In `report`, after `attempt`, write `is Err(failure) -> fail failure`:
 ```diff include="day-to-day..mistakes/8:src/orders.una" context="1" title="src/orders.una"
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -78,3 +78,3 @@
+@@ -80,3 +80,3 @@
      is Ok(order) -> "ok      {order.quantity} x {order.sku}"
 -    is Err(failure) -> "reject  {reason(failure)}"
 +    is Err(failure) -> fail failure
@@ -2434,15 +2441,15 @@ In `report`, after `attempt`, write `is Err(failure) -> fail failure`:
 
 ## 7.10 Exercises
 
-The exercises come with the chapter's download, `07-failure.tar.gz`. Each exercise starts from `exercises/N/start`: the day-to-day program with the exercise's example added, and a **stub** of what to write when there is one, a header with a body that gives back a placeholder. `una test .` fails there until the exercise is done. Run `una fmt .` before `una check .`: it writes the code in the canonical form that `una check` expects.
+The exercises come with the chapter's download, `07-failure.tar.gz`. Each exercise starts from `exercises/N/start`: the day-to-day program with the exercise's test added, and a **stub** of what to write when there is one, a header with a body that gives back a placeholder. `una test .` fails there until the exercise is done. Run `una fmt .` before `una check .`: it writes the code in the canonical form that `una check` expects.
 
 ### Exercise 1: a per-line limit
 
 ::::exercise
-The store ships at most 10 units of a SKU per line. Add a variant `TooMany(sku: Text, limit: Int)` and reject larger quantities in `parse_order`, before the stock list is asked. The start package ends with this example, and `una check .` reports U1001 until the variant exists:
+The store ships at most 10 units of a SKU per line. Add a variant `TooMany(sku: Text, limit: Int)` and reject larger quantities in `parse_order`, before the stock list is asked. The start package ends with this test, and `una check .` reports U1001 until the variant exists:
 
-```una include="exercises/1/start/src/orders.una#L128-L130" title="exercises/1/start/src/orders.una"
-example "more than ten units on one line is TooMany"
+```una include="exercises/1/start/src/orders.una#L130-L132" title="exercises/1/start/src/orders.una"
+test "more than ten units on one line is TooMany"
   do parse_order("LAMP-01, 11")
   expect fails TooMany
 ```
@@ -2466,33 +2473,33 @@ Add the variant to `OrderError`, the limit to `parse_order`, and the arm to `rea
 ```diff include="exercises/1/start..exercises/1/answer:src/orders.una" context="1" title="src/orders.una"
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -8,3 +8,3 @@
- --- Why an order line was rejected. Each variant carries what a person needs to act on it.
--pub kind OrderError = Malformed(line: Text) | BadQuantity(line: Text) | UnknownSku(sku: Text) | OutOfStock(sku: Text, wanted: Int, left: Int) | Unavailable(sku: Text)
-+pub kind OrderError = Malformed(line: Text) | BadQuantity(line: Text) | UnknownSku(sku: Text) | OutOfStock(sku: Text, wanted: Int, left: Int) | Unavailable(sku: Text) | TooMany(sku: Text, limit: Int)
+@@ -10,3 +10,3 @@
+   wanted: Int, left: Int
+-) | Unavailable(sku: Text)
++) | Unavailable(sku: Text) | TooMany(sku: Text, limit: Int)
  
-@@ -38,2 +38,4 @@
+@@ -40,2 +40,4 @@
      fail BadQuantity(line)
 +  else if quantity > 10
 +    fail TooMany(sku: sku, limit: 10)
    else
-@@ -71,2 +73,3 @@
+@@ -73,2 +75,3 @@
      is Unavailable(sku) -> "the shelf of {sku} is being counted; retry later"
 +    is TooMany(sku, limit) -> "at most {limit} of {sku} per line"
  
 ```
 
-`una test .` reports every example passing.
+`una test .` reports every test passing.
 :::
 ::::
 
 ### Exercise 2: a line with no SKU
 
 ::::exercise
-The line ` , 2` has a comma and a quantity, but nothing before the comma. Today `parse_order` accepts it with an empty SKU, and the stock list then rejects it as an unknown SKU, with an empty name in the report. Make `parse_order` fail with `Malformed` when the SKU is empty. The start package ends with this example:
+The line ` , 2` has a comma and a quantity, but nothing before the comma. Today `parse_order` accepts it with an empty SKU, and the stock list then rejects it as an unknown SKU, with an empty name in the report. Make `parse_order` fail with `Malformed` when the SKU is empty. The start package ends with this test:
 
-```una include="exercises/2/start/src/orders.una#L128-L130" title="exercises/2/start/src/orders.una"
-example "a line with no SKU before the comma is Malformed"
+```una include="exercises/2/start/src/orders.una#L130-L132" title="exercises/2/start/src/orders.una"
+test "a line with no SKU before the comma is Malformed"
   do parse_order(" , 2")
   expect fails Malformed
 ```
@@ -2504,11 +2511,11 @@ example "a line with no SKU before the comma is Malformed"
 Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/2/start/expected/commands/test.txt#L11-L15"
-example orders "a line with no SKU before the comma is Malformed" ... FAILED
-  src/orders.una:130: expect fails Malformed
+test orders "a line with no SKU before the comma is Malformed" ... FAILED
+  src/orders.una:132: expect fails Malformed
   the `do` line completed with `Order(sku: "", quantity: 2)`
 
-10 examples: 9 passed, 1 failed
+10 tests: 9 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/2/answer`).
@@ -2517,11 +2524,11 @@ Test the SKU right after it is made:
 ```diff include="exercises/2/start..exercises/2/answer:src/orders.una" context="1" title="src/orders.una"
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -34,2 +34,4 @@
-   let sku = line.slice(start: 0, end: comma).trim
+@@ -36,2 +36,4 @@
+   const sku = line.slice(start: 0, end: comma).trim
 +  if sku.len == 0
 +    fail Malformed(line)
-   let quantity = line.slice(start: comma + 1, end: line.len).trim.to_int()
+   const quantity = line.slice(start: comma + 1, end: line.len).trim.to_int()
 ```
 
 The test runs before the quantity is read, so a line with no SKU is `Malformed`, whatever follows the comma.
@@ -2531,18 +2538,18 @@ The test runs before the quantity is read, so a line with no SKU is `Malformed`,
 ### Exercise 3: the units a line ships
 
 ::::exercise
-Write `units_of(line)`: the quantity of an order line when `accept` accepts it, and 0 when it rejects it. The start package has it with a body of `0`, and these examples:
+Write `units_of(line)`: the quantity of an order line when `accept` accepts it, and 0 when it rejects it. The start package has it with a body of `0`, and these tests:
 
-```una include="exercises/3/start/src/orders.una#L128-L138" title="exercises/3/start/src/orders.una"
+```una include="exercises/3/start/src/orders.una#L130-L140" title="exercises/3/start/src/orders.una"
 --- The units an order line ships: its quantity when it is accepted, 0 when it is rejected.
 --- Exercise 3: replace the 0.
 pub units_of(line: Text) -> Int = 0
 
-example "an accepted line ships its quantity"
+test "an accepted line ships its quantity"
   do units_of("LAMP-01, 2")
   expect result == 2
 
-example "a rejected line ships nothing"
+test "a rejected line ships nothing"
   do units_of("DESK-02, 3")
   expect result == 0
 ```
@@ -2554,12 +2561,12 @@ example "a rejected line ships nothing"
 Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/3/start/expected/commands/test.txt#L11-L16"
-example orders "an accepted line ships its quantity" ... FAILED
-  src/orders.una:134: expect result == 2
+test orders "an accepted line ships its quantity" ... FAILED
+  src/orders.una:136: expect result == 2
   it is false, with `result` = `0`
-example orders "a rejected line ships nothing" ... ok
+test orders "a rejected line ships nothing" ... ok
 
-11 examples: 10 passed, 1 failed
+11 tests: 10 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/3/answer`).
@@ -2568,13 +2575,13 @@ Keep the outcome, and give 0 for a rejected line:
 ```diff include="exercises/3/start..exercises/3/answer:src/orders.una" context="1" title="src/orders.una"
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -128,4 +128,8 @@
+@@ -130,4 +130,8 @@
  --- The units an order line ships: its quantity when it is accepted, 0 when it is rejected.
 ---- Exercise 3: replace the 0.
 -pub units_of(line: Text) -> Int = 0
 +pub units_of(line: Text) -> Int
 +=
-+  let outcome = attempt accept(line)
++  const outcome = attempt accept(line)
 +  when outcome
 +    is Ok(order) -> order.quantity
 +    is Err -> 0
@@ -2593,7 +2600,7 @@ Keep the outcome, and give 0 for a rejected line:
 Every diagnostic of [Common mistakes](#s7-9) is available as JSON with `una --json check .`. For [Forgetting the clause](#forgetting-the-clause-u3007):
 
 ```json include="mistakes/1/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3007","severity":"error","domain":"authority","message":"`parse_order` can fail with `OrderError`; handle the failure with an `if error` clause, or wrap the call in `attempt`","primary":{"file":"src/orders.una","start":{"line":58,"col":15},"end":{"line":58,"col":32}},"related":[],"repairs":[],"explain":"una explain U3007"}],"fixable":0}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3007","severity":"error","domain":"authority","message":"`parse_order` can fail with `OrderError`; handle the failure with an `if error` clause, or wrap the call in `attempt`","primary":{"file":"src/orders.una","start":{"line":60,"col":17},"end":{"line":60,"col":34}},"related":[],"repairs":[],"explain":"una explain U3007"}],"fixable":0}
 ```
 
 `repairs` is empty because the right clause depends on intent, which only the author knows. U0101 for a clause on the same line ([the clause on the same line](#the-clause-on-the-same-line-u0101)) and U3009 for a missing `fails` ([a public function that fails without saying so](#a-public-function-that-fails-without-saying-so-u3009)) carry exact edits, which `una fix .` applies. The compact rule: *a call that can fail is the whole expression of its statement, followed by `if error …` and then `if none …` on their own lines, or is wrapped in `attempt`, which gives a `Result`.*
@@ -2609,15 +2616,15 @@ Every diagnostic of [Common mistakes](#s7-9) is available as JSON with `una --js
 - `use` carries on, `pass` hands on the same kind, `fail V(cause: error)` translates.
 - `attempt` keeps the outcome of one call as a `Result`, `Ok` or `Err`.
 - `checked` is a budgeted run-time test for facts no proof can establish. Use it once, where data enters; prefer a guard when you can.
-- Give every failure path an example.
+- Give every failure path a test.
 :::
 
 ### Reference
 
 :::reference
-- Construct pages: [`fails`](/docs/language/errors/fails/), [`fail`](/docs/language/errors/fail/), [`if error` and `if none`](/docs/language/errors/if-error/), [`attempt`](/docs/language/errors/attempt/), [`checked` and the escape budget](/docs/language/errors/checked/), [`predicate`](/docs/language/types/predicate/), [`example`](/docs/language/examples/example/)
+- Construct pages: [`fails`](/docs/language/errors/fails/), [`fail`](/docs/language/errors/fail/), [`if error` and `if none`](/docs/language/errors/if-error/), [`attempt`](/docs/language/errors/attempt/), [`checked` and the escape budget](/docs/language/errors/checked/), [`predicate`](/docs/language/types/predicate/), [`test`](/docs/language/examples/test/)
 - Prelude: [`Option`, `Result`, `or_else`, `is_some`, `is_ok`, `to_int`, `find`, `parse_int`, `ParseError`](/docs/std/)
-- Configuration: [`[escape_budget] checked_per_module`](/docs/configure/escape-budget/checked-per-module/)
-- Diagnostics: [U0101](/docs/errors/U0101/), [U0102](/docs/errors/U0102/), [U1001](/docs/errors/U1001/), [U2001](/docs/errors/U2001/), [U2007](/docs/errors/U2007/), [U2016](/docs/errors/U2016/) (an opaque predicate called outside `checked`), [U3007](/docs/errors/U3007/), [U3008](/docs/errors/U3008/), [U3009](/docs/errors/U3009/), [U3013](/docs/errors/U3013/), [U5001](/docs/errors/U5001/) (a refinement the verifier refutes), [U7003](/docs/errors/U7003/) (`checked` beyond the escape budget), [U3025](/docs/errors/U3025/) and [U3026](/docs/errors/U3026/) (edition `0.3`: a clause or `attempt` on a call that cannot fail), and the stops at run time: [U6001](/docs/errors/U6001/) (`main` failed with its declared kind), [U6003](/docs/errors/U6003/) (call depth or memory), [U6004](/docs/errors/U6004/) (an HTTP header value with a control character), [U6005](/docs/errors/U6005/) (host text that is not valid UTF-8) and [U8001](/docs/errors/U8001/) (an internal error of una)
+- Configuration: [`ita.una`](/docs/configure/ita/manifest/), whose section `escapes` holds the escape budget ([`[escape_budget] checked_per_module`](/docs/configure/escape-budget/checked-per-module/) in `una.toml`)
+- Diagnostics: [U0101](/docs/errors/U0101/), [U0102](/docs/errors/U0102/), [U1001](/docs/errors/U1001/), [U2001](/docs/errors/U2001/), [U2007](/docs/errors/U2007/), [U2016](/docs/errors/U2016/) (an opaque predicate called outside `checked`), [U3007](/docs/errors/U3007/), [U3008](/docs/errors/U3008/), [U3009](/docs/errors/U3009/), [U3013](/docs/errors/U3013/), [U5001](/docs/errors/U5001/) (a refinement the verifier refutes), [U7003](/docs/errors/U7003/) (`checked` beyond the escape budget), [U3025](/docs/errors/U3025/) and [U3026](/docs/errors/U3026/) (from edition `0.3`: a clause or `attempt` on a call that cannot fail), and the stops at run time: [U6001](/docs/errors/U6001/) (`main` failed with its declared kind), [U6003](/docs/errors/U6003/) (call depth or memory), [U6004](/docs/errors/U6004/) (an HTTP header value with a control character), [U6005](/docs/errors/U6005/) (host text that is not valid UTF-8) and [U8001](/docs/errors/U8001/) (an internal error of una)
 - Specification: [errors](/docs/spec/06-errors/), [types](/docs/spec/03-types/), [the standard library](/docs/spec/14-standard-library/), [text](/docs/spec/22-text/)
 :::

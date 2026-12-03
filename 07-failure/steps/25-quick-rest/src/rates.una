@@ -11,7 +11,7 @@ kind RateError = NotANumber(raw: Text) | OutOfRange(value: Int)
 parse_rate(raw: Text) -> Percent
   fails RateError
 =
-  let n = raw.trim.to_int()
+  const n = raw.trim.to_int()
     if none fail NotANumber(raw)
   if n < 0 or n > 100
     fail OutOfRange(value: n)
@@ -31,13 +31,13 @@ explain(failure: RateError) -> Text
 --- A rest computed from typed text, without `parse_rate`.
 quick_rest(raw: Text) -> Percent
 =
-  let n = raw.trim.to_int()
+  const n = raw.trim.to_int()
     if none use 0
   rest_of(n)
 
 describe(raw: Text) -> Text
 =
-  let outcome = attempt parse_rate(raw)
+  const outcome = attempt parse_rate(raw)
   when outcome
     is Ok(rate) -> "{rate}% off: the customer pays {rest_of(rate)}%"
     is Err(failure) -> explain(failure)

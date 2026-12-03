@@ -1,7 +1,7 @@
 --- a/src/tracking.una
 +++ b/src/tracking.una
-@@ -25,7 +25,7 @@
- pub kind Event = PickedUp(carrier: Carrier, tracking: Text) | DeliveredOn(day: Int) | CameBack(reason: ReturnReason, day: Int)
+@@ -29,7 +29,7 @@
+ ) | DeliveredOn(day: Int) | CameBack(reason: ReturnReason, day: Int)
  
  --- Every event of a shipment, the latest first. `Start` is the history before any event.
 -pub kind History = Start | After(event: Event, earlier: History)

@@ -1,11 +1,11 @@
 [U2009] Error: variant `InTransit` needs its fields: `carrier`, `tracking`
-    ╭─[ src/tracking.una:58:41 ]
+    ╭─[ src/tracking.una:64:41 ]
     │
- 58 │     is DeliveredOn(day) -> if status == InTransit then Delivered(day) else status
+ 64 │     is DeliveredOn(day) -> if status == InTransit then Delivered(day) else status
     │                                         ────┬────
     │                                             ╰────── variant `InTransit` needs its fields: `carrier`, `tracking`
     │
-    │ Help: repair 1: write `status is InTransit`; edit src/tracking.una:58:31..58:50 to "status is InTransit"
+    │ Help: repair 1: write `status is InTransit`; edit src/tracking.una:64:31..64:50 to "status is InTransit"
     │
     │ Note: run `una explain U2009` for an explanation
 ────╯

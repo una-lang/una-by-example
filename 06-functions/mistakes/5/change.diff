@@ -1,7 +1,7 @@
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -65,10 +65,7 @@
- pub report_line(order: Order, charge: Int) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
+@@ -67,10 +67,7 @@
+ ) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
  
  --- Prints one line of the report.
 -show(order: Order, charge: Int) -> Unit

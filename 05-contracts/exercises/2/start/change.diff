@@ -1,14 +1,14 @@
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -146,3 +146,11 @@
- example "an amount below 10 cents keeps its zero"
+@@ -150,3 +150,11 @@
+ test "an amount below 10 cents keeps its zero"
    do money(1905)
    expect result == "19.05"
 +
-+example "a fixed price below the subtotal takes off the difference"
++test "a fixed price below the subtotal takes off the difference"
 +  do discount(18880, coupon: FixedPrice(cents: 15000))
 +  expect result == 3880
 +
-+example "a fixed price above the subtotal takes off nothing"
++test "a fixed price above the subtotal takes off nothing"
 +  do discount(1000, coupon: FixedPrice(cents: 1500))
 +  expect result == 0

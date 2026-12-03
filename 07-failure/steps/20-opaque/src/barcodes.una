@@ -22,7 +22,7 @@ price_tag(code: Barcode, cents: Int) -> Text = "{code}: {cents} cents"
 --- What the till shows for a scan.
 describe(raw: Text) -> Text
 =
-  let outcome = attempt read_barcode(raw)
+  const outcome = attempt read_barcode(raw)
   when outcome
     is Ok(code) -> price_tag(code, cents: 1990)
     is Err -> "not a barcode: {raw}"

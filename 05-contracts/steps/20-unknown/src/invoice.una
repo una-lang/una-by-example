@@ -25,6 +25,6 @@ line_total(line: Line) -> Cents
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let desk = Line(sku: "DESK-02", unit_cents: 14900, quantity: 2)
-  let total = line_total(desk)
+  const desk = Line(sku: "DESK-02", unit_cents: 14900, quantity: 2)
+  const total = line_total(desk)
   @console.print("{total} cents, {points(total)} points")

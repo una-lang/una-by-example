@@ -22,7 +22,7 @@ describe(raw: Text, outcome: Result[Int, ParseError]) -> Text
 --- The report line of a typed quantity: `attempt` keeps the outcome, and `describe` reads it.
 report(raw: Text) -> Text
 =
-  let outcome = attempt raw.parse_int().is_ok()
+  const outcome = attempt raw.parse_int().is_ok()
   describe(raw, outcome: outcome)
 
 --- 1 for a typed quantity that is a number, 0 for one that is not: `is_ok` in a condition.
@@ -36,8 +36,8 @@ pub main() -> Unit
   @console.print(report(""))
   @console.print(report("-"))
   @console.print(report("3x"))
-  let count = accepted("12") + accepted("") + accepted("-") + accepted("3x")
-  let last = parse_typed("7")
+  const count = accepted("12") + accepted("") + accepted("-") + accepted("3x")
+  const last = parse_typed("7")
   @console.print("{count} of 4 accepted, then {last}")
-  let padded = parse_typed(" 5")
+  const padded = parse_typed(" 5")
   @console.print("{padded}")

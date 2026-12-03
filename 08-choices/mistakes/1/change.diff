@@ -1,6 +1,6 @@
 --- a/src/tracking.una
 +++ b/src/tracking.una
-@@ -84,7 +84,6 @@
+@@ -90,7 +90,6 @@
      is Packed -> "packed, waiting for a carrier"
      is InTransit(carrier, tracking) -> "with {carrier_name(carrier)}, tracking {tracking}"
      is Delivered(day) -> "delivered on day {day}"

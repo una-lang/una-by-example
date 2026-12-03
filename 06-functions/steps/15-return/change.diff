@@ -2,8 +2,8 @@
 +++ b/src/fees.una
 @@ -17,7 +17,7 @@
  =
-   let kilos = (grams + 999) / 1_000
-   let extra = kilos - 1
+   const kilos = (grams + 999) / 1_000
+   const extra = kilos - 1
 -  450 + extra * 250
 +  return 450 + extra * 250
  

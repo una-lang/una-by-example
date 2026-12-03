@@ -1,11 +1,11 @@
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -62,7 +62,7 @@
- pub money(cents: Int) -> Text = "{cents / 100}.{cents mod 100 / 10}{cents mod 10}"
- 
+@@ -64,7 +64,7 @@
  --- The line of the report for one order.
--pub report_line(order: Order, charge: Int) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
-+pub report_line(order: Order, charge: Int) -> Text = if charge == 0 then "order {order.number}: ships free" else charge
+ pub report_line(order: Order,
+   charge: Int
+-) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
++) -> Text = if charge == 0 then "order {order.number}: ships free" else charge
  
  --- Prints one line of the report.
  show(order: Order, charge: Int) -> Unit

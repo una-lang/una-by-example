@@ -18,7 +18,7 @@ find_product(sku: Text) -> Option[Product]
 --- The price of `sku`, or `None` when the store does not sell it.
 price_of(sku: Text) -> Option[Int]
 =
-  let found = find_product(sku)
+  const found = find_product(sku)
   when found
     is Some(product) -> Some(product.cents)
     is None -> None
@@ -26,7 +26,7 @@ price_of(sku: Text) -> Option[Int]
 --- What a product page shows for `sku`.
 label(sku: Text) -> Text
 =
-  let price = price_of(sku)
+  const price = price_of(sku)
   when price
     is Some(cents) -> "{sku}: {cents} cents"
     is None -> "{sku}: not sold here"
@@ -37,8 +37,8 @@ pub main() -> Unit
 =
   @console.print(label("DESK-02"))
   @console.print(label("CHAIR-09"))
-  let missing = price_of("CHAIR-09")
+  const missing = price_of("CHAIR-09")
   @console.print("{missing} or {missing.or_else(default: 0)}")
-  let typed = "3".to_int()
-  let dash = "LAMP-01".find(text: "-")
+  const typed = "3".to_int()
+  const dash = "LAMP-01".find(text: "-")
   @console.print("{typed} and {dash}")

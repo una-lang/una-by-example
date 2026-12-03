@@ -7,7 +7,7 @@ kind QuantityError = NotANumber(raw: Text) | TooSmall(value: Int) | TooLarge(val
 parse_quantity(raw: Text) -> Int
   fails QuantityError
 =
-  let n = raw.trim.to_int()
+  const n = raw.trim.to_int()
     if none fail NotANumber(raw)
   if n < 1
     fail TooSmall(value: n)
@@ -20,8 +20,8 @@ parse_quantity(raw: Text) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let typed = parse_quantity(" 3 ")
+  const typed = parse_quantity(" 3 ")
     if error use 0
-  let spelled = parse_quantity("three")
+  const spelled = parse_quantity("three")
     if error use 0
   @console.print("{typed} and {spelled}")

@@ -1,9 +1,9 @@
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -44,7 +44,7 @@
+@@ -46,7 +46,7 @@
    fails OrderError
  =
-   let left = on_hand(order.sku)
+   const left = on_hand(order.sku)
 -    if error fail Unavailable(sku: order.sku)
 +    if error pass
      if none fail UnknownSku(sku: order.sku)

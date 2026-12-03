@@ -8,4 +8,4 @@
 +  @console.print("two arguments: {reduced(1_990, cents: 200)}")
    @console.print("every argument labeled: {reduced(cents: 1_990, off_cents: 200)}")
    @console.print("labels in any order: {reduced(off_cents: 200, cents: 1_990)}")
-   let units = 3
+   const units = 3

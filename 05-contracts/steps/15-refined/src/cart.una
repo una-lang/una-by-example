@@ -32,7 +32,7 @@ one_more(line: Line) -> Line
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Line(sku: "LAMP-01", unit_cents: 1990, quantity: 2)
-  let more = one_more(lamp)
+  const lamp = Line(sku: "LAMP-01", unit_cents: 1990, quantity: 2)
+  const more = one_more(lamp)
   @console.print("{more.quantity} x {more.sku}")
   @console.print("shipping {shipping(3980)}, then {shipping(5970)}")

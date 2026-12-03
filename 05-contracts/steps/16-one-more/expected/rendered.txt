@@ -1,13 +1,13 @@
 [U5001] Error: refinement `(line.quantity + 1) in 1..99` is refuted
-    ╭─[ src/cart.una:25:91 ]
+    ╭─[ src/cart.una:26:13 ]
     │
   7 │ kind Quantity = Int in 1..99
     │                        ──┬──
     │                          ╰──── range
     │
- 25 │ one_more(line: Line) -> Line = Line(sku: line.sku, unit_cents: line.unit_cents, quantity: line.quantity + 1)
-    │                                                                                           ────────┬────────
-    │                                                                                                   ╰────────── refinement `(line.quantity + 1) in 1..99` is refuted
+ 26 │   quantity: line.quantity + 1
+    │             ────────┬────────
+    │                     ╰────────── refinement `(line.quantity + 1) in 1..99` is refuted
     │
     │ Help 1: repair 1: add `requires (line.quantity + 1) in 1..99` to the enclosing function; its callers then prove it
     │

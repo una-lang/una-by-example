@@ -1,19 +1,19 @@
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -32,6 +32,8 @@
-   let comma = line.find(text: ",")
+@@ -34,6 +34,8 @@
+   const comma = line.find(text: ",")
      if none fail Malformed(line)
-   let sku = line.slice(start: 0, end: comma).trim
+   const sku = line.slice(start: 0, end: comma).trim
 +  if sku.len == 0
 +    fail Malformed(line)
-   let quantity = line.slice(start: comma + 1, end: line.len).trim.to_int()
+   const quantity = line.slice(start: comma + 1, end: line.len).trim.to_int()
      if none fail BadQuantity(line)
    if quantity < 1
-@@ -124,3 +126,7 @@
- example "the report says how many units are left"
+@@ -126,3 +128,7 @@
+ test "the report says how many units are left"
    do report("DESK-02, 3")
    expect result == "reject  3 of DESK-02 wanted, 1 left"
 +
-+example "a line with no SKU before the comma is Malformed"
++test "a line with no SKU before the comma is Malformed"
 +  do parse_order(" , 2")
 +  expect fails Malformed

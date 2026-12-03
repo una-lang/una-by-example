@@ -1,0 +1,8 @@
+ita payment
+  version 0.1.0
+  edition 0.5
+
+run
+  entry payment
+  grants
+    console

@@ -1,10 +1,10 @@
 [U2008] Error: this arm follows the `else` arm, so no value reaches it; `else` must be the last arm
-     ╭─[ src/tracking.una:109:5 ]
+     ╭─[ src/tracking.una:115:5 ]
      │
- 108 │     else -> 0
+ 114 │     else -> 0
      │     ──┬─
      │       ╰─── the `else` arm
- 109 │     is Returned(reason) ->
+ 115 │     is Returned(reason) ->
      │     ─────────┬─────────
      │              ╰─────────── this arm follows the `else` arm, so no value reaches it; `else` must be the last arm
      │

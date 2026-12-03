@@ -22,7 +22,7 @@ pub base_rate(grams: Int) -> Int
   requires grams > 0
   ensures result >= 790
 =
-  let extra_kilos = (grams - 2_000 + 999) / 1_000
+  const extra_kilos = (grams - 2_000 + 999) / 1_000
   if grams <= 2_000 then 790 else 790 + extra_kilos * 250
 
 --- What a zone adds to the rate, in cents.
@@ -62,7 +62,9 @@ pub weekend_price(charge: Int) -> Int
 pub money(cents: Int) -> Text = "{cents / 100}.{cents mod 100 / 10}{cents mod 10}"
 
 --- The line of the report for one order.
-pub report_line(order: Order, charge: Int) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
+pub report_line(order: Order,
+  charge: Int
+) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
 
 --- Prints one line of the report.
 show(order: Order, charge: Int) -> Unit
@@ -74,56 +76,58 @@ show(order: Order, charge: Int) -> Unit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))
+  const lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))
   show(lamp, charge: lamp.quote)
-  let desk = Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home))
+  const desk = Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home))
   show(desk, charge: desk.quote)
-  let rug = Order(number: 1044, goods: 4_500, parcel: Parcel(grams: 3_200, zone: World))
+  const rug = Order(number: 1044, goods: 4_500, parcel: Parcel(grams: 3_200, zone: World))
   show(rug, charge: rug.quote)
-  let chair = Order(number: 1045, goods: 4_500, parcel: Parcel(grams: 3_200, zone: World))
+  const chair = Order(number: 1045, goods: 4_500, parcel: Parcel(grams: 3_200, zone: World))
   show(chair, charge: weekend_price(chair.quote))
-  let mugs = Order(number: 1046, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor))
+  const mugs = Order(number: 1046, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor))
   show(mugs, charge: mugs.quote)
 
-example "a parcel up to 2 kg ships at the lowest rate"
+test "a parcel up to 2 kg ships at the lowest rate"
   do base_rate(2_000)
   expect result == 790
 
-example "each started kilogram above 2 kg adds 250 cents"
+test "each started kilogram above 2 kg adds 250 cents"
   do base_rate(3_200)
   expect result == 1_290
 
-example "the rest of the world adds 1800 cents"
+test "the rest of the world adds 1800 cents"
   do surcharge(World)
   expect result == 1_800
 
-example "a large order within the country ships free"
+test "a large order within the country ships free"
   do quote(Order(number: 1, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home)))
   expect result == 0
 
-example "a large order abroad pays shipping"
+test "a large order abroad pays shipping"
   do quote(Order(number: 2, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Neighbor)))
   expect result == 6_890
 
-example "the weekend offer rounds up to a whole cent"
+test "the weekend offer rounds up to a whole cent"
   do weekend_price(3_091)
   expect result == 1_546
 
-example "the weekend offer of nothing is nothing"
+test "the weekend offer of nothing is nothing"
   do weekend_price(0)
   expect result == 0
 
-example "an amount keeps its zero cents"
+test "an amount keeps its zero cents"
   do money(705)
   expect result == "7.05"
 
-example "a free order says so"
-  do report_line(Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home)), charge: 0)
+test "a free order says so"
+  do report_line(Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home)),
+    charge: 0
+  )
   expect result == "order 1043: ships free"
 
 --- The members' price: 20 percent off the charge, rounded down. It never raises the charge.
 pub members_price(charge: Int) -> Int = 0
 
-example "members pay 20 percent less"
+test "members pay 20 percent less"
   do members_price(1_390)
   expect result == 1_112

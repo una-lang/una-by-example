@@ -7,5 +7,5 @@
 -  ensures result >= 450
 +  ensures result >= 500
  =
-   let kilos = (grams + 999) / 1_000
+   const kilos = (grams + 999) / 1_000
    450 + (kilos - 1) * 250

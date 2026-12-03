@@ -86,16 +86,16 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   @console.print("{aisle_name(2)}; {aisle_name(7)}")
-  let rug = family("RUG-07")
-  let mug = family("MUG-03")
+  const rug = family("RUG-07")
+  const mug = family("MUG-03")
   @console.print("{rug}; {mug}")
   @console.print("{gift_note(true)}; {gift_note(false)}")
   @console.print("{box_size(9)}; {box_size(10)}; {box_size(50)}")
   @console.print("{fill(0)}; {fill(7)}; {fill(450)}")
   @console.print("{rate(150)}; {rate(50)}; {rate(5)}")
   @console.print("{postage(Local, grams: 1_200)}; {postage(National, grams: 700)}")
-  let home = "Harbour Road"
-  let here = pickup(AtStore(store: home), store: home)
-  let there = pickup(AtStore(store: "Mill Lane"), store: home)
+  const home = "Harbour Road"
+  const here = pickup(AtStore(store: home), store: home)
+  const there = pickup(AtStore(store: "Mill Lane"), store: home)
   @console.print("{here}; {there}")
   @console.print("{shelf(0)}; {shelf(5)}; {shelf(12)}")

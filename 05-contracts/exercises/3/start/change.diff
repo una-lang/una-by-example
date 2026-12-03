@@ -1,6 +1,6 @@
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -79,6 +79,16 @@
+@@ -81,6 +81,16 @@
  =
    asked
  
@@ -17,15 +17,15 @@
  --- An amount for a person to read, such as 19.90.
  pub money(cents: Cents) -> Text
  =
-@@ -146,3 +156,11 @@
- example "an amount below 10 cents keeps its zero"
+@@ -150,3 +160,11 @@
+ test "an amount below 10 cents keeps its zero"
    do money(1905)
    expect result == "19.05"
 +
-+example "a second refund cannot pass what is left"
++test "a second refund cannot pass what is left"
 +  do refund_again(16992, already: 10000, asked: 8000)
 +  expect result == 0
 +
-+example "a second refund within what is left is paid back"
++test "a second refund within what is left is paid back"
 +  do refund_again(16992, already: 10000, asked: 6992)
 +  expect result == 6992

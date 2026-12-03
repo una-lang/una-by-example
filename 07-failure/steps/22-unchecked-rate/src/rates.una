@@ -11,12 +11,12 @@ kind RateError = | NotANumber(raw: Text)
 parse_rate(raw: Text) -> Percent
   fails RateError
 =
-  let n = raw.trim.to_int()
+  const n = raw.trim.to_int()
     if none fail NotANumber(raw)
   n
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let outcome = attempt parse_rate("15")
+  const outcome = attempt parse_rate("15")
   @console.print("{outcome}")

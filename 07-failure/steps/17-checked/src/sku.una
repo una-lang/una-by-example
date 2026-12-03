@@ -2,7 +2,9 @@ module sku
 
 --- A SKU as the warehouse prints it: seven characters, ending in a dash and two digits, as in `LAMP-01`.
 --- The rule is checked when the program runs, so the predicate is opaque to proofs.
-predicate opaque well_formed(t: Text) -> Bool = t.len == 7 and t.slice(start: 4, end: 5) == "-" and is_digits(t.slice(start: 5, end: 7))
+predicate opaque well_formed(t: Text) -> Bool = t.len == 7 and t.slice(start: 4,
+  end: 5
+) == "-" and is_digits(t.slice(start: 5, end: 7))
 
 kind Sku = Text where well_formed(it)
 
@@ -19,7 +21,7 @@ shelf_label(sku: Sku) -> Text = "sku {sku}"
 
 show(raw: Text) -> Text
 =
-  let outcome = attempt parse_sku(raw)
+  const outcome = attempt parse_sku(raw)
   when outcome
     is Ok(value) -> shelf_label(value)
     is Err -> "not a sku: {raw}"

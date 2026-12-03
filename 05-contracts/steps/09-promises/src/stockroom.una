@@ -44,6 +44,6 @@ pub main() -> Unit
 =
   @console.print("{status(0)} {status(4)} {status(12)}")
   @console.print("free shipping at 4999: {free_shipping(4999)}, at 5000: {free_shipping(5000)}")
-  let packed = pack(20)
+  const packed = pack(20)
   @console.print("20 units: {packed.boxes} boxes and {packed.loose} loose")
   @console.print("points for 250.00: {points(25000)}")

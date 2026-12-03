@@ -17,7 +17,7 @@ left_on_card(card: Int, price: Int) -> Int
   requires price >= 0
   ensures result >= 0
 =
-  let due = after_coupon(price, off: card)
+  const due = after_coupon(price, off: card)
   card - (price - due)
 
 pub main() -> Unit
@@ -26,6 +26,6 @@ pub main() -> Unit
   @console.print("{after_coupon(1990, off: 500)} {after_coupon(300, off: 500)}")
   @console.print("{left_on_card(5000, price: 1990)} {left_on_card(1000, price: 1990)}")
 
-example "a coupon worth more than the price gives 0"
+test "a coupon worth more than the price gives 0"
   do after_coupon(0, off: 1)
   expect result == 0

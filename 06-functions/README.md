@@ -1,7 +1,7 @@
 ---
 learn: "6"
 title: Functions and their results
-editions: ["0.2"]
+editions: ["0.5"]
 codes: [U0101, U0103, U2001, U2004, U2005, U2006, U2011, U3001, U3004, U3013, U5001, U7001]
 time: 50
 builds: A shipping report that quotes each order of the day by weight and zone, with a weekend offer
@@ -116,7 +116,7 @@ pub main() -> Unit
   @console.print("two arguments: {reduced(1_990, off_cents: 200)}")
   @console.print("every argument labeled: {reduced(cents: 1_990, off_cents: 200)}")
   @console.print("labels in any order: {reduced(off_cents: 200, cents: 1_990)}")
-  let units = 3
+  const units = 3
   @console.print("punning: {line_total(4_500, units)}")
   @console.print("a call inside a call: {half(line_total(1_990, units: 2))}")
 ```
@@ -152,7 +152,7 @@ Labeled arguments may come in any order, since each one says which parameter it 
 
 #### Punning: a name that matches
 
-When an argument is a name equal to its parameter's name, the name is its own label. `main` binds `units` with `let`, then calls `line_total(4_500, units)`, which means `line_total(4_500, units: units)`. This shorthand is called **punning**. It works from the second argument on: a first argument always fills the first parameter, whatever its name.
+When an argument is a name equal to its parameter's name, the name is its own label. `main` binds `units` with `const`, then calls `line_total(4_500, units)`, which means `line_total(4_500, units: units)`. This shorthand is called **punning**. It works from the second argument on: a first argument always fills the first parameter, whatever its name.
 
 #### A call inside a call
 
@@ -186,7 +186,7 @@ pub sku(parcel: Parcel) -> Text = "SKU {parcel.sku}"
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Parcel(sku: "LAMP-01", grams: 1_200)
+  const lamp = Parcel(sku: "LAMP-01", grams: 1_200)
   @console.print("a call: {rate(lamp)}, the same as a method: {lamp.rate()}")
   @console.print("without parentheses: {lamp.rate}")
   @console.print("more arguments: {lamp.with_fee(fee: 50)}")
@@ -210,7 +210,7 @@ a field: LAMP-01, the function: SKU LAMP-01
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Parcel(sku: "LAMP-01", grams: 1_200)
+  const lamp = Parcel(sku: "LAMP-01", grams: 1_200)
   @console.print("a call: {rate(lamp)}, the same as a method: {lamp.rate()}")
   @console.print("without parentheses: {lamp.rate}")
   @console.print("more arguments: {lamp.with_fee(fee: 50)}")
@@ -239,16 +239,16 @@ To **evaluate** an expression is to work out its value. A call evaluates its arg
 [U7001] Error: line 24 is not in canonical form
     ╭─[ src/parcels.una:24:1 ]
     │
- 24 │   let lamp = Parcel(grams: 1_200, sku: "LAMP-01")
-    │ ────────────────────────┬────────────────────────
-    │                         ╰────────────────────────── line 24 is not in canonical form
+ 24 │   const lamp = Parcel(grams: 1_200, sku: "LAMP-01")
+    │ ─────────────────────────┬─────────────────────────
+    │                          ╰─────────────────────────── line 24 is not in canonical form
     │
-    │ Help: repair 1: rewrite in canonical form, as `una fmt` does; edit src/parcels.una:24:1..25:1 to "  let lamp = Parcel(sku: \"LAMP-01\", grams: 1_200)\n"
+    │ Help: repair 1: rewrite in canonical form, as `una fmt` does; edit src/parcels.una:24:1..25:1 to "  const lamp = Parcel(sku: \"LAMP-01\", grams: 1_200)\n"
 ```
 
 #### A call that prints stands on its own line
 
-A call of a function that prints may not be an argument. It must be a line of its own, or the value after `let`. Here `pack` prints a line and gives back the SKU it packed:
+A call of a function that prints may not be an argument. It must be a line of its own, or the whole value of a `const` or a `var`, the two ways to name a value ([section 2.1](/learn/numbers/#s2-1)). Here `pack` prints a line and gives back the SKU it packed:
 
 ```una include="steps/08-one-effect/src/packing.una" title="src/packing.una" verified="check, run"
 module packing
@@ -264,8 +264,8 @@ pack(sku: Text) -> Text
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let first = pack("LAMP-01")
-  let second = pack("RUG-07")
+  const first = pack("LAMP-01")
+  const second = pack("RUG-07")
   @console.print("{first}, then {second}")
 ```
 
@@ -275,18 +275,18 @@ packing RUG-07
 LAMP-01, then RUG-07
 ```
 
-Each call of `pack` stands after a `let`, so the lines it prints come in the order of the lines of `main`. Put a call of `pack` inside `print`, and `una check .` refuses it:
+Each call of `pack` is the whole value of a `const`, so the lines it prints come in the order of the lines of `main`. Put a call of `pack` inside `print`, and `una check .` refuses it:
 
 ```text include="steps/09-nested-effect/expected/rendered.txt#L1-L6"
-[U3013] Error: `pack` has effects or can fail, so it must be the whole expression of a statement or `let`; bind its result with `let` first
+[U3013] Error: `pack` has effects or can fail, so it must be the whole expression of a statement, or of a `const` or `var`; bind its result with `const` first
     ╭─[ src/packing.una:15:18 ]
     │
  15 │   @console.print(pack("LAMP-01"))
     │                  ───────┬───────
-    │                         ╰───────── `pack` has effects or can fail, so it must be the whole expression of a statement or `let`; bind its result with `let` first
+    │                         ╰───────── `pack` has effects or can fail, so it must be the whole expression of a statement, or of a `const` or `var`; bind its result with `const` first
 ```
 
-The message says what to do: bind the result with `let` first, then print it. With this rule, every line that does something outside the program is a line of its own, in the order it runs, and a reader never has to work out which of two effects inside one expression comes first. The same rule holds for a call that can fail, which [chapter 7](/learn/failure/#s7-3) covers.
+The message says what to do: bind the result with `const` first, then print it. With this rule, every line that does something outside the program is a line of its own, in the order it runs, and a reader never has to work out which of two effects inside one expression comes first. The same rule holds for a call that can fail, which [chapter 7](/learn/failure/#s7-3) covers.
 
 ### How a call behaves
 
@@ -322,16 +322,18 @@ Before a program runs, `una check .` matches each argument of each call with one
 
 #### A parameter holds the argument's value
 
-Inside the body, a parameter is a plain name, like one bound with `let` ([section 2.1](/learn/numbers/#s2-1)): it holds the argument's value for the whole call. A call gives back its result, and that is all it gives back: the caller's own names keep their values. ([Section 16.2](/learn/memory/#s16-2) shows the one kind of parameter, declared `edit`, that hands a value back to the caller. Every parameter in this chapter is a plain one.)
+Inside the body, a parameter is a plain name, like one bound with `const` ([section 2.1](/learn/numbers/#s2-1)): it holds the argument's value for the whole call. A call gives back its result, and that is all it gives back: the caller's own names keep their values. ([Section 16.2](/learn/memory/#s16-2) shows the one kind of parameter, declared `edit`, that hands a value back to the caller. Every parameter in this chapter is a plain one.)
 
 #### A function may call itself
 
 A body may call the function it belongs to. This is **recursion**: the function does one small part of the work, and calls itself for the rest. `marked_down` takes 10 percent off a price once a week, with the one-line `if` of [section 3.4](/learn/text-and-conditions/#s3-4):
 
-```una include="steps/10-markdowns/src/markdowns.una#marked_down" title="src/markdowns.una"
+```una include="steps/10-markdowns/src/markdowns.una#L3-L7" title="src/markdowns.una"
 --- The price after `weeks` weekly markdowns of 10 percent, each rounded down. The function
 --- calls itself, with one week fewer, until no week is left.
-pub marked_down(cents: Int, weeks: Int) -> Int = if weeks <= 0 then cents else marked_down(cents * 90 / 100, weeks: weeks - 1)
+pub marked_down(cents: Int,
+  weeks: Int
+) -> Int = if weeks <= 0 then cents else marked_down(cents * 90 / 100, weeks: weeks - 1)
 ```
 
 ```text include="steps/10-markdowns/expected/output.txt"
@@ -352,7 +354,7 @@ Follow the calls. `marked_down(10_000, weeks: 3)` has weeks left, so it calls `m
 | Make the first value clear too | a label on it as well: `reduced(cents: 1_990, off_cents: 200)` |
 | Pass a name that matches the parameter | the name alone, from the second argument on: `line_total(4_500, units)` |
 | Ask a question about one value, or chain steps on it | method syntax: `lamp.rate`, `lamp.label.to_upper` |
-| Use the result of a call that prints | `let` it first, then use the name |
+| Use the result of a call that prints | bind it with `const` first, then use the name |
 :::
 
 Name parameters for what they mean to a caller: `off_cents` reads well at the call, where `amount2` would not. A good name and a label together make a call explain itself.
@@ -370,14 +372,16 @@ kind Shelf
   on_hand: Int
 
 --- How many units to order so that the shelf holds `target` units again.
-pub to_order(shelf: Shelf, target: Int) -> Int = if shelf.on_hand >= target then 0 else target - shelf.on_hand
+pub to_order(shelf: Shelf,
+  target: Int
+) -> Int = if shelf.on_hand >= target then 0 else target - shelf.on_hand
 
 --- Prints what to order for one shelf, for three targets.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamps = Shelf(sku: "LAMP-01", on_hand: 6)
-  let target = 10
+  const lamps = Shelf(sku: "LAMP-01", on_hand: 6)
+  const target = 10
   @console.print("{lamps.to_order(target: 4)}")
   @console.print("{to_order(lamps, target)}")
   @console.print("{lamps.to_order(target: target + 5)}")
@@ -446,15 +450,15 @@ pub ships_free(goods: Int) -> Bool = goods >= 10_000
 --- each kilogram or part of one after it. A body of several lines, in the long form.
 pub parcel_rate(grams: Int) -> Int
 =
-  let kilos = (grams + 999) / 1_000
-  let extra = kilos - 1
+  const kilos = (grams + 999) / 1_000
+  const extra = kilos - 1
   450 + extra * 250
 
 --- The quote for an order. The result is a value of a kind of this module.
 pub quote(goods: Int, grams: Int) -> Quote
 =
-  let free = ships_free(goods)
-  let cents = if free then 0 else parcel_rate(grams)
+  const free = ships_free(goods)
+  const cents = if free then 0 else parcel_rate(grams)
   Quote(cents, free)
 
 --- Prints a quote. It is called for what it prints, so its result is `Unit`.
@@ -487,7 +491,7 @@ ships free: true
 
 #### The short form: one line
 
-`half` and `ships_free` have a body of one line, written after `=` on the header's line. This is the **short form**, as in [section 1.4](/learn/hello/#s1-4). The expression after `=` is the result: `cents / 2` is an `Int`, and `goods >= 10_000` is a `Bool`. A long expression stays on one line: canonical form has no limit on the width of a line.
+`half` and `ships_free` have a body of one line, written after `=` on the header's line. This is the **short form**, as in [section 1.4](/learn/hello/#s1-4). The expression after `=` is the result: `cents / 2` is an `Int`, and `goods >= 10_000` is a `Bool`. A long header and body stay one line too, as long as they fit in 100 characters. A wider line is wrapped by canonical form after a comma inside parentheses or brackets, such as the comma between two parameters or two arguments, as `marked_down` above is: the rest of the line moves down, indented two spaces, and the closing `)` starts the last line. A line with no such comma stays whole, however wide.
 
 #### The long form: a block, whose last line is the result
 
@@ -498,12 +502,12 @@ ships free: true
 --- each kilogram or part of one after it. A body of several lines, in the long form.
 pub parcel_rate(grams: Int) -> Int
 =
-  let kilos = (grams + 999) / 1_000
-  let extra = kilos - 1
+  const kilos = (grams + 999) / 1_000
+  const extra = kilos - 1
   450 + extra * 250
 ```
 
-The first two lines are **statements**: lines that do something, here naming a value with `let`, rather than giving the block's value. `kilos` is the number of started kilograms: adding 999 grams before dividing by 1000 turns 1 to 1000 grams into one kilogram, and 1001 to 2000 into two. The last line, `450 + extra * 250`, is the rate.
+The first two lines are **statements**: lines that do something, here naming a value with `const`, rather than giving the block's value. `kilos` is the number of started kilograms: adding 999 grams before dividing by 1000 turns 1 to 1000 grams into one kilogram, and 1001 to 2000 into two. The last line, `450 + extra * 250`, is the rate.
 
 #### Clauses between the header and `=`
 
@@ -521,15 +525,15 @@ A header may have **clauses**: lines under its first line that say more about th
 
 #### The last line must be a value
 
-A block's value is its last line, so the last line cannot be a `let`: a `let` names a value, and gives none. Bind the rate to a name on the last line of `parcel_rate`, and `una check .` reports:
+A block's value is its last line, so the last line cannot be a `const` or a `var`: each names a value, and gives none. Bind the rate to a name on the last line of `parcel_rate`, and `una check .` reports:
 
 ```text include="steps/14-let-last/expected/rendered.txt#L1-L6"
-[U0101] Error: a block cannot end with `let`; its last line is its value
+[U0101] Error: a block cannot end with a `const` or `var`; its last line is its value
     ╭─[ src/fees.una:20:3 ]
     │
- 20 │   let rate = 450 + extra * 250
-    │   ─┬─
-    │    ╰─── a block cannot end with `let`; its last line is its value
+ 20 │   const rate = 450 + extra * 250
+    │   ──┬──
+    │     ╰──── a block cannot end with a `const` or `var`; its last line is its value
 ```
 
 The repair is to write the value itself, `450 + extra * 250`, on the last line.
@@ -561,15 +565,15 @@ A statement must not give a value that is then thrown away. A call of `half` on 
 ```
 
 ```text include="steps/16-unused/expected/rendered.txt#L1-L6"
-[U2011] Error: this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `let`
+[U2011] Error: this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `const`
     ╭─[ src/fees.una:40:3 ]
     │
  40 │   half(1_990)
     │   ─────┬─────
-    │        ╰─────── this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `let`
+    │        ╰─────── this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `const`
 ```
 
-The message says what to do: bind the value with `let`, or remove the line. Only a statement of type `Unit`, such as a `print` or a call of `print_quote`, may stand alone, since it has no value to lose. A call whose result is dropped is almost always a slip: the work was done, and its answer went nowhere.
+The message says what to do: bind the value with `const`, or remove the line. Only a statement of type `Unit`, such as a `print` or a call of `print_quote`, may stand alone, since it has no value to lose. A call whose result is dropped is almost always a slip: the work was done, and its answer went nowhere.
 
 #### A caller knows the result only from the header
 
@@ -845,7 +849,7 @@ Inference covers `uses` and `fails`, and never a type. Every parameter and every
 
 ### When a function should print
 
-Most functions should not print: they take values and give back a value. Such a pure function does the same thing every time you call it with the same arguments, so an example can test it ([section 14.1](/learn/testing/#s14-1)). Print in `main`, or in a few small functions whose only job is to print, and give each of them its `uses` line. The packing slip of [chapter 2](/learn/numbers/#s2-4) has that shape: pure functions build the lines, and `main` prints them.
+Most functions should not print: they take values and give back a value. Such a pure function does the same thing every time you call it with the same arguments, so a test can check it ([section 14.1](/learn/testing/#s14-1)). Print in `main`, or in a few small functions whose only job is to print, and give each of them its `uses` line. The packing slip of [chapter 2](/learn/numbers/#s2-4) has that shape: pure functions build the lines, and `main` prints them.
 
 ### Public or private
 
@@ -944,7 +948,7 @@ pub base_rate(grams: Int) -> Int
   requires grams > 0
   ensures result >= 790
 =
-  let extra_kilos = (grams - 2_000 + 999) / 1_000
+  const extra_kilos = (grams - 2_000 + 999) / 1_000
   if grams <= 2_000 then 790 else 790 + extra_kilos * 250
 
 --- What a zone adds to the rate, in cents.
@@ -1008,7 +1012,9 @@ pub weekend_price(charge: Int) -> Int
 pub money(cents: Int) -> Text = "{cents / 100}.{cents mod 100 / 10}{cents mod 10}"
 
 --- The line of the report for one order.
-pub report_line(order: Order, charge: Int) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
+pub report_line(order: Order,
+  charge: Int
+) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
 
 --- Prints one line of the report.
 show(order: Order, charge: Int) -> Unit
@@ -1020,19 +1026,19 @@ show(order: Order, charge: Int) -> Unit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))
+  const lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))
   show(lamp, charge: lamp.quote)
-  let desk = Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home))
+  const desk = Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home))
   show(desk, charge: desk.quote)
-  let rug = Order(number: 1044, goods: 4_500, parcel: Parcel(grams: 3_200, zone: World))
+  const rug = Order(number: 1044, goods: 4_500, parcel: Parcel(grams: 3_200, zone: World))
   show(rug, charge: rug.quote)
-  let chair = Order(number: 1045, goods: 4_500, parcel: Parcel(grams: 3_200, zone: World))
+  const chair = Order(number: 1045, goods: 4_500, parcel: Parcel(grams: 3_200, zone: World))
   show(chair, charge: weekend_price(chair.quote))
-  let mugs = Order(number: 1046, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor))
+  const mugs = Order(number: 1046, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor))
   show(mugs, charge: mugs.quote)
 ```
 
-`money` writes cents as an amount with two decimals, and `report_line` chooses the text of one line with a one-line `if`. Both are pure, so examples can check them. `show` prints one line, and is private. `main` builds five orders and prints a line for each.
+`money` writes cents as an amount with two decimals, and `report_line` chooses the text of one line with a one-line `if`. Both are pure, so tests can check them. `show` prints one line, and is private. `main` builds five orders and prints a line for each.
 
 Every call in `main` that prints stands on a line of its own, and every argument only computes: `lamp.quote` and `weekend_price(chair.quote)` are evaluated before `show` runs. `weekend_price(chair.quote)` checks because of a header: `weekend_price` requires a charge that is not negative, and the verifier knows that `chair.quote` is not negative from `quote`'s `ensures`. The promise of one function is what makes the call of the next one safe.
 
@@ -1088,7 +1094,7 @@ pub base_rate(grams: Int) -> Int
   requires grams > 0
   ensures result >= 790
 =
-  let extra_kilos = (grams - 2_000 + 999) / 1_000
+  const extra_kilos = (grams - 2_000 + 999) / 1_000
   if grams <= 2_000 then 790 else 790 + extra_kilos * 250
 
 --- What a zone adds to the rate, in cents.
@@ -1128,7 +1134,9 @@ pub weekend_price(charge: Int) -> Int
 pub money(cents: Int) -> Text = "{cents / 100}.{cents mod 100 / 10}{cents mod 10}"
 
 --- The line of the report for one order.
-pub report_line(order: Order, charge: Int) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
+pub report_line(order: Order,
+  charge: Int
+) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
 
 --- Prints one line of the report.
 show(order: Order, charge: Int) -> Unit
@@ -1140,51 +1148,53 @@ show(order: Order, charge: Int) -> Unit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))
+  const lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))
   show(lamp, charge: lamp.quote)
-  let desk = Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home))
+  const desk = Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home))
   show(desk, charge: desk.quote)
-  let rug = Order(number: 1044, goods: 4_500, parcel: Parcel(grams: 3_200, zone: World))
+  const rug = Order(number: 1044, goods: 4_500, parcel: Parcel(grams: 3_200, zone: World))
   show(rug, charge: rug.quote)
-  let chair = Order(number: 1045, goods: 4_500, parcel: Parcel(grams: 3_200, zone: World))
+  const chair = Order(number: 1045, goods: 4_500, parcel: Parcel(grams: 3_200, zone: World))
   show(chair, charge: weekend_price(chair.quote))
-  let mugs = Order(number: 1046, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor))
+  const mugs = Order(number: 1046, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor))
   show(mugs, charge: mugs.quote)
 
-example "a parcel up to 2 kg ships at the lowest rate"
+test "a parcel up to 2 kg ships at the lowest rate"
   do base_rate(2_000)
   expect result == 790
 
-example "each started kilogram above 2 kg adds 250 cents"
+test "each started kilogram above 2 kg adds 250 cents"
   do base_rate(3_200)
   expect result == 1_290
 
-example "the rest of the world adds 1800 cents"
+test "the rest of the world adds 1800 cents"
   do surcharge(World)
   expect result == 1_800
 
-example "a large order within the country ships free"
+test "a large order within the country ships free"
   do quote(Order(number: 1, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home)))
   expect result == 0
 
-example "a large order abroad pays shipping"
+test "a large order abroad pays shipping"
   do quote(Order(number: 2, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Neighbor)))
   expect result == 6_890
 
-example "the weekend offer rounds up to a whole cent"
+test "the weekend offer rounds up to a whole cent"
   do weekend_price(3_091)
   expect result == 1_546
 
-example "the weekend offer of nothing is nothing"
+test "the weekend offer of nothing is nothing"
   do weekend_price(0)
   expect result == 0
 
-example "an amount keeps its zero cents"
+test "an amount keeps its zero cents"
   do money(705)
   expect result == "7.05"
 
-example "a free order says so"
-  do report_line(Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home)), charge: 0)
+test "a free order says so"
+  do report_line(Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home)),
+    charge: 0
+  )
   expect result == "order 1043: ships free"
 ```
 
@@ -1192,76 +1202,78 @@ example "a free order says so"
 
 ### Each rule at its edges
 
-Each example calls one pure function and states its result, in the form of [section 1.7](/learn/hello/#s1-7). The first ones test the rates at their edges: the last weight at the lowest rate, the first weights of a started kilogram above it, and the far zone:
+Each test calls one pure function and states its result, in the form of [section 1.7](/learn/hello/#s1-7). The first ones test the rates at their edges: the last weight at the lowest rate, the first weights of a started kilogram above it, and the far zone:
 
-```una include="day-to-day/src/shipping.una#L88-L98" title="day-to-day/src/shipping.una" caption="the rates"
-example "a parcel up to 2 kg ships at the lowest rate"
+```una include="day-to-day/src/shipping.una#L90-L100" title="day-to-day/src/shipping.una" caption="the rates"
+test "a parcel up to 2 kg ships at the lowest rate"
   do base_rate(2_000)
   expect result == 790
 
-example "each started kilogram above 2 kg adds 250 cents"
+test "each started kilogram above 2 kg adds 250 cents"
   do base_rate(3_200)
   expect result == 1_290
 
-example "the rest of the world adds 1800 cents"
+test "the rest of the world adds 1800 cents"
   do surcharge(World)
   expect result == 1_800
 ```
 
 ### Results built from other results
 
-The quotes are the results the report depends on. One example ships a large order free within the country; the next sends the same order to a neighboring country, where it pays 6890 cents: 6290 for 24 kg and 600 for the zone. Each example builds its order in place, as the argument of `quote`:
+The quotes are the results the report depends on. One test ships a large order free within the country; the next sends the same order to a neighboring country, where it pays 6890 cents: 6290 for 24 kg and 600 for the zone. Each test builds its order in place, as the argument of `quote`:
 
-```una include="day-to-day/src/shipping.una#L100-L106" title="day-to-day/src/shipping.una" caption="the quotes"
-example "a large order within the country ships free"
+```una include="day-to-day/src/shipping.una#L102-L108" title="day-to-day/src/shipping.una" caption="the quotes"
+test "a large order within the country ships free"
   do quote(Order(number: 1, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home)))
   expect result == 0
 
-example "a large order abroad pays shipping"
+test "a large order abroad pays shipping"
   do quote(Order(number: 2, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Neighbor)))
   expect result == 6_890
 ```
 
 ### The offer and the report
 
-The weekend offer has an example for its rounding, and one for a charge of nothing. `money` and `report_line` each have one for the case that is easiest to get wrong, an amount with a zero in its cents and an order that ships free:
+The weekend offer has a test for its rounding, and one for a charge of nothing. `money` and `report_line` each have one for the case that is easiest to get wrong, an amount with a zero in its cents and an order that ships free:
 
-```una include="day-to-day/src/shipping.una#L108-L122" title="day-to-day/src/shipping.una" caption="the offer and the report"
-example "the weekend offer rounds up to a whole cent"
+```una include="day-to-day/src/shipping.una#L110-L126" title="day-to-day/src/shipping.una" caption="the offer and the report"
+test "the weekend offer rounds up to a whole cent"
   do weekend_price(3_091)
   expect result == 1_546
 
-example "the weekend offer of nothing is nothing"
+test "the weekend offer of nothing is nothing"
   do weekend_price(0)
   expect result == 0
 
-example "an amount keeps its zero cents"
+test "an amount keeps its zero cents"
   do money(705)
   expect result == "7.05"
 
-example "a free order says so"
-  do report_line(Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home)), charge: 0)
+test "a free order says so"
+  do report_line(Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home)),
+    charge: 0
+  )
   expect result == "order 1043: ships free"
 ```
 
-The examples and the `ensures` clauses do different jobs. `ensures result >= 0 and result <= charge` is proved for every charge, but it does not say which value `weekend_price` gives back. The examples fix exact values, 1546 and 0, for two cases. The examples leave out `show` and `main`, the two functions that print: they only print what the tested functions give back.
+The tests and the `ensures` clauses do different jobs. `ensures result >= 0 and result <= charge` is proved for every charge, but it does not say which value `weekend_price` gives back. The tests fix exact values, 1546 and 0, for two cases. The tests leave out `show` and `main`, the two functions that print: they only print what the tested functions give back.
 
-### Running the examples
+### Running the tests
 
 `una test .` prints:
 
 ```text include="day-to-day/expected/commands/test.txt#L2-L12"
-example shipping "a parcel up to 2 kg ships at the lowest rate" ... ok
-example shipping "each started kilogram above 2 kg adds 250 cents" ... ok
-example shipping "the rest of the world adds 1800 cents" ... ok
-example shipping "a large order within the country ships free" ... ok
-example shipping "a large order abroad pays shipping" ... ok
-example shipping "the weekend offer rounds up to a whole cent" ... ok
-example shipping "the weekend offer of nothing is nothing" ... ok
-example shipping "an amount keeps its zero cents" ... ok
-example shipping "a free order says so" ... ok
+test shipping "a parcel up to 2 kg ships at the lowest rate" ... ok
+test shipping "each started kilogram above 2 kg adds 250 cents" ... ok
+test shipping "the rest of the world adds 1800 cents" ... ok
+test shipping "a large order within the country ships free" ... ok
+test shipping "a large order abroad pays shipping" ... ok
+test shipping "the weekend offer rounds up to a whole cent" ... ok
+test shipping "the weekend offer of nothing is nothing" ... ok
+test shipping "an amount keeps its zero cents" ... ok
+test shipping "a free order says so" ... ok
 
-9 examples: 9 passed, 0 failed
+9 tests: 9 passed, 0 failed
 ```
 
 ## 6.6 Common mistakes
@@ -1276,16 +1288,16 @@ Pass the charge without its label:
 ```diff include="day-to-day..mistakes/1:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -77,3 +77,3 @@
-   let lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))
+@@ -79,3 +79,3 @@
+   const lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))
 -  show(lamp, charge: lamp.quote)
 +  show(lamp, lamp.quote)
-   let desk = Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home))
+   const desk = Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home))
 ```
 
 ```text include="mistakes/1/expected/rendered.txt#L1,L8"
 [U2004] Error: argument 2 of `show` needs a label; only the first argument may go without one
-    │ Help: repair 1: label it `charge`; edit src/shipping.una:78:14..78:24 to "charge: lamp.quote"
+    │ Help: repair 1: label it `charge`; edit src/shipping.una:80:14..80:24 to "charge: lamp.quote"
 ```
 
 *Why:* in many languages arguments are matched by their place, so this habit comes first. In Una only the first argument may go without a label. The message names the argument by its place, 2, and the marks point at it, `lamp.quote`: a call, not the name `charge`, so punning does not apply.
@@ -1298,12 +1310,16 @@ Pass the charge without its label:
 :::mistake
 Give back the number itself when the order does not ship free:
 
-```diff include="day-to-day..mistakes/2:src/shipping.una" context="0"
+```diff include="day-to-day..mistakes/2:src/shipping.una" context="2"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -65 +65 @@
--pub report_line(order: Order, charge: Int) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
-+pub report_line(order: Order, charge: Int) -> Text = if charge == 0 then "order {order.number}: ships free" else charge
+@@ -65,5 +65,5 @@
+ pub report_line(order: Order,
+   charge: Int
+-) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
++) -> Text = if charge == 0 then "order {order.number}: ships free" else charge
+ 
+ --- Prints one line of the report.
 ```
 
 ```text include="mistakes/2/expected/rendered.txt#L1"
@@ -1323,24 +1339,24 @@ Work out a quote on a line of its own, before printing it:
 ```diff include="day-to-day..mistakes/3:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -77,2 +77,3 @@
-   let lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))
+@@ -79,2 +79,3 @@
+   const lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))
 +  lamp.quote
    show(lamp, charge: lamp.quote)
 ```
 
 ```text include="mistakes/3/expected/rendered.txt#L1-L6"
-[U2011] Error: this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `let`
-    ╭─[ src/shipping.una:78:3 ]
+[U2011] Error: this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `const`
+    ╭─[ src/shipping.una:80:3 ]
     │
- 78 │   lamp.quote
+ 80 │   lamp.quote
     │   ─────┬────
-    │        ╰────── this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `let`
+    │        ╰────── this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `const`
 ```
 
 *Why:* `lamp.quote` gives an `Int`, and a statement may only throw away a value of type `Unit`. The quote is worked out, then lost: nothing names it, and the next line works it out again. The message says what to do.
 
-*Fix:* remove the line, or bind the quote, `let charge = lamp.quote`, and pass `charge` on. See [U2011](/docs/errors/U2011/).
+*Fix:* remove the line, or bind the quote, `const charge = lamp.quote`, and pass `charge` on. See [U2011](/docs/errors/U2011/).
 :::
 
 ### A promise the caller needs, left out (U5001)
@@ -1359,13 +1375,13 @@ Remove the postcondition of `quote`:
 
 ```text include="mistakes/4/expected/rendered.txt#L1-L10"
 [U5001] Error: precondition `chair.quote >= 0` of this call is refuted
-    ╭─[ src/shipping.una:83:23 ]
+    ╭─[ src/shipping.una:85:23 ]
     │
  55 │   requires charge >= 0
     │            ─────┬─────
     │                 ╰─────── requires clause
     │
- 83 │   show(chair, charge: weekend_price(chair.quote))
+ 85 │   show(chair, charge: weekend_price(chair.quote))
     │                       ─────────────┬────────────
     │                                    ╰────────────── precondition `chair.quote >= 0` of this call is refuted
 ```
@@ -1383,7 +1399,7 @@ Make `show` public, in the short form, without its `uses` line:
 ```diff include="day-to-day..mistakes/5:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -67,6 +67,3 @@
+@@ -69,6 +69,3 @@
  --- Prints one line of the report.
 -show(order: Order, charge: Int) -> Unit
 -  uses @console: Console[print]
@@ -1395,9 +1411,9 @@ Make `show` public, in the short form, without its `uses` line:
 
 ```text include="mistakes/5/expected/rendered.txt#L1-L6"
 [U3004] Error: `@console` is used here, but this code declares no `uses`, so it is pure
-    ╭─[ src/shipping.una:68:47 ]
+    ╭─[ src/shipping.una:70:47 ]
     │
- 68 │ pub show(order: Order, charge: Int) -> Unit = @console.print(report_line(order, charge))
+ 70 │ pub show(order: Order, charge: Int) -> Unit = @console.print(report_line(order, charge))
     │                                               ────┬───
     │                                                   ╰───── `@console` is used here, but this code declares no `uses`, so it is pure
 ```
@@ -1433,28 +1449,28 @@ Write `ships_free` with `=` on its own line:
 
 ## 6.7 Exercises
 
-The exercises come with the chapter's download, `06-functions.tar.gz`. Each one starts from `exercises/N/start`: the day-to-day program with the exercise's example added at the end, and a **stub** of the function to write: its header, with a body that gives back a placeholder, `0`. `una test .` fails there until the exercise is done. Work in this order:
+The exercises come with the chapter's download, `06-functions.tar.gz`. Each one starts from `exercises/N/start`: the day-to-day program with the exercise's tests added at the end, and a **stub** of the function to write: its header, with a body that gives back a placeholder, `0`. `una test .` fails there until the exercise is done. Work in this order:
 
-1. Read the example: it says what the function must give back.
+1. Read the tests: they say what the function must give back.
 2. Write the function, in whatever layout comes to you.
 3. Run `una fmt .`, which puts it in canonical form, then `una check .` until it is clean.
-4. Run `una test .` until every example passes.
+4. Run `una test .` until every test passes.
 
 ### Exercise 1: delivery days
 
 ::::exercise
 Write `delivery_days(zone)`: 2 days within the country, 4 to a neighboring country, and 9 to the rest of the world. The start package ends with:
 
-```una include="exercises/1/start/src/shipping.una#L124-L134" title="exercises/1/start/src/shipping.una"
+```una include="exercises/1/start/src/shipping.una#L128-L138" title="exercises/1/start/src/shipping.una"
 --- The days an order takes to arrive: 2 within the country, 4 to a neighboring country, and 9
 --- to the rest of the world.
 pub delivery_days(zone: Zone) -> Int = 0
 
-example "an order within the country arrives in two days"
+test "an order within the country arrives in two days"
   do delivery_days(Home)
   expect result == 2
 
-example "an order to the rest of the world takes nine days"
+test "an order to the rest of the world takes nine days"
   do delivery_days(World)
   expect result == 9
 ```
@@ -1466,14 +1482,14 @@ example "an order to the rest of the world takes nine days"
 Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L11-L18"
-example shipping "an order within the country arrives in two days" ... FAILED
-  src/shipping.una:130: expect result == 2
+test shipping "an order within the country arrives in two days" ... FAILED
+  src/shipping.una:134: expect result == 2
   it is false, with `result` = `0`
-example shipping "an order to the rest of the world takes nine days" ... FAILED
-  src/shipping.una:134: expect result == 9
+test shipping "an order to the rest of the world takes nine days" ... FAILED
+  src/shipping.una:138: expect result == 9
   it is false, with `result` = `0`
 
-11 examples: 9 passed, 2 failed
+11 tests: 9 passed, 2 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/1/answer`).
@@ -1482,7 +1498,7 @@ Give `delivery_days` a `when` with one arm per zone:
 ```diff include="exercises/1/start..exercises/1/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -125,3 +125,8 @@
+@@ -129,3 +129,8 @@
  --- to the rest of the world.
 -pub delivery_days(zone: Zone) -> Int = 0
 +pub delivery_days(zone: Zone) -> Int
@@ -1503,17 +1519,17 @@ The result type is `Int`, so each arm gives an `Int`, and the `when`, the functi
 ::::exercise
 Members pay 20 percent less for shipping, rounded down to a whole cent. Write `members_price(charge)`, with a header that promises, like `weekend_price`, that the price is never negative and never more than the charge. Then print order 1047 in `main`: 2500 cents of goods, 800 g, to a neighboring country, at the members' price. The start package ends with:
 
-```una include="exercises/2/start/src/shipping.una#L124-L129" title="exercises/2/start/src/shipping.una"
+```una include="exercises/2/start/src/shipping.una#L128-L133" title="exercises/2/start/src/shipping.una"
 --- The members' price: 20 percent off the charge, rounded down. It never raises the charge.
 pub members_price(charge: Int) -> Int = 0
 
-example "members pay 20 percent less"
+test "members pay 20 percent less"
   do members_price(1_390)
   expect result == 1_112
 ```
 
 :::hint
-*Hint:* 20 percent off is 80 percent of the charge: `charge * 80 / 100`. Copy the clauses of `weekend_price`. In `main`, build the order with `let`, as for `mugs`, and pass `members_price(member.quote)` as the charge.
+*Hint:* 20 percent off is 80 percent of the charge: `charge * 80 / 100`. Copy the clauses of `weekend_price`. In `main`, build the order with `const`, as for `mugs`, and pass `members_price(member.quote)` as the charge.
 :::
 
 Check your answer with `una test .`, then `una run .` for the new line.
@@ -1524,12 +1540,12 @@ Give `members_price` its clauses and its body, and print the new order:
 ```diff include="exercises/2/start..exercises/2/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -86,2 +86,4 @@
+@@ -88,2 +88,4 @@
    show(mugs, charge: mugs.quote)
-+  let member = Order(number: 1047, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor))
++  const member = Order(number: 1047, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor))
 +  show(member, charge: members_price(member.quote))
  
-@@ -124,3 +126,7 @@
+@@ -128,3 +130,7 @@
  --- The members' price: 20 percent off the charge, rounded down. It never raises the charge.
 -pub members_price(charge: Int) -> Int = 0
 +pub members_price(charge: Int) -> Int
@@ -1549,12 +1565,14 @@ The clauses take the long form. The verifier proves both promises for every char
 ::::exercise
 Two orders to the same customer are packed together, and pay the charge of each. Write `pair_quote(first, second)`, which gives back the sum of the two quotes, with a header that promises a result that is not negative. The start package ends with:
 
-```una include="exercises/3/start/src/shipping.una#L124-L129" title="exercises/3/start/src/shipping.una"
+```una include="exercises/3/start/src/shipping.una#L128-L135" title="exercises/3/start/src/shipping.una"
 --- What shipping costs for two orders packed together, in cents: the charge of each.
 pub pair_quote(first: Order, second: Order) -> Int = 0
 
-example "two orders pay the charge of each"
-  do pair_quote(Order(number: 1, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home)), second: Order(number: 2, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor)))
+test "two orders pay the charge of each"
+  do pair_quote(Order(number: 1, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home)),
+    second: Order(number: 2, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor))
+  )
   expect result == 2_180
 ```
 
@@ -1570,7 +1588,7 @@ Require a weight for each parcel, and promise a sum that is not negative:
 ```diff include="exercises/3/start..exercises/3/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -124,3 +124,8 @@
+@@ -128,3 +128,8 @@
  --- What shipping costs for two orders packed together, in cents: the charge of each.
 -pub pair_quote(first: Order, second: Order) -> Int = 0
 +pub pair_quote(first: Order, second: Order) -> Int
@@ -1591,7 +1609,7 @@ Without the two `requires` lines, the calls of `quote` do not check: nothing tel
 ### For agents
 
 :::agents
-`una --json check .` gives every diagnostic with its `code`, `message`, `primary` span and `repairs`. U2004 and U7001 carry exact edits, which `una fix .` applies. U3004's repair, a `uses` line, widens authority and is a description with no edit: add it by hand. U5001 carries ranked repairs that need a decision. `una contract module.name` prints a function's whole header, declared or inferred. The compact rule: *label every argument after the first; `x.f(args)` is `f(x, args)`; a call that prints is a line or a `let` of its own; a block's last line is the result; a `pub` header declares its `uses`; callers rely only on the header.*
+`una --json check .` gives every diagnostic with its `code`, `message`, `primary` span and `repairs`. U2004 and U7001 carry exact edits, which `una fix .` applies. U3004's repair, a `uses` line, widens authority and is a description with no edit: add it by hand. U5001 carries ranked repairs that need a decision. `una contract module.name` prints a function's whole header, declared or inferred. The compact rule: *label every argument after the first; `x.f(args)` is `f(x, args)`; a call that prints is a line of its own or the whole value of a `const` or `var`; a block's last line is the result; a `pub` header declares its `uses`; callers rely only on the header.*
 :::
 
 ### Recap
@@ -1599,9 +1617,9 @@ Without the two `requires` lines, the calls of `quote` do not check: nothing tel
 :::recap
 - Label every argument after the first; a name equal to its parameter's name counts as its label, and labeled arguments may come in any order.
 - `lamp.rate()` is `rate(lamp)`: the value before the dot is the first argument. Without parentheses, a field of that name comes first.
-- Arguments are evaluated left to right, inner calls first; a call that prints is a line or a `let` of its own.
+- Arguments are evaluated left to right, inner calls first; a call that prints is a line of its own, or the whole value of a `const` or `var`.
 - A function's result is its body's value: the one line of the short form, or the last line of a block. Una has no `return`.
-- A statement may throw away only a `Unit` value; bind any other with `let`.
+- A statement may throw away only a `Unit` value; bind any other with `const`.
 - A caller knows a result only from the header: its type and its `ensures`.
 - A `pub` function writes its `uses`; a private one may leave them out, and `una contract` shows what the checker inferred.
 :::

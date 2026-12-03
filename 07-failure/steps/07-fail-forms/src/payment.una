@@ -40,21 +40,21 @@ refuse(cents: Int) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let paid = charge(4500, limit: 10000)
+  const paid = charge(4500, limit: 10000)
     if error use 0
-  let refused = charge(24000, limit: 10000)
+  const refused = charge(24000, limit: 10000)
     if error use 0
-  let until = valid_until(11, today: 10)
+  const until = valid_until(11, today: 10)
     if error use 0
-  let expired = valid_until(3, today: 10)
+  const expired = valid_until(3, today: 10)
     if error use 0
-  let offline = always_down(4500)
+  const offline = always_down(4500)
     if error use 0
-  let declined = refuse(4500)
+  const declined = refuse(4500)
     if error use 0
   @console.print("{paid} {refused} {until} {expired} {offline} {declined}")
-  let over = charge(30000, limit: 10000)
+  const over = charge(30000, limit: 10000)
     if error use -1
-  let lapsed = valid_until(3, today: 10)
+  const lapsed = valid_until(3, today: 10)
     if error use 99
   @console.print("{over} {lapsed}")

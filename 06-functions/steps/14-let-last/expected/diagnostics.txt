@@ -1,1 +1,1 @@
-error U0101 at src/fees.una:20:3: a block cannot end with `let`; its last line is its value
+error U0101 at src/fees.una:20:3: a block cannot end with a `const` or `var`; its last line is its value

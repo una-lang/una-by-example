@@ -8,9 +8,9 @@ kind PriceError = | NoPrice(sku: Text)
 pub total_of_two(first: Text, second: Text, price: fn(Text) -> Int) -> Int
   fails of price
 =
-  let first_cents = price(first)
+  const first_cents = price(first)
     if error pass
-  let second_cents = price(second)
+  const second_cents = price(second)
     if error pass
   first_cents + second_cents
 
@@ -32,10 +32,10 @@ flat(sku: Text) -> Int = 500
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let known = total_of_two("LAMP-01", second: "DESK-02", price: listed)
+  const known = total_of_two("LAMP-01", second: "DESK-02", price: listed)
     if error use -1
-  let flat_total = total_of_two("LAMP-01", second: "VASE-03", price: flat)
+  const flat_total = total_of_two("LAMP-01", second: "VASE-03", price: flat)
   @console.print("{known} {flat_total}")
-  let unknown = total_of_two("LAMP-01", second: "VASE-03", price: listed)
+  const unknown = total_of_two("LAMP-01", second: "VASE-03", price: listed)
     if error use -1
   @console.print("{unknown}")

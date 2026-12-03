@@ -1,22 +1,22 @@
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -124,3 +124,19 @@
- example "the report says how many units are left"
+@@ -126,3 +126,19 @@
+ test "the report says how many units are left"
    do report("DESK-02, 3")
    expect result == "reject  3 of DESK-02 wanted, 1 left"
 +
 +--- The units an order line ships: its quantity when it is accepted, 0 when it is rejected.
 +pub units_of(line: Text) -> Int
 +=
-+  let outcome = attempt accept(line)
++  const outcome = attempt accept(line)
 +  when outcome
 +    is Ok(order) -> order.quantity
 +    is Err -> 0
 +
-+example "an accepted line ships its quantity"
++test "an accepted line ships its quantity"
 +  do units_of("LAMP-01, 2")
 +  expect result == 2
 +
-+example "a rejected line ships nothing"
++test "a rejected line ships nothing"
 +  do units_of("DESK-02, 3")
 +  expect result == 0
