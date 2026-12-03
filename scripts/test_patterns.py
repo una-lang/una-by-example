@@ -50,6 +50,17 @@ A lead.
 
 A shop prices a delivery.
 
+## How it works
+
+A rule chosen per call.
+
+```mermaid
+flowchart LR
+    accTitle: A caller picks a rule
+    A[caller] -->|weight| B[rule]
+    B --> C[cost]
+```
+
 ## Una's form
 
 ```una include="program/src/rules.una#Shipping"
@@ -220,37 +231,47 @@ class Patterns(shared.Base):
         write(self.page, text.replace(problem, "").replace("## Limits", problem + "## Limits"))
         self.assertFails("the parts must be")
 
-    def test_how_it_works_with_a_diagram(self):
-        how = "## How it works\n\nA rule chosen per call.\n\n```mermaid\nflowchart LR\n    accTitle: A caller picks a rule\n    A[caller] -->|weight| B[rule]\n    B --> C[cost]\n```\n\n"
-        edit(self.page, "## Una's form", how + "## Una's form")
-        items, _ = self.run_patterns()
-        self.assertEqual(items, [])
+    def with_diagram(self, rows):
+        """The page with its diagram's lines replaced by `rows`."""
+        text = check.read(self.page)
+        old = text[text.index("```mermaid\n"):text.index("```\n\n## Una's form")]
+        write(self.page, text.replace(old, "```mermaid\n" + "".join(r + "\n" for r in rows)))
+
+    def test_how_it_works_is_required(self):
+        text = check.read(self.page)
+        write(self.page, text[:text.index("## How it works")] + text[text.index("## Una's form"):])
+        self.assertFails("the parts must be")
 
     def test_how_it_works_stands_after_the_problem(self):
-        edit(self.page, "## Limits", "## How it works\n\nText.\n\n## Limits")
-        self.assertFails("with `## How it works` optional right after `## The problem`")
+        text = check.read(self.page)
+        how = text[text.index("## How it works"):text.index("## Una's form")]
+        write(self.page, text.replace(how, "").replace("## Limits", how + "## Limits"))
+        self.assertFails("the parts must be")
+
+    def test_a_diagram_is_required(self):
+        text = check.read(self.page)
+        write(self.page, text[:text.index("```mermaid")] + text[text.index("```\n\n## Una's form") + 5:])
+        self.assertFails("a page has one diagram, a ```mermaid block in `## How it works`; it has 0")
 
     def test_a_diagram_stands_in_how_it_works(self):
         edit(self.page, "A shop prices a delivery.\n", "A shop prices a delivery.\n\n```mermaid\nflowchart LR\n    accTitle: Two steps\n    A --> B\n```\n")
         self.assertFails("a ```mermaid block stands in `## How it works`")
+        self.assertFails("it has 2")
 
     def test_a_diagram_is_plain(self):
+        text = check.read(self.page)
         for row, wants in (("    click A href", "no directive, link, callback, HTML or style"),
                            ("    A[<b>x</b>] --> B", "no directive, link, callback, HTML or style"),
                            ("    style A fill:#f00", "no directive, link, callback, HTML or style"),
                            ("    A --> B: one; two", "no directive, link, callback, HTML or style")):
-            text = check.read(self.page)
-            how = f"## How it works\n\nA rule.\n\n```mermaid\nflowchart LR\n    accTitle: Two steps\n    A --> B\n{row}\n```\n\n"
-            write(self.page, text.replace("## Una's form", how + "## Una's form", 1))
+            self.with_diagram(["flowchart LR", "    accTitle: Two steps", "    A --> B", row])
             self.assertFails(wants)
             write(self.page, text)
-        how = "## How it works\n\nA rule.\n\n```mermaid\npie\n    \"a\" : 1\n```\n\n"
-        edit(self.page, "## Una's form", how + "## Una's form")
+        self.with_diagram(["pie", '    "a" : 1'])
         self.assertFails("a diagram opens with one of")
 
     def test_a_diagram_has_a_title(self):
-        how = "## How it works\n\nA rule.\n\n```mermaid\nflowchart LR\n    A --> B\n```\n\n"
-        edit(self.page, "## Una's form", how + "## Una's form")
+        self.with_diagram(["flowchart LR", "    A --> B"])
         self.assertFails("a diagram's second line is `accTitle:")
 
     def test_a_heading_inside_a_block_is_not_a_part(self):

@@ -38,7 +38,7 @@ fails. For each page directory `NN-chapter/MM-page/` of a template 1 chapter:
    is reported as out of date, and the website shows the English page for both.
 
 5. Each entry `patterns/<group>/<slug>/` (scripts/patterns.py, PATTERNS.md) has a page with
-   `pattern: 1` and its six parts, a `program/` package that checks clean, runs and passes its
+   `pattern: 1` and its seven parts, a `program/` package that checks clean, runs and passes its
    examples, and `refused/N` overlays that `una check` refuses as their expected/ says, all
    checked as in step 2; every fenced block of the page is an include.
 
