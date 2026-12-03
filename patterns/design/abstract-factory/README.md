@@ -14,6 +14,28 @@ The family is one capability with an operation per part, and each family is one 
 
 An invoicing tool prints a page for each customer: the date the invoice is due, and the month around it as a calendar. How both are written depends on where the customer is. In the United States the week starts on Sunday and a date reads 12/24/2026; in the United Kingdom the week starts on Monday and the date reads 24/12/2026; in ISO 8601 it is 2026-12-24. The calendar code should not know any of these places, and a page should never start its weeks the British way and write its dates the American way.
 
+## How it works
+
+An abstract factory gives a family of related parts through one interface, and each family is one implementation of it. Code that uses the parts asks the factory for each one and never names a family, so it cannot take one part from one family and the next from another. Adding a family means writing one implementation; adding a part means changing the interface and every family. Reach for it when several parts must agree with each other, such as the conventions of one place. When only one part varies, [Factory method](/patterns/design/factory-method/) or [Strategy](/patterns/design/strategy/) is enough.
+
+The program prints the same page three times, each time with one `Locale` handler in force, and every part of the page comes from that handler:
+
+```mermaid
+flowchart TD
+    accTitle: main calls page three times, each with one Locale handler installed. page asks the handler for the date, and month_view asks the same handler for the first weekday and the weekday names
+    M["main"] -->|"with @locale = one handler, three times"| P["page(2026, month: 12, due: 24)"]
+    P -->|"@locale.date(year, month, day: due)"| H
+    P --> V["month_view(year, month)"]
+    V -->|"@locale.first_weekday()"| H
+    V -->|"@locale.weekday_name, once for each of 7 columns"| H
+    H{"Locale handler in force"}
+    H -->|"united_states()"| US["weeks from Su, first_weekday 0, due 12/24/2026"]
+    H -->|"united_kingdom()"| UK["weeks from Mo, first_weekday 1, due 24/12/2026"]
+    H -->|"iso_8601()"| ISO["weeks from Mo, first_weekday 1, due 2026-12-24"]
+```
+
+The textbook form has a factory object that makes product objects; here there is no factory value and no product values, and the parts are the answers of the handler's operations.
+
 ## Una's form
 
 The family is a capability with one operation for each part a page needs from it. The week's first day carries a promise, since the calendar computes columns from it:

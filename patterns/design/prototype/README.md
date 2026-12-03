@@ -14,6 +14,26 @@ A value is copied by binding it to a `var`, and changed field by field. The orig
 
 A document has a body style: a font, a size, a weight, an indent, the space above a paragraph. The other styles are the body style with a few changes. A quotation is the body in italics and indented; a heading is the body larger and bold, and the four levels of heading follow a scale. Writing each style out in full repeats the font in every one, and a later change of font must then be made everywhere. Copying the body style and changing what differs is shorter, provided that changing the copy never changes the body, and that a copy never ends up with a size the printer does not accept.
 
+## How it works
+
+A prototype is a configured value that new values are copied from: each copy changes the few fields that differ and keeps the rest. A change to the prototype then reaches every value made from it afterwards, and no copy repeats what it shares. The copy must be independent of the original, or a change meant for one style changes another. Reach for it when many values share most of their fields and differ in a few. When a value is put together in steps and must not be used before it is whole, [Builder](/patterns/design/builder/) fits better.
+
+The program copies the body style into a quotation and four headings, and prints the body again at the end:
+
+```mermaid
+flowchart LR
+    accTitle: The body style is copied by quotation and by heading for levels 1 to 4, each copy changing a few fields, and the body is the same after the copies as before
+    B["body: Source Serif 11pt, weight 400, indent 0pt, 6pt above"]
+    B -->|"quotation(body)"| Q["italic, indent 22pt, the rest as body"]
+    B -->|"heading(body, level: 1)"| H1["29pt, weight 700, 29pt above"]
+    B -->|"heading(body, level: 2)"| H2["23pt, weight 700, 23pt above"]
+    B -->|"heading(body, level: 3)"| H3["18pt, weight 700, 18pt above"]
+    B -->|"heading(body, level: 4)"| H4["14pt, weight 700, 14pt above"]
+    B -->|"printed again after the copies"| A["body, after: 11pt, weight 400, indent 0pt, 6pt above"]
+```
+
+The textbook form calls a `clone` method and must choose between a shallow and a deep copy; here a copy is the value bound to a new `var`, and there is no clone to write.
+
 ## Una's form
 
 Una's values are immutable and have no identity, so there is no `clone` method and nothing to clone deeply or shallowly: a copy is the value itself, bound to a new name. To change the copy, the name is a [`var`](/learn/memory/), and a field of a `var` can be assigned:

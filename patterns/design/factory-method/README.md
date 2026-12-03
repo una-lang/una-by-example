@@ -14,6 +14,37 @@ The step that creates is an operation of a capability, and the procedure calls i
 
 A shop bills its orders the same way every time: add up the lines, then make the invoice. Making the invoice is the part that changes. A customer in the same country pays tax at the standard rate; a business in another country of the customs union accounts for the tax itself; a customer overseas buys without tax. The billing code should not change for each case, and whatever way the invoice is made, its total must be the net amount plus the tax, to the cent.
 
+## How it works
+
+A factory method lets a fixed procedure create a value at one step without deciding how it is made: the step is left open, and whoever runs the procedure fills it in. The procedure stays the same for every caller, and only the making of the value changes. Reach for it when one procedure must make one kind of value in several ways, and the procedure relies on a promise about what it gets back. When there is only one way to make the value, a plain function call is enough. When several related values must be made the same way, [Abstract factory](/patterns/design/abstract-factory/) groups them.
+
+The program bills the same order three times, each time with a different handler of `Invoicing` in force:
+
+```mermaid
+sequenceDiagram
+    accTitle: main calls bill three times on the same order, with the domestic, reverse_charge and export handlers in turn. bill adds up the lines to 27694 cents and calls issue, and the handler in force makes the invoice
+    participant M as main
+    participant B as bill
+    participant D as domestic
+    participant R as reverse_charge
+    participant E as export
+    M->>B: bill(order) with @invoicing = domestic()
+    Note over B: net = 24900 + 1995 + 799 = 27694
+    B->>D: issue(27694)
+    D-->>B: Invoice, tax 5816, gross 33510
+    B-->>M: home
+    M->>B: bill(order) with @invoicing = reverse_charge()
+    B->>R: issue(27694)
+    R-->>B: Invoice, tax 0, gross 27694
+    B-->>M: abroad
+    M->>B: bill(order) with @invoicing = export()
+    B->>E: issue(27694)
+    E-->>B: Invoice, tax 0, gross 27694
+    B-->>M: overseas
+```
+
+The textbook form overrides a creation method in a subclass of the procedure's class; here the procedure is one function, and the caller picks the way of making the invoice for each call with `with`.
+
 ## Una's form
 
 This is the form of the [Strategy](/patterns/design/strategy/) page, with one difference: the operation returns a whole value, the invoice, and its promise is about the fields of that value. The step is a capability:

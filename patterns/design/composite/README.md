@@ -14,6 +14,30 @@ A file and a directory are two variants of one kind, and one recursive function 
 
 A tool shows how much disk space a project takes, as `du` does. A project is a tree: a directory holds files and other directories, to any depth. The question is the same for a single file and for a whole directory: how many bytes does it hold, and how much space does it take on the disk? The disk hands out space in blocks, so the second answer is never smaller than the first, and the tool should be able to rely on that for any tree it is given.
 
+## How it works
+
+A composite builds a tree in which a group holds items and other groups, and lets code ask the same question of a single item and of a whole group. The answer for a group is made from the answers of what it holds, to any depth. Reach for it when the data is a part-whole tree and most questions about it add up over the parts. When the data is flat, a list and a loop are enough. When many different questions are asked of the same tree, [Visitor](/patterns/design/visitor/) keeps each question in one place.
+
+The program builds one project tree, and `usage` answers for each node, a directory by adding up its entries and its own block:
+
+```mermaid
+flowchart TD
+    accTitle: The project tree the program builds, with what each node holds and the space it takes. A file takes its bytes rounded up to blocks of 4096, and a directory takes its own block and what its entries take
+    P["project/: 50360 bytes, 76K on the disk"]
+    S["src/: 19160 bytes, 28K"]
+    D["docs/: 30000 bytes, 40K"]
+    RM["File README.md: 1200 bytes, 4096 allocated"]
+    P --> S
+    P --> D
+    P --> RM
+    S --> M["File main.una: 5210 bytes, 8192 allocated"]
+    S --> PA["File parse.una: 13950 bytes, 16384 allocated"]
+    D --> G["File guide.md: 30000 bytes, 32768 allocated"]
+    D --> DR["drafts/: 0 bytes, 4K, its own block only"]
+```
+
+The textbook form gives leaves and groups a shared interface implemented by two classes; here they are two variants of one kind, and one function decides by `when` which one it holds.
+
 ## Una's form
 
 The tree is a sum kind with two variants. A directory holds a list of the same kind, so a directory can hold files and directories alike:

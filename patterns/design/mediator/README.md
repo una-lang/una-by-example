@@ -14,6 +14,33 @@ The parts send requests as data, and one function owns the shared state and the 
 
 One runway serves landings and takeoffs. If each aircraft had to agree with every other aircraft on who goes when, a new aircraft in the sky would mean a new conversation with all of them, and two aircraft could agree on the same minute. Airports solve it with a tower. Each aircraft talks only to the tower: it says what it wants and when it can be ready, and the tower answers with a minute. The tower's rule is simple and must hold for every answer: nobody goes before they can, nobody goes before the runway is free, and after each movement the runway stays busy for a few minutes.
 
+## How it works
+
+A mediator stands between parts that share or compete for one thing, so that each part talks only to it and none talks to the others. The rule for the shared thing lives in one place, and a new part adds no new conversations. Reach for it when many parts must take turns at one resource, such as a runway, a lock or a set of linked fields on a form. When parts only need to hear that something happened, and give no answer, [Observer](/patterns/design/observer/) is lighter. When two or three parts talk rarely, direct calls are simpler than a go-between.
+
+In this entry the aircraft only build requests, and `sequence` applies the rule and answers on the radio:
+
+```mermaid
+sequenceDiagram
+    accTitle: main builds five requests as data and hands them to sequence, which for each request asks schedule for a slot, clears the flight on the radio and keeps the runway the slot leaves, then answers the runway after the last movement
+    participant M as main
+    participant Q as sequence, the tower
+    participant S as schedule
+    participant R as Radio, handled by spoken
+    Note over M: landing and takeoff build five Requests, data with no uses
+    M->>Q: sequence(calls, opening: runway free at minute 480)
+    loop each request, in the order they called
+        Q->>S: schedule(runway, request)
+        S-->>Q: Slot at the later of earliest and runway.free, then the runway busy 3 minutes after a landing or 2 after a takeoff
+        Q->>R: clear(flight, movement, minute)
+        Note over Q: runway = slot.after
+    end
+    Note over R: cleared at minutes 487, 490, 492, 495 and 499
+    Q-->>M: the runway, free at minute 502
+```
+
+In the usual form the parts hold a reference to the mediator and call it, and it calls them back; here the aircraft call nothing, and only the tower's header names the radio.
+
 ## Una's form
 
 The parts are data. A request is a record, and an aircraft's public functions build one and declare no `uses`, so they can say nothing on the radio and call nobody:

@@ -14,6 +14,29 @@ A cursor that is a value, a refined kind that keeps it inside its range, and con
 
 A metrics table needs a backfill: a hundred hours of history, loaded a day at a time, because a single load of everything is too large for the service that takes it. The code that loads should not care how the hours are cut. It asks for the next window until there is none. The cutting has three ways to go wrong, all of them quiet: a window skipped, so an hour is missing; a window that overlaps the last, so an hour is loaded twice; and a last window that runs past the end. A backfill that stops halfway should also be able to start again from where it stood.
 
+## How it works
+
+An iterator hands out a sequence one piece at a time to code that asks for the next piece until there is none. The code that uses the pieces does not know how they are made or cut. Reach for it when a sequence is computed as it goes, is too large to build at once, or is cut in a way the consumer should not care about. When the walk must stop and start again later, the position has to be something the caller can keep. For a list or a range that already exists, a `for` or the prelude's `map` and `fold` walk it with no iterator at all.
+
+`drain` walks the cursor of this entry by recursion, and the labels give the positions the run's cursors stand at:
+
+```mermaid
+flowchart TD
+    accTitle: drain asks has_next, loads the current window and calls itself on the advanced cursor until the cursor stands at its stop. The run drains once from hour 0 and once from a cursor kept at hour 72
+    W["windows(first: 0, stop: 100, width: 24): the Cursor at 0"] --> D["drain(cursor)"]
+    K["skip(span, count: 3): a kept Cursor at 72"] --> D
+    D --> H{"has_next(cursor): is at less than stop?"}
+    H -->|"no, at 100"| Z["Answer 0"]
+    H -->|"yes, at 0, 24, 48, 72 or 96"| C["current(cursor): the Window from at to the smaller of at + width and stop"]
+    C --> L["@loader.load(window): 960 rows, or 160 for hours 96 to 100"]
+    L --> A["advance(cursor): the Cursor at the end of that window"]
+    A --> R["drain(advance(cursor)), and answer the rows plus the rest"]
+    R --> D
+    Z -->|"each call returns its rows plus the rest"| T["4000 rows from hour 0, 1120 rows from hour 72"]
+```
+
+The usual iterator is an object whose `next` moves a hidden position and returns the piece; here `current` and `advance` are two functions with no effects, and the cursor is a value that can be kept as a checkpoint.
+
 ## Una's form
 
 For a sequence that already exists, Una needs no iterator: `for` walks a range or a list, and the prelude's `map`, `filter` and `fold` walk a list ([Loops](/learn/loops/), [Collections](/learn/collections/)). This entry is about a sequence that is computed one piece at a time.

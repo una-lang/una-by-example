@@ -14,6 +14,50 @@ A capability for what callers may see, whose contract carries the check, and one
 
 A town keeps its records in an archive: budgets, minutes, salaries, building plans, each with a level of classification. Its public portal answers requests from anyone, and must hand over only public documents. Staff use the same archive and see everything. The check must sit in one place in front of the archive, the portal must not be able to skip it, and a refusal should not tell the public how secret the document is.
 
+## How it works
+
+A proxy stands in front of a service and takes each request in its place, so it can decide what reaches the service and what comes back. A protection proxy checks access; others cache answers, count requests or reach a service that is far away. Reach for it when a check must hold for every caller and no caller may go around it. When the stand-in only adds a step, such as a log, and keeps the service's promises as they are, the form is [Decorator](/patterns/design/decorator/). When it only makes a large service simpler to call, the form is [Facade](/patterns/design/facade/).
+
+In this entry each request goes to the public desk through the proxy, and to the staff desk straight to the archive:
+
+```mermaid
+sequenceDiagram
+    accTitle: For each id from 0 to 4, public_desk installs screened and asks portal, which requests through screened, which fetches from shelf and hands over only a document of level 0, while staff fetches from shelf with no screen
+    participant S as serve
+    participant D as public_desk
+    participant P as portal
+    participant R as screened, handler of Releases
+    participant A as shelf, handler of Archive
+    participant T as staff
+    loop each id from 0 to 4
+        S->>D: public_desk(id)
+        D->>P: portal(id) with @releases = screened()
+        P->>R: request(id)
+        R->>A: fetch(id)
+        alt no document, id 4
+            A-->>R: fail Missing(id)
+            R-->>P: Missing, passed on
+            P-->>D: no such document
+        else a document
+            A-->>R: document
+            alt releasable, level 0, ids 0 and 3
+                R-->>P: document
+                P-->>D: its title
+            else level 2 or 1, ids 1 and 2
+                R-->>P: fail Withheld(id)
+                P-->>D: withheld
+            end
+        end
+        D-->>S: what the public sees
+        S->>T: staff(id)
+        T->>A: fetch(id)
+        A-->>T: document, or fail Missing(id)
+        T-->>S: title and level, or no such document
+    end
+```
+
+The common proxy offers the same interface as the service it stands for; this one offers a second capability, `Releases`, whose operation promises more than `fetch` does.
+
 ## Una's form
 
 Where the stand-in only adds a step, such as a log or a cache, and keeps the service's interface, Una's form is the [Decorator](/patterns/design/decorator/): a handler of a capability that uses the same capability. A protection proxy adds a promise, so in Una it gets an interface of its own. The archive is one capability, and what the public may ask is another, whose operation promises that every document it answers is releasable ([Capabilities](/learn/capabilities/), [Contracts](/learn/contracts/)):
