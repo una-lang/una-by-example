@@ -35,7 +35,7 @@ flowchart LR
     P -->|"remember: pop at the front when 4 are held"| X
 ```
 
-The usual form copies the originator's fields into a separate memento object hidden from a caretaker; here the snapshot is the draft value itself, since no value changes in place.
+The usual form copies the originator's fields into a separate memento object hidden from a caretaker; here the snapshot is the draft value itself, since a kept draft cannot be changed through another name.
 
 ## Una's form
 
