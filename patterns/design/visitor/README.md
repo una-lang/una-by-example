@@ -14,6 +14,30 @@ The nodes are the variants of one sum kind, and each operation is one function t
 
 A shop builds price quotes. A quote is an item at a price, two quotes added up, or a quote with an amount taken off. The shop needs the amount to pay, the number of items, and a line to show the customer, and next month it will need more: a breakdown for the accountant, a check of every discount. The kinds of node change rarely. The operations change often, and each one should be written in one place, without a method added to every kind of node.
 
+## How it works
+
+A visitor keeps each operation on a tree in one place, instead of spreading it over the kinds of node as one method each. The kinds of node stay fixed, and a new operation is new code that walks the tree. Reach for it when the set of node kinds rarely changes and the operations change often, as with a syntax tree or a price quote. When new kinds of node arrive more often than new operations, the trade runs the other way: a new kind of node costs an arm in every operation, and the checker lists those arms. When the one operation is running a small language, the walk is an [Interpreter](/patterns/design/interpreter/).
+
+The quote that `main` builds is a tree of six nodes, and `amount` and `items` each walk it with one `when`, combining what the branches return:
+
+```mermaid
+flowchart TD
+    accTitle: The quote of the run as a tree of six nodes, each labeled with its variant and with what amount and items return for it, computed from its branches
+    R["Both: amount 25290, items 3"]
+    Q["Off(by: 2500): 26890 is above 2500, so amount 24390, items 2"]
+    B["Both: amount 26890, items 2"]
+    D["Item(name: desk, cents: 24900): amount 24900, items 1"]
+    L["Item(name: lamp, cents: 1990): amount 1990, items 1"]
+    V["Item(name: delivery, cents: 900): amount 900, items 1"]
+    R -->|a| Q
+    R -->|b| V
+    Q -->|of| B
+    B -->|a| D
+    B -->|b| L
+```
+
+There is no `accept` method and no interface of visit methods: `when` reads the variant of each node directly.
+
 ## Una's form
 
 The tree is a sum kind whose variants refer to the kind itself. Una has no classes and no methods on them, so there is nothing to visit: an operation is a plain function that decides by `when` and calls itself on the branches.

@@ -14,6 +14,26 @@ No classes and no constructors: a function names the services it needs in its he
 
 A shop takes orders. Placing an order writes to a log and charges a payment provider. The code that places the order should not decide where the log goes or which provider takes the money: when the shop runs, the log goes to the console; in a test, it goes nowhere and the provider is a sandbox. Several modules write to the log, and they should all agree on what a logger is. Someone reading the code should be able to tell which parts can log and which can move money, without reading every body.
 
+## How it works
+
+Dependency injection takes the choice of a service out of the code that uses it. The code names what it needs, such as a logger or a payment provider, and the code that starts the program decides which one it gets. Reach for it when the same code must run with different services, a console in production and a quiet logger in a test, and readers should see what each part depends on. A plain value that changes from call to call needs none of this: pass it as an argument. When one shared, fixed thing is all that is needed, such as settings, see [Singleton](/patterns/design/singleton/).
+
+In this entry, `main` chooses the logger, `day` chooses the payment provider, and `place` names both and chooses neither:
+
+```mermaid
+flowchart TD
+    accTitle: main installs a logger around each call of day, day installs the sandbox gateway around each call of place, and place and the sandbox log through whichever logger main chose
+    M[main] -->|"with @log = to_console(prefix)"| D[day]
+    M -->|"then with @log = silent()"| D
+    D -->|"with @gateway = sandbox(), once per order"| P["place(item, cents)"]
+    P -->|"pay(cents)"| G["sandbox, the installed Gateway"]
+    P -->|"info: order, then charged after pay"| L["the installed Log: to_console or silent"]
+    G -->|"info: sandbox paid, between the two"| L
+    L -->|"print, to_console only"| C[Console]
+```
+
+There is no container or constructor: each choice is a `with` written where the service is chosen, and the logger reaches `sandbox` because the handler's own `uses @log` becomes a need of `day`, which `main` meets.
+
 ## Una's form
 
 Una has no classes, so there is no constructor to take the services and no field to keep them in. A service is a capability, declared once, in a module of its own, and imported by every module that uses it:

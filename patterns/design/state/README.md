@@ -14,6 +14,30 @@ The stages are the variants of one kind, each with only the data it has, and one
 
 An order in a shop starts as a cart, is paid, is shipped, or is cancelled. What the customer may do depends on the stage. Items can be added only to a cart. A paid order can be cancelled with the money back. A shipped order can no longer be cancelled. Each stage also knows different things: a cart knows how many items it holds, a paid order knows what was paid, a cancelled one knows what was refunded. When someone adds a new stage, such as a returned order, every place that decides by stage must learn about it, and nothing should let one be missed.
 
+## How it works
+
+The State pattern models something that moves through stages, where what an action does depends on the current stage. Each stage holds only what is known in it, and the rules say which action moves it to which stage. Reach for it when there are several stages and several actions, and the rules differ from one stage to the next. With two stages and one action, a flag and an `if` say the same thing more simply, and when an earlier stage must be brought back for an undo, a [Memento](/patterns/design/memento/) is the piece to add.
+
+`step` and its helper `in_cart` move an order between the four stages of this entry's program:
+
+```mermaid
+stateDiagram-v2
+    accTitle: step moves an order from Cart to Paid, Shipped or Cancelled, and a shipped or cancelled order stays as it is whatever the action
+    direction LR
+    [*] --> Cart: main starts with an empty cart
+    Cart --> Cart: Add, one more item
+    Cart --> Cart: Pay with no items, or Ship, unchanged
+    Cart --> Paid: Pay, when the cart holds items
+    Cart --> Cancelled: Cancel, refund 0
+    Paid --> Shipped: Ship, keeps the cents
+    Paid --> Cancelled: Cancel, refund the cents
+    Paid --> Paid: Add or Pay, unchanged by the else arm
+    Shipped --> Shipped: any action, unchanged
+    Cancelled --> Cancelled: any action, unchanged
+```
+
+Many state machines refuse an action that does not fit the stage; this one returns the order as it was, so the late `Cancel` of the run prints the shipped order a second time.
+
 ## Una's form
 
 The stages are a sum kind. Each variant carries the fields that exist in that stage, and no others, so a cart has no amount paid and a cancelled order has no item count. The actions are a second sum kind.

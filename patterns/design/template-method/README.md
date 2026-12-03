@@ -14,6 +14,29 @@ A fixed sequence that owns its result, and steps that each keep a promise.
 
 Every payslip is made the same way: work out the gross pay, work out what is withheld from it, pay the rest. How the gross is worked out differs between an employee on a salary and a contractor, and so does what is withheld. The sequence should be written once, and a new kind of contract should not be able to change it, or to make a payslip that pays less than nothing.
 
+## How it works
+
+Template method writes the order of the steps once, and leaves some of the steps to be filled in for each case. The fixed part decides when each step runs and what is done with its answer; the parts that vary only answer. Reach for it when every case follows the same sequence and only a few steps differ, and the sequence must not drift from case to case. When the whole procedure differs from one case to the next, and there is no shared sequence to protect, swap the whole rule with [Strategy](/patterns/design/strategy/) instead.
+
+In this entry, `payslip` is the sequence, and the handler installed as `@rules` answers its two steps:
+
+```mermaid
+sequenceDiagram
+    accTitle: payslip asks the installed PayRules handler for the gross pay, then for what is withheld from it, and works out the net pay itself
+    participant C as main
+    participant P as payslip
+    participant H as salaried or contractor
+    C->>P: payslip(hours) with @rules = a handler
+    P->>H: gross(hours)
+    H-->>P: gross, at least 0
+    P->>H: withheld(gross)
+    H-->>P: withheld, from 0 to gross
+    Note over P: net = gross - withheld
+    P-->>C: Payslip(gross, withheld, net)
+```
+
+The usual form is a base class whose method calls steps that subclasses override; here the steps are the operations of a capability, and a handler gives them without seeing the sequence.
+
 ## Una's form
 
 The sequence is one function. The steps that differ are the operations of one capability, each with a contract, and a kind of contract is a handler that gives all of them.
@@ -80,8 +103,8 @@ handler salaried(salary: Nat, allowance: Nat, levy: Nat) for PayRules
     else
       levy
 
---- A day rate up to 160 hours and a higher one above, with nothing withheld: a contractor pays
---- their own taxes.
+--- A fixed month up to 160 hours and a flat overtime sum on top above that, with nothing
+--- withheld: a contractor pays their own taxes.
 handler contractor(month: Nat, overtime: Nat) for PayRules
   op gross(hours) = if hours <= 160 then month else month + overtime
   op withheld(gross) = 0

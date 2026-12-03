@@ -14,6 +14,35 @@ A draft you fill in steps, and a finished kind that only whole values can enter.
 
 A meeting has a title, hours, a room and guests. They arrive one at a time: the title first, the room once one is free, a guest whenever someone accepts. Until the last part is in, the meeting is not a meeting: it may end before it starts, or invite more people than the room seats. Code that puts it on the calendar must never be handed one of those.
 
+## How it works
+
+A builder separates putting a value together from using it. The parts go into a draft one call at a time, and one final step checks the draft and hands out the finished value, or says what is missing. Reach for it when a value has many parts that arrive at different moments, and a half-made value must never reach the code that uses it. When every part is known at once, write the value in one expression with its named fields instead. When the question is only which kind of value to make, not how to assemble one, see [Factory method](/patterns/design/factory-method/).
+
+In this entry, a `Draft` is filled step by step, and `book` turns it into a `Meeting` or fails with the first part it lacks:
+
+```mermaid
+flowchart TD
+    accTitle: A Draft is filled with hours, a room and guests, then book checks it in three steps and returns it as a Meeting or fails with what it lacks
+    D["draft(title): 0 hours, 0 seats, 0 guests"] --> H["hours(edit draft, start, finish)"]
+    H --> R["room(edit draft, seats)"]
+    R --> I["invite(edit draft), once per guest"]
+    I --> O["outcome: attempt book_copy, which books a copy with book(take copy)"]
+    D -->|"the Retro draft, no step taken"| O
+    O --> T{"title empty?"}
+    T -->|yes| E1[NoTitle]
+    T -->|no| B{"start below 0, finish not after start, or finish after 24?"}
+    B -->|yes| E2["BadHours(start, finish)"]
+    B -->|no| F{"more guests than seats?"}
+    F -->|yes| E3["Full(seats, guests)"]
+    F -->|no| M["the draft, returned as a Meeting"]
+    M --> L["line(meeting)"]
+    E1 --> Y["reason(problem)"]
+    E2 --> Y
+    E3 --> Y
+```
+
+There is no builder object with a `build` method: the draft is a plain record changed through `edit`, and the rule a finished value keeps belongs to the kind `Meeting`, however the value was made.
+
 ## Una's form
 
 There are two kinds. `Draft` is the record being filled. `Meeting` is the same record with a condition, a refined kind: a value is a `Meeting` only if the verifier can prove the condition where the value enters the kind.

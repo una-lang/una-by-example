@@ -14,6 +14,35 @@ The code that changes something announces it through a capability, and the liste
 
 A shop sells lamps. Each sale must reach the till. When the stock runs low, the purchasing team must be told to reorder. Later the shop adds a screen in an aisle that shows the stock, and next year something else will want to know. The function that records a sale should not change each time someone new wants to hear about it, and should not be able to do anything to them beyond telling them.
 
+## How it works
+
+An observer setup lets the code that changes something announce the change, while the parts that care about it are named somewhere else. The code that announces does not know who listens or how many listeners there are, and listeners come and go without a change to it. Reach for it when several independent parts react to the same event and new ones keep arriving. When there is one listener that never changes, a direct call is simpler, and when the listeners must also coordinate with each other, a [Mediator](/patterns/design/mediator/) keeps that traffic in one place.
+
+In this entry's program, `sell` announces through the `Changes` capability, and the `to_all` handler hands each change to every listener of the list it was given:
+
+```mermaid
+flowchart TD
+    accTitle: sell announces Sold after every sale and Low when fewer than floor are left, and the to_all handler hands each change to deliver for every listener of its list, which prints it or ignores it
+    M["main: sells twice, the second time with a new list, Shelf(aisle: 3) appended"] -->|"with @changes = to_all(list)"| S["sell: left = stock - count"]
+    S --> A1["@changes.announce(Sold(item, left))"]
+    A1 --> F{"fewer than floor left?"}
+    F -->|yes| A2["@changes.announce(Low(item, left))"]
+    F -->|no| R["sell returns left"]
+    A2 --> R
+    A1 --> T["handler to_all: for each listener, in list order"]
+    A2 --> T
+    T --> D{"deliver: when listener"}
+    D -->|Till| DT{"when change"}
+    DT -->|Sold| P1["print the sale on the till"]
+    DT -->|Low| N1["unit, nothing printed"]
+    D -->|"Buyer(name)"| DB{"when change"}
+    DB -->|Low| P2["print a reorder to name"]
+    DB -->|Sold| N2["unit, nothing printed"]
+    D -->|"Shelf(aisle)"| P3["print describe(change) on the aisle display"]
+```
+
+The usual subject keeps a list of callbacks; here `sell` keeps nothing, and the list of listeners is plain data that `main` hands to the handler.
+
 ## Una's form
 
 The usual form keeps a list of callbacks in the object that changes, and calls each one. Una refuses half of that: a function value that uses a capability, such as one that prints, is second-class, and cannot be kept in a list. So the form has two parts.
@@ -133,7 +162,7 @@ test "a change is described in a few words"
   expect result == "lamp low"
 ```
 
-`una run .` prints two sales. The first is heard by the till and the purchasing team. The second is heard by them and by the aisle screen added in between, and it also brings the stock below the floor:
+`una run .` prints two sales. The first is heard by the till alone: purchasing listens only for low stock, and the first sale leaves 8, not below the floor. The second is heard by them and by the aisle screen added in between, and it also brings the stock below the floor:
 
 ```text include="program/expected/output.txt"
 till: sold lamp, 8 left
@@ -238,6 +267,6 @@ In Una the subject holds nothing: it announces through a capability, and whoever
 ## Limits
 
 - A listener cannot be arbitrary code. Each kind of listener is a variant, and what it does is written in `deliver`. A plugin from outside the module cannot add a kind of its own.
-- The list is fixed for one `with`. A listener that subscribes in the middle of a call is heard from the next `with` on, as the second sale shows. Nothing is told about a change made before it was in the list.
+- The list is fixed for one `with`. A listener added to a new list between two calls is heard from the next `with` on, as the second sale shows. Nothing is told about a change made before it was in the list.
 - A handler holds no state between calls, so `to_all` cannot count or remember announcements. A listener that must keep a total needs a value its caller owns.
 - Delivery is synchronous and in order. A slow listener slows the sale.

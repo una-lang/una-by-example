@@ -14,6 +14,39 @@ A handler of a capability that uses the same capability: installed inside anothe
 
 A shop keeps its monthly reports in a store. Some days the shop wants a line of log before each save. Some days it wants long reports kept out. Sometimes it wants both, and the order matters: is a report that was kept out still logged? The code that writes the report should not change for any of this, and neither should the store.
 
+## How it works
+
+A decorator adds a step around a service, such as a log, a limit or a cache, and keeps the service's interface, so the code that calls it does not change. Layers stack, and the order of the stack decides what happens: a log in front of a limit sees every request, and a log behind it sees only the requests let through. Reach for it when the added steps are optional, combine in different ways, and do not change what the service means. When the added step is an access check on who may reach the service, rather than a limit on what is sent, a [Proxy](/patterns/design/proxy/) names that intent, and when the interface itself must change, an [Adapter](/patterns/design/adapter/) does.
+
+In the third save of the program, the log is installed in front of the cap, the cap in front of the printed store, and the July report is too long to keep:
+
+```mermaid
+sequenceDiagram
+    accTitle: In the third save, archive calls save on the log, the log prints a line and hands the save to the cap, and the cap answers 0 for the long July report without reaching the printed store
+    participant M as main
+    participant A as archive
+    participant L as logged
+    participant C as capped at 12
+    participant P as printed
+    Note over M,P: archive_capped installs capped(12) over printed, and archive_logged installs logged over capped
+    M->>A: archive(july), through archive_capped and archive_logged
+    A->>L: save(report-july, sales for july)
+    L->>L: print the log line for report-july
+    L->>C: save(name, body)
+    alt body longer than max, as in the July save
+        C-->>L: 0
+    else body within max
+        C->>P: save(name, body)
+        P->>P: print the kept line
+        P-->>C: the length of the body
+        C-->>L: the length of the body
+    end
+    L-->>A: the answer of the cap
+    A-->>M: 0 characters kept
+```
+
+A decorator usually holds the object it wraps in a field; here the inner store is whichever handler of `Store` is in force where the decorator is installed with `with`.
+
 ## Una's form
 
 The store is a capability, and the real store is a handler of it. A decorator is one more handler of the same capability, which declares that it uses that capability itself:
