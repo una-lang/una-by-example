@@ -1,8 +1,18 @@
 module shelf
 
---- Prints the price of a desk lamp, written with a decimal point.
+--- Prints what an `F64` makes of the prices on a shelf tag, and the same sums in cents.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = 19.90
-  @console.print("{lamp}")
+  const lamp = 19.90
+  const wrap = 0.10
+  const card = 0.20
+  @console.print("a lamp: {lamp}")
+  @console.print("three lamps: {lamp * 3.0}")
+  @console.print("a lamp in cents: {lamp * 100.0}")
+  @console.print("gift wrap and a card: {wrap + card}")
+  const lamp_cents = 1_990
+  const wrap_cents = 10
+  const card_cents = 20
+  @console.print("three lamps, in cents: {lamp_cents * 3}")
+  @console.print("gift wrap and a card, in cents: {wrap_cents + card_cents}")

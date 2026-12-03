@@ -4,9 +4,9 @@ module receipt
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let sku = "RUG-07"
-  let units = 2
-  let empty = ""
+  const sku = "RUG-07"
+  const units = 2
+  const empty = ""
   @console.print("{units} x {sku} \{gift\}")
   @console.print("[{empty}] has {empty.len} characters, {sku} has {sku.len}")
   @console.print("Thank you\nCome again")

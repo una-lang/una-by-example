@@ -15,7 +15,7 @@ box_for(grams: Int) -> Text
   if grams <= 1_000
     "small box"
   else if grams <= 5_000
-    let kilos = (grams + 999) / 1_000
+    const kilos = (grams + 999) / 1_000
     "medium box for {kilos} kg"
 
 --- Prints one line for each place an `if` can stand.
@@ -26,7 +26,7 @@ pub main() -> Unit
   @console.print("{zone_name(1)}, {zone_name(2)}, {zone_name(7)}")
   @console.print("{handling(4_500)}, {handling(12_000)}")
   @console.print("{box_for(800)}; {box_for(3_200)}; {box_for(9_000)}")
-  let units = 1
-  let word = if units == 1 then "unit" else "units"
+  const units = 1
+  const word = if units == 1 then "unit" else "units"
   @console.print("{units} {word}")
   @console.print(if units > 10 then "a bulk order" else "a regular order")

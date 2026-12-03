@@ -1,2 +1,2 @@
+error U7008 at ita.una:6:9: `run entry` `morning` is not a module of this package
 error U1008 at src/morning.una:1:8: module `notices` is in `src/morning.una`, which must hold module `morning`
-error U7002 at una.toml:7:9: [run] entry `morning` is not a module of this package

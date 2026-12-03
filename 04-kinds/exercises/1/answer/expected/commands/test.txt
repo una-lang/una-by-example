@@ -1,18 +1,18 @@
 $ una test .
-example pricing "each zone has its price" ... ok
-example pricing "the nearest zone is the cheapest" ... ok
-example pricing "abroad costs the most" ... ok
-example pricing "500 g is still the lightest band" ... ok
-example pricing "501 g is the next band" ... ok
-example pricing "2 kg is the last gram of the middle band" ... ok
-example pricing "over 2 kg pays the most" ... ok
-example pricing "standard speed is free" ... ok
-example pricing "express at home costs 500" ... ok
-example pricing "express abroad costs 900" ... ok
-example pricing "the door costs extra" ... ok
-example pricing "a locker costs 100 cents, and is named" ... ok
-example pricing "a store is free, and named" ... ok
-example pricing "the total adds the four charges" ... ok
-example pricing "express changes the speed and nothing else" ... ok
+test pricing "each zone has its price" ... ok
+test pricing "the nearest zone is the cheapest" ... ok
+test pricing "abroad costs the most" ... ok
+test pricing "500 g is still the lightest band" ... ok
+test pricing "501 g is the next band" ... ok
+test pricing "2 kg is the last gram of the middle band" ... ok
+test pricing "over 2 kg pays the most" ... ok
+test pricing "standard speed is free" ... ok
+test pricing "express at home costs 500" ... ok
+test pricing "express abroad costs 900" ... ok
+test pricing "the door costs extra" ... ok
+test pricing "a locker costs 100 cents, and is named" ... ok
+test pricing "a store is free, and named" ... ok
+test pricing "the total adds the four charges" ... ok
+test pricing "express changes the speed and nothing else" ... ok
 
-15 examples: 15 passed, 0 failed
+15 tests: 15 passed, 0 failed

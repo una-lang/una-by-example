@@ -1,13 +1,13 @@
 --- a/src/morning.una
 +++ b/src/morning.una
 @@ -85,3 +85,10 @@
- example "the help desk says where to go"
+ test "the help desk says where to go"
    do help_desk()
    expect result == "Questions? Ask at the help desk by the main door"
 +
 +--- How long customers have to bring an item back.
 +pub returns_policy() -> Text = ""
 +
-+example "returns are free for 30 days"
++test "returns are free for 30 days"
 +  do returns_policy()
 +  expect result == "Returns are free within 30 days"

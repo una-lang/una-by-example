@@ -10,17 +10,21 @@ pub matches(name: Text, typed: Text) -> Bool = name.to_lower.contains_text(part:
 
 --- The last part of a product's web address: the name in small letters, with dashes for the
 --- comma and the spaces.
-pub web_name(name: Text) -> Text = name.trim.to_lower.replace(pattern: ",", by: "").replace(pattern: " ", by: "-")
+pub web_name(name: Text) -> Text = name.trim.to_lower.replace(pattern: ",",
+  by: ""
+).replace(pattern: " ", by: "-")
 
 --- The line the search shows for one product and one search.
-pub search_line(name: Text, typed: Text) -> Text = "[{typed}] in {name}: {matches(name, typed: typed)}"
+pub search_line(name: Text,
+  typed: Text
+) -> Text = "[{typed}] in {name}: {matches(name, typed: typed)}"
 
 --- Prints four searches, and the web address of a product.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = "Desk lamp, Brass"
-  let rug = "Wool rug, natural"
+  const lamp = "Desk lamp, Brass"
+  const rug = "Wool rug, natural"
   @console.print(search_line(lamp, typed: "LAMP "))
   @console.print(search_line(rug, typed: "LAMP "))
   @console.print(search_line(rug, typed: " wool"))

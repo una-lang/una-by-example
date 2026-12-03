@@ -30,7 +30,7 @@ opening(delivery: Delivery) -> Text
 =
   when delivery
     is AtStore(store, opens) ->
-      let closes = opens + 9
+      const closes = opens + 9
       "{store}, {opens}:00 to {closes}:00"
     else -> "any time"
 
@@ -45,13 +45,13 @@ handover(delivery: Delivery) -> Text
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let store = AtStore(store: "Harbour Road", opens: 9)
-  let locker = AtLocker(locker: "Station 14")
+  const store = AtStore(store: "Harbour Road", opens: 9)
+  const locker = AtLocker(locker: "Station 14")
   @console.print(pickup_note(store))
   @console.print("{store_name(store)}; {store_name(AtDoor)}")
   @console.print("{locker_code(locker)}; {locker_code(store)}")
   @console.print(opening(store))
-  let urgent = when locker
+  const urgent = when locker
     is AtDoor -> "no"
     else -> "yes"
   @console.print("collect soon: {urgent}")

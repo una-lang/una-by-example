@@ -4,5 +4,5 @@ module delivery
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let postal_code = "02134"
+  const postal_code = "02134"
   @console.print("Deliver to {postal_code}")

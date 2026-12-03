@@ -1,7 +1,7 @@
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -70,7 +70,7 @@
- express(parcel: Parcel) -> Parcel = Parcel(order: parcel.order, grams: parcel.grams, zone: parcel.zone, speed: Express, delivery: parcel.delivery)
+@@ -72,7 +72,7 @@
+ )
  
  --- One line of the price list. Interpolating `charge.item` needs `Eq`.
 -charge_line[T: Eq](charge: Charge[T]) -> Text = "  {charge.item}: {charge.cents} cents"

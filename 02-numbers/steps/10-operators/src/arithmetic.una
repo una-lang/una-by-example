@@ -4,8 +4,8 @@ module arithmetic
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let units = 7
-  let per_box = 2
+  const units = 7
+  const per_box = 2
   @console.print("{units + per_box}, {units - per_box} and {units * per_box}")
   @console.print("{units / per_box} full boxes, {units mod per_box} unit left over")
   @console.print("{-units} and {per_box - units}")

@@ -32,7 +32,7 @@ pickup_note(delivery: Delivery) -> Text
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let store = AtStore(store: "Harbour Road", opens: 9)
+  const store = AtStore(store: "Harbour Road", opens: 9)
   @console.print("{zone_cents(National) + delivery_cents(AtDoor)} cents")
   @console.print("{zone_cents(Abroad) + delivery_cents(store)} cents")
   @console.print(pickup_note(store))

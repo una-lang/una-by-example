@@ -1,0 +1,6 @@
+a lamp: 19.9
+three lamps: 59.699999999999996
+a lamp in cents: 1989.9999999999998
+gift wrap and a card: 0.30000000000000004
+three lamps, in cents: 5970
+gift wrap and a card, in cents: 30

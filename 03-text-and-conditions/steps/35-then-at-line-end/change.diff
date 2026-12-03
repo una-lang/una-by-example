@@ -8,4 +8,4 @@
 +  if grams <= 1_000 then
      "small box"
    else if grams <= 5_000
-     let kilos = (grams + 999) / 1_000
+     const kilos = (grams + 999) / 1_000

@@ -1,7 +1,7 @@
 --- a/src/slip.una
 +++ b/src/slip.una
 @@ -93,3 +93,17 @@
- example "the total is in cents"
+ test "the total is in cents"
    do total_line(8480)
    expect result == "Total paid: 8480 cents"
 +
@@ -11,10 +11,10 @@
 +--- The line with the amount to pay.
 +pub pay_line(cents: Int) -> Text = ""
 +
-+example "shipping is added to the goods"
++test "shipping is added to the goods"
 +  do to_pay(8480, shipping: 450)
 +  expect result == 8930
 +
-+example "the pay line is in cents"
++test "the pay line is in cents"
 +  do pay_line(8930)
 +  expect result == "To pay: 8930 cents"

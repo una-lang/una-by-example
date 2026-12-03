@@ -1,18 +1,18 @@
 ---
 learn: "2"
 title: Numbers
-editions: ["0.2"]
-codes: [U0007, U0101, U1001, U1002, U2001, U2022, U5001]
+editions: ["0.5"]
+codes: [U0007, U1001, U1002, U2001, U2022, U5001]
 time: 50
-builds: A packing slip that a store prints for the box of one order, with examples that test each line
+builds: A packing slip that a store prints for the box of one order, with tests that check each line
 prerequisites: ["1"]
 template: 2
-nav: ["Values, types and let", "Whole numbers: Int", "Fixed-width integers", "Day-to-day: a packing slip", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
+nav: ["Values, types and const", "Whole numbers: Int", "Fixed-width integers", "Day-to-day: a packing slip", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
 ---
 
 # 2 Numbers
 
-A store counts all day: units on a shelf, lines of an order, boxes for a parcel, prices in cents. In chapter 1 every value your programs used was a text. This chapter adds numbers. You learn what a value and its type are, how to give a value a name with `let`, and how to print a number. Then you meet Una's whole numbers, `Int`, which never overflow, and the fixed-width integers, such as `U8`, for the places where a number must fit a set size. You end with the packing slip that goes into the box of an order, checked, run and tested.
+A store counts all day: units on a shelf, lines of an order, boxes for a parcel, prices in cents. In chapter 1 every value your programs used was a text. This chapter adds numbers. You learn what a value and its type are, how to give a value a name with `const`, and how to print a number. Then you meet Una's whole numbers, `Int`, which never overflow, and the fixed-width integers, such as `U8`, for the places where a number must fit a set size. You end with the packing slip that goes into the box of an order, checked, run and tested.
 
 ## What you'll build
 
@@ -32,7 +32,7 @@ Questions? Write to orders@example.invalid and quote the order number.
 
 You will learn to:
 
-- give values names with `let`, and say what type a name holds;
+- give values names with `const`, and say what type a name holds;
 - put numbers into a text, so that `print` can show them;
 - compute with whole numbers: `+`, `-`, `*`, `/` and `mod`, in the right order;
 - keep money exact, as whole cents;
@@ -47,7 +47,7 @@ Una makes each of these a rule that `una check` enforces before the program runs
 
 :::steps
 1. **`Int` has no largest value.** A sum or a product of whole numbers is always exact, however large it grows.
-2. **There are no inexact numbers.** Una has no type for fractions yet, so an amount such as 19.90 is counted in whole cents, the `Int` 1990, and nothing rounds unless the code says how.
+2. **Exact and approximate numbers do not mix.** A number written with a point, such as 19.90, is an `F64`, a binary approximation, and it never mixes with an `Int` in one operation. Money is counted in whole cents, the `Int` 1990, so it stays exact, and nothing rounds unless the code says how.
 3. **A division must be safe.** A division by a value that may be zero does not pass the check, and the check says which value breaks it.
 4. **A fixed size is proved.** Where you choose a type with a set size, every operation on it must be proved to stay inside that size.
 5. **No value changes its type on its own.** A number becomes a text only where the code puts it into one.
@@ -56,7 +56,7 @@ Una makes each of these a rule that `una check` enforces before the program runs
 > [!KEY]
 > A number in Una means exactly what its type says: an `Int` is exact at any size, and a fixed-width value never leaves its range while the program runs.
 
-## 2.1 Values, types and names: `let`
+## 2.1 Values, types and names: `const`
 
 ### What a value is
 
@@ -111,14 +111,14 @@ The message says that the argument of `print`, which is called `line`, must be a
 - A `Text` literal is written between double quotes, on one line, as in chapter 1: `"Desk lamp, brass"`. [Chapter 3](/learn/text-and-conditions/#s3-1) covers texts in full.
 - The one `Unit` value is written `unit`. You rarely write it: a function whose result type is `Unit`, such as `main`, gives it back on its own.
 
-#### Naming a value: `let`
+#### Naming a value: `const`
 
-`let` gives a name to a value, so that the steps after it can use the value by its name:
+`const` gives a name to a value, so that the steps after it can use the value by its name:
 
-- `let lamps = 2` names the value `2` as `lamps`. The type, `Int`, comes from the value.
-- `let lamp_cents: Int = 1_990` writes the type too, after `:`. It is optional, and it tells a reader what the name holds. When it is written, `una check` holds the value to it.
+- `const lamps = 2` names the value `2` as `lamps`. The type, `Int`, comes from the value.
+- `const lamp_cents: Int = 1_990` writes the type too, after `:`. It is optional, and it tells a reader what the name holds. When it is written, `una check` holds the value to it.
 
-A `let` is a step of a body, on a line of its own, like a call of `print`. Such a name is also called a **binding**: it binds a word to a value. A name of a value follows the rules of a function's name: small letters, digits and `_`, starting with a letter, with no `__` and no `_` at the end: `lamps`, `lamp_cents`, `sku2`.
+A `const` is a step of a body, on a line of its own, like a call of `print`. Such a name is also called a **binding**: it binds a word to a value. A name of a value follows the rules of a function's name: small letters, digits and `_`, starting with a letter, with no `__` and no `_` at the end: `lamps`, `lamp_cents`, `sku2`.
 
 #### Putting values into a text
 
@@ -128,7 +128,7 @@ That is how a program prints a number: it puts the number into a text, and print
 
 ### Each step is a package
 
-Each example of this chapter, and of every chapter after it, is a package of its own, made as in [chapter 1, Making the package](/learn/hello/#making-the-package): a directory with `una.toml`, `verification.lock` and the module under `src/`. The book calls these packages the chapter's **steps**. Each one has a name such as `steps/03-values`: the number orders the steps in the download.
+Each example of this chapter is a package of its own, made as in [chapter 1, Making the package](/learn/hello/#making-the-package): a directory with `ita.una`, `ita.lock` and the module under `src/`. Its `ita.una` names edition `0.5`, the newest edition, which is a preview. The book calls these packages the chapter's **steps**. Each one has a name such as `steps/03-values`: the number orders the steps in the download.
 
 You can type each step, or take it whole from the chapter's download, `02-numbers.tar.gz`, which holds every package of this chapter. To make a step by hand next to the package of chapter 1, start in your home directory. A new terminal starts there already; if your terminal is still in `hello`, go up to your home directory with `cd ..` (`..` is the path of the directory above). Then make the new directory as before:
 
@@ -139,7 +139,7 @@ cd values
 mkdir src
 ```
 
-Then write `una.toml`, `src/values.una` and `verification.lock` with your editor. `verification.lock` is the same in every package of this book. The manifest names the package and the module that `una run .` starts, here `values`, and grants the console, as in chapter 1.
+Then write `ita.una` and `src/values.una` with your editor, and run `una ita lock` to write `ita.lock`, as in chapter 1. The manifest, `ita.una`, names the package and the module that `una run .` starts, here `values`, and grants the console. `ita.lock` is the same in every package of this chapter.
 
 ### Values in a store
 
@@ -149,31 +149,31 @@ This program names four values, two texts and two numbers, and prints them and w
 ```una include="steps/03-values/src/values.una" title="steps/03-values/src/values.una" verified="check, run"
 module values
 
---- Prints a few values of two types, named with `let`, and what is computed from them.
+--- Prints a few values of two types, named with `const`, and what is computed from them.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let sku = "LAMP-01"
-  let name: Text = "Desk lamp, brass"
-  let lamps = 2
-  let lamp_cents: Int = 1_990
+  const sku = "LAMP-01"
+  const name: Text = "Desk lamp, brass"
+  const lamps = 2
+  const lamp_cents: Int = 1_990
   @console.print(sku)
   @console.print(name)
   @console.print("{lamps}")
   @console.print("{lamps} x {sku}")
   @console.print("{lamps * lamp_cents} cents for {lamps} lamps")
-  let total = lamps * lamp_cents
+  const total = lamps * lamp_cents
   @console.print("Total: {total} cents")
 ```
 
-1. **`let sku = "LAMP-01"`.** A name for a `Text`. A **SKU**, a stock keeping unit, is the code a store gives each product.
-2. **`let name: Text = "Desk lamp, brass"`.** A `Text` with its type written out.
-3. **`let lamps = 2`.** A name for an `Int`.
-4. **`let lamp_cents: Int = 1_990`.** An `Int` with its type written out. Money is kept in **cents**, whole numbers, so that nothing ever rounds by accident; [section 2.2](#s2-2) says why.
+1. **`const sku = "LAMP-01"`.** A name for a `Text`. A **SKU**, a stock keeping unit, is the code a store gives each product.
+2. **`const name: Text = "Desk lamp, brass"`.** A `Text` with its type written out.
+3. **`const lamps = 2`.** A name for an `Int`.
+4. **`const lamp_cents: Int = 1_990`.** An `Int` with its type written out. Money is kept in **cents**, whole numbers, so that nothing ever rounds by accident; [section 2.2](#s2-2) says why.
 5. **`@console.print(sku)`.** A name of a `Text` can go to `print` as it is.
 6. **`@console.print("{lamps}")`.** A number goes into a text first: the text holds only the number.
 7. **`"{lamps * lamp_cents} cents for {lamps} lamps"`.** A computation and a name inside one text.
-8. **`let total = lamps * lamp_cents`.** A name for a computed value. The computation runs once, at this line, and `total` holds its result.
+8. **`const total = lamps * lamp_cents`.** A name for a computed value. The computation runs once, at this line, and `total` holds its result.
 :::
 
 `una run .` prints:
@@ -199,32 +199,32 @@ module opening
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let opens = 9
-  let closes = 18
+  const opens = 9
+  const closes = 18
   @console.print("Open today from {opens}:00 to {closes}:00")
-  let hours = closes - opens
+  const hours = closes - opens
   @console.print("That is {hours} hours of trading")
-  let cutoff = closes - 1
+  const cutoff = closes - 1
   @console.print("Orders placed before {cutoff}:00 ship today")
 ```
 
-1. **`let opens = 9` and `let closes = 18`.** The two hours that everything else comes from.
+1. **`const opens = 9` and `const closes = 18`.** The two hours that everything else comes from.
 2. **`"Open today from {opens}:00 to {closes}:00"`.** A text with two interpolations. The `:00` after each brace is plain text.
-3. **`let hours = closes - opens`.** A computed value, 9, named for what it means.
-4. **`let cutoff = closes - 1`.** The last hour at which an order ships the same day.
+3. **`const hours = closes - opens`.** A computed value, 9, named for what it means.
+4. **`const cutoff = closes - 1`.** The last hour at which an order ships the same day.
 :::
 
 Its manifest names the package and its module `opening`:
 
-```toml include="steps/04-opening/una.toml" title="steps/04-opening/una.toml"
-[package]
-name = "opening"
-version = "0.1.0"
-edition = "0.2"
+```una include="steps/04-opening/ita.una" title="steps/04-opening/ita.una"
+ita opening
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "opening"
-grants = ["console"]
+run
+  entry opening
+  grants
+    console
 ```
 
 `una run .` prints:
@@ -235,28 +235,28 @@ That is 9 hours of trading
 Orders placed before 17:00 ship today
 ```
 
-When the store changes its closing time, one line changes, `let closes = 18`, and the three printed lines follow it.
+When the store changes its closing time, one line changes, `const closes = 18`, and the three printed lines follow it.
 
 ### How values and names behave
 
 #### A value keeps its type
 
-No value turns into another type on its own. An `Int` becomes part of a text only where the code puts it in braces, and a text never turns into a number on its own. A name with a written type holds the value to that type. Write the price as a text, `let lamp_cents: Int = "1990"`, and `una check .` reports:
+No value turns into another type on its own. An `Int` becomes part of a text only where the code puts it in braces, and a text never turns into a number on its own. A name with a written type holds the value to that type. Write the price as a text, `const lamp_cents: Int = "1990"`, and `una check .` reports:
 
 ```text include="steps/07-declared/expected/rendered.txt#L1-L6"
 [U2001] Error: `lamp_cents` is declared as `Int`, found `Text`
-    ╭─[ src/values.una:10:25 ]
+    ╭─[ src/values.una:10:27 ]
     │
- 10 │   let lamp_cents: Int = "1990"
-    │                         ───┬──
-    │                            ╰──── `lamp_cents` is declared as `Int`, found `Text`
+ 10 │   const lamp_cents: Int = "1990"
+    │                           ───┬──
+    │                              ╰──── `lamp_cents` is declared as `Int`, found `Text`
 ```
 
 The quotes make `"1990"` a `Text`, four characters, not the number. The message names the binding, the type it was given, and the type it got.
 
 #### A name exists from its line on
 
-The steps of a body run in order, from the top, and a name exists only from the `let` that makes it. Move `let hours` of `opening` one line down, under the line that prints it:
+The steps of a body run in order, from the top, and a name exists only from the `const` that makes it. Move `const hours` of `opening` one line down, under the line that prints it:
 
 ```text include="steps/06-before/expected/rendered.txt#L1-L6"
 [U1001] Error: cannot find name `hours` in this module, its imports or the prelude
@@ -271,29 +271,29 @@ At line 10 the name `hours` does not exist yet, so `una check .` cannot find it.
 
 #### A name is made once
 
-A body makes each name once. Reuse a name for a new value, as `let lamps = lamps * lamp_cents` would in `values`, and `una check .` points at both lines:
+A body makes each name once. Reuse a name for a new value, as `const lamps = lamps * lamp_cents` would in `values`, and `una check .` points at both lines:
 
 ```text include="steps/05-twice/expected/rendered.txt"
 [U1002] Error: `lamps` is already bound in this scope; a local cannot rebind another
-    ╭─[ src/values.una:16:7 ]
+    ╭─[ src/values.una:16:9 ]
     │
-  9 │   let lamps = 2
-    │       ──┬──
-    │         ╰──── first defined here
+  9 │   const lamps = 2
+    │         ──┬──
+    │           ╰──── first defined here
     │
- 16 │   let lamps = lamps * lamp_cents
-    │       ──┬──
-    │         ╰──── `lamps` is already bound in this scope; a local cannot rebind another
+ 16 │   const lamps = lamps * lamp_cents
+    │         ──┬──
+    │           ╰──── `lamps` is already bound in this scope; a local cannot rebind another
     │
     │ Note: run `una explain U1002` for an explanation
 ────╯
 ```
 
-In the message, a **scope** is the part of the code where a name exists, here the body of the function, and a **local** is a name made inside it with `let`. If one name could hold two values, a reader would have to know which line they stand on to know what it means. Give the new value a name of its own, such as `total`.
+In the message, a **scope** is the part of the code where a name exists, here the body of the function, and a **local** is a name made inside it with `const`. If one name could hold two values, a reader would have to know which line they stand on to know what it means. Give the new value a name of its own, such as `total`.
 
 #### A name keeps its value
 
-A name made with `let` holds its value to the end of the body: no later step can give it another. A count that changes as a program works, such as a running total, uses `let edit` and an assignment, which [chapter 9](/learn/loops/#s9-2) teaches with loops. Every name in this chapter keeps its value.
+A name made with `const` holds its value to the end of the body: no later step can give it another, and `una check` refuses an assignment to it. A count that changes as a program works, such as a running total, is made with `var` instead, as in `var boxes = 1`, and changed by an assignment, such as `boxes = boxes + 1`; [chapter 9](/learn/loops/#s9-2) teaches both with loops. Every name in this chapter is a `const`, and keeps its value.
 
 ### When to name a value
 
@@ -302,9 +302,10 @@ A name made with `let` holds its value to the end of the body: no later step can
 
 | You want to… | Use |
 | --- | --- |
-| Use a value in several steps of one body | `let`, once, then its name |
-| Give a computation a name that says what it means | `let hours = closes - opens` |
-| State what type a name holds, for the reader and the check | `let lamp_cents: Int = 1_990` |
+| Use a value in several steps of one body | `const`, once, then its name |
+| Give a computation a name that says what it means | `const hours = closes - opens` |
+| State what type a name holds, for the reader and the check | `const lamp_cents: Int = 1_990` |
+| Change a value as the program works | `var`, taught with loops in [chapter 9](/learn/loops/#s9-2) |
 | Use the same value in several functions | a function that gives it back, as in [chapter 1](/learn/hello/#s1-4) |
 | Print a number | an interpolation: `"{lamps}"` |
 :::
@@ -318,11 +319,11 @@ A program counts the places in the boxes of an order of mugs:
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let mugs = 6
-  let per_box = 4
-  let boxes = 2
-  let places = boxes * per_box
-  let spare = places - mugs
+  const mugs = 6
+  const per_box = 4
+  const boxes = 2
+  const places = boxes * per_box
+  const spare = places - mugs
   @console.print("{mugs} mugs in {boxes} boxes")
   @console.print("{spare} empty places")
   @console.print("{places - spare} of {places} places taken")
@@ -344,7 +345,7 @@ One more, without code. With `lamps` an `Int` and `sku` a `Text`, which of these
 
 1. `@console.print(lamps)`
 2. `@console.print("{lamps}")`
-3. `let both = lamps * sku`
+3. `const both = lamps * sku`
 4. `@console.print("{lamps} x {sku}")`
 
 :::answer Show the answer
@@ -361,38 +362,62 @@ Most numbers in a store are counts of whole things: units on a shelf, lines of a
 
 ### Why money is whole cents
 
-A price written with a decimal point looks natural, so try it:
+A price written with a decimal point looks natural. In edition `0.5` it is a number, an `F64`, so try a few prices of the store with it, and then the same sums in cents:
 
-```una include="steps/09-fraction/src/shelf.una" title="steps/09-fraction/src/shelf.una"
+:::steps
+```una include="steps/09-fraction/src/shelf.una" title="steps/09-fraction/src/shelf.una" verified="check, run"
 module shelf
 
---- Prints the price of a desk lamp, written with a decimal point.
+--- Prints what an `F64` makes of the prices on a shelf tag, and the same sums in cents.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = 19.90
-  @console.print("{lamp}")
+  const lamp = 19.90
+  const wrap = 0.10
+  const card = 0.20
+  @console.print("a lamp: {lamp}")
+  @console.print("three lamps: {lamp * 3.0}")
+  @console.print("a lamp in cents: {lamp * 100.0}")
+  @console.print("gift wrap and a card: {wrap + card}")
+  const lamp_cents = 1_990
+  const wrap_cents = 10
+  const card_cents = 20
+  @console.print("three lamps, in cents: {lamp_cents * 3}")
+  @console.print("gift wrap and a card, in cents: {wrap_cents + card_cents}")
 ```
 
-```text include="steps/09-fraction/expected/rendered.txt"
-[U0101] Error: `19.90` is a fractional literal; Una's integer literals are decimal
-   ╭─[ src/shelf.una:7:17 ]
-   │
- 7 │   let lamp = 19.90
-   │                 ─┬
-   │                  ╰── `19.90` is a fractional literal; Una's integer literals are decimal
-   │
-   │ Note: run `una explain U0101` for an explanation
-───╯
+1. **`const lamp = 19.90`.** A literal with a point is an **`F64`**: a 64-bit **floating-point** number, which can hold a fraction.
+2. **`lamp * 3.0`.** Three lamps. The 3 is written `3.0`: an `F64` and an `Int` never mix in one operation, and `lamp * 3` does not check.
+3. **`lamp * 100.0`.** The price in cents, as a program that reads prices from shelf tags would compute it.
+4. **`wrap + card`.** Gift wrap at 0.10 and a card at 0.20.
+5. **`lamp_cents`, `wrap_cents` and `card_cents`.** The same prices as `Int` cents, and the same sums.
+:::
+
+`una run .` prints:
+
+```text include="steps/09-fraction/expected/output.txt"
+a lamp: 19.9
+three lamps: 59.699999999999996
+a lamp in cents: 1989.9999999999998
+gift wrap and a card: 0.30000000000000004
+three lamps, in cents: 5970
+gift wrap and a card, in cents: 30
 ```
 
-The message says that `19.90` is a **fractional literal**, a number with a fraction, and that Una's integer literals are written in decimal digits only. Una has no type for numbers with a fraction today.
+Check each line by eye:
 
-For money, whole cents work well. Many languages store a fraction such as 0.10 as a binary approximation, so that adding prices gives totals such as 0.30000000000000004, and every program rounds them in its own way, often without saying so. With whole cents, every sum and product is exact, and the one place a fraction appears, a division, says how it rounds. Money is an `Int` of cents in this chapter and in every chapter of this book.
+- `19.90` prints as `19.9`. An `F64` is printed with the fewest digits that give back the same value, so the zero at the end goes.
+- Three lamps at 19.90 cost 59.70, and the program prints 59.699999999999996.
+- 19.90 is 1990 cents, and the program prints 1989.9999999999998. Rounded down to whole cents, that is 1989, one cent short.
+- 0.10 and 0.20 make 0.30, and the program prints 0.30000000000000004.
 
-### Numbers with a fraction: not in this edition
+An `F64` stores a number in base two, as a binary fraction. As 1/3 has no exact decimal form, 0.333…, most decimal fractions, such as 0.10, 0.20 and 19.90, have no exact binary form. Each literal stands for the nearest value an `F64` holds, and each operation rounds its result to the nearest such value again. The errors are tiny, but they show in a printed total, and an amount rounded down to whole cents can lose one.
 
-Edition `0.2`, which this book uses, has no type for numbers with a fraction. The preview editions add two kinds. A **decimal** type holds amounts such as 19.90 exactly, in base ten, as people write them (edition `0.5`). **Floating-point** types hold approximate values over a very wide range, for measurements and science, where a tiny rounding error does not matter (`F64` in edition `0.3`, `F32` in edition `0.5`). A preview edition may still change ([chapter 19](/learn/editions/)), and this book does not use these types. In edition `0.2`, keep money in cents and measures in whole small units, such as grams or millimeters, all as `Int`.
+The last two lines are exact: 5970 and 30. With whole cents, every sum and product is exact, and the one place a fraction appears, a division, says how it rounds. Money is an `Int` of cents in this chapter and in every chapter of this book.
+
+### Numbers with a fraction in edition `0.5`
+
+Edition `0.5` has two kinds of numbers with a fraction. **Floating-point** types, `F64` and the smaller `F32`, hold approximate values over a very wide range, for measurements and science, where a tiny rounding error does not matter. A **decimal** type holds an amount exactly, in base ten, as people write it, with the number of digits after the point in its type: a `Decimal[2]` holds 19.90 exactly. This chapter shows `F64` only to say why money is not one, and the book does not use these types for money. Keep money in cents and measures in whole small units, such as grams or millimeters, all as `Int`: every rule of this chapter applies to them.
 
 ### How to write integers and arithmetic
 
@@ -427,8 +452,8 @@ An **operator** is a sign that computes a value from the values next to it, its 
 The step tries each operator on 7 units packed 2 to a box:
 
 ```una include="steps/10-operators/src/arithmetic.una#L7-L14" title="steps/10-operators/src/arithmetic.una"
-  let units = 7
-  let per_box = 2
+  const units = 7
+  const per_box = 2
   @console.print("{units + per_box}, {units - per_box} and {units * per_box}")
   @console.print("{units / per_box} full boxes, {units mod per_box} unit left over")
   @console.print("{-units} and {per_box - units}")
@@ -460,19 +485,19 @@ module prices
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = 1_990
-  let rug = 4_500
-  let order = 2 * lamp + rug
+  const lamp = 1_990
+  const rug = 4_500
+  const order = 2 * lamp + rug
   @console.print("order: {order} cents, or {order / 100} units and {order mod 100} cents")
-  let discount = order * 15 / 100
+  const discount = order * 15 / 100
   @console.print("15% off: {discount} cents off, {order - discount} to pay")
-  let refund = -1_205
+  const refund = -1_205
   @console.print("refund: {refund / 100} and {refund mod 100}")
-  let past_64_bits = 9_223_372_036_854_775_807 + 1
+  const past_64_bits = 9_223_372_036_854_775_807 + 1
   @console.print("no overflow: {past_64_bits}")
 ```
 
-1. **`let order = 2 * lamp + rug`.** Multiplication first, then addition: 2 lamps at 1990 cents and a rug at 4500.
+1. **`const order = 2 * lamp + rug`.** Multiplication first, then addition: 2 lamps at 1990 cents and a rug at 4500.
 2. **`order / 100` and `order mod 100`.** Division of two `Int` values gives a whole number and drops the remainder; `mod` gives the remainder. Together they split cents into whole units of money and cents.
 3. **`order * 15 / 100`.** A percentage. Multiply first, then divide, so that nothing is dropped before the division.
 4. **`refund / 100` and `refund mod 100`.** Division of a negative amount.
@@ -507,9 +532,9 @@ module stock
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let on_shelf = 14
-  let reserved = 17
-  let counted = 11
+  const on_shelf = 14
+  const reserved = 17
+  const counted = 11
   @console.print("free to sell: {max(on_shelf - reserved, b: 0)}")
   @console.print("one customer may buy: {min(on_shelf, b: 10)}")
   @console.print("the count is off by {abs(counted - on_shelf)}")
@@ -661,7 +686,7 @@ Una has the **unsigned** types `U8`, `U16`, `U32` and `U64`, which hold 0 and up
 Each is its own type, distinct from `Int` and from the others.
 
 > [!NOTE]
-> The fixed-width types belong to edition `0.2` and later, the edition of every package in this book. In a package of edition `0.1`, `U8` and the others are ordinary names.
+> The fixed-width types belong to edition `0.2` and later, so every package of this chapter, of edition `0.5`, has them. In a package of edition `0.1`, `U8` and the others are ordinary names.
 
 ### Why every operation is proved
 
@@ -689,7 +714,7 @@ The obligation `facings + 1 in 0..255` says that the sum must lie between 0 and 
 
 #### A literal takes the type its place expects
 
-`let copies: U8 = 200` makes 200 a `U8`, since the name's type says so. A literal also takes the type of the parameter it is passed to, or of the other operand of an operator. A literal that does not fit its type does not check, as [How fixed-width integers behave](#how-fixed-width-integers-behave) shows.
+`const copies: U8 = 200` makes 200 a `U8`, since the name's type says so. A literal also takes the type of the parameter it is passed to, or of the other operand of an operator. A literal that does not fit its type does not check, as [How fixed-width integers behave](#how-fixed-width-integers-behave) shows.
 
 #### Method calls
 
@@ -719,13 +744,13 @@ module widths
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let copies: U8 = 200
-  let offset: I8 = -128
-  let largest: U64 = 18_446_744_073_709_551_615
+  const copies: U8 = 200
+  const offset: I8 = -128
+  const largest: U64 = 18_446_744_073_709_551_615
   @console.print("{copies}, {offset} and {largest}")
   @console.print("{copies.to_int() + 100} as an Int")
   @console.print("{copies.wrapping_add(by: 100)} wrapped, {copies.saturating_add(by: 100)} saturated")
-  let count = 42
+  const count = 42
   @console.print("{count.to_u8()} as a U8")
 ```
 
@@ -757,20 +782,20 @@ pub copies(facings: U8) -> U8
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamps: U8 = 4
-  let mugs: U8 = 12
-  let lamp_labels = copies(lamps)
-  let mug_labels = copies(mugs)
+  const lamps: U8 = 4
+  const mugs: U8 = 12
+  const lamp_labels = copies(lamps)
+  const mug_labels = copies(mugs)
   @console.print("{lamp_labels} and {mug_labels} labels")
-  let labels = lamp_labels.to_int() + mug_labels.to_int()
+  const labels = lamp_labels.to_int() + mug_labels.to_int()
   @console.print("{labels} labels in all")
-  let roll: U16 = 1_000
+  const roll: U16 = 1_000
   @console.print("{roll.saturating_sub(by: 1_200)} left on a roll of {roll} after 1200")
 ```
 
 1. **`pub copies(facings: U8) -> U8`.** The label printer reads the number of copies as one byte, so the result is a `U8`. A **facing** is one row of a product on the front of a shelf.
 2. **`requires facings < 255`.** A **precondition**: a rule every caller must meet, written on its own line under the header, before `=`. Here it says that `facings` is less than 255, so that `facings + 1` fits in a `U8`. The verifier proves the addition from it, and checks the rule at each call. [Chapter 5](/learn/contracts/#s5-1) covers preconditions in full.
-3. **`let lamps: U8 = 4`.** A literal takes the type its place expects, here `U8`.
+3. **`const lamps: U8 = 4`.** A literal takes the type its place expects, here `U8`.
 4. **`lamp_labels.to_int() + mug_labels.to_int()`.** Two `U8` values turned into `Int` before they are added. The sum is an `Int`, and cannot overflow.
 5. **`roll.saturating_sub(by: 1_200)`.** Subtraction that stops at the bottom of the range, 0, instead of going below it.
 :::
@@ -791,11 +816,11 @@ A literal that does not fit its type is refused before any proof. Write `300` fo
 
 ```text include="steps/18-literal-range/expected/rendered.txt#L1-L6"
 [U2022] Error: the literal `300` does not fit `U8`, which holds `0` to `255`
-   ╭─[ src/widths.una:7:20 ]
+   ╭─[ src/widths.una:7:22 ]
    │
- 7 │   let copies: U8 = 300
-   │                    ─┬─
-   │                     ╰─── the literal `300` does not fit `U8`, which holds `0` to `255`
+ 7 │   const copies: U8 = 300
+   │                      ─┬─
+   │                       ╰─── the literal `300` does not fit `U8`, which holds `0` to `255`
 ```
 
 The message gives the range of the type, so you can see why: a `U8` holds 0 to 255. A minus sign with its literal counts as one literal, so `-128` fits an `I8`.
@@ -855,20 +880,20 @@ The counterexample, `copies = -1`, is an `Int` that no `U8` can hold. A precondi
 
 ### Check yourself: fixed-width integers
 
-Change the first `let` of `widths` so that the `U8` is computed:
+Change the first `const` of `widths` so that the `U8` is computed:
 
 ```diff include="steps/17-widths..steps/21-constant-overflow:src/widths.una" title="src/widths.una" context="0"
 --- a/src/widths.una
 +++ b/src/widths.una
 @@ -7 +7 @@
--  let copies: U8 = 200
-+  let copies: U8 = 200 + 100
+-  const copies: U8 = 200
++  const copies: U8 = 200 + 100
 ```
 
 Does it still check? And in the original step, what does the last line print, with `roll` holding 500?
 
 ```una include="steps/17-widths/src/widths.una#L15-L16" title="steps/17-widths/src/widths.una"
-  let roll: U16 = 500
+  const roll: U16 = 500
   @console.print("{roll.saturating_sub(by: 600)} and {roll.wrapping_sub(by: 600)}")
 ```
 
@@ -894,21 +919,21 @@ It does not check:
 
 A packing slip goes into every box the store ships. It names the order and the customer, lists each line of the order with its quantity, counts the units and the boxes, and gives the total paid. The warehouse prints it as the box is packed.
 
-The design follows from the job and from what you have learned. Each line of the slip comes from its own function, which takes the values the line shows and gives back its text. Those functions have no `uses` line, so they print nothing, and an example can test each one by its result. `main` names the sample order's values with `let`, calls the functions, and prints what they give back, line by line.
+The design follows from the job and from what you have learned. Each line of the slip comes from its own function, which takes the values the line shows and gives back its text. Those functions have no `uses` line, so they print nothing, and a test can check each one by its result. `main` names the sample order's values with `const`, calls the functions, and prints what they give back, line by line.
 
 ### The slip's package and manifest
 
 The program is one module, `slip`, in a package of its own, made as in [Each step is a package](#each-step-is-a-package), with this manifest:
 
-```toml include="day-to-day/una.toml" title="day-to-day/una.toml"
-[package]
-name = "slip"
-version = "0.1.0"
-edition = "0.2"
+```una include="day-to-day/ita.una" title="day-to-day/ita.una"
+ita slip
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "slip"
-grants = ["console"]
+run
+  entry slip
+  grants
+    console
 ```
 
 ### The lines of the slip
@@ -964,12 +989,12 @@ Money is in cents, as an `Int`: 1990 is 19 units of money and 90 cents. Whole ce
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let order: U32 = 1042
-  let lamps = 2
-  let rugs = 1
-  let units = lamps + rugs
-  let lamp_cents = line_cents(lamps, cents: 1990)
-  let rug_cents = line_cents(rugs, cents: 4500)
+  const order: U32 = 1042
+  const lamps = 2
+  const rugs = 1
+  const units = lamps + rugs
+  const lamp_cents = line_cents(lamps, cents: 1990)
+  const rug_cents = line_cents(rugs, cents: 4500)
   @console.print(title(order))
   @console.print(ship_to(318, email: "customer318@example.invalid"))
   @console.print(item(lamps, sku: "LAMP-01", name: "Desk lamp, brass"))
@@ -982,14 +1007,14 @@ pub main() -> Unit
 
 Read it in two parts:
 
-1. **The six `let` lines** name the order's values. `order` is a `U32`, as `title` takes. `units` is the sum of the two quantities, and `lamp_cents` and `rug_cents` are what `line_cents` gives back for each line.
+1. **The six `const` lines** name the order's values. `order` is a `U32`, as `title` takes. `units` is the sum of the two quantities, and `lamp_cents` and `rug_cents` are what `line_cents` gives back for each line.
 2. **The eight `print` lines** print the slip, each one calling the function of its line. `box_line(boxes(units))` calls `boxes` first, and passes its result to `box_line`.
 
 `ship_to(318, …)` passes a literal where a `U32` is expected, so 318 is a `U32`. The calls with more than one argument label every argument after the first, as in chapter 1: `line_cents(lamps, cents: 1990)`.
 
 ### Why one function per line of the slip
 
-Why so many small functions for a program this size? Each one is a line of the slip that someone may want to change: the wording of the closing line, the layout of an item, the size of a box. A change to one of them touches one line of code and its examples, and the header of each says, without a look at its body, that it only computes a text or a number. The same program written as one `main` with every text in place would be shorter, and nothing in it could be tested except by reading what it prints.
+Why so many small functions for a program this size? Each one is a line of the slip that someone may want to change: the wording of the closing line, the layout of an item, the size of a box. A change to one of them touches one line of code and its tests, and the header of each says, without a look at its body, that it only computes a text or a number. The same program written as one `main` with every text in place would be shorter, and nothing in it could be tested except by reading what it prints.
 
 ### Running it
 
@@ -1037,12 +1062,12 @@ pub closing() -> Text = "Questions? Write to orders@example.invalid and quote th
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let order: U32 = 1042
-  let lamps = 2
-  let rugs = 1
-  let units = lamps + rugs
-  let lamp_cents = line_cents(lamps, cents: 1990)
-  let rug_cents = line_cents(rugs, cents: 4500)
+  const order: U32 = 1042
+  const lamps = 2
+  const rugs = 1
+  const units = lamps + rugs
+  const lamp_cents = line_cents(lamps, cents: 1990)
+  const rug_cents = line_cents(rugs, cents: 4500)
   @console.print(title(order))
   @console.print(ship_to(318, email: "customer318@example.invalid"))
   @console.print(item(lamps, sku: "LAMP-01", name: "Desk lamp, brass"))
@@ -1052,104 +1077,104 @@ pub main() -> Unit
   @console.print(total_line(lamp_cents + rug_cents))
   @console.print(closing())
 
-example "the title names the order"
+test "the title names the order"
   do title(1042)
   expect result == "Packing slip for order 1042"
 
-example "the address line holds the customer number and the email"
+test "the address line holds the customer number and the email"
   do ship_to(318, email: "customer318@example.invalid")
   expect result == "Ship to customer 318 <customer318@example.invalid>"
 
-example "an item line is indented and starts with the quantity"
+test "an item line is indented and starts with the quantity"
   do item(2, sku: "LAMP-01", name: "Desk lamp, brass")
   expect result == "  2 x LAMP-01  Desk lamp, brass"
 
-example "a line costs its quantity times the unit price"
+test "a line costs its quantity times the unit price"
   do line_cents(2, cents: 1990)
   expect result == 3980
 
-example "a line of zero units costs nothing"
+test "a line of zero units costs nothing"
   do line_cents(0, cents: 1990)
   expect result == 0
 
-example "an odd number of units needs one box more than half of them"
+test "an odd number of units needs one box more than half of them"
   do boxes(3)
   expect result == 2
 
-example "an even number of units fills every box"
+test "an even number of units fills every box"
   do boxes(4)
   expect result == 2
 
-example "no units need no box"
+test "no units need no box"
   do boxes(0)
   expect result == 0
 
-example "the count line gives units and lines"
+test "the count line gives units and lines"
   do count_line(3, lines: 2)
   expect result == "3 units in 2 lines"
 
-example "the box line gives the number of boxes"
+test "the box line gives the number of boxes"
   do box_line(2)
   expect result == "Boxes in this shipment: 2"
 
-example "the total is in cents"
+test "the total is in cents"
   do total_line(8480)
   expect result == "Total paid: 8480 cents"
 ```
 
 ## 2.5 Testing it
 
-### One example per function
+### One test per function
 
-Every function of the slip gives back a value, so each can have an example. Eight of the nine have one, in the form chapter 1 showed; `closing` always gives back the same text, which the run shows. The form is `do` a call, then `expect result ==` the exact value. An example may expect a number as well as a text:
+Every function of the slip gives back a value, so each can have a test. Eight of the nine have one, in the form chapter 1 showed; `closing` always gives back the same text, which the run shows. The form is `test` and its name, then `do` a call, then `expect result ==` the exact value. A test may expect a number as well as a text:
 
-```una include="day-to-day/src/slip.una#L65-L71" title="day-to-day/src/slip.una" caption="two examples of line_cents"
-example "a line costs its quantity times the unit price"
+```una include="day-to-day/src/slip.una#L65-L71" title="day-to-day/src/slip.una" caption="two tests of line_cents"
+test "a line costs its quantity times the unit price"
   do line_cents(2, cents: 1990)
   expect result == 3980
 
-example "a line of zero units costs nothing"
+test "a line of zero units costs nothing"
   do line_cents(0, cents: 1990)
   expect result == 0
 ```
 
-[Chapter 14](/learn/testing/#s14-1) covers examples in full.
+[Chapter 14](/learn/testing/#s14-1) covers tests in full.
 
 ### The edges of a computation
 
-A computation can be right for the sample order and wrong elsewhere, so its examples try the edges too:
+A computation can be right for the sample order and wrong elsewhere, so its tests try the edges too:
 
 - `boxes` has three: an odd number of units, 3, which needs the rounding up; an even number, 4, which must not get a box too many; and 0, no units and no box.
 - "a line of zero units costs nothing" covers a case the sample order never reaches.
 - "an item line is indented and starts with the quantity" pins the two leading spaces, which are easy to lose in an edit and hard to see in the output.
 
-An example that states the whole expected text catches a change of one character.
+A test that states the whole expected text catches a change of one character.
 
-### Running the slip's examples
+### Running the slip's tests
 
 In the `day-to-day` directory, `una test .` prints:
 
 ```text include="day-to-day/expected/commands/test.txt#L2-L14"
-example slip "the title names the order" ... ok
-example slip "the address line holds the customer number and the email" ... ok
-example slip "an item line is indented and starts with the quantity" ... ok
-example slip "a line costs its quantity times the unit price" ... ok
-example slip "a line of zero units costs nothing" ... ok
-example slip "an odd number of units needs one box more than half of them" ... ok
-example slip "an even number of units fills every box" ... ok
-example slip "no units need no box" ... ok
-example slip "the count line gives units and lines" ... ok
-example slip "the box line gives the number of boxes" ... ok
-example slip "the total is in cents" ... ok
+test slip "the title names the order" ... ok
+test slip "the address line holds the customer number and the email" ... ok
+test slip "an item line is indented and starts with the quantity" ... ok
+test slip "a line costs its quantity times the unit price" ... ok
+test slip "a line of zero units costs nothing" ... ok
+test slip "an odd number of units needs one box more than half of them" ... ok
+test slip "an even number of units fills every box" ... ok
+test slip "no units need no box" ... ok
+test slip "the count line gives units and lines" ... ok
+test slip "the box line gives the number of boxes" ... ok
+test slip "the total is in cents" ... ok
 
-11 examples: 11 passed, 0 failed
+11 tests: 11 passed, 0 failed
 ```
 
-Each example takes one line of the report, so when one fails, the report names the line of the slip that changed.
+Each test takes one line of the report, so when one fails, the report names the line of the slip that changed.
 
-### What the examples leave out: `main`
+### What the tests leave out: `main`
 
-The examples do not call `main`. It only names values and prints what the functions give back, and the functions are what the examples cover. Most Una programs take this shape: a short `main` that prints, and functions with no `uses` line that hold the computations and their examples.
+The tests do not call `main`. It only names values and prints what the functions give back, and the functions are what the tests cover. Most Una programs take this shape: a short `main` that prints, and functions with no `uses` line that hold the computations and their tests.
 
 ## 2.6 Common mistakes
 
@@ -1179,7 +1204,7 @@ Print the total itself, instead of the line that holds it:
 *Fix:* put the number in a text, `"{lamp_cents + rug_cents}"`, or call `total_line`, which does. See [U2001](/docs/errors/U2001/).
 :::
 
-### A price with a decimal point (U0101)
+### A price with a decimal point (U2001)
 
 :::mistake
 Write the price of a lamp as it appears on a shelf tag:
@@ -1188,19 +1213,19 @@ Write the price of a lamp as it appears on a shelf tag:
 --- a/src/slip.una
 +++ b/src/slip.una
 @@ -41,3 +41,3 @@
-   let units = lamps + rugs
--  let lamp_cents = line_cents(lamps, cents: 1990)
-+  let lamp_cents = line_cents(lamps, cents: 19.90)
-   let rug_cents = line_cents(rugs, cents: 4500)
+   const units = lamps + rugs
+-  const lamp_cents = line_cents(lamps, cents: 1990)
++  const lamp_cents = line_cents(lamps, cents: 19.90)
+   const rug_cents = line_cents(rugs, cents: 4500)
 ```
 
 ```text include="mistakes/2/expected/rendered.txt#L1"
-[U0101] Error: `19.90` is a fractional literal; Una's integer literals are decimal
+[U2001] Error: argument `cents` of `line_cents` must be `Int`, found `F64`
 ```
 
-*Why:* Una has no type for numbers with a fraction, so `19.90` is not a literal it reads. The marks point at `90`, the digits after the point, which no integer literal can have.
+*Why:* a literal with a point, such as `19.90`, is an `F64`, a number with a fraction, and the parameter `cents` of `line_cents` is an `Int`. An `F64` never turns into an `Int` on its own, since that would drop or round its fraction without a word. The marks point at the literal.
 
-*Fix:* write the price in cents, `1990`, as every amount of the slip is. See [U0101](/docs/errors/U0101/).
+*Fix:* write the price in cents, `1990`, as every amount of the slip is. See [U2001](/docs/errors/U2001/).
 :::
 
 ### A number with a leading zero (U0007)
@@ -1213,20 +1238,20 @@ Write the order number as a form would, with a leading zero:
 +++ b/src/slip.una
 @@ -37,3 +37,3 @@
  =
--  let order: U32 = 1042
-+  let order: U32 = 01042
-   let lamps = 2
+-  const order: U32 = 1042
++  const order: U32 = 01042
+   const lamps = 2
 ```
 
 ```text include="mistakes/3/expected/rendered.txt#L1-L12"
 [U0007] Error: malformed integer literal `01042`
-    ╭─[ src/slip.una:38:20 ]
+    ╭─[ src/slip.una:38:22 ]
     │
- 38 │   let order: U32 = 01042
-    │                    ──┬──
-    │                      ╰──── malformed integer literal `01042`
+ 38 │   const order: U32 = 01042
+    │                      ──┬──
+    │                        ╰──── malformed integer literal `01042`
     │
-    │ Help: repair 1: write `1042`; edit src/slip.una:38:20..38:25 to "1042"
+    │ Help: repair 1: write `1042`; edit src/slip.una:38:22..38:27 to "1042"
     │
     │ Note: run `una explain U0007` for an explanation
 ────╯
@@ -1248,9 +1273,9 @@ Leave out the type of `order`:
 +++ b/src/slip.una
 @@ -37,3 +37,3 @@
  =
--  let order: U32 = 1042
-+  let order = 1042
-   let lamps = 2
+-  const order: U32 = 1042
++  const order = 1042
+   const lamps = 2
 ```
 
 ```text include="mistakes/4/expected/rendered.txt#L1-L6"
@@ -1262,9 +1287,9 @@ Leave out the type of `order`:
     │                          ╰──── argument `order` of `title` must be `U32`, found `Int`
 ```
 
-*Why:* without a type, `let order = 1042` makes `order` an `Int`, and `title` takes a `U32`. The two are different types, and Una converts neither into the other on its own. The marks point at the argument, not at the `let`: the name is fine until it reaches a place that wants a `U32`.
+*Why:* without a type, `const order = 1042` makes `order` an `Int`, and `title` takes a `U32`. The two are different types, and Una converts neither into the other on its own. The marks point at the argument, not at the `const`: the name is fine until it reaches a place that wants a `U32`.
 
-*Fix:* write the type, `let order: U32 = 1042`, so that the literal is a `U32`. See [U2001](/docs/errors/U2001/).
+*Fix:* write the type, `const order: U32 = 1042`, so that the literal is a `U32`. See [U2001](/docs/errors/U2001/).
 :::
 
 ### A number too large for its type (U2022)
@@ -1277,18 +1302,18 @@ Give the order a number past the range of a `U32`:
 +++ b/src/slip.una
 @@ -37,3 +37,3 @@
  =
--  let order: U32 = 1042
-+  let order: U32 = 5_000_000_000
-   let lamps = 2
+-  const order: U32 = 1042
++  const order: U32 = 5_000_000_000
+   const lamps = 2
 ```
 
 ```text include="mistakes/5/expected/rendered.txt#L1-L6"
 [U2022] Error: the literal `5000000000` does not fit `U32`, which holds `0` to `4294967295`
-    ╭─[ src/slip.una:38:20 ]
+    ╭─[ src/slip.una:38:22 ]
     │
- 38 │   let order: U32 = 5_000_000_000
-    │                    ──────┬──────
-    │                          ╰──────── the literal `5000000000` does not fit `U32`, which holds `0` to `4294967295`
+ 38 │   const order: U32 = 5_000_000_000
+    │                      ──────┬──────
+    │                            ╰──────── the literal `5000000000` does not fit `U32`, which holds `0` to `4294967295`
 ```
 
 *Why:* a `U32` holds 0 to 4294967295, and 5000000000 is larger. The check refuses the literal at once, before any proof. The message writes the literal without its `_` and gives the range of the type.
@@ -1305,41 +1330,41 @@ Copy the line of `lamps` for the rugs, and forget to change the name:
 --- a/src/slip.una
 +++ b/src/slip.una
 @@ -39,3 +39,3 @@
-   let lamps = 2
--  let rugs = 1
-+  let lamps = 1
-   let units = lamps + rugs
+   const lamps = 2
+-  const rugs = 1
++  const lamps = 1
+   const units = lamps + rugs
 ```
 
 ```text include="mistakes/6/expected/rendered.txt#L1-L13"
 [U1002] Error: `lamps` is already bound in this scope; a local cannot rebind another
-    ╭─[ src/slip.una:40:7 ]
+    ╭─[ src/slip.una:40:9 ]
     │
- 39 │   let lamps = 2
-    │       ──┬──
-    │         ╰──── first defined here
- 40 │   let lamps = 1
-    │       ──┬──
-    │         ╰──── `lamps` is already bound in this scope; a local cannot rebind another
+ 39 │   const lamps = 2
+    │         ──┬──
+    │           ╰──── first defined here
+ 40 │   const lamps = 1
+    │         ──┬──
+    │           ╰──── `lamps` is already bound in this scope; a local cannot rebind another
     │
     │ Note: run `una explain U1002` for an explanation
 ────╯
 [U1001] Error: cannot find name `rugs` in this module, its imports or the prelude
 ```
 
-*Why:* a body makes each name once, so the second `let lamps` is refused, with marks on both lines. Three more diagnostics follow, each U1001: the lines that use `rugs` cannot find it, since no `let` makes it now. One slip, four reports: fix the first, and the others go with it.
+*Why:* a body makes each name once, so the second `const lamps` is refused, with marks on both lines. Three more diagnostics follow, each U1001: the lines that use `rugs` cannot find it, since no `const` makes it now. One slip, four reports: fix the first, and the others go with it.
 
-*Fix:* write `let rugs = 1`. See [U1002](/docs/errors/U1002/).
+*Fix:* write `const rugs = 1`. See [U1002](/docs/errors/U1002/).
 :::
 
 ## 2.7 Exercises
 
-The exercises come with the chapter's download, `02-numbers.tar.gz`. Each starts from `exercises/N/start`: the day-to-day program with the exercise's examples added at the end, and a **stub** of each function to write: its header, with a body that gives back a **placeholder**, a value of the right type that is not the answer, such as the empty text `""` or `0`. `una test .` fails there until the exercise is done. Work in this order:
+The exercises come with the chapter's download, `02-numbers.tar.gz`. Each starts from `exercises/N/start`: the day-to-day program with the exercise's tests added at the end, and a **stub** of each function to write: its header, with a body that gives back a **placeholder**, a value of the right type that is not the answer, such as the empty text `""` or `0`. `una test .` fails there until the exercise is done. Work in this order:
 
-1. Read the examples: they say what each function must give back.
+1. Read the tests: they say what each function must give back.
 2. Write the function's body, in place of the placeholder.
 3. Run `una check .`, and fix what it reports.
-4. Run `una test .` until every example passes, then `una run .` to see the slip.
+4. Run `una test .` until every test passes, then `una run .` to see the slip.
 
 ### Exercise 1: the weight of the parcel
 
@@ -1350,11 +1375,11 @@ The warehouse wants the weight on the slip, in kilograms and grams. Write `weigh
 --- The weight of a parcel, in kilograms and grams: 2350 is "Parcel weight: 2 kg 350 g".
 pub weight_line(grams: Int) -> Text = ""
 
-example "a weight shows whole kilograms and the grams left over"
+test "a weight shows whole kilograms and the grams left over"
   do weight_line(2350)
   expect result == "Parcel weight: 2 kg 350 g"
 
-example "a parcel under one kilogram shows 0 kg"
+test "a parcel under one kilogram shows 0 kg"
   do weight_line(800)
   expect result == "Parcel weight: 0 kg 800 g"
 ```
@@ -1366,14 +1391,14 @@ example "a parcel under one kilogram shows 0 kg"
 Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L13-L20"
-example slip "a weight shows whole kilograms and the grams left over" ... FAILED
+test slip "a weight shows whole kilograms and the grams left over" ... FAILED
   src/slip.una:102: expect result == "Parcel weight: 2 kg 350 g"
   it is false, with `result` = `""`
-example slip "a parcel under one kilogram shows 0 kg" ... FAILED
+test slip "a parcel under one kilogram shows 0 kg" ... FAILED
   src/slip.una:106: expect result == "Parcel weight: 0 kg 800 g"
   it is false, with `result` = `""`
 
-13 examples: 11 passed, 2 failed
+13 tests: 11 passed, 2 failed
 ```
 
 The placeholder gives back the empty text, `""`, which is what each report shows as `result`.
@@ -1407,17 +1432,17 @@ pub to_pay(goods: Int, shipping: Int) -> Int = 0
 --- The line with the amount to pay.
 pub pay_line(cents: Int) -> Text = ""
 
-example "shipping is added to the goods"
+test "shipping is added to the goods"
   do to_pay(8480, shipping: 450)
   expect result == 8930
 
-example "the pay line is in cents"
+test "the pay line is in cents"
   do pay_line(8930)
   expect result == "To pay: 8930 cents"
 ```
 
 :::hint
-*Hint:* `to_pay` adds its two parameters, and `pay_line` is written as `total_line` is. In `main`, give the sum of the two lines a name with `let`, so that both `total_line` and `to_pay` can use it, and print the new lines after the total.
+*Hint:* `to_pay` adds its two parameters, and `pay_line` is written as `total_line` is. In `main`, give the sum of the two lines a name with `const`, so that both `total_line` and `to_pay` can use it, and print the new lines after the total.
 :::
 
 Check your answer with `una test .`, then `una run .` for the two new lines.
@@ -1431,7 +1456,7 @@ Give both functions their bodies, and print the new lines in `main`:
 @@ -49,3 +49,6 @@
    @console.print(box_line(boxes(units)))
 -  @console.print(total_line(lamp_cents + rug_cents))
-+  let goods = lamp_cents + rug_cents
++  const goods = lamp_cents + rug_cents
 +  @console.print(total_line(goods))
 +  @console.print("Shipping: 450 cents")
 +  @console.print(pay_line(to_pay(goods, shipping: 450)))
@@ -1460,15 +1485,15 @@ Customers read `84.80` more easily than `8480 cents`. Write `amount(cents)`, whi
 --- An amount of cents with two decimals: 8480 is "84.80", and 1205 is "12.05".
 pub amount(cents: Int) -> Text = ""
 
-example "an amount has two decimals"
+test "an amount has two decimals"
   do amount(8480)
   expect result == "84.80"
 
-example "cents under ten keep their zero"
+test "cents under ten keep their zero"
   do amount(1205)
   expect result == "12.05"
 
-example "less than one unit starts with 0"
+test "less than one unit starts with 0"
   do amount(7)
   expect result == "0.07"
 ```
@@ -1477,10 +1502,10 @@ example "less than one unit starts with 0"
 *Hint:* write the whole units, a point, and then the two digits of the cents one by one: the tens of cents and the cents left over. Each is a `/` or a `mod` of `cents`, or both. For 1205: the units are `1205 / 100`, 12; the cents are `1205 mod 100`, 5; the tens of cents are `5 / 10`, 0; and the last digit is `5 mod 10`, 5.
 :::
 
-Check your answer with `una test .`, then `una run .` for the new total. The example of `total_line` must change too, since the line it tests changes.
+Check your answer with `una test .`, then `una run .` for the new total. The test of `total_line` must change too, since the line it tests changes.
 
 :::answer Answer (*check, run, test*; `exercises/3/answer`).
-Give `amount` its body, and use it in `total_line` and its example:
+Give `amount` its body, and use it in `total_line` and its test:
 
 ```diff include="exercises/3/start..exercises/3/answer:src/slip.una" context="1" title="src/slip.una"
 --- a/src/slip.una
@@ -1492,8 +1517,8 @@ Give `amount` its body, and use it in `total_line` and its example:
  
 @@ -92,8 +92,8 @@
  
--example "the total is in cents"
-+example "the total is an amount"
+-test "the total is in cents"
++test "the total is an amount"
    do total_line(8480)
 -  expect result == "Total paid: 8480 cents"
 +  expect result == "Total paid: 84.80"
@@ -1513,16 +1538,16 @@ Give `amount` its body, and use it in `total_line` and its example:
 ### For agents
 
 :::agents
-`una --json check .` prints each diagnostic with its `code`, `message`, `primary` span and `repairs`; `una --json test .` prints each example's outcome. U0007 carries an exact edit, the literal rewritten, which `una fix .` applies. U5001 gives a counterexample and repairs that are descriptions only (a guard, a wider type, a wrapping or saturating method). U0101, U1001, U1002, U2001 and U2022 depend on intent, so they carry no repair. The compact rule: *`Int` is unbounded and exact, with Euclidean `/` and `mod`; money is `Int` cents; every division by a value that is not a nonzero literal, and every operation or narrowing on `U8`…`U64`, `I8`…`I64`, is a proof obligation; types never convert implicitly.*
+`una --json check .` prints each diagnostic with its `code`, `message`, `primary` span and `repairs`; `una --json test .` prints each test's outcome. U0007 carries an exact edit, the literal rewritten, which `una fix .` applies. U5001 gives a counterexample and repairs that are descriptions only (a guard, a wider type, a wrapping or saturating method). U1001, U1002, U2001 and U2022 here carry no repair. The compact rule: *`Int` is unbounded and exact, with Euclidean `/` and `mod`; `19.90` is an `F64`, never mixed with `Int`; money is `Int` cents; every division by a value that is not a nonzero literal, and every operation or narrowing on `U8`…`U64`, `I8`…`I64`, is a proof obligation; types never convert implicitly.*
 :::
 
 ### Recap
 
 :::recap
 - Every value has a type. `print` takes a `Text`; put a number into one with braces: `"{units} units"`.
-- `let name = value` names a value; `let name: Type = value` also states its type. A body makes each name once.
+- `const name = value` names a value; `const name: Type = value` also states its type. A body makes each name once.
 - `Int` is a whole number of any size, so a sum or a product is exact.
-- Keep money in `Int` cents, and divide last: `order * 15 / 100`.
+- Keep money in `Int` cents, and divide last: `order * 15 / 100`. An `F64` is approximate.
 - `*`, `/` and `mod` come before `+` and `-`, left to right; parentheses change the order.
 - `/` and `mod` are Euclidean. A divisor that may be zero is refuted with a counterexample.
 - A fixed-width type, such as `U8`, is for a number of a set size. Every operation on it is proved to fit; wrapping and saturating are methods.
@@ -1532,9 +1557,10 @@ Give `amount` its body, and use it in `total_line` and its example:
 ### Reference
 
 :::reference
-- Construct pages: [source files, comments and literals](/docs/language/lexical-structure/), [functions](/docs/language/functions/), [`example`](/docs/language/examples/example/)
+- Construct pages: [source files, comments and literals](/docs/language/lexical-structure/), [functions](/docs/language/functions/), [`test`](/docs/language/examples/test/)
+- Configuration: [`edition`](/docs/configure/package/edition/)
 - Commands: [`una check`](/docs/cli/check/), [`una run`](/docs/cli/run/), [`una test`](/docs/cli/test/), [`una fix`](/docs/cli/fix/), [`una explain`](/docs/cli/explain/)
 - Standard library: [the prelude](/docs/std/) (`abs`, `min`, `max`)
-- Diagnostics: [U0007](/docs/errors/U0007/), [U0101](/docs/errors/U0101/), [U1001](/docs/errors/U1001/), [U1002](/docs/errors/U1002/), [U2001](/docs/errors/U2001/), [U2022](/docs/errors/U2022/), [U5001](/docs/errors/U5001/)
-- Specification: [lexical structure](/docs/spec/01-lexical-structure/), [grammar](/docs/spec/02-grammar/), [types](/docs/spec/03-types/), [dynamic semantics](/docs/spec/11-dynamic-semantics/), [verification](/docs/spec/12-verification/), [the standard library](/docs/spec/14-standard-library/), [fixed-width integers](/docs/spec/18-fixed-width-integers/)
+- Diagnostics: [U0007](/docs/errors/U0007/), [U1001](/docs/errors/U1001/), [U1002](/docs/errors/U1002/), [U2001](/docs/errors/U2001/), [U2022](/docs/errors/U2022/), [U5001](/docs/errors/U5001/)
+- Specification: [lexical structure](/docs/spec/01-lexical-structure/), [grammar](/docs/spec/02-grammar/), [types](/docs/spec/03-types/), [dynamic semantics](/docs/spec/11-dynamic-semantics/), [verification](/docs/spec/12-verification/), [the standard library](/docs/spec/14-standard-library/), [fixed-width integers](/docs/spec/18-fixed-width-integers/), [numerics](/docs/spec/29-numerics/)
 :::

@@ -1,30 +1,30 @@
 [U1002] Error: `lamps` is already bound in this scope; a local cannot rebind another
-    ╭─[ src/slip.una:40:7 ]
+    ╭─[ src/slip.una:40:9 ]
     │
- 39 │   let lamps = 2
-    │       ──┬──
-    │         ╰──── first defined here
- 40 │   let lamps = 1
-    │       ──┬──
-    │         ╰──── `lamps` is already bound in this scope; a local cannot rebind another
+ 39 │   const lamps = 2
+    │         ──┬──
+    │           ╰──── first defined here
+ 40 │   const lamps = 1
+    │         ──┬──
+    │           ╰──── `lamps` is already bound in this scope; a local cannot rebind another
     │
     │ Note: run `una explain U1002` for an explanation
 ────╯
 [U1001] Error: cannot find name `rugs` in this module, its imports or the prelude
-    ╭─[ src/slip.una:41:23 ]
+    ╭─[ src/slip.una:41:25 ]
     │
- 41 │   let units = lamps + rugs
-    │                       ──┬─
-    │                         ╰─── cannot find name `rugs` in this module, its imports or the prelude
+ 41 │   const units = lamps + rugs
+    │                         ──┬─
+    │                           ╰─── cannot find name `rugs` in this module, its imports or the prelude
     │
     │ Note: run `una explain U1001` for an explanation
 ────╯
 [U1001] Error: cannot find name `rugs` in this module, its imports or the prelude
-    ╭─[ src/slip.una:43:30 ]
+    ╭─[ src/slip.una:43:32 ]
     │
- 43 │   let rug_cents = line_cents(rugs, cents: 4500)
-    │                              ──┬─
-    │                                ╰─── cannot find name `rugs` in this module, its imports or the prelude
+ 43 │   const rug_cents = line_cents(rugs, cents: 4500)
+    │                                ──┬─
+    │                                  ╰─── cannot find name `rugs` in this module, its imports or the prelude
     │
     │ Note: run `una explain U1001` for an explanation
 ────╯

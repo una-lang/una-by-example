@@ -4,8 +4,8 @@
  pub main() -> Unit
    uses @console: Console[print]
  =
--  let copies: U8 = 200
-+  let copies: U8 = 300
-   let offset: I8 = -128
-   let largest: U64 = 18_446_744_073_709_551_615
+-  const copies: U8 = 200
++  const copies: U8 = 300
+   const offset: I8 = -128
+   const largest: U64 = 18_446_744_073_709_551_615
    @console.print("{copies}, {offset} and {largest}")

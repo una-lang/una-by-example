@@ -1,0 +1,8 @@
+ita chains
+  version 0.1.0
+  edition 0.5
+
+run
+  entry chains
+  grants
+    console

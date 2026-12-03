@@ -16,7 +16,7 @@ pub main() -> Unit
   @console.print("{weight_class(2_300)}, {weight_class(800)}")
   @console.print("{zone_name(1)}, {zone_name(2)}, {zone_name(7)}")
   @console.print("{handling(4_500)}, {handling(12_000)}")
-  let units = 1
-  let word = if units == 1 then "unit" else "units"
+  const units = 1
+  const word = if units == 1 then "unit" else "units"
   @console.print("{units} {word}")
   @console.print(if units > 10 then "a bulk order" else "a regular order")

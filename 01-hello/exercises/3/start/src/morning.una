@@ -54,41 +54,41 @@ pub main() -> Unit
   section("Café", notice: cafe_hours())
   @console.print(help_desk())
 
-example "the notices start with the store's name"
+test "the notices start with the store's name"
   do store_name()
   expect result == "Harbor Street store"
 
-example "the address gives the street"
+test "the address gives the street"
   do store_address()
   expect result == "12 Harbor Street, by the ferry"
 
-example "the greeting is for the morning"
+test "the greeting is for the morning"
   do greeting()
   expect result == "Good morning"
 
-example "the hours give the opening and the closing time"
+test "the hours give the opening and the closing time"
   do opening_hours()
   expect result == "Open today from 9:00 to 18:00"
 
-example "the cutoff names the hour"
+test "the cutoff names the hour"
   do shipping_cutoff()
   expect result == "Orders placed before 17:00 ship today"
 
-example "the offer names what is on sale"
+test "the offer names what is on sale"
   do special()
   expect result == "Today's special: desk lamps"
 
-example "the café keeps its own hours"
+test "the café keeps its own hours"
   do cafe_hours()
   expect result == "The café opens at 10:00"
 
-example "the help desk says where to go"
+test "the help desk says where to go"
   do help_desk()
   expect result == "Questions? Ask at the help desk by the main door"
 
 --- When the store is open on Sundays: the same hours as every other day.
 pub sunday_hours() -> Text = ""
 
-example "Sundays keep the hours of every other day"
+test "Sundays keep the hours of every other day"
   do sunday_hours()
   expect result == opening_hours()

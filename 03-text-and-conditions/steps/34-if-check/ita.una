@@ -1,0 +1,8 @@
+ita wrapping
+  version 0.1.0
+  edition 0.5
+
+run
+  entry wrapping
+  grants
+    console

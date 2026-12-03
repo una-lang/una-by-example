@@ -1,1 +1,1 @@
-error U2001 at src/labels.una:33:41: argument `address` of `redirect` must be `Address`, found `Warehouse`
+error U2001 at src/labels.una:35:43: argument `address` of `redirect` must be `Address`, found `Warehouse`

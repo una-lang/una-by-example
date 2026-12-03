@@ -1,11 +1,11 @@
 --- a/src/opening.una
 +++ b/src/opening.una
 @@ -7,7 +7,7 @@
-   let opens = 9
-   let closes = 18
+   const opens = 9
+   const closes = 18
    @console.print("Open today from {opens}:00 to {closes}:00")
 +  @console.print("That is {hours} hours of trading")
-   let hours = closes - opens
+   const hours = closes - opens
 -  @console.print("That is {hours} hours of trading")
-   let cutoff = closes - 1
+   const cutoff = closes - 1
    @console.print("Orders placed before {cutoff}:00 ship today")

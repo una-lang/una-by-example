@@ -1,13 +1,13 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -108,6 +108,10 @@
+@@ -118,6 +118,10 @@
    do stock_note(0)
    expect result == "sold out"
  
-+example "a shelf with one unit left says so"
++test "a shelf with one unit left says so"
 +  do stock_note(1)
 +  expect result == "last one"
 +
- example "a SKU that does not look right asks for a check"
+ test "a SKU that does not look right asks for a check"
    do shelf_label("mug 4", name: "Tea mug", cents: 650, percent: 0, grams: 0, units: 8)
    expect result == "Tea mug: check the SKU \"mug 4\""

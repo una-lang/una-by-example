@@ -1,11 +1,11 @@
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -87,7 +87,7 @@
+@@ -89,7 +89,7 @@
  pub main() -> Unit
    uses @console: Console[print]
  =
--  let lamp = Parcel(order: "A-1001", grams: 1200, zone: National, speed: Standard, delivery: AtLocker("Station 14"))
-+  let lamp = Parcel(order: "A-1001", grams: 1200, zone: "National", speed: Standard, delivery: AtLocker("Station 14"))
-   let rug = Parcel(order: "A-1002", grams: 3500, zone: Local, speed: Express, delivery: AtDoor)
-   let gift = Parcel(order: "A-1003", grams: 400, zone: Abroad, speed: Express, delivery: AtStore("Harbour Road"))
-   quote(lamp)
+-  const lamp = Parcel(order: "A-1001", grams: 1200, zone: National, speed: Standard,
++  const lamp = Parcel(order: "A-1001", grams: 1200, zone: "National", speed: Standard,
+     delivery: AtLocker("Station 14")
+   )
+   const rug = Parcel(order: "A-1002", grams: 3500, zone: Local, speed: Express, delivery: AtDoor)

@@ -4,7 +4,7 @@ module till
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let typed = " lamp-01"
-  let catalog = "LAMP-01"
+  const typed = " lamp-01"
+  const catalog = "LAMP-01"
   @console.print("[{typed}] and [{catalog}]")
   @console.print("the same SKU: {typed == catalog}")
