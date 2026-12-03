@@ -61,10 +61,10 @@ pub send_all(notices: List[Notice]) -> Int
   sent
 
 --- A burst of five notices at once, then two later ones.
-pub morning() -> List[Notice] = [Notice(customer: "ana", at: 0), Notice(customer: "ben", at: 0),
-  Notice(customer: "chloe", at: 10), Notice(customer: "dev", at: 20),
-  Notice(customer: "eli", at: 30), Notice(customer: "fay", at: 600),
-  Notice(customer: "gus", at: 1700)
+pub morning() -> List[Notice] = [Notice(customer: "customer-1", at: 0),
+  Notice(customer: "customer-2", at: 0), Notice(customer: "customer-3", at: 10),
+  Notice(customer: "customer-4", at: 20), Notice(customer: "customer-5", at: 30),
+  Notice(customer: "customer-6", at: 600), Notice(customer: "customer-7", at: 1700)
 ]
 
 --- A stand-in for the service that prints each call.

@@ -1,16 +1,16 @@
 cache-a at 294
 cache-b at 927
 cache-c at 536
-cart:ana at 938 on cache-a
-cart:ben at 553 on cache-b
-cart:chloe at 75 on cache-a
-cart:dev at 611 on cache-b
-cart:eli at 776 on cache-b
-cart:fay at 932 on cache-a
-cart:gus at 531 on cache-c
-cart:hana at 854 on cache-b
+cart:1013 at 835 on cache-b
+cart:1014 at 444 on cache-c
+cart:1015 at 53 on cache-a
+cart:1016 at 686 on cache-b
+cart:1017 at 295 on cache-c
+cart:1018 at 928 on cache-a
+cart:1019 at 537 on cache-b
+cart:1020 at 127 on cache-a
 cache-d joins at 145
-move cart:ana from cache-a to cache-d
-move cart:chloe from cache-a to cache-d
-move cart:fay from cache-a to cache-d
+move cart:1015 from cache-a to cache-d
+move cart:1018 from cache-a to cache-d
+move cart:1020 from cache-a to cache-d
 3 of 8 keys moved

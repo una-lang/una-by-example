@@ -35,7 +35,7 @@ flowchart TD
     N -->|no notice left| E[the count of notices sent]
 ```
 
-A notice held back here is dropped, so dev and eli are never sent, where a real sender keeps a held notice in a queue and sends it once a token comes back.
+A notice held back here is dropped, so customer-4 and customer-5 are never sent, where a real sender keeps a held notice in a queue and sends it once a token comes back.
 
 ## Una's form
 
@@ -138,10 +138,10 @@ pub send_all(notices: List[Notice]) -> Int
   sent
 
 --- A burst of five notices at once, then two later ones.
-pub morning() -> List[Notice] = [Notice(customer: "ana", at: 0), Notice(customer: "ben", at: 0),
-  Notice(customer: "chloe", at: 10), Notice(customer: "dev", at: 20),
-  Notice(customer: "eli", at: 30), Notice(customer: "fay", at: 600),
-  Notice(customer: "gus", at: 1700)
+pub morning() -> List[Notice] = [Notice(customer: "customer-1", at: 0),
+  Notice(customer: "customer-2", at: 0), Notice(customer: "customer-3", at: 10),
+  Notice(customer: "customer-4", at: 20), Notice(customer: "customer-5", at: 30),
+  Notice(customer: "customer-6", at: 600), Notice(customer: "customer-7", at: 1700)
 ]
 
 --- A stand-in for the service that prints each call.
@@ -176,17 +176,17 @@ test "notices 500 ms apart all pass"
 `una run .` prints:
 
 ```text include="program/expected/output.txt"
-notify ana
-notify ben
-notify chloe
-notify fay
-notify gus
+notify customer-1
+notify customer-2
+notify customer-3
+notify customer-6
+notify customer-7
 5 of 7 sent
 ```
 
 Three things to read in it:
 
-- Five notices are ready between 0 and 30 ms. The first three go out, the burst; dev and eli are held back. At 600 ms one token has come back, and fay's notice goes. By 1700 ms two more have come back, and gus's goes.
+- Five notices are ready between 0 and 30 ms. The first three go out, the burst; customer-4 and customer-5 are held back. At 600 ms one token has come back, and customer-6's notice goes. By 1700 ms two more have come back, and customer-7's goes.
 - The times are values from a fixed schedule, so the run is the same every time. A real sender would read them from the `Clock` capability.
 - The service is a capability whose stand-ins are handlers written in Una. The real service, and whether its allowance is the one written here, are assumed.
 
