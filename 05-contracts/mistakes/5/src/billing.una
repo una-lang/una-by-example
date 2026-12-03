@@ -35,13 +35,13 @@ pub kind Payment
   credit: Cents
   card: Cents
 
---- What one line costs. The guard handles a case that cannot happen, since both factors
---- are at least 0; the solver cannot see that for itself.
+--- What one line costs: at least one unit. The guard cannot fire, but the solver needs it.
 pub line_total(line: Line) -> Cents
+  ensures result >= line.unit_cents
   ensures result == line.unit_cents * line.quantity
 =
   let total = line.unit_cents * line.quantity
-  if total < 0 then 0 else total
+  if total < line.unit_cents then line.unit_cents else total
 
 --- The sum of an invoice of two lines.
 pub subtotal(first: Line, second: Line) -> Cents = line_total(first) + line_total(second)

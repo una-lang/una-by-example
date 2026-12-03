@@ -171,6 +171,6 @@ The algorithm is the same everywhere: a table, or two rows of it, and two nested
 ## Limits
 
 - The value is not proven. The contracts can speak of a row's length, not of its entries, so the result is tested, not stated.
-- A full table in one list would be written at `i * width + j`. That is a product of two values, which the solver's encoding leaves uninterpreted: the write's precondition is answered with [U5002](/docs/errors/U5002/), "could not be proven", and a `requires` that names such a product is outside the language of contracts. Two rows avoid the product.
+- A full table in one list would be written at `i * width + j`. That is a product of two values, of which the solver knows only the sign, not the size: the write's precondition is answered with [U5002](/docs/errors/U5002/), "could not be proven", and a `requires` that names such a product is outside the language of contracts. Two rows avoid the product.
 - The rows are `List[Int]`. A first version declared them `List[Nat]`, entries at least 0, and returned a `Nat`. `una check` refused it: the rows that `map` builds have plain `Int` entries, and the result read back from a row after the loop could not be proven at least 0.
 - The program gives the length, not the subsequence. Rebuilding it needs the whole table, or a second pass.

@@ -852,7 +852,7 @@ pub main() -> Unit
 
 ### Proving a product with a guard
 
-A guard can also give a fact that the verifier cannot work out for itself. [Section 5.4](/learn/contracts/#s5-4) showed that the solver cannot read a product of two values: for `unit_cents * quantity`, it cannot prove that the result is not negative, even when both factors are not, and it reports U5002. The first repair is a guard:
+A guard can also give a fact that the verifier cannot work out for itself. [Section 5.4](/learn/contracts/#s5-4) showed that the solver knows only the sign of a product of two values: for `unit_cents * quantity`, with a quantity of at least 1, it proves that the result is not negative but not that it is at least `unit_cents`, and it reports U5002. The first repair is a guard:
 
 :::steps
 ```una include="steps/09-products/src/invoice.una" title="src/invoice.una" verified="check, run"
@@ -874,12 +874,12 @@ points(total: Cents) -> Int
 =
   total / 100
 
---- What one line costs. The guard handles a case that cannot happen, since both factors
---- are at least 0; the solver cannot see that for itself.
+--- What one line costs: at least one unit. The guard cannot fire, but the solver needs it.
 line_total(line: Line) -> Cents
+  ensures result >= line.unit_cents
 =
   let total = line.unit_cents * line.quantity
-  if total < 0 then 0 else total
+  if total < line.unit_cents then line.unit_cents else total
 
 pub main() -> Unit
   uses @console: Console[print]
@@ -889,10 +889,10 @@ pub main() -> Unit
   @console.print("{total} cents, {points(total)} points")
 ```
 
-1. **`kind Cents = Int where it >= 0`.** A refined kind of [section 5.3](/learn/contracts/#s5-3): an amount that is never negative. `line_total` promises a `Cents`, so its result must be proven to be at least 0.
+1. **`kind Cents = Int where it >= 0`.** A refined kind of [section 5.3](/learn/contracts/#s5-3): an amount that is never negative. `line_total` promises a `Cents` that is at least the unit price, with `ensures result >= line.unit_cents`.
 2. **`points`.** Division by the literal 100 is linear, so the verifier proves both clauses with no help. `result * 100` is allowed in a clause: one side is a literal.
-3. **`let total = line.unit_cents * line.quantity`.** The product, named. The verifier knows nothing of its sign.
-4. **`if total < 0 then 0 else total`.** In the `else` branch, the verifier knows `total >= 0`, so the result is a `Cents`. The `then` branch gives 0, which is a `Cents` too.
+3. **`let total = line.unit_cents * line.quantity`.** The product, named. The verifier knows its sign, since both factors are at least 0, and nothing of its size.
+4. **`if total < line.unit_cents then line.unit_cents else total`.** In the `else` branch, the verifier knows `total >= line.unit_cents`, so the result keeps the promise. The `then` branch gives the price itself, which keeps it too.
 :::
 
 `una run .` prints:
@@ -901,7 +901,7 @@ pub main() -> Unit
 29800 cents, 298 points
 ```
 
-The `then` branch never runs, since both factors are at least 0. The verifier does not check that claim: it proves the result whichever branch runs. You check it, from the kinds of the factors, and when one of those kinds changes, you read the guard again. The guard costs one comparison at run time.
+The `then` branch never runs, since the quantity is at least 1. The verifier does not check that claim: it proves the result whichever branch runs. You check it, from the kinds of the factors, and when one of those kinds changes, you read the guard again. The guard costs one comparison at run time.
 
 ### How a guard behaves
 

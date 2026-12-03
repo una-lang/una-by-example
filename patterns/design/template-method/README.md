@@ -228,5 +228,5 @@ This is [Strategy](/patterns/design/strategy/) with more than one operation, and
 ## Limits
 
 - Every handler gives every operation. There is no default step to inherit; a handler that wants another handler's answer declares its own `uses` and asks, as `free_above` does in Strategy.
-- The promises must be ones the solver can use. A gross pay of `hours * rate`, two unknowns multiplied, is left uninterpreted, and a promise about it is answered with [U5002](/docs/errors/U5002/). The handlers above use fixed amounts.
+- The promises must be ones the solver can use. A gross pay of `hours * rate`, two unknowns multiplied, is known only by its sign, and a promise about its size is answered with [U5002](/docs/errors/U5002/). The handlers above use fixed amounts.
 - The order of the steps is fixed by the body, and is not a property the verifier states. What it proves is the result: the two `ensures` of `payslip`.
