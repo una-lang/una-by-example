@@ -16,7 +16,7 @@ A shop keeps its monthly reports in a store. Some days the shop wants a line of 
 
 ## How it works
 
-A decorator adds a step around a service, such as a log, a limit or a cache, and keeps the service's interface, so the code that calls it does not change. Layers stack, and the order of the stack decides what happens: a log in front of a limit sees every request, and a log behind it sees only the requests let through. Reach for it when the added steps are optional, combine in different ways, and do not change what the service means. When the added step decides whether a caller may reach the service at all, a [Proxy](/patterns/design/proxy/) names that intent, and when the interface itself must change, an [Adapter](/patterns/design/adapter/) does.
+A decorator adds a step around a service, such as a log, a limit or a cache, and keeps the service's interface, so the code that calls it does not change. Layers stack, and the order of the stack decides what happens: a log in front of a limit sees every request, and a log behind it sees only the requests let through. Reach for it when the added steps are optional, combine in different ways, and do not change what the service means. When the added step is an access check on who may reach the service, rather than a limit on what is sent, a [Proxy](/patterns/design/proxy/) names that intent, and when the interface itself must change, an [Adapter](/patterns/design/adapter/) does.
 
 In the third save of the program, the log is installed in front of the cap, the cap in front of the printed store, and the July report is too long to keep:
 

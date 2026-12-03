@@ -27,8 +27,8 @@ flowchart TD
     M -->|"then with @log = silent()"| D
     D -->|"with @gateway = sandbox(), once per order"| P["place(item, cents)"]
     P -->|"pay(cents)"| G["sandbox, the installed Gateway"]
-    P -->|"info, order then charged"| L["the installed Log: to_console or silent"]
-    G -->|"info, sandbox paid"| L
+    P -->|"info: order, then charged after pay"| L["the installed Log: to_console or silent"]
+    G -->|"info: sandbox paid, between the two"| L
     L -->|"print, to_console only"| C[Console]
 ```
 

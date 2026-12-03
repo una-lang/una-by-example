@@ -8,7 +8,7 @@ codes: [U3004, U5001]
 
 # Singleton
 
-One thing for the whole program, installed once where it starts, and named by every function that reads it.
+One thing for the whole program, installed where it starts, and named by every function that reads it.
 
 ## The problem
 
@@ -16,7 +16,7 @@ A store has one currency and one tax rate. The function that prints a price tag 
 
 ## How it works
 
-A singleton gives the whole program one shared instance of something, such as its settings, that any part can read without having it passed along. Every reader sees the same values, and nobody builds a second copy by mistake. Reach for it when one thing is fixed for a run and many functions far apart need it. It is a poor fit for state that changes during the run, such as a counter, which is better owned by one function and passed on. When each part needs a service of its own kind rather than one shared value, see [Dependency injection](/patterns/design/dependency-injection/).
+A singleton gives the whole program one shared instance of something, such as its settings, that any part can read without having it passed along. In Una it is a handler installed with `with` where the program starts: within one `with`, every reader sees the same handler and the same values. A second copy is possible, but only as another `with` in plain sight, as `main` does here for an export order. Reach for it when one thing is fixed for a run and many functions far apart need it. It is a poor fit for state that changes during the run, such as a counter, which is better owned by one function and passed on. When each part needs a service of its own kind rather than one shared value, see [Dependency injection](/patterns/design/dependency-injection/).
 
 In this entry, `main` installs one `Settings` handler around each call of `show`, and the functions below read from it:
 

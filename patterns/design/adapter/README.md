@@ -38,7 +38,7 @@ sequenceDiagram
         else 1 pound or more
             B->>K: rate(pounds)
         end
-        K-->>B: 500 + (pounds - 1) * 200 cents
+        K-->>B: 500 + (n - 1) * 200 cents for rate(n)
         B-->>T: that rate, the delivery in cents
         T-->>P: value + delivery
         P-->>M: the total, which main prints

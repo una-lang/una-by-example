@@ -16,7 +16,7 @@ A shop builds price quotes. A quote is an item at a price, two quotes added up, 
 
 ## How it works
 
-A visitor keeps each operation on a tree in one place, instead of spreading it over the kinds of node as one method each. The kinds of node stay fixed, and a new operation is new code that walks the tree. Reach for it when the set of node kinds rarely changes and the operations change often, as with a syntax tree or a price quote. When new kinds of node arrive more often than new operations, the trade runs the other way, and each kind is better off carrying its own operations. When the one operation is running a small language, the walk is an [Interpreter](/patterns/design/interpreter/).
+A visitor keeps each operation on a tree in one place, instead of spreading it over the kinds of node as one method each. The kinds of node stay fixed, and a new operation is new code that walks the tree. Reach for it when the set of node kinds rarely changes and the operations change often, as with a syntax tree or a price quote. When new kinds of node arrive more often than new operations, the trade runs the other way: a new kind of node costs an arm in every operation, and the checker lists those arms. When the one operation is running a small language, the walk is an [Interpreter](/patterns/design/interpreter/).
 
 The quote that `main` builds is a tree of six nodes, and `amount` and `items` each walk it with one `when`, combining what the branches return:
 
