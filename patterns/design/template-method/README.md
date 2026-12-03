@@ -179,25 +179,18 @@ Add a kind of contract that withholds a fixed fee from any pay, and it is refuse
 ```diff include="program..refused/1:src/payroll.una"
 --- a/src/payroll.una
 +++ b/src/payroll.una
-@@ -35,11 +35,16 @@
-     else
-       levy
- 
----- A fixed month up to 160 hours and a flat overtime sum on top above that, with nothing
----- withheld: a contractor pays their own taxes.
-+--- A day rate up to 160 hours and a higher one above, with nothing withheld: a contractor pays
-+--- their own taxes.
- handler contractor(month: Nat, overtime: Nat) for PayRules
+@@ -41,6 +41,11 @@
    op gross(hours) = if hours <= 160 then month else month + overtime
    op withheld(gross) = 0
-+
+ 
 +--- A fixed fee withheld from every payslip, whatever it holds.
 +handler union(salary: Nat, fee: Nat) for PayRules
 +  op gross(hours) = salary
 +  op withheld(gross) = fee
- 
++
  --- One line of the payroll.
  pub line(slip: Payslip) -> Text = "gross {slip.gross}, withheld {slip.withheld}, net {slip.net}"
+ 
 ```
 
 ```text include="refused/1/expected/diagnostics.txt"
@@ -219,17 +212,6 @@ The sequence is held to the steps' contracts too. Pass the hours where the gross
    Payslip(gross: gross, withheld: withheld, net: gross - withheld)
  
  --- A fixed salary, with a fixed amount withheld above an allowance.
-@@ -35,8 +35,8 @@
-     else
-       levy
- 
----- A fixed month up to 160 hours and a flat overtime sum on top above that, with nothing
----- withheld: a contractor pays their own taxes.
-+--- A day rate up to 160 hours and a higher one above, with nothing withheld: a contractor pays
-+--- their own taxes.
- handler contractor(month: Nat, overtime: Nat) for PayRules
-   op gross(hours) = if hours <= 160 then month else month + overtime
-   op withheld(gross) = 0
 ```
 
 ```text include="refused/2/expected/rendered.txt"

@@ -35,8 +35,8 @@ handler salaried(salary: Nat, allowance: Nat, levy: Nat) for PayRules
     else
       levy
 
---- A day rate up to 160 hours and a higher one above, with nothing withheld: a contractor pays
---- their own taxes.
+--- A fixed month up to 160 hours and a flat overtime sum on top above that, with nothing
+--- withheld: a contractor pays their own taxes.
 handler contractor(month: Nat, overtime: Nat) for PayRules
   op gross(hours) = if hours <= 160 then month else month + overtime
   op withheld(gross) = 0
