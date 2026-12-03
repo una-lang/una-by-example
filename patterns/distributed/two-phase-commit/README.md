@@ -14,6 +14,33 @@ Votes folded into a decision by a step whose contract lets only a yes keep a com
 
 An order touches three databases, each owned by another service: the orders, the stock and the billing. The order must be in all three or in none. So a coordinator first asks each database to prepare: to check that it can make the change, hold what it needs, and vote. If every vote is yes, the coordinator decides to commit; if one vote is no, or one database does not answer, it decides to abort. It writes the decision down, then tells every database. A coordinator that commits after a missing vote leaves the three databases disagreeing, and nothing in the code would show it.
 
+## How it works
+
+Two-phase commit makes one change across several databases happen everywhere or nowhere. A coordinator runs it in two rounds. In the first, it asks every participant to prepare: to check that it can make the change, keep what it needs, and vote yes or no. Only if every vote is yes does it decide to commit; a no, or a participant that does not answer, makes it abort. It writes the decision down, and in the second round it tells every participant, who commits or rolls back. Reach for it when a change must stay consistent across stores that each have their own transactions, and the stores can wait for the coordinator; it trades speed and availability for agreement.
+
+The coordinator of this entry asks the participants in turn, and stops asking at the first vote that is not a yes:
+
+```mermaid
+sequenceDiagram
+    accTitle: The coordinator asks orders, stock and billing to prepare in turn, decides, writes the decision to its log, then tells each of them
+    participant C as Coordinator
+    participant O as orders
+    participant S as stock
+    participant B as billing
+    Note over C,B: Phase 1, prepare: in order, stopping at the first vote that is not a yes
+    C->>O: prepare(txn)
+    O-->>C: yes
+    C->>S: prepare(txn)
+    S-->>C: yes
+    C->>B: prepare(txn)
+    B-->>C: yes, no, or no answer
+    Note over C: commit only if every vote was yes, else abort; write the decision to the log
+    Note over C,B: Phase 2, decide: every participant is told
+    C->>O: apply or roll_back
+    C->>S: apply or roll_back
+    C->>B: apply or roll_back
+```
+
 ## Una's form
 
 The databases are reached through a capability ([Capabilities](/learn/capabilities/)). `prepare` may fail, as a call over a network may; `apply` and `roll_back` declare no failure ([Results and failures](/learn/failure/)). The operation that commits is named `apply`, since `commit` is a word reserved for a later edition of Una:

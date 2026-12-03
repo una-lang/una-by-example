@@ -14,6 +14,26 @@ The breaker's state is a value that the calling loop owns, and the rule "while o
 
 A shop's pages ask a remote inventory service for stock counts. When the service goes down, each request waits, fails, and the next one does the same: pages slow down, and the service, once it restarts, meets a crowd of requests at once. The shop wants a switch in front of the service. After three failures in a row, it opens, and for a second every call fails at once without touching the network. Then it lets calls through again, and counts failures from zero. The switch must never call the service while it is open, and the count of failures must never run past the limit.
 
+## How it works
+
+A circuit breaker sits between a caller and a service that can fail, and keeps a short memory of how the last calls went. While calls succeed it lets them through: it is closed. After a set number of failures in a row it opens, and for a while every call fails at once, without reaching the service, which gets time to recover and the callers stop waiting on it. When the while is over, calls go through again. Reach for it when a remote call can hang or fail for a stretch of time, and a fast failure is better than a slow one; a call that fails at random, once, wants a retry instead ([Retry with backoff](/patterns/distributed/retry-with-backoff/)).
+
+The breaker of this entry has the two states the shop needs, and the count of failures that moves it from one to the other:
+
+```mermaid
+stateDiagram-v2
+    accTitle: The breaker's two states: closed lets calls through and counts failures in a row, open refuses every call until its time is up
+    direction LR
+    [*] --> Closed
+    Closed --> Closed: answer, count back to 0
+    Closed --> Closed: 1st or 2nd failure in a row, count + 1
+    Closed --> Open: 3rd failure in a row, open for 1000 ms
+    Open --> Open: call before the time is up, refused, service not called
+    Open --> Closed: call once the time is up, count at 0
+```
+
+Many breakers add a third state, half-open, that lets one trial call through before closing; this one closes at once and lets the count of failures decide again.
+
 ## Una's form
 
 A handler in Una keeps no state between calls, so a breaker cannot be a hidden object that wraps the client ([Capabilities](/learn/capabilities/)). Its state is a value of a kind of its own, and the count of failures has a refinement type that states its limit ([Kinds](/learn/kinds/), [Contracts](/learn/contracts/)):

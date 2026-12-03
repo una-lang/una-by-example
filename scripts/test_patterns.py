@@ -220,6 +220,38 @@ class Patterns(shared.Base):
         write(self.page, text.replace(problem, "").replace("## Limits", problem + "## Limits"))
         self.assertFails("the parts must be")
 
+    def test_how_it_works_with_a_diagram(self):
+        how = "## How it works\n\nA rule chosen per call.\n\n```mermaid\nflowchart LR\n    accTitle: A caller picks a rule\n    A[caller] -->|weight| B[rule]\n    B --> C[cost]\n```\n\n"
+        edit(self.page, "## Una's form", how + "## Una's form")
+        items, _ = self.run_patterns()
+        self.assertEqual(items, [])
+
+    def test_how_it_works_stands_after_the_problem(self):
+        edit(self.page, "## Limits", "## How it works\n\nText.\n\n## Limits")
+        self.assertFails("with `## How it works` optional right after `## The problem`")
+
+    def test_a_diagram_stands_in_how_it_works(self):
+        edit(self.page, "A shop prices a delivery.\n", "A shop prices a delivery.\n\n```mermaid\nflowchart LR\n    accTitle: Two steps\n    A --> B\n```\n")
+        self.assertFails("a ```mermaid block stands in `## How it works`")
+
+    def test_a_diagram_is_plain(self):
+        for row, wants in (("    click A href", "no directive, link, callback, HTML or style"),
+                           ("    A[<b>x</b>] --> B", "no directive, link, callback, HTML or style"),
+                           ("    style A fill:#f00", "no directive, link, callback, HTML or style")):
+            text = check.read(self.page)
+            how = f"## How it works\n\nA rule.\n\n```mermaid\nflowchart LR\n    accTitle: Two steps\n    A --> B\n{row}\n```\n\n"
+            write(self.page, text.replace("## Una's form", how + "## Una's form", 1))
+            self.assertFails(wants)
+            write(self.page, text)
+        how = "## How it works\n\nA rule.\n\n```mermaid\npie\n    \"a\" : 1\n```\n\n"
+        edit(self.page, "## Una's form", how + "## Una's form")
+        self.assertFails("a diagram opens with one of")
+
+    def test_a_diagram_has_a_title(self):
+        how = "## How it works\n\nA rule.\n\n```mermaid\nflowchart LR\n    A --> B\n```\n\n"
+        edit(self.page, "## Una's form", how + "## Una's form")
+        self.assertFails("a diagram's second line is `accTitle:")
+
     def test_a_heading_inside_a_block_is_not_a_part(self):
         source = os.path.join(self.entry, "program", "src", "rules.una")
         write(source, check.read(source) + "-- a comment\n## Limits\n")

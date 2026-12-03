@@ -3,7 +3,8 @@
 problem, a data structure, an algorithm or a design pattern, with a program that is checked.
 
 An entry is `patterns/<group>/<slug>/`: a README.md with `pattern: 1` in its front matter and
-the six parts of PARTS in order, the package `program/`, written in the newest edition of the
+the six parts of PARTS in order (with HOW optional after the first, holding at most one checked
+`mermaid` diagram, see `diagrams`), the package `program/`, written in the newest edition of the
 release, which checks clean, runs and passes its tests, and the overlays `refused/1`,
 `refused/2`, ... over it, each a change `una check` refuses with the diagnostic in its expected/. A package holds what a chapter's package holds
 and is checked in the same way (template2.package_rules, template2.check_packages), and every
@@ -33,6 +34,16 @@ FRONT_MATTER = ("pattern", "title", "summary", "editions", "codes")
 SUMMARY_MAX = 160
 PARTS = ["## The problem", "## Una's form", "## The program", "## What is proven, tested and assumed",
          "## What it replaces elsewhere", "## Limits"]
+# The part that says what the pattern is and when to use it, with its diagram (una-by-example#115):
+# right after `## The problem`. Optional while the entries gain it, then required.
+HOW = "## How it works"
+# A diagram is one fenced `mermaid` block in that part, written by hand. It opens with one of
+# these kinds, and holds no directive (`%%{...}%%`), no link or callback (`click`, `href`,
+# `call`), its second line `accTitle: ...` (the picture's text alternative), no HTML (`<`, `>` outside an arrow) and no style of its own: the site draws every
+# diagram in its own colors, from a picture rendered ahead (website, scripts/diagrams.mjs).
+DIAGRAM_KINDS = ("flowchart LR", "flowchart TD", "sequenceDiagram", "stateDiagram-v2", "classDiagram")
+DIAGRAM_REFUSED = re.compile(r"%%\{|^\s*(?:click|call|style|classDef|linkStyle|class)\b|\bhref\b|https?:|<(?![-.=|]|>)|(?<![-.=>|ox])>(?!>)")
+DIAGRAM_LINES = 40
 ENTRIES = {"README.md", "program", "refused"}
 PROGRAM = "program"
 REFUSED = "refused"
@@ -173,8 +184,11 @@ def check_page(root, group, slug, fields, body, packages, una_path, codes, failu
         failures.add(where, f"the title line must be `# {title}`")
     _, inside = template2.fences(body)
     headings = [line for n, line in enumerate(body.split("\n")) if n not in inside and re.match(r"^#{1,2} ", line)]
-    if headings[1:] != PARTS or len([h for h in headings if h.startswith("# ")]) != 1:
-        failures.add(where, f"the parts must be {PARTS}, in order, under one `# ` title; found {headings}")
+    if [h for h in headings[1:] if h != HOW] != PARTS or len([h for h in headings if h.startswith("# ")]) != 1 \
+            or (HOW in headings and headings.index(HOW) != headings.index(PARTS[0]) + 1) or headings.count(HOW) > 1:
+        failures.add(where, f"the parts must be {PARTS}, in order, under one `# ` title, with `{HOW}` optional right after "
+                            f"`{PARTS[0]}`; found {headings}")
+    body = diagrams(body, where, failures)
     template2.markup(body, where, failures)
     blocks = template2.check_blocks(body, packages, entry_dir, where, failures, una_path, scratch)
     template2.links(body, where, failures)
@@ -182,6 +196,43 @@ def check_page(root, group, slug, fields, body, packages, una_path, codes, failu
     for ref in packages:
         if ref not in used:
             failures.add(where, f"nothing on the page includes {ref}/")
+
+
+def diagrams(body, where, failures):
+    """Checks the `mermaid` blocks of a page: one at most, inside `## How it works`, as
+    DIAGRAM_KINDS and DIAGRAM_REFUSED say. Returns the page with each such block's lines blank,
+    so the include rules of the other blocks apply to the rest, at the same line numbers."""
+    lines = body.split("\n")
+    blocks, _ = template2.fences(body)
+    found = [b for b in blocks if b.info.strip() == "mermaid"]
+    part = None
+    starts = {}
+    for n, line in enumerate(lines):
+        if line.startswith("## "):
+            part = line
+        starts[n + 1] = part
+    if len(found) > 1:
+        failures.add(where, "a page has one diagram, a ```mermaid block, at most")
+    for block in found:
+        at = f"{where}:{block.line}"
+        if starts.get(block.line) != HOW:
+            failures.add(at, f"a ```mermaid block stands in `{HOW}`")
+        if block.indent or not block.closed:
+            failures.add(at, "a ```mermaid block starts at column 0 and is closed")
+        rows = [r for r in block.body.split("\n") if r.strip()]
+        if not rows or rows[0].strip() not in DIAGRAM_KINDS:
+            failures.add(at, f"a diagram opens with one of {list(DIAGRAM_KINDS)}")
+        if len(rows) < 2 or not re.match(r"^ *accTitle: \S", rows[1]):
+            failures.add(at, "a diagram's second line is `accTitle: <what it shows>`, the text a reader without the picture gets")
+        if len(rows) > DIAGRAM_LINES:
+            failures.add(at, f"a diagram has at most {DIAGRAM_LINES} lines; {len(rows)} here")
+        for row in rows:
+            if DIAGRAM_REFUSED.search(row):
+                failures.add(at, f"a diagram holds no directive, link, callback, HTML or style: {row.strip()!r}")
+        end = block.line + block.body.count("\n") + 1
+        for n in range(block.line - 1, min(end, len(lines))):
+            lines[n] = ""
+    return "\n".join(lines)
 
 
 def check_index(path, where, wanted, failures):
