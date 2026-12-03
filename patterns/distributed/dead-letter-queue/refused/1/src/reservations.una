@@ -16,7 +16,7 @@ const max_tries: Nat = 3
 --- The number of a try, from the first to the last one allowed.
 pub kind Tries = Int where it >= 1 and it <= max_tries
 
---- The stock service that takes the messages off the queue. Each request carries the
+--- The stock service that reserves stock for each message. Each request carries the
 --- number of its try.
 pub capability Stock
   op reserve(order: Order, round: Int) -> Unit

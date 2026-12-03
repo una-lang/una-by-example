@@ -30,6 +30,31 @@ pub receive(local: Time, remote: Time) -> Time
 A vector clock has one count per replica, a kind with one field each, and the replicas are a choice ([Choices](/learn/choices/)). Two `reflect` predicates define the order the clocks keep: `seen(x, by: y)` holds when `y` has seen every event that `x` has seen, and an event happened before another when the second has seen all of the first and not the reverse. A merge takes the larger count of each entry, and its contracts say it has seen all that both sides had:
 
 ```una include="program/src/clocks.una#seen..merge"
+--- Whether every event that `x` has seen, `by` has seen too.
+pub predicate reflect seen(x: Vector,
+  by: Vector
+) -> Bool = x.north <= by.north and x.south <= by.south and x.east <= by.east
+
+--- Whether the event stamped `a` happened before the event stamped `b`.
+pub predicate reflect precedes(a: Vector, b: Vector) -> Bool = seen(a, by: b) and not seen(b, by: a)
+
+--- The vector clock of the next event at `at`: its own entry counts one more.
+pub step(clock: Vector, at: Replica) -> Vector
+  ensures precedes(clock, b: result)
+=
+  when at
+    is North -> Vector(north: clock.north + 1, south: clock.south, east: clock.east)
+    is South -> Vector(north: clock.north, south: clock.south + 1, east: clock.east)
+    is East -> Vector(north: clock.north, south: clock.south, east: clock.east + 1)
+
+--- What a replica has seen once a message arrives: the larger count of each entry.
+pub merge(local: Vector, remote: Vector) -> Vector
+  ensures seen(local, by: result)
+  ensures seen(remote, by: result)
+=
+  Vector(north: max(local.north, b: remote.north), south: max(local.south, b: remote.south),
+    east: max(local.east, b: remote.east)
+  )
 ```
 
 `compare` gives one of four answers, and its contracts tie each answer to the predicates. `Concurrent` is not a fallback: it is proven to mean that neither stamp has seen all of the other.

@@ -34,6 +34,19 @@ pub position(name: Text) -> Position
 A node is reached by walking clockwise from the key: first the positions from the key up to 1023, in order, then the positions from 0 up to the key. A `reflect` predicate states that order in linear comparisons the verifier reads, and the contracts of `nearer` say what choosing between two nodes means:
 
 ```una include="program/src/shards.una#sooner..nearer"
+--- Whether a walk clockwise from `key` reaches `at` strictly before `other`: positions from
+--- `key` up come first, in order, then the positions below `key`, past the top back to 0.
+pub predicate reflect sooner(key: Int, at: Int,
+  other: Int
+) -> Bool = (at >= key and (other < key or at < other)) or (at < key and other < key and at < other)
+
+--- Of two nodes, the one a walk clockwise from `key` reaches first. On a tie, `first`.
+pub nearer(first: Node, second: Node, key: Position) -> Node
+  ensures not sooner(key, at: first.at, other: result.at)
+  ensures not sooner(key, at: second.at, other: result.at)
+  ensures result == first or (result == second and sooner(key, at: second.at, other: first.at))
+=
+  if sooner(key, at: second.at, other: first.at) then second else first
 ```
 
 The owner of a key is a fold of `nearer` over the ring's nodes ([Collections](/learn/collections/)). Its last step, on a ring with one node more, is `nearer(old owner, newcomer)`. So the third `ensures` is the rule of a join: a key leaves its owner only for the node that joined, and only when the walk from the key reaches the newcomer strictly first. A tie keeps the old owner.
@@ -153,7 +166,7 @@ pub main() -> Unit
   const newcomer = node("cache-d")
   @console.print("{newcomer.name} joins at {newcomer.at}")
   const moved = join(nodes, joined: newcomer, keys: carts()) with @cluster = printing()
-  @console.print("{moved} of 8 keys moved")
+  @console.print("{moved} of {carts().len} keys moved")
 
 test "a join moves only the keys between the newcomer and the node before it"
   given @cluster = quiet()

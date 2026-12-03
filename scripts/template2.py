@@ -107,7 +107,7 @@ ATTR = re.compile(r'\s+([A-Za-z][\w-]*)="([^"]*)"')
 LINES = re.compile(r"^L(\d+)(?:-L(\d+))?$")
 NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 KEYWORDS = {"pub", "trusted", "kind", "capability", "handler", "predicate", "opaque", "policy",
-            "record", "requirement", "label", "const", "extern", "measure"}
+            "record", "requirement", "label", "const", "extern", "measure", "reflect"}
 NOT_DECLARATIONS = {"module", "import", "example"}
 # The files a package or an overlay may hold, and the ones a block may include. An edition 0.4
 # package holds ita.una and ita.lock, and its path dependencies under deps/<name>/, each with

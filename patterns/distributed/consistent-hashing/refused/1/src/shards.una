@@ -108,7 +108,7 @@ pub main() -> Unit
   const newcomer = node("cache-d")
   @console.print("{newcomer.name} joins at {newcomer.at}")
   const moved = join(nodes, joined: newcomer, keys: carts()) with @cluster = printing()
-  @console.print("{moved} of 8 keys moved")
+  @console.print("{moved} of {carts().len} keys moved")
 
 test "a join moves only the keys between the newcomer and the node before it"
   given @cluster = quiet()

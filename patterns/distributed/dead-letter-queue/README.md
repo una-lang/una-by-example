@@ -90,7 +90,7 @@ const max_tries: Nat = 3
 --- The number of a try, from the first to the last one allowed.
 pub kind Tries = Int where it >= 1 and it <= max_tries
 
---- The stock service that takes the messages off the queue. Each request carries the
+--- The stock service that reserves stock for each message. Each request carries the
 --- number of its try.
 pub capability Stock
   op reserve(order: Order, round: Int) -> Unit
@@ -261,7 +261,8 @@ test reservations "every message of the queue is taken" ... ok
 | Claim | Status | How |
 | --- | --- | --- |
 | No message is tried before the first try or after the third | proven | Every try's number is a `Tries`; the recursive call's `round + 1` is checked against it, so it is made only below the last try. |
-| Every message taken is either handled or set aside, and the drain never holds more or fewer | proven | The refinement of `Accounted`, checked at each arm of `settle`, and kept by the loop's `var`. |
+| The ids handled and the letters set aside together number exactly the messages taken | proven | The refinement of `Accounted`, checked at each arm of `settle`, and kept by the loop's `var`. |
+| Each message taken ends either handled or set aside, once | by construction | Each arm of `settle` adds the message's id or its letter, and the loop calls `settle` once per message. The count above does not tie an id to its message. |
 | Each call of `settle` takes exactly one message | proven | The `ensures` of `settle`. |
 | A message set aside carries the failure of its last try and the number of tries it had | by construction | `fate_of` builds the `DeadLettered` from the failure it has just matched and the try it has just made. |
 | A malformed message is not tried again | by construction | Its arm returns at once; no tool states it as a claim. |

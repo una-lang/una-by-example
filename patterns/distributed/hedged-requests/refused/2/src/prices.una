@@ -193,7 +193,7 @@ test "with no latencies yet, the hedge waits as long as it may"
   do hedge_after([])
   expect result == 150 * millisecond
 
-test "a primary in time is taken, and no hedge is sent"
+test "a primary that answers within the deadline is taken, and no hedge is sent"
   given @catalog = timed(slow: 30 * millisecond, fast: 20 * millisecond)
   given @pause = virtual()
   do hedged("LAMP-01", delay: 44 * millisecond)

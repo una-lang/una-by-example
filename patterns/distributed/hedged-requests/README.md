@@ -285,7 +285,7 @@ test "with no latencies yet, the hedge waits as long as it may"
   do hedge_after([])
   expect result == 150 * millisecond
 
-test "a primary in time is taken, and no hedge is sent"
+test "a primary that answers within the deadline is taken, and no hedge is sent"
   given @catalog = timed(slow: 30 * millisecond, fast: 20 * millisecond)
   given @pause = virtual()
   do hedged("LAMP-01", delay: 44 * millisecond)
@@ -345,7 +345,7 @@ Three things to read in it:
 
 - The delay is 44 ms. Of the 20 latencies, 19 are at most 44 ms; the one of 610 ms is the tail the hedge is for, and the percentile does not move with it.
 - The primary is down for `CUP-03` and for `CLOCK-10`. The third request has no hedge, since the budget has room for one in ten requests and none is earned yet, so the page shows no price. The tenth request earns one: the hedge is sent, the backup answers, and the page has its price.
-- The stand-ins for the replicas and for the pause are handlers written in Una, which print what the page does not see. `told()` takes no time, so the output is the same on every run. The tests install `timed` and `virtual()`, which move the test's virtual clock with `elapse` ([Testing](/learn/testing/)).
+- The stand-ins for the replicas and for the pause are handlers written in Una, which print what the page does not see. `una run .` runs the branches of `first of` one after another, in order, so the output is the same on every run. The tests install `timed` and `virtual()`, which move the test's virtual clock with `elapse` ([Testing](/learn/testing/)).
 
 `una test .` prints:
 
@@ -353,7 +353,7 @@ Three things to read in it:
 $ una test .
 test prices "the hedge waits for the 95th percentile, not for the slowest answer" ... ok
 test prices "with no latencies yet, the hedge waits as long as it may" ... ok
-test prices "a primary in time is taken, and no hedge is sent" ... ok
+test prices "a primary that answers within the deadline is taken, and no hedge is sent" ... ok
 test prices "a primary past the deadline loses to the hedge" ... ok
 test prices "when both replicas are late, the lookup times out" ... ok
 test prices "twenty requests arm two hedges" ... ok
@@ -371,7 +371,7 @@ test prices "twenty requests arm two hedges" ... ok
 | Each lookup counts one request, and at most one hedge | proven | The `ensures` of `lookup`. |
 | A function that may wait, or ask a replica, says so in its header | proven | The `uses` clauses, checked against each body and each call. |
 | The first answer is taken and the other branch is canceled | by construction | What `first of` does at run time ([Concurrency](/learn/concurrency/)); no obligation states it. |
-| The delay of a window of 20 latencies is its 95th percentile; with none it is half the deadline; a primary in time sends no hedge; a primary past the deadline loses to the hedge; two late replicas time out; twenty requests arm two hedges | tested | Six tests, on the virtual clock, for the inputs they name. |
+| The delay of a window of 20 latencies is its 95th percentile; with none it is half the deadline; a primary that answers within the deadline sends no hedge; a primary past the deadline loses to the hedge; two late replicas time out; twenty requests arm two hedges | tested | Six tests, on the virtual clock, for the inputs they name. The branches of `first of` run in order there, so the third holds for any primary within the deadline, not only for one faster than the delay. |
 | The two replicas give the same answer to the same request | assumed | A fact about the catalog. Taking the first answer is right only when either answer is. |
 | A hedge sent after the 95th percentile cuts the tail of real latencies | assumed | A fact about the service: it holds when the slow answers are rare and the replicas do not stall together. |
 | Under the real clock the faster replica wins | not checked | The tests run the race in the order of its branches; see Limits. |

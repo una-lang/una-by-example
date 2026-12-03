@@ -386,11 +386,12 @@ A coordinator that assumes every participant answers is refused too. Here `vote_
 
 Elsewhere two-phase commit is usually built into a transaction manager, or into the databases themselves, through a protocol such as XA. The rule "commit only on every yes" lives in that manager, and a timeout on a vote is a setting of it.
 
-In Una the same coordinator is a function. The rule is the contract of its fold step, a lost answer is a failure the checker makes it handle, and the operations it may perform on the participants are listed in its header. Where a step can be undone after the fact, a [Saga](/patterns/distributed/saga/) avoids holding the participants at all: each one commits at once, and a later failure is answered with an undo. Two-phase commit holds every participant until the decision, and in exchange nobody ever sees a half-done change.
+In Una the same coordinator is a function. The rule is the contract of its fold step, a lost answer is a failure the checker makes it handle, and the operations it may perform on the participants are listed in its header. Where a step can be undone after the fact, a [Saga](/patterns/distributed/saga/) avoids holding the participants at all: each one commits at once, and a later failure is answered with an undo. Two-phase commit holds every participant until the decision, and in exchange every participant ends with the same outcome, and none has to undo a change the others kept. The decision reaches the participants one at a time, so a reader of two of them can still see it applied in one and not yet in the other.
 
 ## Limits
 
 - The coordinator blocks the participants. Between its vote and the decision, a participant that voted yes holds what it prepared, and cannot commit or abort on its own. If the coordinator crashes in that window, they wait until it comes back and reads its log. This program keeps the log in memory, so a crash loses it: a real coordinator writes it to a store that survives. Not checked here.
+- A participant that does not answer fails here at once. A real one hangs, so a real coordinator puts a deadline on each `prepare`, with `within`, as in [Timeout](/patterns/distributed/timeout/), and counts a vote past its deadline as a no.
 - Recovery is not shown: reading the log after a restart and telling the participants again.
 - A participant's promise to commit after a yes vote is assumed, and so is the durability of its own log.
 - The verifier proves each fold step, not the whole fold. "Every vote was a yes" is a claim over the list, which the refinement language cannot state, so it rests on the induction above and on the tests.

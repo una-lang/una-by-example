@@ -124,7 +124,7 @@ pub replay(steps: List[Step]) -> Cluster
     log = log.append(item: line)
   Cluster(lease, store, held, log)
 
---- Node a leads, then stalls for four seconds, long past its lease; node b takes over, and a
+--- Node a leads, then stalls for 4.5 seconds, long past its lease; node b takes over, and a
 --- wakes up still sure that it leads.
 pub schedule() -> List[Step] = [Step(node: "a", at: 0, action: Acquire),
   Step(node: "b", at: 500, action: Acquire),

@@ -11,7 +11,7 @@ pub kind Sizes
 --- there are, so they share one; two write quorums share one too.
 pub kind Quorum = Sizes where it.w <= it.n and it.r <= it.n and it.r + it.w > it.n and 2 * it.w > it.n
 
---- The fewest replicas that any read quorum shares with any write quorum: r of n and w of n
+--- By counting, the fewest replicas a read quorum shares with a write quorum: r of n and w of n
 --- leave at most n - r replicas outside the read, so at least w - (n - r) of the write are in it.
 pub overlap(q: Quorum) -> Int
   ensures result >= 1

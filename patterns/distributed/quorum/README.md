@@ -31,10 +31,10 @@ pub kind Sizes
 pub kind Quorum = Sizes where it.w <= it.n and it.r <= it.n and it.r + it.w > it.n and 2 * it.w > it.n
 ```
 
-Two functions state what the rule buys, and the verifier proves both from the refinement alone, in linear arithmetic: how many replicas a read and a write share at least, and how many may be down while both still reach their quorums:
+Two functions state what the rule buys, and the verifier proves both from the refinement alone, in linear arithmetic: that R + W − N, the least overlap that counting gives, is at least 1, and how many replicas may be down while both quorums are still reached. The counting itself, that two such sets share that many replicas, is not checked; see the table:
 
 ```una include="program/src/replicas.una#overlap..tolerated"
---- The fewest replicas that any read quorum shares with any write quorum: r of n and w of n
+--- By counting, the fewest replicas a read quorum shares with a write quorum: r of n and w of n
 --- leave at most n - r replicas outside the read, so at least w - (n - r) of the write are in it.
 pub overlap(q: Quorum) -> Int
   ensures result >= 1
@@ -67,7 +67,7 @@ pub kind Sizes
 --- there are, so they share one; two write quorums share one too.
 pub kind Quorum = Sizes where it.w <= it.n and it.r <= it.n and it.r + it.w > it.n and 2 * it.w > it.n
 
---- The fewest replicas that any read quorum shares with any write quorum: r of n and w of n
+--- By counting, the fewest replicas a read quorum shares with a write quorum: r of n and w of n
 --- leave at most n - r replicas outside the read, so at least w - (n - r) of the write are in it.
 pub overlap(q: Quorum) -> Int
   ensures result >= 1
@@ -321,7 +321,7 @@ test replicas "a read keeps the newest copy among those that answer" ... ok
 | Of two copies, `newest` keeps the one with the higher version | proven | The `ensures` of `newest`. |
 | A read keeps the newest copy among the answers | by construction | The loop of `read` passes each answer through `newest`. |
 | With at most two of five replicas down on write and on read, every read gives the newest write | tested | All 256 rounds of `rounds_seen`, and four more tests. |
-| Versions grow with each write | assumed | One writer gives them here. Several writers need a version they agree on, which is the role of 2W > N: two write quorums share a replica that has seen both. |
+| Versions grow with each write | assumed | One writer gives them here. Several writers need versions that are ordered: each reads the highest version from a read quorum, which R + W > N lets it find, and writes the next one, with ties broken by the writer. 2W > N keeps two conflicting writes from both reaching a quorum, but only when the replica they share refuses the second. |
 | A replica that acknowledged a write keeps it | assumed | A fact about the replicas' disks. |
 
 Sizes that break the rule are refused where they are written. Here a write waits for two replicas instead of three:

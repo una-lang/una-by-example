@@ -11,8 +11,8 @@ The problems of programs that talk to other programs over a network: calls that 
 - [Rate limiter](/patterns/distributed/rate-limiter/): a token bucket the sending loop owns, with a count its type keeps from 0 to the burst.
 - [Transactional outbox](/patterns/distributed/transactional-outbox/): a change and the message that announces it written in one step, and a relay that publishes until each is confirmed.
 - [Two-phase commit](/patterns/distributed/two-phase-commit/): votes folded into one decision, where a no or a missing answer aborts every participant.
-- [Leader lease](/patterns/distributed/leader-lease/): a lease that expires, and a fencing token the storage checks, so a stale leader's write is refused.
-- [Quorum](/patterns/distributed/quorum/): sizes whose kind carries R + W > N, so a read always meets the latest write.
+- [Leader lease](/patterns/distributed/leader-lease/): a lease that expires, and a fencing token the storage checks, so a stale leader's write is refused once a newer one has written.
+- [Quorum](/patterns/distributed/quorum/): sizes whose kind carries R + W > N, so a read quorum overlaps the last write quorum.
 - [Consistent hashing](/patterns/distributed/consistent-hashing/): keys placed on a ring by a hash, and a join that moves only the keys the new node takes.
 - [Logical clocks](/patterns/distributed/logical-clocks/): Lamport times and vector clocks, with contracts on the order they keep, and conflicts found.
 - [Bulkhead](/patterns/distributed/bulkhead/): a pool of slots per dependency, and a proof that filling one leaves the others as they were.

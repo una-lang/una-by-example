@@ -185,7 +185,7 @@ pub replay(steps: List[Step]) -> Cluster
     log = log.append(item: line)
   Cluster(lease, store, held, log)
 
---- Node a leads, then stalls for four seconds, long past its lease; node b takes over, and a
+--- Node a leads, then stalls for 4.5 seconds, long past its lease; node b takes over, and a
 --- wakes up still sure that it leads.
 pub schedule() -> List[Step] = [Step(node: "a", at: 0, action: Acquire),
   Step(node: "b", at: 500, action: Acquire),
@@ -405,6 +405,7 @@ In Una the token is a field of the lease, the storage's check is a function with
 ## Limits
 
 - The lease is safe only while clocks agree within a bound. The verifier proves the arithmetic of the lease's end, not that a node's clock reads the same time as the lock service's.
+- The storage refuses a stale write only once it has seen the newer token. A stale leader that writes after the new grant, but before the new leader's first write, is still stored, and the new leader's first write then replaces it. Fencing keeps the storage's order of leaders, not the lock service's.
 - The fencing token protects only a storage that checks it. A write to anything else, an email or a payment, has no fence, and a stalled leader can still make it.
 - One loop plays every party, so the program shows the rules, not a protocol over a network. The lock service itself must be one consistent store, usually a consensus group, which is not shown.
 - A node with no token does not write here. A real node would ask for a lease first, and retry as in [Retry with backoff](/patterns/distributed/retry-with-backoff/).

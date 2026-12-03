@@ -297,7 +297,7 @@ order-5 for payments: admitted; payments 2 of 2, catalog 1 of 4
 
 Four things to read in it:
 
-- Two payments take the payment service's 2 slots, and its calls do not end. The third and the fourth payment are refused at once, without a call and without a worker. Meanwhile the catalog takes and frees its own slots, and never has fewer than 4 to use.
+- Two payments take the payment service's 2 slots, and its calls do not end. The third and the fourth payment are refused at once, without a call and without a worker. Meanwhile the catalog takes and frees its own slots, and its 4 slots stay its own.
 - When one payment call ends, its slot comes back, and the next payment is admitted.
 - The pools are declared `var payments: Pool`, not left to inference. The verifier forgets what a loop did to a variable, but not the refinement of its declared type, so each pass of the loop starts from a pool within its limit.
 - The events come from a fixed list, so the run is the same every time. In a real gateway they come from the network: requests from clients, and the ends of calls from the services. The services are a capability whose stand-ins are handlers written in Una; the real services, and how long they take, are assumed.
