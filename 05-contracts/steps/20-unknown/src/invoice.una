@@ -16,8 +16,11 @@ points(total: Cents) -> Int
 =
   total / 100
 
---- What one line costs.
-line_total(line: Line) -> Cents = line.unit_cents * line.quantity
+--- What one line costs: at least one unit.
+line_total(line: Line) -> Cents
+  ensures result >= line.unit_cents
+=
+  line.unit_cents * line.quantity
 
 pub main() -> Unit
   uses @console: Console[print]

@@ -209,4 +209,4 @@ In Una the instance is whatever handler the caller installed, and the signature 
 - A handler holds no state between calls. This form fits what is fixed for a run: settings, a price list, a catalog. A counter or a cache that changes is a value some function owns and passes with `edit`, or a service of the host behind a capability.
 - Nothing makes the instance the only one. A function may install other settings for a call of its own, as `main` does twice. Where that must not happen, keep the handlers private to the module that starts the program: a function cannot install a handler it cannot name.
 - The `uses` line is repeated at every level. It can be narrowed on the way down and never left out.
-- The rate is multiplied by a price in `with_vat`, so nothing is promised about the result: a product of two unknowns is not something the solver reasons about.
+- The rate is multiplied by a price in `with_vat`, so nothing is promised about the result: of a product of two unknowns the solver knows at most the sign, when both are at least 0, and nothing of its size.

@@ -290,7 +290,7 @@ In Una the rules are the variants of one kind and the interpreter is one functio
 ## Limits
 
 - Termination is not checked. `eval` and `lookup` are recursive, and the checker does not prove that they end; they do, since every call is on a smaller tree.
-- The interpreter has no contract on its value. A contract about `Times` would multiply two unknown values, which the verifier's encoding leaves uninterpreted, so the obligation would be [U5002](/docs/errors/U5002/), an error, and not a proof.
+- The interpreter has no contract on its value. A contract about `Times` would multiply two unknown values, of which the verifier knows at most the sign, so an obligation about the value would be [U5002](/docs/errors/U5002/), an error, and not a proof.
 - Numbers are `Int`, which has no upper limit, so a formula cannot overflow; it can grow large and slow. Nothing bounds the size of a formula or of its values.
 - The grammar is closed. A new rule is a change to the module, which the checker then walks through, but no other module can add one.
 - There is no parser. Reading a formula from text, with its errors, is a second program, and nothing here proves it builds the tree the user meant.

@@ -1434,39 +1434,39 @@ The answers come from the solver Z3 at the version `verification.lock` names, wi
 
 #### What the solver decides
 
-The solver decides **linear arithmetic**: sums and differences of values, products where one side is a literal, such as `price * 3`, and quotients and remainders by a literal that is not zero. A question in that language is one it can answer, given enough steps. A product of two values that are not literals, such as a unit price times a quantity, is beyond it: the solver treats the product as an unknown number.
+The solver decides **linear arithmetic**: sums and differences of values, products where one side is a literal, such as `price * 3`, and quotients and remainders by a literal that is not zero. A question in that language is one it can answer, given enough steps. A product of two values that are not literals, such as a unit price times a quantity, is beyond it: the solver treats the product as an unknown number, of which it knows one fact, its sign. When both values are at least 0, so is their product. It knows nothing of the product's size: not that a price times a quantity of at least 1 is at least the price, nor that it stays below a bound.
 
 When it then finds values that break a rule, `una` checks them with real multiplication. If they agree, the rule really breaks, and you get U5001 with those values as a counterexample. If every case the solver found needs a product that real arithmetic does not give, the values are no run of the program, and you get U5002.
 
 #### A product the solver cannot read
 
-An invoice line costs its unit price times its quantity, and both are at least 0. Written as one expression, the solver cannot prove that the cost is not negative:
+An invoice line costs its unit price times its quantity. The price is at least 0 and the quantity at least 1, so a line costs at least one unit, and `line_total` promises it with `ensures result >= line.unit_cents`. Written as one expression, the solver proves that the cost is not negative, from the sign of the product, but not the promise, which is about its size:
 
 ```diff include="steps/19-products..steps/20-unknown:src/invoice.una" context="1" title="src/invoice.una"
 --- a/src/invoice.una
 +++ b/src/invoice.una
-@@ -18,8 +18,4 @@
+@@ -18,3 +18,3 @@
  
----- What one line costs. The guard handles a case that cannot happen, since both factors
----- are at least 0; the solver cannot see that for itself.
--line_total(line: Line) -> Cents
--=
+---- What one line costs: at least one unit. The guard cannot fire, but the solver needs it.
++--- What one line costs: at least one unit.
+ line_total(line: Line) -> Cents
+@@ -22,4 +22,3 @@
+ =
 -  let total = line.unit_cents * line.quantity
--  if total < 0 then 0 else total
-+--- What one line costs.
-+line_total(line: Line) -> Cents = line.unit_cents * line.quantity
+-  if total < line.unit_cents then line.unit_cents else total
++  line.unit_cents * line.quantity
  
 ```
 
 ```text include="steps/20-unknown/expected/rendered.txt#L1"
-[U5002] Error: refinement `result >= 0` could not be proven (the refutation depends on a product, quotient or remainder of two values, which the encoding of `spec/12 §2` leaves uninterpreted)
+[U5002] Error: postcondition of `line_total` could not be proven (the refutation depends on a product, quotient or remainder of two values, which the encoding of `spec/12 §2` leaves uninterpreted)
 ```
 
-Read the message in two parts. The first is the obligation: the refinement `result >= 0`, the result entering `Cents`, "could not be proven". The part in parentheses is the reason: the only refutation the solver found "depends on a product, quotient or remainder of two values". It names the section of the specification that defines what the solver decides ([Reference](#reference) links it). There is no counterexample, because the solver found no real one.
+Read the message in two parts. The first is the obligation: the postcondition of `line_total`, its `ensures`, "could not be proven". The part in parentheses is the reason: the only refutation the solver found "depends on a product, quotient or remainder of two values". It names the section of the specification that defines what the solver decides ([Reference](#reference) links it). There is no counterexample, because the solver found no real one.
 
 #### Giving the solver the fact: bind and guard
 
-The version before the change, on the `-` side of the diff, is the repair. It names the product with `let`, then guards it with `if`: `if total < 0 then 0 else total`. The solver still cannot tell that `total` is not negative, but it does not need to: in the `else` branch, `total < 0` is false, so the value returned there is at least 0, and the other branch returns 0. The guard handles a case that cannot happen, and costs one comparison when the program runs. [Section 8.3](/learn/choices/#s8-3) shows more of what a branch proves.
+The version before the change, on the `-` side of the diff, is the repair. It names the product with `let`, then guards it with `if`: `if total < line.unit_cents then line.unit_cents else total`. The solver still cannot tell that `total` is at least the price, but it does not need to: in the `else` branch, `total < line.unit_cents` is false, so the value returned there is at least the price, and the other branch returns the price. The guard handles a case that cannot happen, and costs one comparison when the program runs. [Section 8.3](/learn/choices/#s8-3) shows more of what a branch proves.
 
 ### Check yourself: obligations
 
@@ -1491,12 +1491,12 @@ points(total: Cents) -> Int
 =
   total / 100
 
---- What one line costs. The guard handles a case that cannot happen, since both factors
---- are at least 0; the solver cannot see that for itself.
+--- What one line costs: at least one unit. The guard cannot fire, but the solver needs it.
 line_total(line: Line) -> Cents
+  ensures result >= line.unit_cents
 =
   let total = line.unit_cents * line.quantity
-  if total < 0 then 0 else total
+  if total < line.unit_cents then line.unit_cents else total
 
 pub main() -> Unit
   uses @console: Console[print]
@@ -1509,19 +1509,20 @@ pub main() -> Unit
 How many obligations does `una obligations .` list for it, and of which kinds?
 
 :::answer Show the answer
-Six: two postconditions and four refinements.
+Seven: three postconditions and four refinements.
 
 ```text include="steps/19-products/expected/commands/obligations.txt"
 $ una obligations .
 proven   ob-00d161d86eb3 postcondition src/invoice.una:14:11 result >= 0
 proven   ob-a14e2a20a58d postcondition src/invoice.una:15:11 result * 100 <= total
-proven   ob-d6433d56c573 refinement    src/invoice.una:21:1 result >= 0
+proven   ob-d6433d56c573 refinement    src/invoice.una:20:1 result >= 0
+proven   ob-09d6adeb55cd postcondition src/invoice.una:21:11 result >= line.unit_cents
 proven   ob-200f35c3fccb refinement    src/invoice.una:29:47 14900 >= 0
 proven   ob-b453dd62cb76 refinement    src/invoice.una:29:64 2 in 1..99
 proven   ob-f82fc95c6633 refinement    src/invoice.una:31:42 total >= 0
 ```
 
-The postconditions are the two `ensures` of `points`. The refinements are the result of `line_total` entering `Cents`, the two refined fields of the `Line` that `main` builds, and `total` entering `points`, whose parameter is `Cents`. The product in `line_total` raises none of its own: the guard is what lets the refinement be proven. `points` divides by the literal 100, so there is no division obligation.
+The postconditions are the two `ensures` of `points` and the one of `line_total`. The refinements are the result of `line_total` entering `Cents`, the two refined fields of the `Line` that `main` builds, and `total` entering `points`, whose parameter is `Cents`. The product in `line_total` raises none of its own: the guard is what lets its `ensures` be proven, and the sign of the product, with the guard, proves the refinement. `points` divides by the literal 100, so there is no division obligation.
 :::
 
 A second one. Is this function proven, refuted (U5001) or unknown (U5002)?
@@ -1541,7 +1542,7 @@ Unknown:
 [U5002] Error: postcondition of `area` could not be proven (the refutation depends on a product, quotient or remainder of two values, which the encoding of `spec/12 §2` leaves uninterpreted)
 ```
 
-`width * depth` is a product of two values, so the solver treats it as an unknown number, and every value that would break `result >= 1` needs a product that real arithmetic does not give. The rule holds, since both factors are at least 1, but the proof is missing. Bind the product and guard it, as `line_total` does.
+`width * depth` is a product of two values, so the solver knows only its sign: it is at least 0, since both factors are, but not that it is at least 1. Every value that would break `result >= 1` needs a product that real arithmetic does not give. The rule holds, since both factors are at least 1, but the proof is missing. Bind the product and guard it, as `line_total` does.
 :::
 
 ## 5.5 Requirements: rules from outside the code
@@ -1810,15 +1811,15 @@ pub kind Payment
 
 ### Pricing the lines
 
-`line_total` multiplies a price by a quantity: a product of two values, which the solver cannot read, so it binds the product and guards it, as [Giving the solver the fact](#giving-the-solver-the-fact-bind-and-guard) shows. `subtotal` adds the two lines. The sum of two `Cents` is never negative, a fact the solver reads at once, so `subtotal` needs no guard:
+`line_total` multiplies a price by a quantity: a product of two values, of which the solver knows only the sign, so to promise that a line costs at least one unit it binds the product and guards it, as [Giving the solver the fact](#giving-the-solver-the-fact-bind-and-guard) shows. `subtotal` adds the two lines. The sum of two `Cents` is never negative, a fact the solver reads at once, so `subtotal` needs no guard:
 
 ```una include="day-to-day/src/billing.una#line_total..subtotal" title="day-to-day/src/billing.una"
---- What one line costs. The guard handles a case that cannot happen, since both factors
---- are at least 0; the solver cannot see that for itself.
+--- What one line costs: at least one unit. The guard cannot fire, but the solver needs it.
 pub line_total(line: Line) -> Cents
+  ensures result >= line.unit_cents
 =
   let total = line.unit_cents * line.quantity
-  if total < 0 then 0 else total
+  if total < line.unit_cents then line.unit_cents else total
 
 --- The sum of an invoice of two lines.
 pub subtotal(first: Line, second: Line) -> Cents = line_total(first) + line_total(second)
@@ -1999,12 +2000,12 @@ pub kind Payment
   credit: Cents
   card: Cents
 
---- What one line costs. The guard handles a case that cannot happen, since both factors
---- are at least 0; the solver cannot see that for itself.
+--- What one line costs: at least one unit. The guard cannot fire, but the solver needs it.
 pub line_total(line: Line) -> Cents
+  ensures result >= line.unit_cents
 =
   let total = line.unit_cents * line.quantity
-  if total < 0 then 0 else total
+  if total < line.unit_cents then line.unit_cents else total
 
 --- The sum of an invoice of two lines.
 pub subtotal(first: Line, second: Line) -> Cents = line_total(first) + line_total(second)
@@ -2306,21 +2307,24 @@ Write `line_total` as one expression:
 ```diff include="day-to-day..mistakes/4:src/billing.una" context="1" title="src/billing.una"
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -39,6 +39,3 @@
- --- are at least 0; the solver cannot see that for itself.
--pub line_total(line: Line) -> Cents
--=
+@@ -37,3 +37,3 @@
+ 
+---- What one line costs: at least one unit. The guard cannot fire, but the solver needs it.
++--- What one line costs: at least one unit.
+ pub line_total(line: Line) -> Cents
+@@ -41,4 +41,3 @@
+ =
 -  let total = line.unit_cents * line.quantity
--  if total < 0 then 0 else total
-+pub line_total(line: Line) -> Cents = line.unit_cents * line.quantity
+-  if total < line.unit_cents then line.unit_cents else total
++  line.unit_cents * line.quantity
  
 ```
 
 ```text include="mistakes/4/expected/rendered.txt#L1"
-[U5002] Error: refinement `result >= 0` could not be proven (the refutation depends on a product, quotient or remainder of two values, which the encoding of `spec/12 §2` leaves uninterpreted)
+[U5002] Error: postcondition of `line_total` could not be proven (the refutation depends on a product, quotient or remainder of two values, which the encoding of `spec/12 §2` leaves uninterpreted)
 ```
 
-*Why:* one expression looks simpler, and the rule obviously holds. But the solver treats the product of two values as an unknown number, so it cannot prove the result is not negative. The message ends with the reason, in parentheses. The values the solver found do not agree with real multiplication, so there is no counterexample, and the obligation is unknown, not refuted.
+*Why:* one expression looks simpler, and the rule obviously holds. But the solver knows only the sign of a product of two values, so it can prove that the result is not negative, and not that it is at least the price. The message ends with the reason, in parentheses. The values the solver found do not agree with real multiplication, so there is no counterexample, and the obligation is unknown, not refuted.
 
 *Fix:* bind the product, then guard it, as in [Giving the solver the fact](#giving-the-solver-the-fact-bind-and-guard). See [U5002](/docs/errors/U5002/).
 :::
@@ -2334,7 +2338,7 @@ Promise the exact product in `line_total`:
 --- a/src/billing.una
 +++ b/src/billing.una
 @@ -40,2 +40,3 @@
- pub line_total(line: Line) -> Cents
+   ensures result >= line.unit_cents
 +  ensures result == line.unit_cents * line.quantity
  =
 ```
@@ -2345,7 +2349,7 @@ Promise the exact product in `line_total`:
 
 *Why:* the exact result seems the most useful promise to make. But a clause is a question for the solver, written in the language it decides, which multiplies only by a literal. U2014 is reported before any proof is tried, and the mark covers the whole product in the clause.
 
-*Fix:* state what the solver can decide, such as `result >= line.unit_cents`, or leave the exact value to an example. See [U2014](/docs/errors/U2014/).
+*Fix:* keep what the solver can decide, `result >= line.unit_cents`, and leave the exact value to an example. See [U2014](/docs/errors/U2014/).
 :::
 
 ### A rate above 100 percent (U5001)
@@ -2570,7 +2574,7 @@ The repairs of U5001 and U5002 carry no `edit`, since only the author knows whet
 - `requires` is what a caller must prove; `ensures` is what every return promises. Callers know a function by its header alone.
 - A counterexample shows where a contract breaks. Fix the code or the contract, and keep a real case as an example.
 - Put a rule that holds of every value on its kind, `Int where it >= 0`, and name a shared rule with a `reflect` predicate.
-- Clauses multiply and divide only by literals. For a product of two values, bind it with `let` and guard it.
+- Clauses multiply and divide only by literals. Of a product of two values the solver knows only its sign; for a bound, bind it with `let` and guard it.
 - `una obligations .` lists every question and its status. U5001 is refuted, U5002 unknown; both are errors.
 - Record business rules as requirements, tie functions to them with `derived from`, and follow them with `una trace`.
 :::

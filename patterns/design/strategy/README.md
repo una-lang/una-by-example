@@ -191,5 +191,5 @@ A rule that is a pure calculation and needs no promise can also be passed as a f
 ## Limits
 
 - A rule is not a value. A handler is installed with `with` or `given` and cannot be stored in a record or returned. To pick a rule from data, branch at the call: one `with` in each arm.
-- The solver does not multiply two unknowns. A rule that charges a price per kilogram, `kilos * per_kilo`, is answered with [U5002](/docs/errors/U5002/), "could not be proven": the encoding leaves a product of two values uninterpreted, and an unknown is an error, never a pass. The rule above uses two fixed prices instead.
+- The solver does not multiply two unknowns. Of a product of two values, such as a price per kilogram, `kilos * per_kilo`, it knows only the sign: a rule that must stay below a bound or above a floor is answered with [U5002](/docs/errors/U5002/), "could not be proven", and an unknown is an error, never a pass. The rule above uses two fixed prices instead.
 - Authority travels up. A rule built on another rule, or on a service, makes every installer declare that need. That is the design, and it makes headers longer.
