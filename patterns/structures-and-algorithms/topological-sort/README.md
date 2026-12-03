@@ -14,6 +14,34 @@ An order where every step follows what it waits for, or a declared failure when 
 
 A build has steps: fetch the sources, configure, compile, test, package. Some steps wait for others. A build tool must run them in an order where no step starts before the steps it waits for. Kahn's method counts, for each step, how many steps it still waits for, runs the steps that wait for nothing, and lowers the counts of the steps they unlock. When steps wait for each other in a cycle, no order exists, and the usual bug is to return the steps placed so far as if they were the whole plan.
 
+## How it works
+
+A topological sort puts the nodes of a directed graph in an order where every node comes after the nodes that point to it. This method counts, for each node, the edges that come into it, starts from the nodes whose count is 0, and lowers the counts of the nodes each one unlocks, adding a node to the ready ones when its count falls to 0. When nodes wait for each other in a cycle, their counts never fall to 0, and the order comes out shorter than the graph. Reach for it to plan builds, migrations or courses, anything where steps wait for other steps. A depth-first search gives such an order too, but the counts make the steps that are ready at the same time visible, and when the question is the fewest edges from one start rather than an order, [breadth-first search](/patterns/structures-and-algorithms/breadth-first-search/) is the tool.
+
+The function `order_of` runs one turn per step, then checks that every step was placed:
+
+```mermaid
+flowchart TD
+    accTitle: The loop of order_of, which counts what each step waits for, runs the ready steps one turn at a time, lowers the counts of the steps they unlock, and fails with Cycle when not every step was placed
+    count["waits: for each step, how many steps unlock it"] --> seed["ready: every step whose count is 0, in number order"]
+    seed --> turn{"a turn left, one per step?"}
+    turn -- yes --> pop{"ready gives a step?"}
+    pop -- no --> turn
+    pop -- yes --> place["append the step to done"]
+    place --> later{"another step it unlocks?"}
+    later -- yes --> lower["lower that step's count by 1"]
+    lower --> was{"was the count 1?"}
+    was -- yes --> push["push that step on ready"]
+    push --> later
+    was -- no --> later
+    later -- no --> turn
+    turn -- no --> check{"done holds every step?"}
+    check -- yes --> plan["return done"]
+    check -- no --> cycle["fail with Cycle, left: the steps not placed"]
+```
+
+Most versions loop while a step is ready; this one takes exactly one turn per step, fixed before the loop starts, and a turn with nothing ready does nothing.
+
 ## Una's form
 
 The cycle is not a special value hidden in the result. It is a failure, declared in the header with `fails`, and the header also promises that a plan that comes back holds one entry per step:

@@ -14,6 +14,35 @@ A priority queue of towns, closest first, and a road whose length cannot be nega
 
 A delivery firm has towns joined by roads of known length. For one depot, it wants the shortest distance to every town, and a mark for the towns no road reaches. Dijkstra's method settles the closest town not yet settled, again and again, and tries each road out of it. It is right only when no road has a negative length: one negative road, from a bad import or a sign error, and the answers are wrong with no error at all.
 
+## How it works
+
+Dijkstra's method finds the shortest distance from one start to every node of a graph whose edges have lengths. It keeps the nodes found so far in a priority queue, takes the closest one, and tries each edge out of it, and a node taken at its least distance is settled for good. That last step holds only when no length is negative. Reach for it for road maps, network costs and any graph whose lengths are 0 or more. When every edge counts the same, [Breadth-first search](/patterns/structures-and-algorithms/breadth-first-search/) gives the same answer with a plain queue, and a graph with negative lengths needs a slower method that tries every edge again in each round.
+
+The run of this entry, on the map of `main`, where each line stands for two roads of the same length, one each way, and each town shows the distance the program prints from town 0:
+
+```mermaid
+flowchart LR
+    accTitle: Seven towns and nine pairs of roads with their lengths in km. From town 0 the distances are 0, 7, 9, 20, 20, 11, and -1 for town 6, which no road reaches. Town 5 is reached at 11 km through town 2, not by its direct road of 14 km
+    T0["town 0, start: 0 km"]
+    T1["town 1: 7 km"]
+    T2["town 2: 9 km"]
+    T3["town 3: 20 km"]
+    T4["town 4: 20 km"]
+    T5["town 5: 11 km"]
+    T6["town 6, no road: -1"]
+    T0 ---|"7 km"| T1
+    T0 ---|"9 km"| T2
+    T0 ---|"14 km"| T5
+    T1 ---|"10 km"| T2
+    T1 ---|"15 km"| T3
+    T2 ---|"11 km"| T3
+    T2 ---|"2 km"| T5
+    T3 ---|"6 km"| T4
+    T4 ---|"9 km"| T5
+```
+
+The queue cannot lower a priority, so a town can wait in it twice and its older entry is skipped, and the main loop takes a fixed number of turns, one more than the number of roads, where the textbook form loops while the queue is not empty.
+
 ## Una's form
 
 The rule "no negative road" is in the type of a road. A field of type `Nat` holds only whole numbers from 0 up, and every value that flows into it is a proof obligation:

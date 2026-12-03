@@ -14,6 +14,44 @@ Split, sort each half, merge, and a proof that the result is as long as the inpu
 
 A queue of jobs has one time each, and a report wants them shortest first. The sort must be fast on a long list, keep every job, and invent none. A merge sort splits the list in two, sorts each half, and merges the two sorted halves by taking the smaller front element each time. Its classic bug is in the merge: when one half runs out, the rest of the other half must still be copied, and a merge that forgets it drops jobs without a word.
 
+## How it works
+
+A merge sort splits a list into two halves, sorts each half the same way, and merges the two sorted halves by taking the smaller front element each time. A list of one element, or none, is already sorted, and the recursion stops there. It takes time in O(n log n) on every input, and when equal elements are taken from the left half first, it keeps them in the order they came in, so it is stable. Reach for it when the order of equal elements matters or when the worst case must stay fast. For an everyday list, the prelude's `sort` already does this, and a [binary search tree](/patterns/structures-and-algorithms/binary-search-tree/) fits better when elements keep arriving and must stay in order between them.
+
+The run of this entry splits its list of seven job times down to single elements, then merges them back:
+
+```mermaid
+flowchart TD
+    accTitle: The run's list 42, 7, 19, 7, 3, 88, 25 split at the middle down to single elements, then merged pair by pair into 3, 7, 7, 19, 25, 42, 88
+    all["42, 7, 19, 7, 3, 88, 25"]
+    all -- split --> a["42, 7, 19"]
+    all -- split --> b["7, 3, 88, 25"]
+    a --> a1["42"]
+    a --> a2["7, 19"]
+    a2 --> a21["7"]
+    a2 --> a22["19"]
+    b --> b1["7, 3"]
+    b --> b2["88, 25"]
+    b1 --> b11["7"]
+    b1 --> b12["3"]
+    b2 --> b21["88"]
+    b2 --> b22["25"]
+    a21 --> m1["7, 19"]
+    a22 --> m1
+    a1 -- merge --> m2["7, 19, 42"]
+    m1 -- merge --> m2
+    b11 --> m3["3, 7"]
+    b12 --> m3
+    b21 --> m4["25, 88"]
+    b22 --> m4
+    m3 -- merge --> m5["3, 7, 25, 88"]
+    m4 -- merge --> m5
+    m2 -- merge --> sorted["3, 7, 7, 19, 25, 42, 88"]
+    m5 -- merge --> sorted
+```
+
+Most versions merge in a loop over a buffer the size of the list; this one recurses once per element taken and builds a new list with `append`, which keeps the length of the result provable at every step.
+
 ## Una's form
 
 Each step is a recursive function whose header says how long its result is. The merge carries the count of what it has merged so far in its `requires` clause, and promises the length of the whole:

@@ -14,6 +14,31 @@ Halve the range at each step, with a promise about every index the search touche
 
 A price list holds thousands of prices, sorted from low to high. A till asks where one price stands, many times a second. Reading the list from the start is too slow, so the search looks at the middle, keeps the half that can hold the price, and repeats. The method is old and short, and it is famous for its mistakes: a range that ends one past the list, a middle that is computed wrong, a half that never shrinks.
 
+## How it works
+
+Binary search finds a value in a sorted list by looking at the middle of a range, keeping the half that can hold the value, and repeating until the value is found or the range is empty. Each step halves the range, so a list of a million items needs about twenty looks. Reach for it when a list is sorted once and searched many times. When keys are added as often as they are looked up, a sorted list is slow to change, and a tree keeps the order instead ([Binary search tree](/patterns/structures-and-algorithms/binary-search-tree/)). When only membership matters, the `Set` of `std.collections` answers it with no code of its own.
+
+The search of this entry is a recursion, and each call either stops or calls itself on a smaller range:
+
+```mermaid
+flowchart TD
+    accTitle: position starts find on the whole list. Each call returns -1 when its range is empty, else reads the middle element and returns its index, or calls find again on the part to the right or to the left of it
+    P["position(xs, target) calls find with low 0, high xs.len - 1"] --> A["find(xs, target, low, high)"]
+    A --> B{"Is low more than high?"}
+    B -->|"yes, the range is empty"| N["Return -1"]
+    B -->|no| M["middle = low + (high - low) / 2"]
+    M --> R{"xs.at(index: middle)"}
+    R -->|"None (middle is always in the list)"| N2["Return -1"]
+    R -->|"Some(value)"| V{"How does value compare with target?"}
+    V -->|equal| F["Return middle"]
+    V -->|"less than target"| L["Call find with low = middle + 1"]
+    V -->|"more than target"| H["Call find with high = middle - 1"]
+    L --> A
+    H --> A
+```
+
+The textbook form is often a loop that moves `low` and `high`; this one is a recursion, so its bounds are a `requires` that the verifier proves at every call instead of a loop invariant.
+
 ## Una's form
 
 The search is a recursive function over a range of the list, `low` to `high`, and its header says which ranges it accepts and which answers it gives:
