@@ -33,16 +33,25 @@ DIFF = "change.diff"
 BASE = "base.txt"
 CONTEXT = 3
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@$")
+# A path a diff may name: relative, `/`-separated, no empty, `.` or `..` segment, no backslash.
+SAFE_SEGMENT = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$")
 
 
 class DiffError(Exception):
     pass
 
 
-def lines_of(text):
+def safe_path(path):
+    """`path` when it names a file below an overlay's root, or DiffError."""
+    if not path or path.startswith("/") or "\\" in path or not all(SAFE_SEGMENT.match(seg) for seg in path.split("/")):
+        raise DiffError(f"the diff names {path!r}, which is not a path below the overlay (no absolute path, `.`, `..`, empty segment or backslash)")
+    return path
+
+
+def lines_of(text, name="a file"):
     """The lines of `text`, which ends with a newline (or is empty), without their newlines."""
     if text and not text.endswith("\n"):
-        raise DiffError("a file does not end with a newline")
+        raise DiffError(f"{name} does not end with a newline; an overlay's files and their bases end with one")
     return text.split("\n")[:-1] if text else []
 
 
@@ -61,22 +70,28 @@ def changed_files(overlay_dir):
 
 
 def read(path):
-    with open(path, encoding="utf-8", newline="") as handle:
-        return handle.read()
+    try:
+        with open(path, encoding="utf-8", newline="") as handle:
+            return handle.read()
+    except UnicodeDecodeError as e:
+        raise DiffError(f"{os.path.basename(path)} is not UTF-8 text ({e.reason} at byte {e.start})") from None
 
 
 def base_dir_of(overlay_dir):
     """The directory of the overlay's base: the package that base.txt names, found from the
-    nearest directory above the overlay that holds it."""
-    ref = read(os.path.join(overlay_dir, BASE)).strip()
+    nearest directory above the overlay that holds it, and no higher than the repository's root.
+    The base is a package, never another overlay."""
+    ref = safe_path(read(os.path.join(overlay_dir, BASE)).strip())
     home = os.path.dirname(os.path.abspath(overlay_dir))
     while True:
         candidate = os.path.join(home, *ref.split("/"))
         if os.path.isdir(candidate):
+            if os.path.isfile(os.path.join(candidate, BASE)):
+                raise DiffError(f"base.txt names {ref!r}, an overlay; an overlay's base is a package")
             return candidate
         parent = os.path.dirname(home)
-        if parent == home:
-            raise DiffError(f"base.txt names {ref!r}, which is no directory above the overlay")
+        if parent == home or os.path.exists(os.path.join(home, ".git")):
+            raise DiffError(f"base.txt names {ref!r}, which is no directory of the repository above the overlay")
         home = parent
 
 
@@ -85,10 +100,13 @@ def make_diff(base_dir, overlay_dir, files=None):
     path, or against /dev/null for a file the base does not have."""
     out = []
     for rel in files if files is not None else changed_files(overlay_dir):
-        mine = lines_of(read(os.path.join(overlay_dir, *rel.split("/"))))
+        mine = lines_of(read(os.path.join(overlay_dir, *rel.split("/"))), rel)
         theirs_path = os.path.join(base_dir, *rel.split("/"))
-        theirs = lines_of(read(theirs_path)) if os.path.isfile(theirs_path) else None
+        theirs = lines_of(read(theirs_path), f"the base's {rel}") if os.path.isfile(theirs_path) else None
         old = f"a/{rel}" if theirs is not None else "/dev/null"
+        if theirs is None and not mine:
+            out.extend([f"--- {old}", f"+++ b/{rel}"])  # a new empty file: its headers, and no hunk
+            continue
         out.extend(difflib.unified_diff(theirs or [], mine, old, f"b/{rel}", n=CONTEXT, lineterm=""))
     return "".join(line + "\n" for line in out)
 
@@ -106,7 +124,7 @@ def parse(text):
         old = rows[i][4:]
         if i + 1 >= len(rows) or not rows[i + 1].startswith("+++ b/"):
             raise DiffError(f"line {i + 2}: expected a `+++ b/` file header")
-        path = rows[i + 1][6:]
+        path = safe_path(rows[i + 1][6:])
         if old not in (f"a/{path}", "/dev/null"):
             raise DiffError(f"line {i + 1}: `{old}` does not name b/{path}")
         i += 2
@@ -133,7 +151,7 @@ def parse(text):
             if not any(r[0] in "-+" for r in body):
                 raise DiffError(f"the hunk {m.group(0)} of {path} changes nothing")
             hunks.append((a, b, c, d, body))
-        if not hunks:
+        if not hunks and old != "/dev/null":
             raise DiffError(f"{path}: a file with no hunk")
         files.append((path, old == "/dev/null", hunks))
     return files
@@ -172,7 +190,9 @@ def applied(base_dir, text):
             raise DiffError(f"{path}: the diff makes it a new file, but the base has it")
         if not new_file and not os.path.isfile(base_path):
             raise DiffError(f"{path}: the base has no such file")
-        lines = apply_file([] if new_file else lines_of(read(base_path)), hunks, path)
+        if path in result:
+            raise DiffError(f"{path}: named twice")
+        lines = apply_file([] if new_file else lines_of(read(base_path), f"the base's {path}"), hunks, path)
         result[path] = "".join(line + "\n" for line in lines)
     return result
 
@@ -188,13 +208,17 @@ def problems(overlay_dir, base_dir=None):
     diff_path = os.path.join(overlay_dir, DIFF)
     if not os.path.isfile(diff_path):
         return [f"no {DIFF}: an overlay records its change (python3 -B scripts/overlay.py record)"]
-    text = read(diff_path)
     try:
+        text = read(diff_path)
         result = applied(base_dir, text)
     except DiffError as e:
         return [f"{DIFF} does not apply to its base: {e}"]
     out = []
     for rel in files:
+        mine = read(os.path.join(overlay_dir, *rel.split("/")))
+        if mine and not mine.endswith("\n"):
+            out.append(f"{rel} does not end with a newline; an overlay's files end with one")
+            continue
         if rel not in result:
             out.append(f"{rel} is not in {DIFF}")
         elif result[rel] != read(os.path.join(overlay_dir, *rel.split("/"))):
@@ -202,9 +226,21 @@ def problems(overlay_dir, base_dir=None):
     for rel in result:
         if rel not in files:
             out.append(f"{DIFF} names {rel}, which the overlay does not hold")
-    if not out and text != make_diff(base_dir, overlay_dir, files):
-        out.append(f"{DIFF} is not in the form `overlay.py record` writes")
+    try:
+        if not out and text != make_diff(base_dir, overlay_dir, files):
+            out.append(f"{DIFF} is not in the form `overlay.py record` writes")
+    except DiffError as e:
+        out.append(str(e))
     return out
+
+
+def own_path(overlay_dir, rel):
+    """The path of the overlay's file `rel`, strictly below the overlay's root, or DiffError."""
+    root = os.path.realpath(overlay_dir)
+    target = os.path.realpath(os.path.join(root, *safe_path(rel).split("/")))
+    if not target.startswith(root + os.sep) or os.path.islink(os.path.join(overlay_dir, *rel.split("/"))):
+        raise DiffError(f"{rel} is not a file strictly below the overlay")
+    return target
 
 
 def overlays_under(path):
@@ -225,27 +261,32 @@ def main(argv):
     command, failed = argv[0], 0
     for path in argv[1:]:
         for overlay_dir in overlays_under(path):
-            base_dir = base_dir_of(overlay_dir)
-            files = changed_files(overlay_dir)
-            if command == "record":
-                if files:
-                    with open(os.path.join(overlay_dir, DIFF), "w", encoding="utf-8", newline="") as handle:
-                        handle.write(make_diff(base_dir, overlay_dir, files))
-            elif command == "refresh":
-                diff_path = os.path.join(overlay_dir, DIFF)
-                if not os.path.isfile(diff_path):
-                    continue
-                try:
-                    for rel, text in applied(base_dir, read(diff_path)).items():
-                        with open(os.path.join(overlay_dir, *rel.split("/")), "w", encoding="utf-8", newline="") as handle:
+            try:
+                base_dir = base_dir_of(overlay_dir)
+                files = changed_files(overlay_dir)
+                if command == "record":
+                    if files:
+                        text = make_diff(base_dir, overlay_dir, files)
+                        with open(own_path(overlay_dir, DIFF), "w", encoding="utf-8", newline="") as handle:
                             handle.write(text)
-                except DiffError as e:
-                    print(f"{overlay_dir}: {e}", file=sys.stderr)
-                    failed += 1
-            else:
-                for problem in problems(overlay_dir, base_dir):
-                    print(f"{overlay_dir}: {problem}", file=sys.stderr)
-                    failed += 1
+                elif command == "refresh":
+                    diff_path = os.path.join(overlay_dir, DIFF)
+                    if not os.path.isfile(diff_path):
+                        continue
+                    result = applied(base_dir, read(diff_path))
+                    strays = [rel for rel in result if rel not in files]
+                    if strays:
+                        raise DiffError(f"{DIFF} names {', '.join(strays)}, which the overlay does not hold; nothing was written")
+                    for rel, text in result.items():
+                        with open(own_path(overlay_dir, rel), "w", encoding="utf-8", newline="") as handle:
+                            handle.write(text)
+                else:
+                    for problem in problems(overlay_dir, base_dir):
+                        print(f"{overlay_dir}: {problem}", file=sys.stderr)
+                        failed += 1
+            except DiffError as e:
+                print(f"{overlay_dir}: {e}", file=sys.stderr)
+                failed += 1
     return 1 if failed else 0
 
 

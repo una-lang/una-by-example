@@ -111,6 +111,52 @@ class Overlay(unittest.TestCase):
         self.assertIn("--- /dev/null\n+++ b/src/c.una\n@@ -0,0 +1 @@\n+c 1\n", self.diff())
         self.assertEqual(self.problems(), [])
 
+    def test_a_path_outside_the_overlay_is_refused_and_never_written(self):
+        victim = os.path.join(self.base, "src", "PWN.una")
+        for path in ("../../program/src/PWN.una", "/tmp/PWN.una", "src/./a.una", "src//a.una", "src\\a.una", "../../../PWN.una"):
+            text = self.diff() + f"--- /dev/null\n+++ b/{path}\n@@ -0,0 +1 @@\n+pwned\n"
+            write(os.path.join(self.over, overlay.DIFF), text)
+            self.assertTrue(any("not a path below the overlay" in p for p in self.problems()), (path, self.problems()))
+            self.assertEqual(overlay.main(["refresh", self.over]), 1, path)
+            self.assertFalse(os.path.exists(victim), path)
+            self.assertFalse(os.path.exists(os.path.join(self.root, "..", "PWN.una")), path)
+
+    def test_refresh_writes_only_the_overlay_s_own_files(self):
+        # A well-formed path the overlay does not hold: refresh writes nothing at all.
+        text = self.diff() + "--- a/src/b.una\n+++ b/src/b.una\n@@ -1,2 +1,2 @@\n b 1\n-b 2\n+b two\n"
+        write(os.path.join(self.over, overlay.DIFF), text)
+        before = overlay.read(os.path.join(self.over, "src", "a.una"))
+        self.assertEqual(overlay.main(["refresh", self.over]), 1)
+        self.assertFalse(os.path.exists(os.path.join(self.over, "src", "b.una")))
+        self.assertEqual(overlay.read(os.path.join(self.over, "src", "a.una")), before)
+
+    def test_a_diff_that_is_not_utf8_is_reported(self):
+        with open(os.path.join(self.over, overlay.DIFF), "wb") as handle:
+            handle.write(b"--- a/src/a.una\n\xff\xfe\n")
+        self.assertTrue(any("is not UTF-8 text" in p for p in self.problems()), self.problems())
+        self.assertEqual(overlay.main(["check", self.over]), 1)
+
+    def test_a_file_without_a_final_newline_is_reported(self):
+        write(os.path.join(self.over, "src", "a.una"), "no newline")
+        self.assertTrue(any("does not end with a newline" in p for p in self.problems()), self.problems())
+        self.assertEqual(overlay.main(["record", self.over]), 1)
+
+    def test_a_new_empty_file_gets_a_section(self):
+        write(os.path.join(self.over, "src", "empty.una"), "")
+        overlay.main(["record", self.over])
+        self.assertIn("--- /dev/null\n+++ b/src/empty.una\n", self.diff())
+        self.assertEqual(self.problems(), [])
+
+    def test_base_txt_stops_at_the_repository_and_refuses_an_overlay(self):
+        os.makedirs(os.path.join(self.root, ".git"))
+        write(os.path.join(self.over, "base.txt"), "nowhere\n")
+        with self.assertRaises(overlay.DiffError):
+            overlay.base_dir_of(self.over)
+        second = os.path.join(self.root, "refused", "2")
+        write(os.path.join(second, "base.txt"), "refused/1\n")
+        with self.assertRaisesRegex(overlay.DiffError, "an overlay's base is a package"):
+            overlay.base_dir_of(second)
+
     def test_an_overlay_on_an_overlay_is_refused(self):
         found = {"program": template2.Package("program", self.base), "refused/1": template2.Package("refused/1", self.over)}
         second = os.path.join(self.root, "refused", "2")
