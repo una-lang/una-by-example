@@ -4,8 +4,8 @@
    uses @keys: Keys[hmac]
    fails KeyError
  =
--  let hashed = @keys.hmac(key_name: "optout", data: address)
-+  let hashed = @keys.hmac(key_name: address, data: address)
+-  const hashed = @keys.hmac(key_name: "optout", data: address)
++  const hashed = @keys.hmac(key_name: address, data: address)
      if error pass
    list.filter(keep: fn(entry) -> entry == hashed).len > 0
  

@@ -10,7 +10,7 @@ badge(spent: confidential Int) -> Text = if spent >= 50000 then "gold" else "sta
 points(spent: confidential Int, cents: Int) -> confidential Int
 =
   if spent >= 50000
-    let doubled = cents / 50
+    const doubled = cents / 50
     doubled
   else
     cents / 100
@@ -26,7 +26,7 @@ discount(tier: confidential Tier) -> confidential Int
 --- `if none use` on a labeled `Option`: what a customer spent, or 0 for a new customer.
 spending(found: confidential Option[Int]) -> confidential Int
 =
-  let spent = found
+  const spent = found
     if none use 0
   spent
 
@@ -35,18 +35,18 @@ pub main() -> Unit
 =
   @console.print("loyalty rules: 4")
 
-example "a customer who spent 720.00 gets the gold badge"
+test "a customer who spent 720.00 gets the gold badge"
   do badge(72000)
   expect result == "gold"
 
-example "a gold customer earns double points"
+test "a gold customer earns double points"
   do points(72000, cents: 5000)
   expect result == 100
 
-example "a silver customer gets 5 percent off"
+test "a silver customer gets 5 percent off"
   do discount(Silver)
   expect result == 5
 
-example "a new customer has spent nothing"
+test "a new customer has spent nothing"
   do spending(None)
   expect result == 0

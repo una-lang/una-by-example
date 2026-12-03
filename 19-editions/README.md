@@ -1,24 +1,24 @@
 ---
 learn: "19"
 title: Editions
-editions: ["0.1", "0.2", "0.3", "0.4"]
-codes: [U0101, U0103, U1002, U2001, U2002, U2028, U3023, U3025, U3026, U5001, U7002]
+editions: ["0.1", "0.2", "0.3", "0.4", "0.5"]
+codes: [U0101, U0103, U1002, U2001, U2002, U2028, U3023, U3025, U3026, U5001, U7002, U7007]
 time: 35
-builds: A shelf-label printer on the edition 0.3 preview, with a dry run the checker enforces
+builds: A shelf-label printer on the edition 0.5 preview, with a dry run the checker enforces
 prerequisites: ["7", "12", "13", "16", "18"]
 template: 2
-nav: ["An edition per package", "What edition 0.2 adds", "Edition 0.3, a preview", "Moving a package forward", "Edition 0.4, a preview", "Day-to-day: shelf-label printer", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
+nav: ["An edition per package", "What edition 0.2 adds", "Edition 0.3, a preview", "Moving a package forward", "Editions 0.4 and 0.5, previews", "Day-to-day: shelf-label printer", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
 ---
 
 # 19 Editions
 
 
-A language that grows has to add keywords and tighten rules, and a program written last year must still mean what it meant. Una does this with editions: each package names the edition of the language it is written in, and every release of `una` keeps each stable edition, whose rules are final, exactly as it was. This chapter shows what an edition is, what editions `0.2` and `0.3` add, and how to move a package from one edition to the next, letting the checker and `una fix` find what has to change.
+A language that grows has to add keywords and tighten rules, and a program written last year must still mean what it meant. Una does this with editions: each package names the edition of the language it is written in, and every release of `una` that serves a stable edition, whose rules are final, keeps it exactly as it was. This chapter shows what an edition is, what editions `0.2` to `0.5` add, and how to move a package from one edition to the next, letting the checker and `una fix` find what has to change.
 
 ## What you'll build
 
 :::build
-A shelf-label printer for a store, on edition `0.3`. It reads a stock export, the list of stock lines that another system of the store writes out, prints a label for every line with stock, and has a dry run that counts the labels without printing any. The dry run is not a convention: the checker proves that no label is printed when `dry_run` is true. `main` makes a dry run, then a real one:
+A shelf-label printer for a store, on edition `0.5`. It reads a stock export, the list of stock lines that another system of the store writes out, prints a label for every line with stock, and has a dry run that counts the labels without printing any. The dry run is not a convention: the checker proves that no label is printed when `dry_run` is true. `main` makes a dry run, then a real one:
 
 ```text include="day-to-day/expected/output.txt"
 dry run: 2 labels
@@ -29,12 +29,11 @@ printed 2 labels
 
 You will learn to:
 
-- name a package's edition in `una.toml`, and know what stays fixed for that edition;
+- name a package's edition in its manifest, and know what stays fixed for it;
 - recognize what edition `0.2` adds, and the diagnostics a construct of a later edition gives;
 - use edition `0.3`, a preview, and its stricter rules;
-- move a package to a later edition with `una check` and `una fix`;
-- move a package to edition `0.4`, a preview, whose manifest is `ita.una`, with `una migrate`;
-- lock a function's authority in `una.toml`, so that a change to it shows up in review.
+- move a package forward with `una check`, `una fix` and, to `ita.una`, `una migrate`;
+- lock a function's authority in the manifest, so that a change to it shows up in review.
 :::
 
 ## Why it works this way
@@ -46,10 +45,10 @@ Una separates the two things a release changes:
 :::steps
 1. **The compiler improves for every edition.** A new release fixes bugs, adds explanations and makes the tools better, for every package.
 2. **The language changes only in a new edition.** New keywords, new constructs and stricter rules come with an edition, and a package gets them only when its manifest names that edition.
-3. **Editions are cumulative.** Edition `0.3` has every construct and rule of `0.2`, and `0.2` has every construct of `0.1`. Moving a package forward never removes a construct. It can reject code that a stricter rule no longer allows or a name that became a keyword, and a few prelude functions and reports change too ([section 19.2](#s19-2)). Edition `0.3` also accepts some code that `0.2` rejects ([section 19.3](#s19-3)).
+3. **Editions are cumulative.** Each edition has every construct of the one before. A move can still reject code that a stricter rule forbids, or a name that became a keyword, and a few prelude functions and reports change ([section 19.2](#s19-2)). Edition `0.3` also accepts some code that `0.2` rejects ([section 19.3](#s19-3)), and edition `0.5` writes `let` as `const` or `var` ([section 19.5](#s19-5)).
 :::
 
-So upgrading `una` never changes what a stable edition accepts or rejects, except to fix a soundness or security error: a bug that let the checker accept a program it should have rejected. Moving a package to a new edition is a separate step, a change to one line of `una.toml`, which you make when you are ready and review like any other change.
+So a release that serves a stable edition never changes what it accepts or rejects, except to fix a soundness or security error: a bug that let the checker accept a program it should have rejected. Moving a package to a new edition is a separate step, a change to one line of the manifest, which you make when you are ready and review like any other change.
 
 > [!KEY]
 > A package's edition is a line of its manifest: `una.toml`, or `ita.una` from edition `0.4`. Upgrading `una` keeps the meaning of every stable edition, and a later edition adds constructs and, with few exceptions, tightens rules.
@@ -63,14 +62,16 @@ A board game sold for many years often comes in editions. The second edition add
 
 Una works the same way, with two words that are easy to mix up:
 
-- A **release** is a version of the `una` program itself, such as una 0.4.0. You install a release, and a newer one replaces it.
-- An **edition** is a version of the Una language: its keywords, its constructs and its rules. Una 0.4.0 serves five, `0.1` to `0.5`, and this chapter uses the first four.
+- A **release** is a version of the `una` program itself, such as una 0.5.4. You install a release, and a newer one replaces it.
+- An **edition** is a version of the Una language: its keywords, its constructs and its rules. una 0.5.4 serves five, `0.1` to `0.5`, and this chapter uses all five.
 
 A **keyword** is a word the language keeps for itself, such as `if`, `for` or `uses`: it starts a piece of syntax, so it cannot name a value, a parameter or a field. A **construct** is one form of code with its own syntax and meaning, such as a `for` loop, a kind or a `uses` clause.
 
-Each package names its edition in `una.toml`, and a release checks each package by the rules of the edition it names. One release serves several editions at once, so installing a newer release does not change the language your packages are written in. Only you change that, by editing one line.
+Each package names its edition in its manifest, and a release checks each package by the rules of the edition it names. One release serves several editions at once, so installing a newer release does not change the language your packages are written in. Only you change that, by editing one line.
 
 Each example of this chapter is a package, made as [chapter 2](/learn/numbers/#each-step-is-a-package) explains, and the chapter's download, `19-editions.tar.gz`, holds them all.
+
+The chapter's own program, the label printer of [section 19.6](#s19-6), is on edition `0.5`. Most steps keep an older edition on purpose, since that edition is what they show, and una 0.5.4 checks each of them by the rules of the edition it names, with the results printed here. Editions `0.1` and `0.2` are planned to retire: an accepted decision, ADR 0140, removes them from a later release, which will refuse a package that names them. Until that release, `una` serves both with their promise.
 
 ### Why a language needs editions
 
@@ -149,7 +150,7 @@ Each of the three editions is written the same way:
 - `edition = "0.2"` is the edition of most of this tutorial. It adds loops ([chapter 9](/learn/loops/)), the `edit` and `take` parameter modes ([chapter 16](/learn/memory/#s16-2) teaches `edit`, and [section 16.3](/learn/memory/#s16-3) `take`), `together` ([chapter 15](/learn/concurrency/#s15-1)), maps and more ([section 19.2](#s19-2)).
 - `edition = "0.3"` is a preview, with stricter rules and a few constructs that narrow what a program may do ([section 19.3](#s19-3)).
 
-Edition `0.4`, also a preview, is not written in `una.toml`: a package of edition `0.4` describes itself in a file of its own, `ita.una` ([section 19.5](#s19-5)), so `edition = "0.4"` in `una.toml` is U7002, whose message says to run `una migrate`. Edition `0.5`, a later preview, is described in `ita.una` too; this book does not use it yet.
+Edition `0.4`, also a preview, is not written in `una.toml`: a package of edition `0.4` describes itself in a file of its own, `ita.una` ([section 19.5](#s19-5)), so `edition = "0.4"` in `una.toml` is U7002, whose message says to run `una migrate`. Edition `0.5`, a later preview, is named in `ita.una` too, and this chapter's program uses it ([section 19.5](#s19-5)).
 
 #### An edition una does not know
 
@@ -203,7 +204,7 @@ A package has no default edition: its manifest must state one.
 
 #### A single file
 
-A single `.una` file checked on its own, outside a package, as in `una check shelf.una`, has no `una.toml`. It has edition `0.1`.
+A single `.una` file checked on its own, outside a package, as in `una check shelf.una`, has no manifest. It has edition `0.1`; ADR 0140 plans edition `0.5` for it once `0.1` retires.
 
 ### A stock list in edition `0.1`
 
@@ -248,7 +249,7 @@ pub main() -> Unit
 
 #### One binary serves every edition
 
-`una --version` prints the version of `una`, the editions it serves, which of them are previews, and the version of Z3 built into it. At this release it lists the editions `0.1` to `0.5`, of which `0.3`, `0.4` and `0.5` are previews. Every one of them is checked by the same binary, so one machine can check, test and build packages of different editions side by side.
+`una --version` prints the version of `una`, the editions it serves, which of them are previews, and the version of Z3 built into it. una 0.5.4 lists the editions `0.1` to `0.5`, of which `0.3`, `0.4` and `0.5` are previews. Every one of them is checked by the same binary, so one machine can check, test and build packages of different editions side by side.
 
 #### Stable editions and previews
 
@@ -260,9 +261,9 @@ An edition is either **stable** or a **preview**:
 | `0.2` | Stable | The same promise |
 | `0.3` | Preview | It may still get stricter in a later release, never looser for the programs `0.2` can express |
 | `0.4` | Preview | It may change in a later release, never in silence: a construct that changes or leaves gives a diagnostic; described in `ita.una` ([section 19.5](#s19-5)) |
-| `0.5` | Preview | A later preview, also described in `ita.una`; this book does not use it yet |
+| `0.5` | Preview | The same terms as `0.4`; also described in `ita.una`, and the edition of this chapter's program |
 
-A package on a stable edition can stay there for as long as it likes.
+A package on a stable edition keeps its meaning in every release that serves the edition. For `0.1` and `0.2`, that is every release before the one that retires them (ADR 0140). After it, such a package moves to a later edition, or stays with an older release, which gets no more fixes.
 
 #### One number for a release and its edition
 
@@ -273,10 +274,11 @@ A version of `una` has three numbers, such as 0.5.1. The first two name the rele
 | 0.4.0 | R0.4 | `0.4` | `0.1` and `0.2`, stable; `0.3`, `0.4` and `0.5`, previews |
 | 0.5.0 | R0.5, increment R0.5.0 | `0.5` | The same |
 | 0.5.1 | R0.5, increment R0.5.1 | `0.5` | The same |
+| 0.5.4 | R0.5, increment R0.5.4 | `0.5` | The same |
 
 The editions before `0.4` follow the same rule: each carries the number of the release that introduced it. A release that changes no syntax has no edition of its own.
 
-The shared number says where an edition comes from, not whether it is stable. una 0.4.0 shipped edition `0.4` as a preview, and una 0.5.0 and 0.5.1 still serve it as one. All three also serve edition `0.5`, as an early preview whose rules are still landing. An edition stays a preview until a release declares it stable, so ask the `una` you have: `una --version` lists its editions and names the previews.
+The shared number says where an edition comes from, not whether it is stable. una 0.4.0 shipped edition `0.4` as a preview, and una 0.5.0 to 0.5.4 still serve it as one. All of them also serve edition `0.5`, as a preview whose rules are still landing: una 0.5.2 changed how it writes a binding ([section 19.5](#s19-5)). An edition stays a preview until a release declares it stable, so ask the `una` you have: `una --version` lists its editions and names the previews.
 
 #### Words reserved for later editions
 
@@ -806,7 +808,7 @@ It does not. A unit is part of the type, and `<=` needs one type on both sides:
 `Int of 1000 * Gram` is how the checker writes a kilogram: a scale of 1000 on the unit `Gram`. una never converts implicitly: two values of different units never meet in `+`, `-` or a comparison, and each such place is U2028. To compare them, convert one explicitly, where a gram is expected: `let limit_grams: Int of Gram = limit.convert()` multiplies by 1000, the exact ratio, and `weight <= limit_grams` checks, as in [the derived unit](#a-derived-unit-and-changing-a-unit-convert-measured-magnitude) above.
 :::
 
-One more, without code. Two packages check clean with una 0.4.0: the restock list after its move, on edition `0.3`, and the stock list of [section 19.2](#s19-2), on edition `0.2`. A later release comes out. Which of them can get a new error?
+One more, without code. Two packages check clean with una 0.5.4: the restock list after its move, on edition `0.3`, and the stock list of [section 19.2](#s19-2), on edition `0.2`. A later release comes out. Which of them can get a new error?
 
 :::answer Show the answer
 Only the package on edition `0.3`. It is on the preview, which a later release may make stricter: a new rule may add an obligation or an error to it. The package on edition `0.2`, a stable edition, keeps exactly what it accepts and rejects, except for a fix of a soundness or security error. That is why the preview's packages rerun `una check .` and `una test .` after each upgrade.
@@ -817,7 +819,7 @@ Only the package on edition `0.3`. It is on the preview, which a later release m
 
 ### What a move is
 
-**Moving** a package means changing the edition its `una.toml` names to a later one, and changing whatever code the new edition reads differently. The edition line is the whole decision; the rest is what the checker asks for.
+**Moving** a package means changing the edition its manifest names to a later one, and changing whatever code the new edition reads differently. The edition line is the whole decision; the rest is what the checker asks for.
 
 ### A move is a change of its own
 
@@ -828,7 +830,7 @@ Make the move a change of its own, with the edition line and the repairs it need
 Moving a package to a later edition is a short loop. In the package's directory:
 
 :::steps
-1. **Change the edition** in `una.toml`, and only that line.
+1. **Change the edition** in the manifest, and only that line.
 2. **Run `una check .`** and read every diagnostic. Each one is a place the new edition reads differently.
 3. **Run `una fix --dry-run .`**, then `una fix .`, to apply the repairs that are exact.
 4. **Repair the rest by hand**, guided by each diagnostic's repairs.
@@ -934,10 +936,10 @@ The table sums up which edition a package should name:
 | Your package… | Edition |
 | --- | --- |
 | Is stable code that you do not want to touch | Keep its edition: every release that lists it in `una --version` serves it |
-| Uses loops, maps, `together` or any construct of this book outside chapter 13 and section 19.3 | `0.2` |
+| Uses loops, maps or `together`, and should stay on a stable edition | `0.2`, until its planned retirement (ADR 0140) |
 | Needs a condition on an operation, a locked contract, a boundary, a narrowed rebinding or units | `0.3`, the preview |
-| Needs another package, or the constructs of long-running programs | `0.4`, the preview, with `ita.una` ([section 19.5](#s19-5)) |
-| Is new, and should follow the stable rules | `0.2` |
+| Needs another package, or the constructs of long-running programs | `0.4` or `0.5`, the previews, with `ita.una` ([section 19.5](#s19-5)) |
+| Is new | `0.5`, the newest preview: `0.1` and `0.2` are planned to retire (ADR 0140) |
 :::
 
 ### Check yourself: a parameter named `take`, moved
@@ -991,7 +993,7 @@ $ una fix --dry-run .
 From edition `0.2` on, `take` is a keyword that starts a parameter's mode, as in `take items: List[Line]` ([chapter 16](/learn/memory/#s16-3)). So una reads `take` and expects the parameter's name after it, and finds `:`. The messages describe the syntax, not the word, which makes them harder to read: when a move gives a syntax error at a word that the new edition made a keyword, rename the word. Here, rename `take` to `taken`, by hand, before or after the move.
 :::
 
-## 19.5 Edition `0.4`, a preview
+## 19.5 Editions `0.4` and `0.5`, previews
 
 ### What edition `0.4` is
 
@@ -1143,6 +1145,53 @@ The package is still checked in edition `0.4`, so the rest of its diagnostics sh
 - **Words it reserves.** Edition `0.4` reserves words for its new constructs, such as `within`. A name that became one is U0103, with a rename that `una fix` applies.
 - **Earlier editions stay.** A package of `una.toml` keeps its edition, and the same `una` checks both kinds of package side by side.
 
+### Edition `0.5`, the next preview
+
+Edition `0.5` is the edition of release R0.5, and a preview under the same terms as `0.4`. It has every construct and rule of `0.4`, with one change of form, and it is named in `ita.una` too, with the line `edition 0.5`. It adds the collections of `std.collections` and the numbers after `F64`, such as `Decimal[2]` and `F32` ([chapter 2](/learn/numbers/#s2-2)), and it changes the words that make a binding. `const x = e` is what `let x = e` is in edition `0.4`, and `var x = e` is what `let edit x = e` is ([chapter 2](/learn/numbers/#s2-1)). In edition `0.5`, `let` is reserved. Editions `0.1` to `0.4` keep `let` and `let edit`.
+
+### Moving to `0.5`: `const` and `var` (U7007)
+
+Move the restock list of edition `0.4` on, with one line of `ita.una`:
+
+```diff include="steps/21-restock-0-4..steps/25-restock-0-5:ita.una" title="ita.una"
+--- a/ita.una
++++ b/ita.una
+@@ -1,6 +1,6 @@
+ ita restock
+   version 0.1.0
+-  edition 0.4
++  edition 0.5
+ 
+ run
+   entry restock
+```
+
+Each `let` is now U7007, a form of a preview edition that a later release changed. The first of three:
+
+```text include="steps/25-restock-0-5/expected/rendered.txt#L1-L10"
+[U7007] Error: this form of edition 0.5 changed in release v0.5.2: `let` is written `const`, or `var` for a binding that is reassigned
+    ╭─[ src/restock.una:14:3 ]
+    │
+ 14 │   let wanted = order_quantity(line)
+    │   ─┬─
+    │    ╰─── this form of edition 0.5 changed in release v0.5.2: `let` is written `const`, or `var` for a binding that is reassigned
+    │
+    │ Help: repair 1: write `const`; edit src/restock.una:14:3..14:6 to "const"
+    │
+    │ Note: run `una explain U7007` for an explanation
+```
+
+The message names the release that changed the form, v0.5.2, and the form that replaces it. The repair is an exact edit, so `una fix --dry-run .` lists all three:
+
+```text include="steps/25-restock-0-5/expected/commands/fix.txt"
+$ una fix --dry-run .
+fixed src/restock.una:14:3 U7007 write `const`
+fixed src/restock.una:20:3 U7007 write `var`
+fixed src/restock.una:28:3 U7007 write `const`
+```
+
+`una fix .` writes `const` for the two bindings that never change, and `var` for `sum`, which the loop assigns again. `ita.lock` stays as it is, since the solver pin did not change. The package then checks in `0.5`, and `una run .` prints what it printed in `0.4`. The label printer of [section 19.6](#s19-6) took the same road from `0.3`: `una migrate`, the edition line to `0.5`, then `una fix`.
+
 ### Check yourself: a function named `within`
 
 This package of edition `0.3` names a function `within`:
@@ -1200,33 +1249,34 @@ A name that says what the function answers, such as `fits`, reads better: rename
 
 ### What the program must do
 
-Now the program from the start of the chapter. The store prints shelf labels from a stock export. A line that does not parse is left out, a line with no stock gets no label, and a dry run must count the labels without printing any, so that the night shift can check a run before it uses up the label stock. The package is on edition `0.3`, because the dry run's rule is one the checker can then enforce.
+Now the program from the start of the chapter. The store prints shelf labels from a stock export. A line that does not parse is left out, a line with no stock gets no label, and a dry run must count the labels without printing any, so that the night shift can check a run before it uses up the label stock. The package is on edition `0.5`, the newest edition. The dry run's rule came with edition `0.3`, and `0.5` keeps every rule of `0.3`, so the checker enforces it.
 
 ### The manifest: the edition and the lock
 
 The manifest names the edition and locks one function's authority:
 
-```toml include="day-to-day/una.toml" title="day-to-day/una.toml"
-[package]
-name = "labels"
-version = "0.1.0"
-edition = "0.3"
+```una include="day-to-day/ita.una" title="day-to-day/ita.una"
+ita labels
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "labels"
-grants = ["console"]
+contracts
+  labels.print_labels
+    @printer: Printer[print_label where not dry_run]
 
-[contracts]
-"labels.print_labels" = ["@printer: Printer[print_label where not dry_run]"]
+run
+  entry labels
+  grants
+    console
 ```
 
-`edition = "0.3"` opts into the preview. `[contracts]` locks the authority of `print_labels`: whatever its header says, it may never print a label where `dry_run` is true. Each key is the qualified name of a public function, its module's name, a dot and its own name, and each value lists `uses` clauses as a header writes them. The header may grant less than its lock, never more. A change to that line is a change to `una.toml`, which a reviewer sees in the diff, even when nobody touches the code.
+`edition 0.5` opts into the newest preview. The section `contracts` locks the authority of `print_labels`, as `[contracts]` does in the `una.toml` of edition `0.3`: whatever its header says, it may never print a label where `dry_run` is true. Its first line is the qualified name of a public function, its module's name, a dot and its own name, and each line under it is a `uses` clause as a header writes it. The header may grant less than its lock, never more. A change to that line is a change to `ita.una`, which a reviewer sees in the diff, even when nobody touches the code.
 
-Why both a condition and a lock? The condition makes the verifier check the body against the header. The lock makes the checker hold the header to `una.toml`. Without the lock, a later change could drop `where not dry_run` from the header and add a print without a guard, and the package would still check. With it, that change is U3023 until `una.toml` changes too.
+Why both a condition and a lock? The condition makes the verifier check the body against the header. The lock makes the checker hold the header to `ita.una`. Without the lock, a later change could drop `where not dry_run` from the header and add a print without a guard, and the package would still check. With it, that change is U3023 until `ita.una` changes too.
 
 ### The kinds, the printer and the parser
 
-These use edition `0.1` and `0.2` constructs only: a record, a sum kind for the failures, a capability, and a parser that fails with `LineError`. `text.split` is a text function of `0.2`; `to_int` and `trim` exist in `0.1` too.
+These use edition `0.1` and `0.2` constructs, written with the binding word of `0.5`: a record, a sum kind for the failures, a capability, and a parser that fails with `LineError`, which names each value with `const`. `text.split` is a text function of `0.2`; `to_int` and `trim` exist in `0.1` too.
 
 ```una include="day-to-day/src/labels.una#L1-L27" title="day-to-day/src/labels.una"
 module labels
@@ -1247,12 +1297,12 @@ pub capability Printer
 pub parse_line(text: Text) -> Line
   fails LineError
 =
-  let parts = text.split(on: ",")
-  let sku = parts.at(index: 0)
+  const parts = text.split(on: ",")
+  const sku = parts.at(index: 0)
     if none fail Malformed(text)
-  let raw = parts.at(index: 1)
+  const raw = parts.at(index: 1)
     if none fail Malformed(text)
-  let units = raw.trim.to_int()
+  const units = raw.trim.to_int()
     if none fail BadUnits(text)
   Line(sku: sku.trim, units: units)
 
@@ -1260,15 +1310,15 @@ pub parse_line(text: Text) -> Line
 
 ### Reading an export
 
-`read_lines` keeps the lines that parse. `attempt` keeps each outcome as a `Result`, and a `when` on it decides whether the line is added. On `0.3`, `attempt` must wrap a call that can fail, and `parse_line` can, so U3026 does not apply.
+`read_lines` keeps the lines that parse. `attempt` keeps each outcome as a `Result`, and a `when` on it decides whether the line is added. From `0.3` on, `attempt` must wrap a call that can fail, and `parse_line` can, so U3026 does not apply.
 
 ```una include="day-to-day/src/labels.una#read_lines" title="day-to-day/src/labels.una"
 --- Reads every line of an export; a line that does not parse is left out.
 pub read_lines(export: List[Text]) -> List[Line]
 =
-  let edit lines: List[Line] = []
+  var lines: List[Line] = []
   for text in export
-    let outcome = attempt parse_line(text)
+    const outcome = attempt parse_line(text)
     lines = when outcome
       is Ok(line) -> lines.append(item: line)
       is Err -> lines
@@ -1284,7 +1334,7 @@ The header gives `print_label` a condition: `where not dry_run`, a construct of 
 pub print_labels(lines: List[Line], dry_run: Bool) -> Int
   uses @printer: Printer[print_label where not dry_run]
 =
-  let edit printed = 0
+  var printed = 0
   for line in lines
     if line.units > 0
       if not dry_run
@@ -1293,7 +1343,7 @@ pub print_labels(lines: List[Line], dry_run: Bool) -> Int
   printed
 ```
 
-The function counts a label whether or not it prints it, so a dry run gives the number of labels a real run would print. The two nested `if` statements have no `else`: an `if` without `else` is a statement that does nothing when its condition is false ([section 8.1](/learn/choices/#s8-1)), which edition `0.2` added along with the loop. The count is a `let edit` binding that the loop updates, as in [chapter 9](/learn/loops/#s9-2). The condition is part of the header, so `una contract labels.print_labels` shows it, and every caller sees that a dry run prints nothing without reading the body.
+The function counts a label whether or not it prints it, so a dry run gives the number of labels a real run would print. The two nested `if` statements have no `else`: an `if` without `else` is a statement that does nothing when its condition is false ([section 8.1](/learn/choices/#s8-1)), which edition `0.2` added along with the loop. The count is a `var` binding that the loop updates, as in [chapter 9](/learn/loops/#s9-2). The condition is part of the header, so `una contract labels.print_labels` shows it, and every caller sees that a dry run prints nothing without reading the body.
 
 ### Running it
 
@@ -1315,14 +1365,14 @@ export() -> List[Text] = ["LAMP-01, 4", "DESK-02, 0", "CHAIR-09, two", "SHELF-03
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lines = read_lines(export())
-  let planned = print_labels(lines, dry_run: true) with @printer = on_console()
+  const lines = read_lines(export())
+  const planned = print_labels(lines, dry_run: true) with @printer = on_console()
   @console.print("dry run: {planned} labels")
-  let printed = print_labels(lines, dry_run: false) with @printer = on_console()
+  const printed = print_labels(lines, dry_run: false) with @printer = on_console()
   @console.print("printed {printed} labels")
 ```
 
-`una run .` prints the output shown in [What you'll build](#what-youll-build). It uses the kinds and the `when` of `0.1`, the loops, `let edit` and the text functions of `0.2`, and the condition and the lock of `0.3`. The dry run counts two labels and prints none. The real run prints the lamp and the shelf. The desk has no stock, and the chair's line, `CHAIR-09, two`, does not parse, so neither gets a label. `una report .` lists the printer handler under `handler authority`, with what it may do:
+`una run .` prints the output shown in [What you'll build](#what-youll-build). It uses the kinds and the `when` of `0.1`, the loops and the text functions of `0.2`, the condition and the lock of `0.3`, the manifest `ita.una` of `0.4`, and `const` and `var` of `0.5`. The dry run counts two labels and prints none. The real run prints the lamp and the shelf. The desk has no stock, and the chair's line, `CHAIR-09, two`, does not parse, so neither gets a label. `una report .` lists the printer handler under `handler authority`, with what it may do:
 
 ```text include="day-to-day/expected/commands/report.txt#L11-L12"
 handler authority:
@@ -1352,21 +1402,21 @@ pub capability Printer
 pub parse_line(text: Text) -> Line
   fails LineError
 =
-  let parts = text.split(on: ",")
-  let sku = parts.at(index: 0)
+  const parts = text.split(on: ",")
+  const sku = parts.at(index: 0)
     if none fail Malformed(text)
-  let raw = parts.at(index: 1)
+  const raw = parts.at(index: 1)
     if none fail Malformed(text)
-  let units = raw.trim.to_int()
+  const units = raw.trim.to_int()
     if none fail BadUnits(text)
   Line(sku: sku.trim, units: units)
 
 --- Reads every line of an export; a line that does not parse is left out.
 pub read_lines(export: List[Text]) -> List[Line]
 =
-  let edit lines: List[Line] = []
+  var lines: List[Line] = []
   for text in export
-    let outcome = attempt parse_line(text)
+    const outcome = attempt parse_line(text)
     lines = when outcome
       is Ok(line) -> lines.append(item: line)
       is Err -> lines
@@ -1376,7 +1426,7 @@ pub read_lines(export: List[Text]) -> List[Line]
 pub print_labels(lines: List[Line], dry_run: Bool) -> Int
   uses @printer: Printer[print_label where not dry_run]
 =
-  let edit printed = 0
+  var printed = 0
   for line in lines
     if line.units > 0
       if not dry_run
@@ -1399,10 +1449,10 @@ export() -> List[Text] = ["LAMP-01, 4", "DESK-02, 0", "CHAIR-09, two", "SHELF-03
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lines = read_lines(export())
-  let planned = print_labels(lines, dry_run: true) with @printer = on_console()
+  const lines = read_lines(export())
+  const planned = print_labels(lines, dry_run: true) with @printer = on_console()
   @console.print("dry run: {planned} labels")
-  let printed = print_labels(lines, dry_run: false) with @printer = on_console()
+  const printed = print_labels(lines, dry_run: false) with @printer = on_console()
   @console.print("printed {printed} labels")
 
 test "a line that does not parse is left out"
@@ -1426,7 +1476,7 @@ test "a run prints a label for each line with stock"
 
 ### Three tests on the export of `main`
 
-The package is of edition `0.3`, so each one is a `test`. The tests check the parser and both kinds of run, on the same export that `main` uses, so a reader can compare their numbers with the program's output. The two runs use `silent`, so they print nothing, and they check what was performed:
+The package is of edition `0.5`, and from edition `0.3` on each one is a `test`. The tests check the parser and both kinds of run, on the same export that `main` uses, so a reader can compare their numbers with the program's output. The two runs use `silent`, so they print nothing, and they check what was performed:
 
 ```una include="day-to-day/src/labels.una#L72-L86" title="day-to-day/src/labels.una" caption="the examples"
 test "a line that does not parse is left out"
@@ -1452,7 +1502,7 @@ The tests pass `dry_run` as a plain `true` or `false`. Here the tests have nothi
 
 ### The proof and the tests
 
-The proof and the tests cover different ground. The verifier proves, for every list and every call, that a label is printed only when `dry_run` is false, and the lock in `una.toml` keeps that rule from being dropped. The test "a dry run counts the labels and prints none" checks the same rule on one list, with `expect not performed`, and also checks the count, which no condition states. After an upgrade of `una` to a later release, rerun both: a stricter rule can only add obligations or errors, and the tests catch a change in behavior.
+The proof and the tests cover different ground. The verifier proves, for every list and every call, that a label is printed only when `dry_run` is false, and the lock in `ita.una` keeps that rule from being dropped. The test "a dry run counts the labels and prints none" checks the same rule on one list, with `expect not performed`, and also checks the count, which no condition states. After an upgrade of `una` to a later release, rerun both: a stricter rule can only add obligations or errors, and the tests catch a change in behavior.
 
 ### Running the tests
 
@@ -1468,7 +1518,7 @@ test labels "a run prints a label for each line with stock" ... ok
 
 ## 19.8 Common mistakes
 
-The first two mistakes are changes to the edition `0.1` stock list of [section 19.1](#s19-1). The others are changes to the day-to-day program.
+The first two mistakes are changes to the edition `0.1` stock list of [section 19.1](#s19-1). The third starts from the label printer as it was on edition `0.3`, before its move to `0.5`. The last two are changes to the day-to-day program.
 
 ### Interpolating a list in edition `0.1` (U2001)
 
@@ -1538,16 +1588,20 @@ $ una fix --dry-run .
 ### Moving a package back (U0101, U7002)
 
 :::mistake
-Set the day-to-day program's edition to `0.2`:
+Take the label printer as it was on edition `0.3`, with `una.toml` and `let`, before its move to `0.5`, and set its edition back to `0.2`:
 
-```diff include="day-to-day..mistakes/3:una.toml" context="1" title="una.toml"
---- a/una.toml
-+++ b/una.toml
-@@ -3,3 +3,3 @@
- version = "0.1.0"
--edition = "0.3"
-+edition = "0.2"
- 
+```toml include="mistakes/3/una.toml" title="mistakes/3/una.toml"
+[package]
+name = "labels"
+version = "0.1.0"
+edition = "0.2"
+
+[run]
+entry = "labels"
+grants = ["console"]
+
+[contracts]
+"labels.print_labels" = ["@printer: Printer[print_label where not dry_run]"]
 ```
 
 ```text include="mistakes/3/expected/rendered.txt"
@@ -1580,7 +1634,7 @@ Set the day-to-day program's edition to `0.2`:
 ────╯
 ```
 
-*Why:* the condition, the `test` declarations and `[contracts]` exist only in edition `0.3`. In `0.2`, the condition is a syntax error, so the message speaks of `where` as an unexpected keyword. `test` is a name in `0.2`, so `test "a line that does not parse is left out"` reads as the start of a function named `test`, and the text where its parameters should be is a syntax error too; the parser reports the first such line only. `[contracts]` is an unknown table of `una.toml`. Three diagnostics in two files point at one cause: the edition line.
+*Why:* the condition, the `test` declarations and `[contracts]` exist only from edition `0.3` on. In `0.2`, the condition is a syntax error, so the message speaks of `where` as an unexpected keyword. `test` is a name in `0.2`, so `test "a line that does not parse is left out"` reads as the start of a function named `test`, and the text where its parameters should be is a syntax error too; the parser reports the first such line only. `[contracts]` is an unknown table of `una.toml`. Three diagnostics in two files point at one cause: the edition line.
 
 *Fix:* keep the edition the package's constructs need. See [U0101](/docs/errors/U0101/) and [U7002](/docs/errors/U7002/).
 :::
@@ -1634,30 +1688,30 @@ Remove the condition from the header:
 
 ```text include="mistakes/5/expected/rendered.txt#L1-L12,L16-L18"
 [U3023] Error: the header of `print_labels` lets `@printer.print_label` run where `not dry_run` does not hold, which `una.toml` locks
-    ╭─[ src/labels.una:41:26 ]
+    ╭─[ ita.una:7:5 ]
+    │
+  7 │     @printer: Printer[print_label where not dry_run]
+    │     ────────────────────────┬───────────────────────
+    │                             ╰───────────────────────── lock
+    │
+    ├─[ src/labels.una:41:26 ]
     │
  41 │   uses @printer: Printer[print_label]
     │                          ─────┬─────
     │                               ╰─────── the header of `print_labels` lets `@printer.print_label` run where `not dry_run` does not hold, which `una.toml` locks
-    │
-    ├─[ una.toml:11:26 ]
-    │
- 11 │ "labels.print_labels" = ["@printer: Printer[print_label where not dry_run]"]
-    │                          ─────────────────────────┬────────────────────────
-    │                                                   ╰────────────────────────── lock
     │ Note 1: obligation ob-35b380cf8520 (contract_lock) is refuted: not dry_run
     │
     │ Note 2: counterexample: dry_run = true
 ```
 
-*Why:* the lock in `una.toml` says how much `print_labels` may ever do, and the header now grants more: printing in a dry run, as the counterexample `dry_run = true` shows. The diagnostic has two places in two files: the header, the primary place, and the lock in `una.toml`, marked `lock`. The obligation's kind is `contract_lock`.
+*Why:* the lock in `ita.una` says how much `print_labels` may ever do, and the header now grants more: printing in a dry run, as the counterexample `dry_run = true` shows. The diagnostic has two places in two files: the header, the primary place, and the lock in `ita.una`, marked `lock`. The message names the lock's file as `una.toml`, the manifest of editions `0.1` to `0.3`; in `ita.una`, the lock is a line of the section `contracts`. The obligation's kind is `contract_lock`.
 
-*Fix:* restore the condition. To really change the rule, change the lock in `una.toml` too, where a reviewer sees it. See [U3023](/docs/errors/U3023/).
+*Fix:* restore the condition. To really change the rule, change the lock in `ita.una` too, where a reviewer sees it. See [U3023](/docs/errors/U3023/).
 :::
 
 ## 19.9 Exercises
 
-Each exercise starts from `exercises/N/start` and has a test that fails there until the exercise is done: an `example` in the package of exercise 1, of edition `0.1`, and a `test` in the others, of edition `0.3`. Work in the start package's directory: check the edition in `una.toml` first, then run `una fmt .`, `una check .` and `una test .`.
+Each exercise starts from `exercises/N/start` and has a test that fails there until the exercise is done: an `example` in the package of exercise 1, of edition `0.1`, and a `test` in the others, of edition `0.5`. Work in the start package's directory: check the edition in its manifest first, then run `una fmt .`, `una check .` and `una test .`.
 
 ### Exercise 1: move a package to `0.2`
 
@@ -1779,7 +1833,7 @@ Replace the body:
 @@ -92,3 +92,9 @@
  =
 -  0
-+  let edit printed = 0
++  var printed = 0
 +  for line in lines
 +    if line.units < limit
 +      if not dry_run
@@ -1829,7 +1883,7 @@ test "a dry run prints the summary, and no label"
 ```
 
 :::hint
-*Hint:* the header decides which operations may run, and under which condition: add `print_summary` to the `uses` clause of `print_labels`, with no condition, and call it after the loop. Once the code checks on its own, read what `una check .` says about `una.toml`: the lock must list what the header grants.
+*Hint:* the header decides which operations may run, and under which condition: add `print_summary` to the `uses` clause of `print_labels`, with no condition, and call it after the loop. Once the code checks on its own, read what `una check .` says about the lock: the section `contracts` of `ita.una` must list what the header grants.
 :::
 
 After the change to the code alone, `una check .` reports:
@@ -1837,6 +1891,8 @@ After the change to the code alone, `una check .` reports:
 ```text include="exercises/3/unlocked/expected/rendered.txt#L1"
 [U3023] Error: the header of `print_labels` lets `@printer.print_summary` run, which its lock in `una.toml` does not list
 ```
+
+As in [Dropping a locked condition](#dropping-a-locked-condition-u3023), the message names `una.toml`; in this package, the lock is in `ita.una`.
 
 Check your answer with `una check .`, then `una test .`.
 
@@ -1864,15 +1920,18 @@ Change the header and the body:
 
 and the lock, which a reviewer sees:
 
-```diff include="exercises/3/start..exercises/3/answer:una.toml" title="una.toml"
---- a/una.toml
-+++ b/una.toml
-@@ -8,4 +8,4 @@
- grants = ["console"]
+```diff include="exercises/3/start..exercises/3/answer:ita.una" title="ita.una"
+--- a/ita.una
++++ b/ita.una
+@@ -4,7 +4,7 @@
  
- [contracts]
--"labels.print_labels" = ["@printer: Printer[print_label where not dry_run]"]
-+"labels.print_labels" = ["@printer: Printer[print_label where not dry_run, print_summary]"]
+ contracts
+   labels.print_labels
+-    @printer: Printer[print_label where not dry_run]
++    @printer: Printer[print_label where not dry_run, print_summary]
+ 
+ run
+   entry labels
 ```
 :::
 ::::
@@ -1882,28 +1941,28 @@ and the lock, which a reviewer sees:
 ### For agents
 
 :::agents
-A construct of a later edition usually gives U0101 or U0103 at the construct, a table of a later edition U7002 at `una.toml`, `edition = "0.4"` in `una.toml` U7002 with `una migrate` as its repair, and a later prelude function or type rule a type error, such as U1001, U2001 or U2002. To move a package, change only `edition`, run `una --json check .`, apply `una fix .`, and repair the rest by hand; to move it to `0.4`, run `una migrate .` instead of editing the line, then the same loop. Never edit `ita.lock` by hand. Never apply a U0103 rename to `edit`, `take` or `together` used as a keyword: change the edition instead. A U0101 at a word the new edition made a keyword needs a rename by hand. In edition `0.3`, the test declaration is `test`; an `example` there is U0103, which `una fix .` rewrites. The compact rule: *an edition is a line of the manifest, `una.toml` or, from `0.4`, `ita.una`; a later edition adds constructs and, with few exceptions, tightens rules.*
+A later edition's construct gives U0101 or U0103, its table U7002, and `edition = "0.4"` in `una.toml` U7002, repaired by `una migrate`; a later prelude function or type rule gives U1001, U2001 or U2002. To move a package, change only `edition`, run `una --json check .`, apply `una fix .`, and repair the rest; to reach `0.4`, run `una migrate .` first; in `0.5`, `una fix .` rewrites each `let` (U7007) to `const` or `var`. Never edit `ita.lock` by hand. Never rename `edit`, `take` or `together` used as a keyword: change the edition. The compact rule: *an edition is a line of the manifest; a later edition adds constructs and, with few exceptions, tightens rules.*
 :::
 
 ### Recap
 
 :::recap
-- `[package] edition` names a package's edition, and is required. A single file has edition `0.1`.
-- Upgrading `una` keeps what each stable edition accepts and rejects, except to fix a soundness or security error.
-- Editions `0.1` to `0.4` are cumulative: each adds constructs, keywords and rules, and removes no construct of the one before.
-- `0.2` adds loops, `let edit`, `edit` and `take`, `together`, maps, JSON and more, makes `old` a keyword, and reserves `weak`.
-- `0.3` is a preview: conditions on operations, locked contracts, boundaries, narrowed rebindings, units, refined type arguments, no dead failure handling, and tests written `test`. It may get stricter in a later release.
-- To move a package: change the edition, `una check .`, `una fix .`, repair the rest, `una test .`, and compare the output.
-- `0.4` is a preview whose package is described by `ita.una` and pinned by `ita.lock`: `una migrate` writes both, rewrites the modules in its canonical form, and prints what the new edition reads differently. A later release may change it, never in silence.
-- A word that stands as a construct of a later edition gets no rename; change the edition instead.
+- Each manifest names its package's edition; a single file has `0.1`.
+- A release that serves a stable edition keeps what it accepts and rejects, except for soundness or security fixes. `0.1` and `0.2` are planned to retire (ADR 0140).
+- `0.2` adds loops, `let edit`, `edit`, `take`, `together`, maps and JSON, makes `old` a keyword, reserves `weak`.
+- `0.3` adds conditions on operations, narrowed rebindings, locked contracts, boundaries, units, refined type arguments and `test` (`example` is U0103; `una fix .` rewrites it), and rejects dead failure handling.
+- `0.3` to `0.5` are previews; `0.4` and `0.5` use `ita.una` and `ita.lock`; `una migrate` reaches `0.4`.
+- `0.5` writes `let` as `const` or `var` (U7007, which `una fix .` rewrites).
+- To move: change the edition; run `una check .` and `una fix .`, repair by hand, run `una test .`.
+- A word that is a construct of a later edition gets no rename: change the edition.
 :::
 
 ### Reference
 
 :::reference
-- Editions: [editions](/docs/editions/), [moving from 0.1 to 0.2](/docs/editions/migrate-0.1-to-0.2/), [`[package] edition`](/docs/configure/package/edition/), [`[boundaries]`](/docs/configure/boundaries/)
-- Construct pages: [`let edit`](/docs/language/control-flow/let-edit/), [`for`](/docs/language/control-flow/for/), [`together`](/docs/language/control-flow/together/), [`uses`](/docs/language/capabilities/uses/), [`if error`](/docs/language/errors/if-error/), [`attempt`](/docs/language/errors/attempt/), [constraints on generics](/docs/language/types/constraints/)
-- Command line: [`una check`](/docs/cli/check/), [`una fix`](/docs/cli/fix/), `una migrate`
-- Diagnostics: [U0101](/docs/errors/U0101/), [U0103](/docs/errors/U0103/), [U1002](/docs/errors/U1002/), [U2001](/docs/errors/U2001/), [U2002](/docs/errors/U2002/), [U2028](/docs/errors/U2028/), [U3023](/docs/errors/U3023/), [U3025](/docs/errors/U3025/), [U3026](/docs/errors/U3026/), [U5001](/docs/errors/U5001/), [U7002](/docs/errors/U7002/)
+- Editions: [editions](/docs/editions/), [moving from 0.1 to 0.2](/docs/editions/migrate-0.1-to-0.2/), [`[package] edition`](/docs/configure/package/edition/), [`ita.una`](/docs/configure/ita/manifest/), [`[boundaries]`](/docs/configure/boundaries/)
+- Construct pages: [`let edit`](/docs/language/control-flow/let-edit/), [`for`](/docs/language/control-flow/for/), [`together`](/docs/language/control-flow/together/), [`uses`](/docs/language/capabilities/uses/), [`if error`](/docs/language/errors/if-error/), [`attempt`](/docs/language/errors/attempt/), [constraints on generics](/docs/language/types/constraints/), [`const` and `var`](/docs/language/types/const/)
+- Command line: [`una check`](/docs/cli/check/), [`una fix`](/docs/cli/fix/), [`una migrate`](/docs/configure/ita/migrate/)
+- Diagnostics: [U0101](/docs/errors/U0101/), [U0103](/docs/errors/U0103/), [U1002](/docs/errors/U1002/), [U2001](/docs/errors/U2001/), [U2002](/docs/errors/U2002/), [U2028](/docs/errors/U2028/), [U3023](/docs/errors/U3023/), [U3025](/docs/errors/U3025/), [U3026](/docs/errors/U3026/), [U5001](/docs/errors/U5001/), [U7002](/docs/errors/U7002/), [U7007](/docs/errors/U7007/)
 - Specification: [project files and editions](/docs/spec/13-diagnostics-and-abi/), [packages and `una migrate`](/docs/spec/30-packages/), [lexical structure, reserved words](/docs/spec/01-lexical-structure/), [types](/docs/spec/03-types/), [memory model](/docs/spec/17-memory-model/), [capabilities and effects](/docs/spec/05-capabilities-and-effects/), [errors](/docs/spec/06-errors/)
 :::

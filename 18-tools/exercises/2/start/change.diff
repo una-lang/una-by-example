@@ -12,7 +12,7 @@
 +=
 +  0
 +
-+example "a basket adds the sale prices of the products it lists"
++test "a basket adds the sale prices of the products it lists"
 +  given @catalog = listed(sample())
 +  do basket_total(["LAMP-01", "DESK-02", "CHAIR-09"], off: 30)
 +  expect result == 12393

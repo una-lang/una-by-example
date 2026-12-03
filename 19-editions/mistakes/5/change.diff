@@ -7,5 +7,5 @@
 -  uses @printer: Printer[print_label where not dry_run]
 +  uses @printer: Printer[print_label]
  =
-   let edit printed = 0
+   var printed = 0
    for line in lines

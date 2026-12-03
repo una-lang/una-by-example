@@ -3,7 +3,7 @@
 @@ -28,7 +28,7 @@
    derived from PRICING_1
  =
-   let discounted = product.price - product.price * off / 100
+   const discounted = product.price - product.price * off / 100
 -  if discounted < product.cost then product.cost else discounted
 +  if discounted < product.cost then product.price else discounted
  

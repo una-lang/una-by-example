@@ -1,5 +1,5 @@
 $ una test .
-example optout "an address on the list is found" ... ok
-example optout "an address that is not on the list is not found" ... ok
+test optout "an address on the list is found" ... ok
+test optout "an address that is not on the list is not found" ... ok
 
-2 examples: 2 passed, 0 failed
+2 tests: 2 passed, 0 failed

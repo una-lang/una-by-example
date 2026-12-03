@@ -10,10 +10,10 @@ pub policy masked_email
 
 pub mask_email(address: secret[PII] Text) -> public Text
 =
-  let parts = address.split(on: "@")
+  const parts = address.split(on: "@")
   if parts.len != 2 or address.len < 3
     "(hidden)"
   else
-    let domain = parts.at(index: 1)
+    const domain = parts.at(index: 1)
       if none use ""
     "{address.slice(start: 0, end: 1)}***@{domain}"

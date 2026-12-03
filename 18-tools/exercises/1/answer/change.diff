@@ -12,6 +12,6 @@
 +=
 +  if product.price - 500 > product.cost then product.price - 500 else product.cost
 +
-+example "a clearance takes 5.00 off, but stops at cost"
++test "a clearance takes 5.00 off, but stops at cost"
 +  do clearance_price(Product(sku: "LAMP-01", price: 1500, cost: 1200))
 +  expect result == 1200

@@ -1,7 +1,7 @@
 --- a/src/reorder.una
 +++ b/src/reorder.una
 @@ -24,4 +24,4 @@
-   let list = @files.read("reorder.csv")
+   const list = @files.read("reorder.csv")
      if error use ""
    send_list(list) with @supplier = accepting()
 -  @console.print("reorder list sent to the supplier")

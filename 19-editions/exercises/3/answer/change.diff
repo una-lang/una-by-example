@@ -1,11 +1,14 @@
---- a/una.toml
-+++ b/una.toml
-@@ -8,4 +8,4 @@
- grants = ["console"]
+--- a/ita.una
++++ b/ita.una
+@@ -4,7 +4,7 @@
  
- [contracts]
--"labels.print_labels" = ["@printer: Printer[print_label where not dry_run]"]
-+"labels.print_labels" = ["@printer: Printer[print_label where not dry_run, print_summary]"]
+ contracts
+   labels.print_labels
+-    @printer: Printer[print_label where not dry_run]
++    @printer: Printer[print_label where not dry_run, print_summary]
+ 
+ run
+   entry labels
 --- a/src/labels.una
 +++ b/src/labels.una
 @@ -8,9 +8,10 @@
@@ -31,7 +34,7 @@
 -  uses @printer: Printer[print_label where not dry_run]
 +  uses @printer: Printer[print_label where not dry_run, print_summary]
  =
-   let edit printed = 0
+   var printed = 0
    for line in lines
 @@ -46,16 +48,19 @@
        if not dry_run

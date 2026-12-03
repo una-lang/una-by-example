@@ -2,9 +2,9 @@
 +++ b/src/optout.una
 @@ -10,6 +10,7 @@
  =
-   let hashed = @keys.hmac(key_name: "optout", data: address)
+   const hashed = @keys.hmac(key_name: "optout", data: address)
      if error pass
-+  let shown: secret Text = "hash {hashed}"
++  const shown: secret Text = "hash {hashed}"
    list.filter(keep: fn(entry) -> entry == hashed).len > 0
  
  --- A stand-in for the key service, for the examples: one address hashes to the seed 1, and

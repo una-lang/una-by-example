@@ -23,7 +23,7 @@
 -  uses @printer: Printer[print_label where not dry_run]
 +  uses @printer: Printer[print_label where not dry_run, print_summary]
  =
-   let edit printed = 0
+   var printed = 0
    for line in lines
 @@ -46,16 +48,19 @@
        if not dry_run

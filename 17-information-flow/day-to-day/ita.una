@@ -1,0 +1,14 @@
+ita notices
+  version 0.1.0
+  edition 0.5
+
+labels
+  PII
+
+trusted
+  privacy
+
+run
+  entry notices
+  grants
+    console

@@ -15,8 +15,10 @@ price_tag(product: Product) -> Text = "{product.sku}: {product.price} cents"
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let catalog = [Product(sku: "LAMP-01", price: 4990, cost: 2100), Product(sku: "DESK-02", price: 18900, cost: 12600)]
+  const catalog = [Product(sku: "LAMP-01", price: 4990, cost: 2100),
+    Product(sku: "DESK-02", price: 18900, cost: 12600)
+  ]
   for product in catalog
     @console.print(price_tag(product))
-  let margins = catalog.map(each: margin)
+  const margins = catalog.map(each: margin)
   @console.print("margins: {margins}")

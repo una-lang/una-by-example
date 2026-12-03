@@ -12,13 +12,13 @@
    │ Note: run `una explain U0101` for an explanation
 ───╯
 [U0001] Error: invalid character `_`; names start with a letter
-    ╭─[ src/receipt.una:15:7 ]
+    ╭─[ src/receipt.una:15:9 ]
     │
- 15 │   let _total = line_cents(2, unit_cents: 1990)
-    │       ┬
-    │       ╰── invalid character `_`; names start with a letter
+ 15 │   const _total = line_cents(2, unit_cents: 1990)
+    │         ┬
+    │         ╰── invalid character `_`; names start with a letter
     │
-    │ Help: repair 1: rename `_total` to `total2` in its declaration: a name starts with a letter; edit src/receipt.una:15:7..16:42 to "total2 = line_cents(2, unit_cents: 1990)\n  @console.print(\"{size_label(2)} {total2"
+    │ Help: repair 1: rename `_total` to `total2` in its declaration: a name starts with a letter; edit src/receipt.una:15:9..16:42 to "total2 = line_cents(2, unit_cents: 1990)\n  @console.print(\"{size_label(2)} {total2"
     │
     │ Note: run `una explain U0001` for an explanation
 ────╯
@@ -29,7 +29,7 @@
     │                                    ┬
     │                                    ╰── invalid character `_`; names start with a letter
     │
-    │ Help: repair 1: rename `_total` to `total2` in its declaration: a name starts with a letter; edit src/receipt.una:15:7..16:42 to "total2 = line_cents(2, unit_cents: 1990)\n  @console.print(\"{size_label(2)} {total2"
+    │ Help: repair 1: rename `_total` to `total2` in its declaration: a name starts with a letter; edit src/receipt.una:15:9..16:42 to "total2 = line_cents(2, unit_cents: 1990)\n  @console.print(\"{size_label(2)} {total2"
     │
     │ Note: run `una explain U0001` for an explanation
 ────╯

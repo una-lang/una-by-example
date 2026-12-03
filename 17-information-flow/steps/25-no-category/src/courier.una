@@ -36,6 +36,8 @@ handler discarding() for Analytics
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let route = [Stop(order: "A-1001", city: "Recife", phone: "+55 81 5550 0101"), Stop(order: "A-1002", city: "Olinda", phone: "+55 81 5550 0102")]
+  const route = [Stop(order: "A-1001", city: "Recife", phone: "+55 81 5550 0101"),
+    Stop(order: "A-1002", city: "Olinda", phone: "+55 81 5550 0102")
+  ]
   book_route(route) with @courier = accepting(), @analytics = discarding()
   @console.print("route booked and recorded")

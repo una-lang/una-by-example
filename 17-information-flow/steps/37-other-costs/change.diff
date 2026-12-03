@@ -1,11 +1,13 @@
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -15,7 +15,7 @@
+@@ -15,8 +15,8 @@
  pub main() -> Unit
    uses @console: Console[print]
  =
--  let catalog = [Product(sku: "LAMP-01", price: 4990, cost: 2100), Product(sku: "DESK-02", price: 18900, cost: 12600)]
-+  let catalog = [Product(sku: "LAMP-01", price: 4990, cost: 4000), Product(sku: "DESK-02", price: 18900, cost: 1)]
+-  const catalog = [Product(sku: "LAMP-01", price: 4990, cost: 2100),
+-    Product(sku: "DESK-02", price: 18900, cost: 12600)
++  const catalog = [Product(sku: "LAMP-01", price: 4990, cost: 4000),
++    Product(sku: "DESK-02", price: 18900, cost: 1)
+   ]
    for product in catalog
      @console.print(price_tag(product))
-   let margins = catalog.map(each: margin)

@@ -1,0 +1,12 @@
+ita labels
+  version 0.1.0
+  edition 0.5
+
+contracts
+  labels.print_labels
+    @printer: Printer[print_label where not dry_run, print_summary]
+
+run
+  entry labels
+  grants
+    console

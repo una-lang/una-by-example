@@ -7,4 +7,4 @@
 -    accepts secret[PII]
  
  --- The text of a shipping notice. It holds the customer's name, so it carries the name's label.
- pub notice(customer: Customer, shipment: Shipment) -> secret[PII] Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
+ pub notice(customer: Customer,

@@ -11,7 +11,7 @@
    uses @console: Console[print]
 @@ -10,4 +11,4 @@
      if error use unit
-   let list = @files.read("reorder.csv")
+   const list = @files.read("reorder.csv")
      if error use ""
 -  @console.print("{line_count(list)} SKUs to reorder")
 +  @console.print("{count_lines(list)} SKUs to reorder")

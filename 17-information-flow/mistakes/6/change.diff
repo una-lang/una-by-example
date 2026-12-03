@@ -7,5 +7,5 @@
 -mask_email(address: secret[PII] Text) -> public Text
 +pub mask_email(address: secret[PII] Text) -> public Text
  =
-   let parts = address.split(on: "@")
+   const parts = address.split(on: "@")
    if parts.len != 2 or address.len < 3
