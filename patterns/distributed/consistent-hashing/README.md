@@ -23,7 +23,7 @@ What the join of this entry does with each cart key when cache-d joins the three
 ```mermaid
 flowchart TD
     accTitle: For each cart key, the join hashes the key to a position, finds its owner on the ring before and after cache-d joins, and moves the key only when the owner changed
-    K["A cart key, such as cart:ana"] --> P["Its position: a Horner hash of its bytes, times 633, mod 1024"]
+    K["A cart key, such as cart:1015"] --> P["Its position: a Horner hash of its bytes, times 633, mod 1024"]
     P --> B["Owner before: walk clockwise from the position to the first of cache-a, cache-b and cache-c, past 1023 back to 0"]
     P --> A["Owner after: the same walk on the ring with cache-d added at 145"]
     B --> Q{"Same owner?"}
@@ -161,8 +161,8 @@ pub join(nodes: Ring, joined: Node, keys: List[Text]) -> Int
 pub cluster() -> Ring = Ring(first: node("cache-a"), rest: [node("cache-b"), node("cache-c")])
 
 --- The keys of eight shopping carts.
-pub carts() -> List[Text] = ["cart:ana", "cart:ben", "cart:chloe", "cart:dev", "cart:eli",
-  "cart:fay", "cart:gus", "cart:hana"
+pub carts() -> List[Text] = ["cart:1013", "cart:1014", "cart:1015", "cart:1016", "cart:1017",
+  "cart:1018", "cart:1019", "cart:1020"
 ]
 
 --- A stand-in for the cluster that prints each move.
@@ -213,25 +213,25 @@ test "a key past the last node goes round to the first"
 cache-a at 294
 cache-b at 927
 cache-c at 536
-cart:ana at 938 on cache-a
-cart:ben at 553 on cache-b
-cart:chloe at 75 on cache-a
-cart:dev at 611 on cache-b
-cart:eli at 776 on cache-b
-cart:fay at 932 on cache-a
-cart:gus at 531 on cache-c
-cart:hana at 854 on cache-b
+cart:1013 at 835 on cache-b
+cart:1014 at 444 on cache-c
+cart:1015 at 53 on cache-a
+cart:1016 at 686 on cache-b
+cart:1017 at 295 on cache-c
+cart:1018 at 928 on cache-a
+cart:1019 at 537 on cache-b
+cart:1020 at 127 on cache-a
 cache-d joins at 145
-move cart:ana from cache-a to cache-d
-move cart:chloe from cache-a to cache-d
-move cart:fay from cache-a to cache-d
+move cart:1015 from cache-a to cache-d
+move cart:1018 from cache-a to cache-d
+move cart:1020 from cache-a to cache-d
 3 of 8 keys moved
 ```
 
 Three things to read in it:
 
-- The nodes sit at 294 (cache-a), 536 (cache-c) and 927 (cache-b). Each cart goes to the first node at or after its own position. Cart ana, at 938, is past every node, so its walk goes round to cache-a at 294.
-- Cache-d joins at 145. The node before it is cache-b at 927, so it takes the arc from 928, round past 0, to 145: carts ana (938), fay (932) and chloe (75). All three were cache-a's. The other five carts stay where they were.
+- The nodes sit at 294 (cache-a), 536 (cache-c) and 927 (cache-b). Each cart goes to the first node at or after its own position. Cart 1018, at 928, is one place past cache-b and so past every node: its walk goes round to cache-a at 294. Cart 1017, at 295, is one place past cache-a, so it belongs to cache-c.
+- Cache-d joins at 145. The node before it is cache-b at 927, so it takes the arc from 928, round past 0, to 145: carts 1018 (928), 1015 (53) and 1020 (127). All three were cache-a's. The other five carts stay where they were.
 - A name that ends in another letter lands far away: cache-a, cache-b and cache-c differ in one byte, and the final multiplication by 633 spreads them over the ring.
 
 `una test .` prints:

@@ -83,8 +83,8 @@ pub join(nodes: Ring, joined: Node, keys: List[Text]) -> Int
 pub cluster() -> Ring = Ring(first: node("cache-a"), rest: [node("cache-b"), node("cache-c")])
 
 --- The keys of eight shopping carts.
-pub carts() -> List[Text] = ["cart:ana", "cart:ben", "cart:chloe", "cart:dev", "cart:eli",
-  "cart:fay", "cart:gus", "cart:hana"
+pub carts() -> List[Text] = ["cart:1013", "cart:1014", "cart:1015", "cart:1016", "cart:1017",
+  "cart:1018", "cart:1019", "cart:1020"
 ]
 
 --- A stand-in for the cluster that prints each move.

@@ -115,12 +115,12 @@ pub line(slip: Payslip) -> Text = "gross {slip.gross}, withheld {slip.withheld},
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const rosa = payslip(168) with @rules = salaried(salary: 320000, allowance: 100000, levy: 45000)
-  @console.print("Rosa: {line(rosa)}")
-  const tomas = payslip(168) with @rules = salaried(salary: 120000, allowance: 100000, levy: 45000)
-  @console.print("Tomas: {line(tomas)}")
-  const ines = payslip(172) with @rules = contractor(month: 400000, overtime: 30000)
-  @console.print("Ines: {line(ines)}")
+  const slip1 = payslip(168) with @rules = salaried(salary: 320000, allowance: 100000, levy: 45000)
+  @console.print("salaried-1: {line(slip1)}")
+  const slip2 = payslip(168) with @rules = salaried(salary: 120000, allowance: 100000, levy: 45000)
+  @console.print("salaried-2: {line(slip2)}")
+  const slip3 = payslip(172) with @rules = contractor(month: 400000, overtime: 30000)
+  @console.print("contractor-1: {line(slip3)}")
 
 test "a salary above the allowance has the levy withheld"
   given @rules = salaried(salary: 320000, allowance: 100000, levy: 45000)
@@ -141,9 +141,9 @@ test "a contractor above 160 hours is paid the overtime"
 `una run .` prints:
 
 ```text include="program/expected/output.txt"
-Rosa: gross 320000, withheld 45000, net 275000
-Tomas: gross 120000, withheld 20000, net 100000
-Ines: gross 430000, withheld 0, net 430000
+salaried-1: gross 320000, withheld 45000, net 275000
+salaried-2: gross 120000, withheld 20000, net 100000
+contractor-1: gross 430000, withheld 0, net 430000
 ```
 
 Three things to read in it:

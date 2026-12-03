@@ -15,7 +15,7 @@ pub log_line(order: Order, outcome: Result[Receipt, OrderError]) -> Text
 
 --- The order every case below places: two desk lamps.
 pub lamps() -> Order = Order(sku: "LAMP-01", units: 2, cents: 3980, card: "4111",
-  email: "rosa@example.invalid"
+  email: "buyer@example.invalid"
 )
 
 pub main() -> Unit

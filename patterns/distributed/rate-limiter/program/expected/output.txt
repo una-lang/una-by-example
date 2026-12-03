@@ -1,6 +1,6 @@
-notify ana
-notify ben
-notify chloe
-notify fay
-notify gus
+notify customer-1
+notify customer-2
+notify customer-3
+notify customer-6
+notify customer-7
 5 of 7 sent
