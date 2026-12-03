@@ -34,7 +34,7 @@ sequenceDiagram
     S-->>C: yes
     C->>B: prepare(txn)
     B-->>C: yes, no, or no answer
-    Note over C: commit only if every vote was yes, else abort; write the decision to the log
+    Note right of C: commit only if every vote was yes, else abort, and write the decision to the log
     Note over C,B: Phase 2, decide: every participant is told
     C->>O: apply or roll_back
     C->>S: apply or roll_back
