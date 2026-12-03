@@ -26,7 +26,7 @@ sequenceDiagram
     participant L as lookup
     participant P as Primary replica
     participant B as Backup replica
-    Note over L: hedge delay, the 95th percentile of 20 recent latencies, 44 ms
+    Note over L: hedge delay, the 95th percentile of 20 recent latencies, kept from 1 to 150 ms, here 44 ms
     alt the budget has room, at most 1 hedge per 10 requests
         par first of
             L->>P: price(sku) within 300 ms

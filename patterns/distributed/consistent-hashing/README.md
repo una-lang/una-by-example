@@ -28,7 +28,7 @@ flowchart TD
     P --> A["Owner after: the same walk on the ring with cache-d added at 145"]
     B --> Q{"Same owner?"}
     A --> Q
-    Q -->|"yes, also on a tie"| S["The key stays on its node"]
+    Q -->|"yes, also when cache-d sits at the old owner's position"| S["The key stays on its node"]
     Q -->|"no, cache-d is reached strictly first"| M["Move the key from its old owner to cache-d, and count it"]
 ```
 

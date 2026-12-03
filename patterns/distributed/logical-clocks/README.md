@@ -22,14 +22,14 @@ The run of this entry stamps five events at three replicas, with one message fro
 
 ```mermaid
 sequenceDiagram
-    accTitle: North makes two events and sends its list to South, South makes one event and then receives the list, East makes one event and hears from no one, each with its Lamport time and vector clock
+    accTitle: North makes two events and sends a message stamped with the second to South, South makes one event and then receives the message, East makes one event and hears from no one, each with its Lamport time and vector clock
     participant N as North
     participant S as South
     participant E as East
     Note over N: milk, time 1, clock [1, 0, 0]
     Note over N: sent, time 2, clock [2, 0, 0]
     Note over S: eggs, time 1, clock [0, 1, 0]
-    N->>S: the list, stamped time 2, clock [2, 0, 0]
+    N->>S: a message, stamped time 2, clock [2, 0, 0]
     Note over S: received, time 3, the larger of 1 and 2 plus 1
     Note over S: clock [2, 2, 0], the larger of each entry, then South counts one more
     Note over E: bread, time 1, clock [0, 0, 1]

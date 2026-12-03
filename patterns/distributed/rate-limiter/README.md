@@ -12,7 +12,7 @@ A token bucket that the sending loop owns as a value, with a refinement type tha
 
 ## The problem
 
-A shop sends notices to its customers through a remote notification service. The service allows a burst of three calls, then one call every half second, and answers anything faster with an error, or blocks the shop's key for a while. In the morning the shop has five notices ready at once. It wants to send what the service allows, hold back the rest, and send again as the allowance refills. The count of calls left must never go below zero, or above the burst, whatever the times at which notices arrive.
+A shop sends notices to its customers through a remote notification service. The service allows a burst of three calls, then one call every half second, and answers anything faster with an error, or blocks the shop's key for a while. In the morning the shop has five notices ready at once. It wants to send what the service allows and hold back the rest, rather than make a call the service would refuse. The count of calls left must never go below zero, or above the burst, whatever the times at which notices arrive.
 
 ## How it works
 
@@ -32,6 +32,7 @@ flowchart TD
     T -->|no| H
     S --> N
     H --> N
+    N -->|no notice left| E[the count of notices sent]
 ```
 
 A notice held back here is dropped, so dev and eli are never sent, where a real sender keeps a held notice in a queue and sends it once a token comes back.

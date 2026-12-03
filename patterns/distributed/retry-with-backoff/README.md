@@ -45,7 +45,7 @@ pub capability Pause
   op wait(delay: Delay) -> Unit
 ```
 
-The schedule of waits is the usual formula, written as its recurrence: the first wait is 100 ms, and each later one is twice the one before, capped at 800 ms. Its contract states the floor and the ceiling that elsewhere live in a comment or a setting ([Contracts](/learn/contracts/)). The verifier proves both for every `round`, with the recursive call assumed to keep them: doubling a value of at least 100 ms keeps it above 100 ms, and `min` keeps it under the cap. That the recursion ends is not checked; it does, since `round` goes down by one to 1.
+The schedule of waits is the usual formula, written as its recurrence: the first wait is 100 ms, and each later one is twice the one before, capped at 800 ms. Its contract states the floor and the ceiling that elsewhere live in a comment or a setting ([Contracts](/learn/contracts/)). The verifier proves both for every `round`, with the recursive call assumed to keep them: doubling a value of at least 100 ms keeps it at least 100 ms, and `min` keeps it under the cap. That the recursion ends is not checked; it does, since `round` goes down by one to 1.
 
 ```una include="program/src/stock.una#backoff"
 --- The wait after try `round` failed: 100 ms, doubled each time, never above 800 ms.
