@@ -32,15 +32,15 @@ sequenceDiagram
     Note over B: net = 24900 + 1995 + 799 = 27694
     B->>D: issue(27694)
     D-->>B: Invoice, tax 5816, gross 33510
-    B-->>M: home
+    B-->>M: the Invoice, which main names home
     M->>B: bill(order) with @invoicing = reverse_charge()
     B->>R: issue(27694)
     R-->>B: Invoice, tax 0, gross 27694
-    B-->>M: abroad
+    B-->>M: the Invoice, which main names abroad
     M->>B: bill(order) with @invoicing = export()
     B->>E: issue(27694)
     E-->>B: Invoice, tax 0, gross 27694
-    B-->>M: overseas
+    B-->>M: the Invoice, which main names overseas
 ```
 
 The textbook form overrides a creation method in a subclass of the procedure's class; here the procedure is one function, and the caller picks the way of making the invoice for each call with `with`.

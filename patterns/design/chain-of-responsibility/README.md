@@ -1,7 +1,7 @@
 ---
 pattern: 1
 title: Chain of responsibility
-summary: A request goes to a series of handlers in turn until one takes it, and the series changes without changing the code that sends it.
+summary: A request goes to a series of approvers in turn until one takes it, and the series changes without changing the code that sends it.
 editions: ["0.5"]
 codes: [U3008, U3009, U5001]
 ---
@@ -12,11 +12,11 @@ The chain is data, a list of approvers built as a value, and one function walks 
 
 ## The problem
 
-A shop approves purchases. A clerk may approve up to 100.00, a manager up to 1,000.00, the director up to 10,000.00. A purchase goes to the clerk first and moves up until someone's limit covers it. When the clerk is away, the chain starts at the manager. When nobody's limit is high enough, the purchase must be refused, not lost. The code that asks for an approval should not know who is in the chain today.
+A shop approves purchases. A clerk may approve up to 100.00, a manager up to 1,000.00, the director up to 10,000.00. A purchase goes to the clerk first and moves up until someone's limit covers it. When the clerk is away, the chain is the manager alone. When nobody's limit is high enough, the purchase must be refused, not lost. The code that asks for an approval should not know who is in the chain today.
 
 ## How it works
 
-A chain of responsibility passes a request along a series of handlers, and each one either takes it or hands it to the next. The sender knows only the start of the chain, so handlers can be added, removed or reordered without touching the code that sends. A request that reaches the end with no taker needs a planned outcome, or it is silently lost. Reach for it when several handlers might take a request, the order of asking matters, and the series changes over time. When exactly one handler is chosen up front and the request never moves on, [Strategy](/patterns/design/strategy/) is simpler.
+A chain of responsibility passes a request along a series of approvers, and each one either takes it or hands it to the next. Here the approvers are plain records in a list. The sender knows only the start of the chain, so approvers can be added, removed or reordered without touching the code that sends. A request that reaches the end with no taker needs a planned outcome, or it is silently lost. Reach for it when several approvers might take a request, the order of asking matters, and the series changes over time. When exactly one rule is chosen up front and the request never moves on, [Strategy](/patterns/design/strategy/) is simpler.
 
 The chain of this entry is the value `shop()` builds, and one function walks it, stopping at the first limit that covers the amount:
 

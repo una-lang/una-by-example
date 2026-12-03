@@ -16,7 +16,7 @@ A shop lets its sales team write the formulas that price an order: "the units ti
 
 ## How it works
 
-An interpreter runs the sentences of a small language. Each sentence is a tree of the rules of the grammar, and running it walks the tree, giving each node its meaning from the meanings of its branches. Reach for it when the rules of the language are few and stable, and the sentences change often, as formulas, filters and policy rules do. When the same sentences run millions of times, or the language grows large, compiling the tree once into a lower form is the usual next step. When there are only a few fixed sentences, each can be a plain function, chosen as in [Strategy](/patterns/design/strategy/).
+An interpreter runs the sentences of a small language. Each sentence is a tree of the rules of the grammar, and running it walks the tree, giving each node its meaning from the meanings of its branches. Reach for it when the rules of the language are few and stable, and the sentences change often, as formulas, filters and policy rules do. When the same sentences run millions of times, or the language grows large, compiling the tree once into a lower form is the usual next step. When there are only a few fixed sentences, each can be a plain function, and when the caller picks one rule for a call, [Strategy](/patterns/design/strategy/) installs a handler with `with`.
 
 The first formula the run prices is this tree, each node with the value `eval` gives it, and the scopes its names are read from:
 

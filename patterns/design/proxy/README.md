@@ -16,7 +16,7 @@ A town keeps its records in an archive: budgets, minutes, salaries, building pla
 
 ## How it works
 
-A proxy stands in front of a service and takes each request in its place, so it can decide what reaches the service and what comes back. A protection proxy checks access; others cache answers, count requests or reach a service that is far away. Reach for it when a check must hold for every caller and no caller may go around it. When the stand-in only adds a step, such as a log, and keeps the service's promises as they are, the form is [Decorator](/patterns/design/decorator/). When it only makes a large service simpler to call, the form is [Facade](/patterns/design/facade/).
+A proxy stands in front of a service and takes each request in its place, so it can decide what reaches the service and what comes back. A protection proxy checks access. Elsewhere, proxies also cache answers or count requests, which a Una handler cannot, since it keeps no state between calls, or reach a service that is far away. Reach for it when a check must hold for every caller and no caller may go around it. When the stand-in only adds a step, such as a log, and keeps the service's promises as they are, the form is [Decorator](/patterns/design/decorator/). When it only makes a large service simpler to call, the form is [Facade](/patterns/design/facade/).
 
 In this entry each request goes to the public desk through the proxy, and to the staff desk straight to the archive:
 
