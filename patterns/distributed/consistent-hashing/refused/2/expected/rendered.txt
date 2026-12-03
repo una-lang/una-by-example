@@ -1,0 +1,63 @@
+[U5001] Error: postcondition of `nearer` is refuted
+    ╭─[ src/shards.una:52:44 ]
+    │
+ 48 │   ensures not sooner(key, at: first.at, other: result.at)
+    │           ───────────────────────┬───────────────────────
+    │                                  ╰───────────────────────── ensures clause
+    │
+ 52 │   if second.at - key < first.at - key then second else first
+    │                                            ───┬──
+    │                                               ╰──── postcondition of `nearer` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `not sooner(key, at: first.at, other: result.at)` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-53912f710e9e (postcondition) is refuted: not sooner(key, at: first.at, other: result.at)
+    │
+    │ Note 2: counterexample: first = Node#0, first.at = 1, key = 1, result = Node#1, result.at = 0, second = Node#1, second.at = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
+[U5001] Error: postcondition of `nearer` is refuted
+    ╭─[ src/shards.una:52:44 ]
+    │
+ 50 │   ensures result == first or (result == second and sooner(key, at: second.at, other: first.at))
+    │           ──────────────────────────────────────────┬──────────────────────────────────────────
+    │                                                     ╰──────────────────────────────────────────── ensures clause
+    │
+ 52 │   if second.at - key < first.at - key then second else first
+    │                                            ───┬──
+    │                                               ╰──── postcondition of `nearer` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result == first or (result == second and sooner(key, at: second.at, other: first.at))` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-4bdf69c5d85a (postcondition) is refuted: result == first or (result == second and sooner(key, at: second.at, other: first.at))
+    │
+    │ Note 2: counterexample: first = Node#0, first.at = 1, key = 1, result = Node#1, second = Node#1, second.at = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
+[U5001] Error: postcondition of `nearer` is refuted
+    ╭─[ src/shards.una:52:56 ]
+    │
+ 49 │   ensures not sooner(key, at: second.at, other: result.at)
+    │           ────────────────────────┬───────────────────────
+    │                                   ╰───────────────────────── ensures clause
+    │
+ 52 │   if second.at - key < first.at - key then second else first
+    │                                                        ──┬──
+    │                                                          ╰──── postcondition of `nearer` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `not sooner(key, at: second.at, other: result.at)` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-a75a46317579 (postcondition) is refuted: not sooner(key, at: second.at, other: result.at)
+    │
+    │ Note 2: counterexample: first = Node#0, first.at = 0, key = 1, result = Node#0, result.at = 0, second = Node#1, second.at = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

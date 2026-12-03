@@ -1,0 +1,8 @@
+ita replicas
+  version 0.1.0
+  edition 0.5
+
+run
+  entry replicas
+  grants
+    console

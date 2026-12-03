@@ -1,0 +1,7 @@
+$ una test .
+test shards "a join moves only the keys between the newcomer and the node before it" ... ok
+test shards "a node that joins where another sits takes nothing" ... ok
+test shards "a key at a node's own position is that node's" ... ok
+test shards "a key past the last node goes round to the first" ... ok
+
+4 tests: 4 passed, 0 failed

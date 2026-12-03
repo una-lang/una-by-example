@@ -1,0 +1,163 @@
+module orders
+
+--- An order the shop has accepted.
+pub kind Order
+  key: Text
+  cents: Int
+
+--- The message that tells the services downstream about an order. `id` is its place in
+--- the outbox, the same in every copy the relay sends.
+pub kind Message
+  id: Int
+  order: Text
+  cents: Int
+
+--- A place in the outbox, counted from 0.
+pub kind Position = Int where it >= 0
+
+--- The shop's store: its orders, its outbox, and how many outbox entries the broker has
+--- taken. The entries before `published` are out; the entries from it on wait.
+pub kind Store
+  orders: List[Order]
+  outbox: List[Message]
+  published: Position
+
+--- A store with no orders and no messages.
+pub empty() -> Store = Store(orders: [], outbox: [], published: 0)
+
+--- Accepts an order. The order and the message that announces it are written in one change
+--- of the store, so neither is ever there without the other.
+pub place(order: Order, edit store: Store) -> Unit
+  ensures store.orders.len == old(store).orders.len + 1
+  ensures store.outbox.len == old(store).outbox.len + 1
+  ensures store.published == old(store).published
+=
+  const message = Message(id: store.outbox.len, order: order.key, cents: order.cents)
+  store = Store(orders: store.orders.append(item: order),
+    outbox: store.outbox.append(item: message), published: store.published
+  )
+
+--- Why the broker did not confirm a message.
+pub kind BrokerError = | NoAnswer
+
+--- The message broker the services downstream read from.
+pub capability Broker
+  op publish(message: Message) -> Unit
+    fails BrokerError
+
+--- Publishes the first entry that waits, and counts it out only once the broker confirmed
+--- it. Gives whether it did.
+pub deliver_next(edit store: Store) -> Bool
+  ensures result implies store.published == old(store).published + 1
+  ensures not result implies store == old(store)
+  ensures store.outbox.len == old(store).outbox.len
+  ensures store.orders.len == old(store).orders.len
+  uses @broker: Broker[publish]
+=
+  const next = store.outbox.at(index: store.published)
+  when next
+    is None -> false
+    is Some(message) ->
+      const sent = attempt @broker.publish(message)
+      when sent
+        is Err(failure) -> false
+        is Ok(done) ->
+          store = Store(orders: store.orders, outbox: store.outbox, published: store.published + 1)
+          true
+
+--- Publishes the waiting entries in order, and stops at the first the broker does not
+--- confirm: it waits, with every entry after it, for the next round. Gives how many went out.
+pub relay(edit store: Store) -> Int
+  uses @broker: Broker[publish]
+=
+  var count = 0
+  for until store.published >= store.outbox.len decreases store.outbox.len - store.published
+    const sent = deliver_next(edit store)
+    stop when not sent
+    count = count + 1
+  count
+
+--- The state of the network between the relay and the broker. With `AnswerLost`, the broker
+--- takes the message, and its confirmation never arrives.
+pub kind Network = Up | Down | AnswerLost
+
+--- A message as the broker shows it.
+pub shown(message: Message) -> Text = "  broker: message {message.id}, {message.order}, {message.cents} cents"
+
+--- A stand-in for the broker that prints each message it takes.
+pub handler printing(network: Network) for Broker
+  uses @console: Console[print]
+  op publish(message) =
+    when network
+      is Up -> @console.print(shown(message))
+      is Down -> fail NoAnswer
+      is AnswerLost ->
+        @console.print(shown(message))
+        fail NoAnswer
+
+--- A stand-in for the broker that prints nothing.
+pub handler quiet(network: Network) for Broker
+  op publish(message) =
+    if network is Up
+      unit
+    else
+      fail NoAnswer
+
+--- Takes an order, and says how long the outbox is.
+pub file_order(order: Order, edit store: Store) -> Unit
+  uses @console: Console[print]
+=
+  place(order, edit store)
+  @console.print("{order.key} placed; the outbox holds {store.outbox.len}")
+
+--- One round of the relay over the network given, and what it came to.
+pub round(title: Text, network: Network, edit store: Store) -> Unit
+  uses @console: Console[print]
+=
+  @console.print(title)
+  const sent = relay(edit store) with @broker = printing(network: network)
+  @console.print("  {sent} confirmed; {store.published} of {store.outbox.len} out")
+
+--- Places three orders, runs one quiet round per network state, and says what went out.
+pub after(rounds: List[Network]) -> Text
+=
+  var store = empty()
+  for order in [Order(key: "o-1", cents: 1990), Order(key: "o-2", cents: 4500),
+    Order(key: "o-3", cents: 990)
+  ]
+    place(order, edit store)
+  var confirmed = 0
+  for network in rounds
+    const sent = relay(edit store) with @broker = quiet(network: network)
+    confirmed = confirmed + sent
+  "{confirmed} confirmed; {store.published} of {store.outbox.len} out"
+
+--- Two orders, a round, a third order, then a broker that is down, an answer that is lost,
+--- and a broker that is back.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  var store = empty()
+  file_order(Order(key: "order-17", cents: 3980), edit store)
+  file_order(Order(key: "order-18", cents: 15900), edit store)
+  round("round 1, broker up:", network: Up, edit store)
+  file_order(Order(key: "order-19", cents: 8900), edit store)
+  round("round 2, broker down:", network: Down, edit store)
+  round("round 3, answer lost:", network: AnswerLost, edit store)
+  round("round 4, broker up:", network: Up, edit store)
+
+test "with the broker up, every message goes out"
+  do after([Up])
+  expect result == "3 confirmed; 3 of 3 out"
+
+test "a broker that is down leaves every message waiting"
+  do after([Down])
+  expect result == "0 confirmed; 0 of 3 out"
+
+test "a lost answer leaves the message waiting"
+  do after([AnswerLost])
+  expect result == "0 confirmed; 0 of 3 out"
+
+test "after an outage and a lost answer, the next round sends everything"
+  do after([Down, AnswerLost, Up])
+  expect result == "3 confirmed; 3 of 3 out"

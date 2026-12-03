@@ -1,0 +1,220 @@
+module prices
+
+import std.testing (elapse)
+import std.time (Millisecond, millisecond)
+
+--- How a lookup can fail: the replica said no, or did not answer in time.
+pub kind LookupError = Unavailable | TimedOut
+
+--- A wait, in milliseconds, of at least zero.
+pub kind Delay = Int of Millisecond where it >= 0
+
+--- How long a page waits for a price, from its first request.
+const deadline: Delay = 300 * millisecond
+
+--- The latest a hedge is sent: half the deadline, so the backup has at least as long to
+--- answer as the primary had.
+const latest_hedge: Delay = deadline / 2
+
+--- A request is hedged once it is slower than this percentile of the recent answers.
+const hedge_percentile: Nat = 95
+
+--- At most one hedge for this many requests: the extra load on the replicas stays a tenth.
+const requests_per_hedge: Nat = 10
+
+--- The replica asked first.
+const primary: Int = 1
+
+--- The replica a hedge asks.
+const backup: Int = 2
+
+--- The catalog service, on two replicas that hold the same prices.
+pub capability Catalog
+  op price(replica: Int, sku: Text) -> Int
+    ensures result >= 1
+    fails LookupError
+
+--- Waiting before a hedge is sent.
+pub capability Pause
+  op wait(delay: Delay) -> Unit
+
+--- The requests sent so far, and the hedges armed among them.
+pub kind Tally
+  requests: Nat
+  hedges: Nat
+
+--- A tally within the budget: at most one hedge for every ten requests. A refinement multiplies
+--- by a literal only, so the 10 is written here; `lookup` checks against `requests_per_hedge`.
+pub kind Spend = Tally where 10 * it.hedges <= it.requests
+
+--- The wait before a hedge: the 95th percentile of the recent latencies, in ms, by nearest
+--- rank, kept from 1 ms to the latest hedge. With no latencies yet, the latest hedge.
+pub hedge_after(recent: List[Int]) -> Delay
+  ensures result >= 1 * millisecond
+  ensures result <= latest_hedge
+=
+  const sorted = recent.sort()
+  const rank = (hedge_percentile * sorted.len + 99) / 100
+  when sorted.at(index: rank - 1)
+    is None -> latest_hedge
+    is Some(slow) -> min(max(slow * millisecond, b: 1 * millisecond), b: latest_hedge)
+
+--- Asks one replica, and waits for it at most `limit`.
+ask(replica: Int, sku: Text, limit: Delay) -> Int
+  requires limit >= 1 * millisecond
+  uses @catalog: Catalog[price]
+  fails LookupError
+=
+  const cents = @catalog.price(replica, sku: sku) within limit
+    if error pass
+  cents
+
+--- The hedge: waits `delay`, then asks the backup for the rest of the deadline.
+hedge(sku: Text, delay: Delay) -> Int
+  requires delay <= latest_hedge
+  uses @catalog: Catalog[price]
+  uses @pause: Pause[wait]
+  fails LookupError
+=
+  @pause.wait(delay)
+  const cents = ask(backup, sku: sku, limit: deadline - delay)
+    if error pass
+  cents
+
+--- The price of `sku` from the replica that answers first: the primary, asked at once, or
+--- the backup, asked `delay` later. A replica that fails leaves the race to the other.
+pub hedged(sku: Text, delay: Delay) -> Int
+  requires delay <= latest_hedge
+  uses @catalog: Catalog[price]
+  uses @pause: Pause[wait]
+  fails LookupError
+=
+  first of
+    ask(primary, sku: sku, limit: deadline)
+      if error pass
+    hedge(sku, delay: delay)
+      if error pass
+
+--- The price of `sku`, or `None`. The request is hedged when the budget has room for one
+--- more hedge, and counted either way.
+pub lookup(sku: Text, delay: Delay, edit spend: Spend) -> Option[Int]
+  requires delay <= latest_hedge
+  ensures spend.requests == old(spend).requests + 1
+  ensures spend.hedges <= old(spend).hedges + 1
+  uses @catalog: Catalog[price]
+  uses @pause: Pause[wait]
+=
+  const room = true
+  const found = if room
+    attempt hedged(sku, delay: delay)
+  else
+    attempt ask(primary, sku: sku, limit: deadline)
+  spend = Tally(requests: spend.requests + 1,
+    hedges: if room then spend.hedges + 1 else spend.hedges
+  )
+  when found
+    is Ok(cents) -> Some(cents)
+    is Err(failure) -> None
+
+--- Looks up `sku` `count` times from an empty tally, and gives the hedges armed.
+pub hedges_over(sku: Text, count: Int, delay: Delay) -> Int
+  requires delay <= latest_hedge
+  uses @catalog: Catalog[price]
+  uses @pause: Pause[wait]
+=
+  var spend: Spend = Tally(requests: 0, hedges: 0)
+  for step in 1..count
+    const found = lookup(sku, delay: delay, edit spend)
+    unit
+  spend.hedges
+
+--- The primary's latencies of its last 20 answers, in ms.
+pub recent() -> List[Int] = [14, 22, 17, 31, 19, 12, 25, 16, 44, 18, 21, 15, 13, 27, 20, 610, 18,
+  23, 16, 41
+]
+
+--- The products a page shows, in the order it asks for their prices.
+pub page() -> List[Text] = ["LAMP-01", "DESK-02", "CUP-03", "RUG-04", "MAT-05", "VASE-06",
+  "BOWL-07", "SOFA-08", "SHELF-09", "CLOCK-10"
+]
+
+--- A stand-in for the two replicas: every price is `cents`, and the primary is down for the
+--- skus in `down`. Prints what the page does not see.
+pub handler replicas(cents: Int, down: List[Text]) for Catalog
+  uses @console: Console[print]
+  op price(replica, sku) =
+    if replica == primary and down.contains(item: sku)
+      @console.print("  replica {replica} is down")
+      fail Unavailable
+    else if cents >= 1
+      @console.print("  replica {replica} answers")
+      cents
+    else
+      fail Unavailable
+
+--- A pause that says when the hedge is sent.
+pub handler told() for Pause
+  uses @console: Console[print]
+  op wait(delay) = @console.print("  hedge sent after {delay} ms")
+
+--- A stand-in for the replicas on the test's virtual clock: the primary takes `slow` to
+--- answer, the backup `fast`.
+pub handler timed(slow: Delay, fast: Delay) for Catalog
+  op price(replica, sku) =
+    elapse(if replica == primary then slow else fast)
+    1200
+
+--- A pause on the test's virtual clock.
+pub handler virtual() for Pause
+  op wait(delay) = elapse(delay)
+
+--- Prices a page of ten products while the primary is down for two of them.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const delay = hedge_after(recent())
+  @console.print("hedge after {delay} ms")
+  var spend: Spend = Tally(requests: 0, hedges: 0)
+  for sku in page()
+    const found = lookup(sku, delay: delay, edit spend) with @catalog = replicas(cents: 1200,
+      down: ["CUP-03", "CLOCK-10"]
+    ), @pause = told()
+    const shown = when found
+      is Some(cents) -> "{cents} cents"
+      is None -> "no price"
+    @console.print("{sku}: {shown}")
+  @console.print("{spend.requests} requests, {spend.hedges} hedge armed")
+
+test "the hedge waits for the 95th percentile, not for the slowest answer"
+  do hedge_after(recent())
+  expect result == 44 * millisecond
+
+test "with no latencies yet, the hedge waits as long as it may"
+  do hedge_after([])
+  expect result == 150 * millisecond
+
+test "a primary that answers within the deadline is taken, and no hedge is sent"
+  given @catalog = timed(slow: 30 * millisecond, fast: 20 * millisecond)
+  given @pause = virtual()
+  do hedged("LAMP-01", delay: 44 * millisecond)
+  expect result == 1200
+  expect not performed @pause.wait
+
+test "a primary past the deadline loses to the hedge"
+  given @catalog = timed(slow: 900 * millisecond, fast: 20 * millisecond)
+  given @pause = virtual()
+  do hedged("LAMP-01", delay: 44 * millisecond)
+  expect result == 1200
+  expect performed @pause.wait
+
+test "when both replicas are late, the lookup times out"
+  given @catalog = timed(slow: 900 * millisecond, fast: 900 * millisecond)
+  given @pause = virtual()
+  do hedged("LAMP-01", delay: 44 * millisecond)
+  expect fails TimedOut
+
+test "twenty requests arm two hedges"
+  given @catalog = timed(slow: 30 * millisecond, fast: 20 * millisecond)
+  given @pause = virtual()
+  do hedges_over("LAMP-01", count: 20, delay: 44 * millisecond)
+  expect result == 2

@@ -1,0 +1,2 @@
+error U5001 at src/telemetry.una:26:3: postcondition of `offer` is refuted
+  counterexample: buffer = "Queue#0", buffer.len = 4, reading = 5

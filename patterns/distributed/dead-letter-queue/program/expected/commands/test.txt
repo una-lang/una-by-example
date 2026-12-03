@@ -1,0 +1,8 @@
+$ una test .
+test reservations "a message that fails once is handled on its second try" ... ok
+test reservations "a message that keeps failing is set aside after its last try" ... ok
+test reservations "a malformed message is set aside at once" ... ok
+test reservations "the messages behind a dead letter are still handled" ... ok
+test reservations "every message of the queue is taken" ... ok
+
+5 tests: 5 passed, 0 failed

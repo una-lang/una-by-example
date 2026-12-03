@@ -1,0 +1,7 @@
+$ una test .
+test clocks "a message's receipt comes after its send" ... ok
+test clocks "events at two replicas that never talked are concurrent" ... ok
+test clocks "a smaller Lamport time does not mean the event came first" ... ok
+test clocks "a merge keeps the larger count of each entry" ... ok
+
+4 tests: 4 passed, 0 failed

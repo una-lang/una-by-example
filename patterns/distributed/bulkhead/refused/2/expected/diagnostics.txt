@@ -1,0 +1,2 @@
+error U5001 at src/gateway.una:59:7: postcondition of `admit` is refuted
+  counterexample: catalog = "Slots#0", catalog.in_use = 0, catalog.limit = 1, dependency = "Payments", payments = "Slots#3", payments.in_use = 0, payments.limit = 1

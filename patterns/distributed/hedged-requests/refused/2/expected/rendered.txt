@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `hedge_after` is refuted
+    ╭─[ src/prices.una:60:22 ]
+    │
+ 54 │   ensures result <= latest_hedge
+    │           ───────────┬──────────
+    │                      ╰──────────── ensures clause
+    │
+ 60 │     is Some(slow) -> max(slow * millisecond, b: 1 * millisecond)
+    │                      ─────────────────────┬─────────────────────
+    │                                           ╰─────────────────────── postcondition of `hedge_after` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result <= latest_hedge` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-b0297ac09d1e (postcondition) is refuted: result <= latest_hedge
+    │
+    │ Note 2: counterexample: recent = List#0, recent.len = 1, result = 151, sorted.len = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

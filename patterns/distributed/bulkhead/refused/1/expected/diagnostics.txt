@@ -1,0 +1,2 @@
+error U5001 at src/gateway.una:30:10: refinement `Slots(limit: pool.limit, in_use: pool.in_use + 1).in_use >= 0 and Slots(limit: pool.limit, in_use: pool.in_use + 1).in_use <= Slots(limit: pool.limit, in_use: pool.in_use + 1).limit` is refuted
+  counterexample: pool = "Slots#1", pool (assigned) = "Slots#0", pool.in_use = 2, pool.limit = 1

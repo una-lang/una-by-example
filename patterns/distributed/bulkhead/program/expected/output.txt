@@ -1,0 +1,17 @@
+  calls payments for order-1
+order-1 for payments: admitted; payments 1 of 2, catalog 0 of 4
+  calls catalog for lamp
+lamp for catalog: admitted; payments 1 of 2, catalog 1 of 4
+  calls payments for order-2
+order-2 for payments: admitted; payments 2 of 2, catalog 1 of 4
+catalog answers: slot freed; payments 2 of 2, catalog 0 of 4
+order-3 for payments: refused at once; payments 2 of 2, catalog 0 of 4
+  calls catalog for desk
+desk for catalog: admitted; payments 2 of 2, catalog 1 of 4
+order-4 for payments: refused at once; payments 2 of 2, catalog 1 of 4
+  calls catalog for chair
+chair for catalog: admitted; payments 2 of 2, catalog 2 of 4
+catalog answers: slot freed; payments 2 of 2, catalog 1 of 4
+payments answers: slot freed; payments 1 of 2, catalog 1 of 4
+  calls payments for order-5
+order-5 for payments: admitted; payments 2 of 2, catalog 1 of 4

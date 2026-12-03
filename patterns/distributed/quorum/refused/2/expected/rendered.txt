@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `tolerated` is refuted
+    ╭─[ src/replicas.una:26:3 ]
+    │
+ 24 │   ensures result + q.r <= q.n and result + q.w <= q.n
+    │           ─────────────────────┬─────────────────────
+    │                                ╰─────────────────────── ensures clause
+    │
+ 26 │   q.n - min(q.r, b: q.w)
+    │   ───────────┬──────────
+    │              ╰──────────── postcondition of `tolerated` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result + q.r <= q.n and result + q.w <= q.n` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-59fb80eee181 (postcondition) is refuted: result + q.r <= q.n and result + q.w <= q.n
+    │
+    │ Note 2: counterexample: q = Sizes#0, q.n = 3, q.r = 3, q.w = 2, result = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

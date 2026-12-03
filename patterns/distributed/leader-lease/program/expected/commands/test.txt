@@ -1,0 +1,8 @@
+$ una test .
+test leader "a stale leader's write is refused, and the new leader's write stays" ... ok
+test leader "a lease cannot be taken while it is in force" ... ok
+test leader "an ended lease goes to the next node, with a higher token" ... ok
+test leader "a renewal keeps the token and moves the end" ... ok
+test leader "a node with no lease does not write" ... ok
+
+5 tests: 5 passed, 0 failed

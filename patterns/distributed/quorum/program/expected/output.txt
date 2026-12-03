@@ -1,0 +1,7 @@
+5 replicas, a write needs 3, a read needs 3
+a read meets a write on 1 replica at least; 2 may be down
+write price=10, none down: 5 acknowledged, versions [1, 1, 1, 1, 1]
+write price=12, 3 and 4 down: 3 acknowledged, versions [2, 2, 2, 1, 1]
+read, 0 and 1 down: price=12, version 2
+read, 0, 1 and 2 down: fails, too few replicas answered
+256 of 256 rounds with up to 2 down read the newest write

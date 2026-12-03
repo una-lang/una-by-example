@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `deliver_next` is refuted
+    ╭─[ src/orders.una:64:28 ]
+    │
+ 52 │   ensures not result implies store == old(store)
+    │           ───────────────────┬──────────────────
+    │                              ╰──────────────────── ensures clause
+    │
+ 64 │         is Err(failure) -> false
+    │                            ──┬──
+    │                              ╰──── postcondition of `deliver_next` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `not result implies store == old(store)` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-52cbbdfaa570 (postcondition) is refuted: not result implies store == old(store)
+    │
+    │ Note 2: counterexample: next.value = Unknown#0, sent.failure = Unknown#0, sent.value = Unknown#0, store = Store#0, store.orders = List#0, store.outbox = List#0, store.published = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

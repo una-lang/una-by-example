@@ -1,0 +1,14 @@
+tick 0: offers 1, 1 taken; 1 sent; 0 of 4 queued; next rate 2
+tick 1: offers 2, 2 taken; 2 sent; 0 of 4 queued; next rate 3
+tick 2: offers 3, 3 taken; 3 sent; 0 of 4 queued; next rate 4
+tick 3: offers 4, 4 taken; 0 sent; 4 of 4 queued; next rate 5
+tick 4: offers 5, 0 taken, told to slow down; 0 sent; 4 of 4 queued; next rate 2
+tick 5: offers 2, 0 taken, told to slow down; 0 sent; 4 of 4 queued; next rate 1
+tick 6: offers 1, 0 taken, told to slow down; 3 sent; 1 of 4 queued; next rate 1
+tick 7: offers 1, 1 taken; 2 sent; 0 of 4 queued; next rate 2
+tick 8: offers 2, 2 taken; 2 sent; 0 of 4 queued; next rate 3
+tick 9: offers 3, 3 taken; 3 sent; 0 of 4 queued; next rate 4
+tick 10: offers 4, 4 taken; 3 sent; 1 of 4 queued; next rate 5
+tick 11: offers 4, 3 taken, told to slow down; 3 sent; 1 of 4 queued; next rate 2
+tick 12: offers 1, 1 taken; 2 sent; 0 of 4 queued; next rate 3
+24 delivered, in order; 0 queued; 0 held by the sensor

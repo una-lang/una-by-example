@@ -1,0 +1,7 @@
+$ una test .
+test coordinator "every participant ready commits" ... ok
+test coordinator "one no vote aborts" ... ok
+test coordinator "one participant that does not answer aborts" ... ok
+test coordinator "after a no vote, the participants are told to roll back" ... ok
+
+4 tests: 4 passed, 0 failed

@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `combine` is refuted
+    ╭─[ src/coordinator.una:41:33 ]
+    │
+ 38 │   ensures result is Commit implies vote is Yes
+    │           ──────────────────┬─────────────────
+    │                             ╰─────────────────── ensures clause
+    │
+ 41 │   if vote is No then Abort else decision
+    │                                 ────┬───
+    │                                     ╰───── postcondition of `combine` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result is Commit implies vote is Yes` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-9a12e88a61df (postcondition) is refuted: result is Commit implies vote is Yes
+    │
+    │ Note 2: counterexample: decision = Commit, result = Commit, vote = Missing
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

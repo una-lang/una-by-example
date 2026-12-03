@@ -1,0 +1,6 @@
+$ una test .
+test telemetry "a stalled uplink slows the sensor, and every reading arrives once, in order" ... ok
+test telemetry "an uplink that never sends fills the buffer, and the sensor keeps the rest" ... ok
+test telemetry "the rate halves on push-back, never below one, and grows by one otherwise" ... ok
+
+3 tests: 3 passed, 0 failed

@@ -1,0 +1,15 @@
+order-17 placed; the outbox holds 1
+order-18 placed; the outbox holds 2
+round 1, broker up:
+  broker: message 0, order-17, 3980 cents
+  broker: message 1, order-18, 15900 cents
+  2 confirmed; 2 of 2 out
+order-19 placed; the outbox holds 3
+round 2, broker down:
+  0 confirmed; 2 of 3 out
+round 3, answer lost:
+  broker: message 2, order-19, 8900 cents
+  0 confirmed; 2 of 3 out
+round 4, broker up:
+  broker: message 2, order-19, 8900 cents
+  1 confirmed; 3 of 3 out

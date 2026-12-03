@@ -1,0 +1,2 @@
+error U5001 at src/reservations.una:68:39: refinement `result.handled.len + result.dead.len == result.taken` is refuted
+  counterexample: drain = "Drain#0", drain.dead = "List#1", drain.dead.len = 0, drain.handled = "List#3", drain.handled.len = 1, drain.taken = 1, fate = "DeadLettered", fate.reason = "Transient", fate.tries = 0, order = "Order#0", order.id = "Text#0", result = "Drain#1", result.dead = "List#1", result.dead.len = 0, result.handled = "List#3", result.handled.len = 1, result.taken = 2

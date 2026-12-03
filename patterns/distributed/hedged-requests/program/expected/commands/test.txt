@@ -1,0 +1,9 @@
+$ una test .
+test prices "the hedge waits for the 95th percentile, not for the slowest answer" ... ok
+test prices "with no latencies yet, the hedge waits as long as it may" ... ok
+test prices "a primary that answers within the deadline is taken, and no hedge is sent" ... ok
+test prices "a primary past the deadline loses to the hedge" ... ok
+test prices "when both replicas are late, the lookup times out" ... ok
+test prices "twenty requests arm two hedges" ... ok
+
+6 tests: 6 passed, 0 failed

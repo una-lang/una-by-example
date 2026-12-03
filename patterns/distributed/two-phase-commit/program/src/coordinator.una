@@ -1,0 +1,160 @@
+module coordinator
+
+--- Why a participant gave no vote: it did not answer.
+pub kind PrepareError = | NoAnswer
+
+--- A participant's vote: ready to commit, not ready, or no answer at all.
+pub kind Vote = Yes | No | Missing
+
+--- What the coordinator decides for a transaction.
+pub kind Decision = Commit | Abort
+
+--- The participants of a transaction: databases each owned by another service, reached
+--- over the network and named in every call. `prepare` asks one to get ready and gives its
+--- vote; `apply` and `roll_back` tell it the decision.
+pub capability Participants
+  op prepare(name: Text, txn: Int) -> Bool
+    fails PrepareError
+  op apply(name: Text, txn: Int) -> Unit
+  op roll_back(name: Text, txn: Int) -> Unit
+
+--- A line of the coordinator's decision log.
+pub kind Logged
+  txn: Int
+  decision: Decision
+
+--- One participant's vote: the yes or no it gave, or `Missing` when its prepare failed.
+pub vote_of(name: Text, txn: Int) -> Vote
+  uses @participants: Participants[prepare]
+=
+  const answer = attempt @participants.prepare(name, txn: txn)
+  when answer
+    is Ok(ready) -> if ready then Yes else No
+    is Err(failure) -> Missing
+
+--- Folds one more vote into the decision so far. Only a yes keeps a commit, and nothing
+--- turns an abort back into a commit.
+pub combine(decision: Decision, vote: Vote) -> Decision
+  ensures result is Commit implies vote is Yes
+  ensures result is Commit implies decision is Commit
+=
+  if vote is Yes then decision else Abort
+
+--- Runs transaction `txn` over the participants `names`. Phase 1 asks each to prepare,
+--- and stops at the first vote that is not a yes. The decision is written to the log, and
+--- only then, in phase 2, is every participant told it. Gives the decision.
+pub run(txn: Int, names: List[Text], edit log: List[Logged]) -> Decision
+  ensures log.len == old(log).len + 1
+  uses @participants: Participants[prepare, apply, roll_back]
+=
+  var decision = Commit
+  for name in names
+    const vote = vote_of(name, txn: txn)
+    decision = combine(decision, vote: vote)
+    stop when decision is Abort
+  log = log.append(item: Logged(txn: txn, decision: decision))
+  for name in names
+    when decision
+      is Commit -> @participants.apply(name, txn: txn)
+      is Abort -> @participants.roll_back(name, txn: txn)
+  decision
+
+--- A decision as a word.
+pub word(decision: Decision) -> Text
+=
+  when decision
+    is Commit -> "commit"
+    is Abort -> "abort"
+
+--- Where the stand-ins say what the participants did.
+pub capability Log
+  op line(text: Text) -> Unit
+
+--- A stand-in for the participants: those in `refusing` vote no, those in `down` do not
+--- answer, and every other one votes yes.
+pub handler cluster(refusing: List[Text], down: List[Text]) for Participants
+  uses @log: Log[line]
+  op prepare(name, txn) =
+    if down.contains(item: name)
+      @log.line("  {name}: no answer")
+      fail NoAnswer
+    else
+      const ready = not refusing.contains(item: name)
+      @log.line("  {name}: prepared {txn}, ready {ready}")
+      ready
+  op apply(name, txn) = @log.line("  {name}: committed {txn}")
+  op roll_back(name, txn) = @log.line("  {name}: rolled back {txn}")
+
+--- A log that prints.
+pub handler printed() for Log
+  uses @console: Console[print]
+  op line(text) = @console.print(text)
+
+--- A log that keeps nothing.
+pub handler silent() for Log
+  op line(text) = unit
+
+--- The three databases an order touches.
+pub databases() -> List[Text] = ["orders", "stock", "billing"]
+
+--- Runs transaction `txn` with the participants in the states given, and logs its decision.
+pub transact(txn: Int, refusing: List[Text], down: List[Text], edit log: List[Logged]) -> Decision
+  uses @log: Log[line]
+=
+  const decided = run(txn, names: databases(),
+    edit log
+  ) with @participants = cluster(refusing: refusing, down: down)
+  decided
+
+--- One transaction on a fresh log: its decision, and the length of the log after it.
+pub outcome(refusing: List[Text], down: List[Text]) -> Text
+  uses @log: Log[line]
+=
+  var log: List[Logged] = []
+  const decided = transact(1, refusing: refusing, down: down, edit log)
+  "{word(decided)}, {log.len} logged"
+
+--- One transaction with the participants installed by the caller, as a word.
+pub decide(names: List[Text]) -> Text
+  uses @participants: Participants[prepare, apply, roll_back]
+=
+  var log: List[Logged] = []
+  const decided = run(1, names: names, edit log)
+  word(decided)
+
+--- Three transactions: every participant ready, one that votes no, one that does not
+--- answer. Then the coordinator's log.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  var log: List[Logged] = []
+  const first = transact(1, refusing: [], down: [], edit log) with @log = printed()
+  @console.print("txn 1: {word(first)}")
+  const second = transact(2, refusing: ["stock"], down: [], edit log) with @log = printed()
+  @console.print("txn 2: {word(second)}")
+  const third = transact(3, refusing: [], down: ["billing"], edit log) with @log = printed()
+  @console.print("txn 3: {word(third)}")
+  for entry in log
+    @console.print("log: txn {entry.txn} {word(entry.decision)}")
+
+test "every participant ready commits"
+  given @log = silent()
+  do outcome(refusing: [], down: [])
+  expect result == "commit, 1 logged"
+
+test "one no vote aborts"
+  given @log = silent()
+  do outcome(refusing: ["billing"], down: [])
+  expect result == "abort, 1 logged"
+
+test "one participant that does not answer aborts"
+  given @log = silent()
+  do outcome(refusing: [], down: ["orders"])
+  expect result == "abort, 1 logged"
+
+test "after a no vote, the participants are told to roll back"
+  given @log = silent()
+  given @participants = cluster(refusing: ["stock"], down: [])
+  do decide(databases())
+  expect result == "abort"
+  expect performed @participants.roll_back

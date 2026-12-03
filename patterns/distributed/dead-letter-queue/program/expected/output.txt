@@ -1,0 +1,12 @@
+  ord-1 try 1: reserved
+  ord-2 try 1: transient failure
+  ord-2 try 2: reserved
+  ord-3 try 1: malformed
+  ord-4 try 1: transient failure
+  ord-4 try 2: transient failure
+  ord-4 try 3: transient failure
+  ord-5 try 1: reserved
+handled: ["ord-1", "ord-2", "ord-5"]
+dead letter ord-3: Malformed on try 1
+dead letter ord-4: Transient on try 3
+5 taken, 3 handled, 2 set aside

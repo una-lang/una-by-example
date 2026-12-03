@@ -1,0 +1,9 @@
+[U3007] Error: `@participants.prepare` can fail with `PrepareError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
+    ╭─[ src/coordinator.una:30:17 ]
+    │
+ 30 │   const ready = @participants.prepare(name, txn: txn)
+    │                 ──────────────────┬──────────────────
+    │                                   ╰──────────────────── `@participants.prepare` can fail with `PrepareError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
+    │
+    │ Note: run `una explain U3007` for an explanation
+────╯

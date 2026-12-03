@@ -1,0 +1,8 @@
+milk: time 1, clock [1, 0, 0]
+sent: time 2, clock [2, 0, 0]
+eggs: time 1, clock [0, 1, 0]
+received: time 3, clock [2, 2, 0]
+bread: time 1, clock [0, 0, 1]
+milk, received: Before
+eggs, bread: Concurrent
+bread, received: Concurrent

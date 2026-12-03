@@ -1,0 +1,160 @@
+module telemetry
+
+import std.collections (Queue, empty_queue)
+
+--- The readings the buffer holds at most.
+const capacity: Nat = 4
+
+--- The buffer between the sensor and the uplink, the oldest first: never more than `capacity`.
+pub kind Buffer = Queue[Int] where it.len <= capacity
+
+--- What the buffer answers an offer: the reading is taken, or the sensor must slow down and
+--- keep the reading.
+pub kind Offered = Accepted | SlowDown
+
+--- Offers one reading. A full buffer answers `SlowDown` and is left as it was: it never drops a
+--- reading to make room, and never grows past `capacity`.
+pub offer(edit buffer: Buffer, reading: Int) -> Offered
+  ensures result is Accepted implies buffer.len == old(buffer).len + 1
+  ensures result is SlowDown implies buffer == old(buffer)
+  ensures result is SlowDown implies old(buffer).len == capacity
+=
+  if buffer.len < capacity
+    edit buffer.push(item: reading)
+    Accepted
+  else
+    SlowDown
+
+--- The most readings the sensor offers in one tick.
+const ceiling: Nat = 8
+
+--- How many readings the sensor offers per tick: from 1 to `ceiling`.
+pub kind Rate = Int where it >= 1 and it <= ceiling
+
+--- The rate for the next tick: one more after a tick the buffer took everything, half after a
+--- tick it pushed back, and never below one.
+pub adapted(rate: Rate, pushed_back: Bool) -> Rate
+  ensures pushed_back implies result <= rate and (2 * result <= rate or result == 1)
+  ensures not pushed_back implies result >= rate
+=
+  if pushed_back then max(rate / 2, b: 1) else min(rate + 1, b: ceiling)
+
+--- The uplink that sends the buffer's readings on. How many it takes in a tick is its own
+--- business: the network decides it.
+pub capability Uplink
+  op room(tick: Int) -> Int
+    ensures result >= 0
+  op send(reading: Int) -> Unit
+
+--- One tick of the run: what the sensor offered and got taken, whether it was told to slow
+--- down, what the uplink sent, what is left in the buffer, and the rate for the next tick.
+pub kind Tick
+  at: Int
+  offered: Int
+  accepted: Int
+  slowed: Bool
+  sent: Int
+  queued: Int
+  rate: Rate
+
+--- A whole run: its ticks, the readings delivered in the order the uplink sent them, what is
+--- left in the buffer, and what the sensor still holds.
+pub kind Upload
+  ticks: List[Tick]
+  delivered: List[Int]
+  queued: Int
+  held: Int
+
+--- Runs the sensor and the uplink for `ticks` ticks, with `total` readings numbered from 0.
+--- In each tick the sensor offers up to its rate, then the uplink drains what it has room for.
+--- A reading moves on only when the buffer takes it, so a reading told to slow down is offered
+--- again in a later tick.
+pub upload(total: Nat, ticks: Nat) -> Upload
+  uses @uplink: Uplink[room, send]
+=
+  var buffer: Buffer = empty_queue()
+  var rate: Rate = 1
+  var next = 0
+  var log: List[Tick] = []
+  var delivered: List[Int] = []
+  for tick in 0..<ticks
+    const offered = min(rate, b: total - next)
+    var accepted = 0
+    var slowed = false
+    for turn in 0..<offered
+      if not slowed
+        const answer = offer(edit buffer, reading: next)
+        when answer
+          is Accepted ->
+            next = next + 1
+            accepted = accepted + 1
+          is SlowDown ->
+            slowed = true
+    const room = @uplink.room(tick)
+    var sent = 0
+    for slot in 0..<room
+      const taken = edit buffer.pop()
+      when taken
+        is Some(reading) ->
+          @uplink.send(reading)
+          delivered = delivered.append(item: reading)
+          sent = sent + 1
+        is None -> unit
+    rate = adapted(rate, pushed_back: slowed)
+    log = log.append(item: Tick(at: tick, offered, accepted, slowed, sent, queued: buffer.len,
+        rate
+      ))
+  Upload(ticks: log, delivered, queued: buffer.len, held: total - next)
+
+--- Whether the readings are 0, 1, 2 and on, each once and in order.
+pub in_order(readings: List[Int]) -> Bool
+=
+  var expected = 0
+  var ordered = true
+  for reading in readings
+    ordered = ordered and reading == expected
+    expected = expected + 1
+  ordered
+
+--- The tick, in one line.
+pub line(tick: Tick) -> Text
+=
+  const pushed = if tick.slowed then ", told to slow down" else ""
+  "tick {tick.at}: offers {tick.offered}, {tick.accepted} taken{pushed}; {tick.sent} sent; {tick.queued} of {capacity} queued; next rate {tick.rate}"
+
+--- Where every reading ended up.
+pub summary(run: Upload) -> Text
+=
+  const order = if in_order(run.delivered) then "in order" else "out of order"
+  "{run.delivered.len} delivered, {order}; {run.queued} queued; {run.held} held by the sensor"
+
+--- A stand-in for the uplink: it sends `per_tick` readings a tick, and none from tick `starts`
+--- up to tick `ends`, when the network stalls.
+pub handler stalls_between(per_tick: Nat, starts: Int, ends: Int) for Uplink
+  op room(tick) = if tick >= starts and tick < ends then 0 else per_tick
+  op send(reading) = unit
+
+--- Uploads 24 readings over an uplink that stalls for three ticks, and prints every tick.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const run = upload(24, ticks: 13) with @uplink = stalls_between(per_tick: 3, starts: 3, ends: 6)
+  for tick in run.ticks
+    @console.print(line(tick))
+  @console.print(summary(run))
+
+test "a stalled uplink slows the sensor, and every reading arrives once, in order"
+  given @uplink = stalls_between(per_tick: 3, starts: 3, ends: 6)
+  do summary(upload(24, ticks: 13))
+  expect result == "24 delivered, in order; 0 queued; 0 held by the sensor"
+
+test "an uplink that never sends fills the buffer, and the sensor keeps the rest"
+  given @uplink = stalls_between(per_tick: 3, starts: 0, ends: 13)
+  do summary(upload(24, ticks: 13))
+  expect result == "0 delivered, in order; 4 queued; 20 held by the sensor"
+
+test "the rate halves on push-back, never below one, and grows by one otherwise"
+  do [adapted(8, pushed_back: true), adapted(5, pushed_back: true), adapted(1, pushed_back: true),
+    adapted(3, pushed_back: false), adapted(8, pushed_back: false)
+  ]
+  expect result == [4, 2, 1, 4, 8]

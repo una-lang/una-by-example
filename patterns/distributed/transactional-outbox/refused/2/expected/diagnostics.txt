@@ -1,0 +1,2 @@
+error U5001 at src/orders.una:64:28: postcondition of `deliver_next` is refuted
+  counterexample: next.value = "Unknown#0", sent.failure = "Unknown#0", sent.value = "Unknown#0", store = "Store#0", store.orders = "List#0", store.outbox = "List#0", store.published = 1

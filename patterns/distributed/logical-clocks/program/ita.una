@@ -1,0 +1,8 @@
+ita clocks
+  version 0.1.0
+  edition 0.5
+
+run
+  entry clocks
+  grants
+    console

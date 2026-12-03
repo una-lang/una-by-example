@@ -1,0 +1,7 @@
+$ una test .
+test orders "with the broker up, every message goes out" ... ok
+test orders "a broker that is down leaves every message waiting" ... ok
+test orders "a lost answer leaves the message waiting" ... ok
+test orders "after an outage and a lost answer, the next round sends everything" ... ok
+
+4 tests: 4 passed, 0 failed
