@@ -37,7 +37,7 @@ flowchart TD
     later -- no --> turn
     turn -- no --> check{"done holds every step?"}
     check -- yes --> plan["return done"]
-    check -- no --> cycle["fail with Cycle, left: the steps not placed"]
+    check -- no --> cycle["fail with Cycle, left: how many steps were not placed"]
 ```
 
 Most versions loop while a step is ready; this one takes exactly one turn per step, fixed before the loop starts, and a turn with nothing ready does nothing.
