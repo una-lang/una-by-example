@@ -22,7 +22,7 @@ The consumer of this entry tries each order up to 3 times, and every order it ta
 
 ```mermaid
 flowchart TD
-    accTitle: Each order is tried up to 3 times: a reservation that succeeds is handled, a malformed order is set aside at once, a transient failure is tried again until the third try and then set aside, and the drain takes the next order
+    accTitle: Each order is tried up to 3 times: a reservation that succeeds is handled, a malformed order is set aside at once, a transient failure is tried again until the third try and then set aside, and the drain takes the next order until the queue is empty
     T["Take the next order off the queue: try 1"] --> R["Ask the stock service to reserve, with the number of the try"]
     R -->|reserved| H["Handled: keep its id, one more taken"]
     R -->|Malformed| DM["Dead letter at once: the order, Malformed and the try, one more taken"]
@@ -33,13 +33,14 @@ flowchart TD
     H -->|next order| T
     DM -->|next order| T
     DT -->|next order| T
+    T -->|the queue is empty| E["The drain ends: the taken count, the handled ids and the dead letters"]
 ```
 
 Here the tries follow each other with no wait, and the dead letters are a list the drain returns; a broker's dead-letter queue is usually a queue of its own, stored so that it survives a restart, and the consumer waits between tries.
 
 ## Una's form
 
-The count of tries is a refined kind: an `Int` from 1 to the last try allowed ([Kinds](/learn/kinds/)). Every try's number is a `Tries`, so a loop that would make a fourth try is refused by the verifier, not found in production:
+The count of tries is a refined kind: an `Int` from 1 to the last try allowed ([Kinds](/learn/kinds/)). Every try's number is a `Tries`, so a call that would make a fourth try is refused by the verifier, not found in production:
 
 ```una include="program/src/reservations.una#Tries"
 --- The number of a try, from the first to the last one allowed.

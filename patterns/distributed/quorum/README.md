@@ -22,7 +22,7 @@ The run of this entry, on five replicas with a write and a read of three each, w
 
 ```mermaid
 sequenceDiagram
-    accTitle: A write of version 2 reaches replicas 0, 1 and 2 and passes with 3 of 3 needed, then a read cannot reach 0 or 1, asks 2, 3 and 4, and keeps version 2 from replica 2
+    accTitle: A write of version 2 reaches replicas 0, 1 and 2 and passes with 3 of 3 needed, then a read cannot reach 0 or 1, asks 2, 3 and 4, and keeps version 2 from replica 2, and a read that reaches only 3 and 4 fails
     participant C as client
     participant R0 as replica 0
     participant R1 as replica 1
@@ -45,6 +45,14 @@ sequenceDiagram
     C->>R4: read
     R4-->>C: price=10, version 1
     Note right of C: 3 answered, the read keeps version 2, the newest
+    C-xR0: read, unreachable
+    C-xR1: read, unreachable
+    C-xR2: read, unreachable
+    C->>R3: read
+    R3-->>C: price=10, version 1
+    C->>R4: read
+    R4-->>C: price=10, version 1
+    Note right of C: 2 answered, at least 3 needed, the read fails with TooFew
 ```
 
 The replicas here are one list that the client owns, and the network only decides which of them a call reaches, so a write and a read are loops over that list, not messages between machines.

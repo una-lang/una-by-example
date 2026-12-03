@@ -30,6 +30,7 @@ flowchart TD
     Q -->|yes| F[receive answers false, nothing is debited]
     T --> I
     F --> I
+    I -->|the inbox is empty| E[the ledger holds each key once]
 ```
 
 The ledger here is a list in memory that grows without end, where a real receiver keeps its keys in a durable store and forgets them after an agreed time.

@@ -12,7 +12,7 @@ One task per service with `together for`, a deadline inside each task, and repli
 
 ## The problem
 
-A shop buys desk lamps from several suppliers, and each supplier has a remote service that quotes a price. To choose, the shop asks all of them and takes the cheapest. Asking one after another adds up their delays, so the shop asks them side by side. One supplier is often down, and another is sometimes slow; the shop wants a reply from each that answers in time, and a verdict from what came, without waiting for the slowest. Gathering the replies is where such code often goes wrong: several workers write to one list or one counter at once.
+A shop buys desk lamps from several suppliers, and each supplier has a remote service that quotes a price. To choose, the shop asks all of them and takes the cheapest. Asking one after another adds up their delays, so the shop asks them side by side. One supplier is often down, and another is sometimes slow; the shop wants a reply from each that answers in time, and a verdict from what came, without waiting longer than a set time for the slowest. Gathering the replies is where such code often goes wrong: several workers write to one list or one counter at once.
 
 ## How it works
 
