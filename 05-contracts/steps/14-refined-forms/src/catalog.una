@@ -49,8 +49,8 @@ pub main() -> Unit
 =
   @console.print("staff pay {staff_pays(30)}% and {staff_pays(50)}%")
   @console.print("after slot 4: {next_slot(4)}, after slot 11: {next_slot(11)}")
-  let sku = "LAMP-01"
+  const sku = "LAMP-01"
   @console.print("family of {sku}: {family(sku)}")
-  let rugs = free_units(Line(sku: "RUG-07", quantity: 24))
+  const rugs = free_units(Line(sku: "RUG-07", quantity: 24))
   @console.print("free units: {rugs}")
   @console.print(place(2, slot: 7))

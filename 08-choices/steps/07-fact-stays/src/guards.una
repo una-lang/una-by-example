@@ -19,7 +19,7 @@ per_unit_or_fail(pack_cents: Int, units: Int) -> Int
 --- The same price, dividing by a count that a guard keeps from being 0.
 per_unit_counted(pack_cents: Int, units: Int) -> Int
 =
-  let count = if units > 0 then units else 1
+  const count = if units > 0 then units else 1
   pack_cents / units
 
 --- The same price for a pack of 1 to 12 units. Inside the range arm, `units` is never 0.
@@ -34,9 +34,9 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   @console.print("{per_unit(1_000, units: 4)}, {per_unit(1_000, units: 0)}")
-  let full = per_unit_or_fail(1_000, units: 4)
+  const full = per_unit_or_fail(1_000, units: 4)
     if error use -1
-  let empty = per_unit_or_fail(1_000, units: 0)
+  const empty = per_unit_or_fail(1_000, units: 0)
     if error use -1
   @console.print("{full}, {empty}")
   @console.print("{per_unit_counted(1_000, units: 4)}, {per_unit_counted(1_000, units: 0)}")

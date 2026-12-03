@@ -1,18 +1,18 @@
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -120,3 +120,15 @@
- example "a free order says so"
-   do report_line(Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home)), charge: 0)
+@@ -124,3 +124,15 @@
+     charge: 0
+   )
    expect result == "order 1043: ships free"
 +
 +--- The days an order takes to arrive: 2 within the country, 4 to a neighboring country, and 9
 +--- to the rest of the world.
 +pub delivery_days(zone: Zone) -> Int = 0
 +
-+example "an order within the country arrives in two days"
++test "an order within the country arrives in two days"
 +  do delivery_days(Home)
 +  expect result == 2
 +
-+example "an order to the rest of the world takes nine days"
++test "an order to the rest of the world takes nine days"
 +  do delivery_days(World)
 +  expect result == 9

@@ -10,28 +10,28 @@ kind AuditError = | BadShelf(shelf: Text, cause: CountError)
 read_count(raw: Text) -> Int
   fails CountError
 =
-  let units = raw.trim.to_int()
+  const units = raw.trim.to_int()
     if none fail Unreadable(raw)
   units
 
 --- `if error use`: carry on with 0 when the count cannot be read.
 count_or_zero(raw: Text) -> Int
 =
-  let units = read_count(raw)
+  const units = read_count(raw)
   units
 
 --- `if error pass`: the same kind, `CountError`, so the failure goes to the caller as it is.
 count_label(raw: Text) -> Text
   fails CountError
 =
-  let units = read_count(raw)
+  const units = read_count(raw)
     if error pass
   "{units} units"
 
 --- `if error use`, with `error` in the value: a failure becomes a sentence.
 shown(raw: Text) -> Text
 =
-  let text = count_label(raw)
+  const text = count_label(raw)
     if error use explain(error)
   text
 
@@ -45,7 +45,7 @@ audit(shelf: Text, raw: Text) -> Int
 --- `if none use`: a shelf with no count entered counts as 0.
 counted(shelf: Text, entered: Option[Int]) -> Int
 =
-  let units = entered
+  const units = entered
     if none use 0
   units
 
@@ -53,7 +53,7 @@ counted(shelf: Text, entered: Option[Int]) -> Int
 required(shelf: Text, entered: Option[Int]) -> Int
   fails CountError
 =
-  let units = entered
+  const units = entered
     if none fail NotCounted(shelf)
   units
 
@@ -68,18 +68,18 @@ explain(failure: CountError) -> Text
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let typed = count_or_zero(" 7 ")
-  let spelled = count_or_zero("seven")
-  let three = shown("3")
-  let cross = shown("x")
+  const typed = count_or_zero(" 7 ")
+  const spelled = count_or_zero("seven")
+  const three = shown("3")
+  const cross = shown("x")
   @console.print("{typed} {spelled} / {three} / {cross}")
-  let audited = attempt audit("A-12", raw: "seven")
+  const audited = attempt audit("A-12", raw: "seven")
   @console.print("{audited}")
-  let missing = required("B-03", entered: None)
+  const missing = required("B-03", entered: None)
     if error use -1
-  let found = counted("A-12", entered: Some(7))
-  let absent = counted("B-03", entered: None)
+  const found = counted("A-12", entered: Some(7))
+  const absent = counted("B-03", entered: None)
   @console.print("{found} {absent} {missing}")
-  let padded = shown(" 12 ")
-  let blank = count_or_zero("")
+  const padded = shown(" 12 ")
+  const blank = count_or_zero("")
   @console.print("{padded} / {blank}")

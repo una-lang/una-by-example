@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `shipping` is refuted
-    ╭─[ src/billing.una:88:3 ]
+    ╭─[ src/billing.una:90:3 ]
     │
- 86 │   ensures total >= 5000 implies result == 0
+ 88 │   ensures total >= 5000 implies result == 0
     │           ────────────────┬────────────────
     │                           ╰────────────────── ensures clause
     │
- 88 │   495
+ 90 │   495
     │   ─┬─
     │    ╰─── postcondition of `shipping` is refuted
     │

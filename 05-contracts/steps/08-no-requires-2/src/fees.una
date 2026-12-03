@@ -11,7 +11,7 @@ pub with_card_fee(cents: Int) -> Int
 pub parcel_rate(grams: Int) -> Int
   ensures result >= 450
 =
-  let kilos = (grams + 999) / 1_000
+  const kilos = (grams + 999) / 1_000
   450 + (kilos - 1) * 250
 
 --- Prints a few fees and rates.

@@ -1,8 +1,12 @@
---- a/una.toml
-+++ b/una.toml
-@@ -7,5 +7,3 @@
- entry = "sku"
- grants = ["console"]
+--- a/ita.una
++++ b/ita.una
+@@ -1,9 +1,6 @@
+ ita sku
+   version 0.1.0
+   edition 0.5
+-
+-escapes
+-  checked per module 1
  
--[escape_budget]
--checked_per_module = 1
+ run
+   entry sku

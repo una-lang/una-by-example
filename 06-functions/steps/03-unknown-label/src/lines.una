@@ -17,6 +17,6 @@ pub main() -> Unit
   @console.print("two arguments: {reduced(1_990, discount: 200)}")
   @console.print("every argument labeled: {reduced(cents: 1_990, off_cents: 200)}")
   @console.print("labels in any order: {reduced(off_cents: 200, cents: 1_990)}")
-  let units = 3
+  const units = 3
   @console.print("punning: {line_total(4_500, units)}")
   @console.print("a call inside a call: {half(line_total(1_990, units: 2))}")

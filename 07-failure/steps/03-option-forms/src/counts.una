@@ -23,27 +23,27 @@ needs_count(count: Option[Int]) -> Bool = count is None
 --- The units typed by a clerk, or 0 when the text is not a number: `if none use`.
 typed_units(raw: Text) -> Int
 =
-  let units = raw.trim.to_int()
+  const units = raw.trim.to_int()
     if none use 0
   units
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let counted = Some(14)
-  let missing: Option[Int] = None
+  const counted = Some(14)
+  const missing: Option[Int] = None
   @console.print("{counted} {missing}")
   @console.print("{shown(counted)} / {shown(missing)}")
   @console.print("{well_stocked(counted)} {well_stocked(missing)}")
   @console.print("{to_order(Some(5))} {to_order(missing)}")
   @console.print("{needs_count(missing)} {missing.is_some()}")
-  let typed = typed_units(" 7 ")
-  let spelled = typed_units("seven")
+  const typed = typed_units(" 7 ")
+  const spelled = typed_units("seven")
   @console.print("{typed} {spelled}")
   @console.print("{counted == Some(14)} {missing == None}")
-  let sku = "LAMP-01"
-  let dash = sku.find(text: "-")
-  let number = sku.slice(start: 5, end: 7).to_int()
-  let slash = sku.find(text: "/")
+  const sku = "LAMP-01"
+  const dash = sku.find(text: "-")
+  const number = sku.slice(start: 5, end: 7).to_int()
+  const slash = sku.find(text: "/")
   @console.print("{dash} {number} {slash}")
   @console.print("{shown(Some(0))} / {to_order(Some(12))} / {well_stocked(Some(10))}")

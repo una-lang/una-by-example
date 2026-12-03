@@ -29,7 +29,9 @@ shipping(total: Cents) -> Cents
   if ships_free(total) then 0 else 495
 
 --- The note on a packing slip: a predicate of two arguments, called in code.
-slip_note(total: Cents, off: Cents) -> Text = if gift_ready(total, off) then "gift wrap" else "standard"
+slip_note(total: Cents, off: Cents) -> Text = if gift_ready(total,
+  off
+) then "gift wrap" else "standard"
 
 --- The thank-you line of an order that ships free. It takes a `FreeTotal`, so it needs no
 --- check of its own.

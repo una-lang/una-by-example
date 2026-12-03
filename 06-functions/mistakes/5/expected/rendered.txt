@@ -1,7 +1,7 @@
 [U3004] Error: `@console` is used here, but this code declares no `uses`, so it is pure
-    ╭─[ src/shipping.una:68:47 ]
+    ╭─[ src/shipping.una:70:47 ]
     │
- 68 │ pub show(order: Order, charge: Int) -> Unit = @console.print(report_line(order, charge))
+ 70 │ pub show(order: Order, charge: Int) -> Unit = @console.print(report_line(order, charge))
     │                                               ────┬───
     │                                                   ╰───── `@console` is used here, but this code declares no `uses`, so it is pure
     │

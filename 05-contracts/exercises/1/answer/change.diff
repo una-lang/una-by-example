@@ -1,6 +1,6 @@
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -79,6 +79,13 @@
+@@ -81,6 +81,13 @@
  =
    asked
  
@@ -14,15 +14,15 @@
  --- An amount for a person to read, such as 19.90.
  pub money(cents: Cents) -> Text
  =
-@@ -146,3 +153,11 @@
- example "an amount below 10 cents keeps its zero"
+@@ -150,3 +157,11 @@
+ test "an amount below 10 cents keeps its zero"
    do money(1905)
    expect result == "19.05"
 +
-+example "an invoice from 50.00 ships free"
++test "an invoice from 50.00 ships free"
 +  do shipping(5000)
 +  expect result == 0
 +
-+example "a smaller invoice pays 4.95"
++test "a smaller invoice pays 4.95"
 +  do shipping(4999)
 +  expect result == 495

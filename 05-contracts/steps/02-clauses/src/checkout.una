@@ -57,9 +57,9 @@ pub main() -> Unit
 =
   @console.print("one unit of a pack of 4: {unit_price(1990, units: 4)}")
   @console.print("after a coupon: {after_coupon(1990, off: 500)}")
-  let one_line = line_cents(CartLine(sku: "LAMP-01", quantity: 2, unit_cents: 1990))
+  const one_line = line_cents(CartLine(sku: "LAMP-01", quantity: 2, unit_cents: 1990))
   @console.print("one line: {one_line}")
-  let sku = "LAMP-01"
+  const sku = "LAMP-01"
   @console.print("family of {sku}: {family(sku)}")
   @console.print("shipping: {shipping_cents(National, grams: 2300)} and {shipping_cents(Abroad, grams: 1500)}")
   @console.print("weekly price: {weekly_price(1990)} and {weekly_price(300)}")

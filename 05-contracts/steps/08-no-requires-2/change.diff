@@ -7,4 +7,4 @@
 -  requires grams > 0
    ensures result >= 450
  =
-   let kilos = (grams + 999) / 1_000
+   const kilos = (grams + 999) / 1_000

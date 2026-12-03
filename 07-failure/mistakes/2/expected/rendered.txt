@@ -1,7 +1,7 @@
 [U3008] Error: `if error pass` passes a `StockError` failure, and this code fails with `OrderError`; use `if error fail` with a variant of `OrderError`
-    ╭─[ src/orders.una:47:5 ]
+    ╭─[ src/orders.una:49:5 ]
     │
- 47 │     if error pass
+ 49 │     if error pass
     │     ──────┬──────
     │           ╰──────── `if error pass` passes a `StockError` failure, and this code fails with `OrderError`; use `if error fail` with a variant of `OrderError`
     │

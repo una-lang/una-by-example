@@ -21,7 +21,7 @@ pub sku(parcel: Parcel) -> Text = "SKU {parcel.sku}"
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Parcel(sku: "LAMP-01", grams: 1_200)
+  const lamp = Parcel(sku: "LAMP-01", grams: 1_200)
   @console.print("a call: {rate(lamp)}, the same as a method: {lamp.rate()}")
   @console.print("without parentheses: {lamp.rate}")
   @console.print("more arguments: {lamp.with_fee(fee: 50)}")

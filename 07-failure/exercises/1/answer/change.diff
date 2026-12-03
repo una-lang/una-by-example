@@ -1,15 +1,15 @@
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -6,7 +6,7 @@
-   quantity: Int
- 
+@@ -8,7 +8,7 @@
  --- Why an order line was rejected. Each variant carries what a person needs to act on it.
--pub kind OrderError = Malformed(line: Text) | BadQuantity(line: Text) | UnknownSku(sku: Text) | OutOfStock(sku: Text, wanted: Int, left: Int) | Unavailable(sku: Text)
-+pub kind OrderError = Malformed(line: Text) | BadQuantity(line: Text) | UnknownSku(sku: Text) | OutOfStock(sku: Text, wanted: Int, left: Int) | Unavailable(sku: Text) | TooMany(sku: Text, limit: Int)
+ pub kind OrderError = Malformed(line: Text) | BadQuantity(line: Text) | UnknownSku(sku: Text) | OutOfStock(sku: Text,
+   wanted: Int, left: Int
+-) | Unavailable(sku: Text)
++) | Unavailable(sku: Text) | TooMany(sku: Text, limit: Int)
  
  --- Why the stock list cannot give a count.
  pub kind StockError = | BeingCounted(sku: Text)
-@@ -36,6 +36,8 @@
+@@ -38,6 +38,8 @@
      if none fail BadQuantity(line)
    if quantity < 1
      fail BadQuantity(line)
@@ -18,7 +18,7 @@
    else
      Order(sku: sku, quantity: quantity)
  
-@@ -69,6 +71,7 @@
+@@ -71,6 +73,7 @@
      is UnknownSku(sku) -> "no product has the SKU {sku}"
      is OutOfStock(sku, wanted, left) -> "{wanted} of {sku} wanted, {left} left"
      is Unavailable(sku) -> "the shelf of {sku} is being counted; retry later"
@@ -26,11 +26,11 @@
  
  --- One line of the report: the order line accepted, or the reason it was not.
  pub report(line: Text) -> Text
-@@ -124,3 +127,7 @@
- example "the report says how many units are left"
+@@ -126,3 +129,7 @@
+ test "the report says how many units are left"
    do report("DESK-02, 3")
    expect result == "reject  3 of DESK-02 wanted, 1 left"
 +
-+example "more than ten units on one line is TooMany"
++test "more than ten units on one line is TooMany"
 +  do parse_order("LAMP-01, 11")
 +  expect fails TooMany

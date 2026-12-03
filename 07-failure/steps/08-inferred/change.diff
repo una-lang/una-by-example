@@ -6,5 +6,5 @@
  parse_quantity(raw: Text) -> Int
 -  fails QuantityError
  =
-   let n = raw.trim.to_int()
+   const n = raw.trim.to_int()
      if none fail NotANumber(raw)

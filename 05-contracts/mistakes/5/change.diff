@@ -6,5 +6,5 @@
    ensures result >= line.unit_cents
 +  ensures result == line.unit_cents * line.quantity
  =
-   let total = line.unit_cents * line.quantity
+   const total = line.unit_cents * line.quantity
    if total < line.unit_cents then line.unit_cents else total

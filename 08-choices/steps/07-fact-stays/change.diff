@@ -3,7 +3,7 @@
 @@ -20,7 +20,7 @@
  per_unit_counted(pack_cents: Int, units: Int) -> Int
  =
-   let count = if units > 0 then units else 1
+   const count = if units > 0 then units else 1
 -  pack_cents / count
 +  pack_cents / units
  

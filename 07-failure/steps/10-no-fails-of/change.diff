@@ -6,5 +6,5 @@
  pub total_of_two(first: Text, second: Text, price: fn(Text) -> Int) -> Int
 -  fails of price
  =
-   let first_cents = price(first)
+   const first_cents = price(first)
      if error pass

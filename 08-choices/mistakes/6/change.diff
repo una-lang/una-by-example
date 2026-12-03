@@ -1,9 +1,9 @@
 --- a/src/tracking.una
 +++ b/src/tracking.una
-@@ -55,7 +55,7 @@
- =
-   when event
-     is PickedUp(carrier, tracking) -> if status is Packed then InTransit(carrier, tracking) else status
+@@ -61,7 +61,7 @@
+     is PickedUp(carrier, tracking) -> if status is Packed then InTransit(carrier,
+       tracking
+     ) else status
 -    is DeliveredOn(day) -> if status is InTransit then Delivered(day) else status
 +    is DeliveredOn(day) -> if status == InTransit then Delivered(day) else status
      is CameBack(reason, day) -> if status is Delivered then Returned(reason, day) else status

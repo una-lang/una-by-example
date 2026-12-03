@@ -19,10 +19,14 @@ pub kind Carrier = Post | Courier
 pub kind ReturnReason = Damaged | WrongItem | Refused
 
 --- Where a shipment is. Each state carries what is known in that state, and nothing else.
-pub kind Status = Packed | InTransit(carrier: Carrier, tracking: Text) | Delivered(day: Int) | Returned(reason: ReturnReason, day: Int)
+pub kind Status = Packed | InTransit(carrier: Carrier,
+  tracking: Text
+) | Delivered(day: Int) | Returned(reason: ReturnReason, day: Int)
 
 --- What a carrier or the warehouse reports about a shipment.
-pub kind Event = PickedUp(carrier: Carrier, tracking: Text) | DeliveredOn(day: Int) | CameBack(reason: ReturnReason, day: Int)
+pub kind Event = PickedUp(carrier: Carrier,
+  tracking: Text
+) | DeliveredOn(day: Int) | CameBack(reason: ReturnReason, day: Int)
 
 --- Every event of a shipment, the latest first. `Start` is the history before any event.
 pub kind History = | After(event: Event, earlier: History)
@@ -54,7 +58,9 @@ weight_cents(grams: Int) -> Int
 pub apply(status: Status, event: Event) -> Status
 =
   when event
-    is PickedUp(carrier, tracking) -> if status is Packed then InTransit(carrier, tracking) else status
+    is PickedUp(carrier, tracking) -> if status is Packed then InTransit(carrier,
+      tracking
+    ) else status
     is DeliveredOn(day) -> if status is InTransit then Delivered(day) else status
     is CameBack(reason, day) -> if status is Delivered then Returned(reason, day) else status
 
@@ -71,7 +77,7 @@ pub latest(history: History) -> Change[Status]
   when history
     is Start -> Change(before: Packed, after: Packed)
     is After(event, earlier) ->
-      let before = status_of(earlier)
+      const before = status_of(earlier)
       Change(before, after: apply(before, event))
 
 --- Whether something changed. Any type whose values can be compared will do.
@@ -115,7 +121,7 @@ pub refund(status: Status, paid: Cents) -> Cents
 --- One line of the tracking report.
 pub report(order: Text, history: History) -> Text
 =
-  let change = latest(history)
+  const change = latest(history)
   if changed(change)
     "{order}: {describe(change.after)}"
   else
@@ -124,44 +130,48 @@ pub report(order: Text, history: History) -> Text
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Parcel(order: "A-1001", grams: 1200, zone: National)
+  const lamp = Parcel(order: "A-1001", grams: 1200, zone: National)
   @console.print("{lamp.order}: postage {postage(lamp)}")
-  let picked = After(event: PickedUp(carrier: Courier, tracking: "CX-4471"), earlier: Start)
+  const picked = After(event: PickedUp(carrier: Courier, tracking: "CX-4471"), earlier: Start)
   @console.print(report(lamp.order, history: picked))
-  let again = After(event: PickedUp(carrier: Courier, tracking: "CX-4471"), earlier: picked)
+  const again = After(event: PickedUp(carrier: Courier, tracking: "CX-4471"), earlier: picked)
   @console.print(report(lamp.order, history: again))
-  let arrived = After(event: DeliveredOn(day: 3), earlier: again)
+  const arrived = After(event: DeliveredOn(day: 3), earlier: again)
   @console.print(report(lamp.order, history: arrived))
-  let vase = Parcel(order: "A-1002", grams: 300, zone: Abroad)
+  const vase = Parcel(order: "A-1002", grams: 300, zone: Abroad)
   @console.print("{vase.order}: postage {postage(vase)}")
-  let sent = After(event: DeliveredOn(day: 8), earlier: After(event: PickedUp(carrier: Post, tracking: "PO-2210"), earlier: Start))
-  let back = After(event: CameBack(reason: Refused, day: 12), earlier: sent)
+  const sent = After(event: DeliveredOn(day: 8),
+    earlier: After(event: PickedUp(carrier: Post, tracking: "PO-2210"), earlier: Start)
+  )
+  const back = After(event: CameBack(reason: Refused, day: 12), earlier: sent)
   @console.print("{report(vase.order, history: back)}; refund {refund(status_of(back), paid: 4500)}")
 
-example "a heavy parcel abroad pays the zone and the weight"
+test "a heavy parcel abroad pays the zone and the weight"
   do postage(Parcel(order: "A-1003", grams: 2500, zone: Abroad))
   expect result == 1600
 
-example "a second pickup scan changes nothing"
-  do latest(After(event: PickedUp(carrier: Post, tracking: "PO-1"), earlier: After(event: PickedUp(carrier: Post, tracking: "PO-1"), earlier: Start)))
+test "a second pickup scan changes nothing"
+  do latest(After(event: PickedUp(carrier: Post, tracking: "PO-1"),
+      earlier: After(event: PickedUp(carrier: Post, tracking: "PO-1"), earlier: Start)
+    ))
   expect not changed(result)
 
-example "a parcel cannot come back before it was delivered"
+test "a parcel cannot come back before it was delivered"
   do status_of(After(event: CameBack(reason: Damaged, day: 2), earlier: Start))
   expect result is Packed
 
-example "a damaged parcel is refunded in full"
+test "a damaged parcel is refunded in full"
   do refund(Returned(reason: Damaged, day: 5), paid: 4500)
   expect result == 4500
 
-example "a refused parcel is refunded less the return postage"
+test "a refused parcel is refunded less the return postage"
   do refund(Returned(reason: Refused, day: 5), paid: 601)
   expect result == 1
 
-example "a refund never goes below 0"
+test "a refund never goes below 0"
   do refund(Returned(reason: Refused, day: 5), paid: 400)
   expect result == 0
 
-example "a delivered parcel is not refunded"
+test "a delivered parcel is not refunded"
   do refund(Delivered(day: 3), paid: 4500)
   expect result == 0

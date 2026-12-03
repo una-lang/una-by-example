@@ -1,6 +1,6 @@
 --- a/src/cart.una
 +++ b/src/cart.una
-@@ -21,13 +21,8 @@
+@@ -21,13 +21,10 @@
  =
    if ships_free(total) then 0 else 495
  
@@ -12,7 +12,9 @@
 -  else
 -    line
 +--- The line with one more unit.
-+one_more(line: Line) -> Line = Line(sku: line.sku, unit_cents: line.unit_cents, quantity: line.quantity + 1)
++one_more(line: Line) -> Line = Line(sku: line.sku, unit_cents: line.unit_cents,
++  quantity: line.quantity + 1
++)
  
  pub main() -> Unit
    uses @console: Console[print]

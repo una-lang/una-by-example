@@ -1,7 +1,7 @@
 ---
 learn: "8"
 title: Choosing
-editions: ["0.2"]
+editions: ["0.5"]
 codes: [U0101, U1001, U1002, U2002, U2007, U2008, U2009, U5001]
 time: 55
 builds: A shipment tracker that prices parcels, follows each one through its history of events, and works out a refund
@@ -95,7 +95,7 @@ For 4 units, both conditions are `false`, and only the first line prints. For 24
 
 #### A branch of several lines
 
-The lines under the `if` are a block, as a branch of section 3.4 is: they may name values with `let`, and hold another `if`:
+The lines under the `if` are a block, as a branch of section 3.4 is: they may name values with `const`, and hold another `if`:
 
 ```una include="steps/01-if-forms/src/choices.una#stock_note" title="src/choices.una"
 --- A stock note: a branch of several lines, with a name of its own and an `if` inside it.
@@ -103,7 +103,7 @@ stock_note(sku: Text, on_hand: Int) -> Unit
   uses @console: Console[print]
 =
   if on_hand < 5
-    let missing = 5 - on_hand
+    const missing = 5 - on_hand
     @console.print("{sku}: order {missing} more")
     if on_hand == 0
       @console.print("{sku}: hide it from the shop")
@@ -146,7 +146,7 @@ quantity(units: Int) -> Int
 
 #### It gives no value
 
-An `if` without `else` is a statement, so it can stand only where a statement can: on a line of a block, before other lines or as the last one. It cannot be the value of a `let`, the body of a one-line function or an argument, since there would be no value when the condition is `false`. When it is the last line of a block, as in `packing_notes`, the block gives `Unit`, nothing useful, which is what a function that only prints returns.
+An `if` without `else` is a statement, so it can stand only where a statement can: on a line of a block, before other lines or as the last one. It cannot be the value of a `const`, the body of a one-line function or an argument, since there would be no value when the condition is `false`. When it is the last line of a block, as in `packing_notes`, the block gives `Unit`, nothing useful, which is what a function that only prints returns.
 
 #### It has no `else if`
 
@@ -154,7 +154,7 @@ The form has no `else` of any kind, so it has no `else if` either. A chain of `e
 
 #### An `if` with `else` is the last line, or a value that is kept
 
-The forms with `else` give a value, so Una wants that value used. Over several lines, such an `if` stands only as the last line of its block, whose value it then gives, after `let`, or as the value of an assignment to a `let edit` name ([section 9.2](/learn/loops/#s9-2)), as in `note = if …`. Add an `else` to the first `if` of `packing_notes`, which has a line after it:
+The forms with `else` give a value, so Una wants that value used. Over several lines, such an `if` stands only as the last line of its block, whose value it then gives, after `const`, or as the value of an assignment to a `var` name ([section 9.2](/learn/loops/#s9-2)), as in `note = if …`. Add an `else` to the first `if` of `packing_notes`, which has a line after it:
 
 ```diff include="steps/01-if-forms..steps/03-else-mid-block:src/choices.una" title="src/choices.una"
 --- a/src/choices.una
@@ -171,12 +171,12 @@ The forms with `else` give a value, so Una wants that value used. Over several l
 ```
 
 ```text include="steps/03-else-mid-block/expected/rendered.txt#L1-L6"
-[U0101] Error: an `if` with blocks must be the last line of its block or the value of a `let` or of an assignment
+[U0101] Error: an `if` with blocks must be the last line of its block or the value of a `const` or of an assignment
     ╭─[ src/choices.una:15:3 ]
     │
  15 │   if units > 10
     │   ─┬
-    │    ╰── an `if` with blocks must be the last line of its block or the value of a `let` or of an assignment
+    │    ╰── an `if` with blocks must be the last line of its block or the value of a `const` or of an assignment
 ```
 
 The marks point at the `if`. Here both branches print, so the `if` gives no useful value, but its form is the one that does. To print one note or the other and then go on, write two `if`s without `else`, one with the condition and one with its opposite, `if units <= 10`.
@@ -503,17 +503,17 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   @console.print("{aisle_name(2)}; {aisle_name(7)}")
-  let rug = family("RUG-07")
-  let mug = family("MUG-03")
+  const rug = family("RUG-07")
+  const mug = family("MUG-03")
   @console.print("{rug}; {mug}")
   @console.print("{gift_note(true)}; {gift_note(false)}")
   @console.print("{box_size(9)}; {box_size(10)}; {box_size(50)}")
   @console.print("{fill(0)}; {fill(7)}; {fill(450)}")
   @console.print("{rate(150)}; {rate(50)}; {rate(5)}")
   @console.print("{postage(Local, grams: 1_200)}; {postage(National, grams: 700)}")
-  let home = "Harbour Road"
-  let here = pickup(AtStore(store: home), store: home)
-  let there = pickup(AtStore(store: "Mill Lane"), store: home)
+  const home = "Harbour Road"
+  const here = pickup(AtStore(store: home), store: home)
+  const there = pickup(AtStore(store: "Mill Lane"), store: home)
   @console.print("{here}; {there}")
   @console.print("{shelf(0)}; {shelf(5)}; {shelf(12)}")
 ```
@@ -525,7 +525,7 @@ pub main() -> Unit
 5. **`rate`.** Two ranges that overlap. [How `when` behaves](#how-when-behaves) explains which one wins.
 6. **`postage`.** An `if` in one arm, and a `when` in another.
 7. **`pickup`.** A field bound under another name, `store: other`, as in section 4.3, since the parameter is already called `store`.
-8. **`let rug = family("RUG-07")`.** A text literal cannot stand inside the braces of an interpolation, so `main` names each result first, as [A text inside an interpolation](/learn/text-and-conditions/#a-text-inside-an-interpolation-u0006) showed.
+8. **`const rug = family("RUG-07")`.** A text literal cannot stand inside the braces of an interpolation, so `main` names each result first, as [A text inside an interpolation](/learn/text-and-conditions/#a-text-inside-an-interpolation-u0006) showed.
 :::
 
 `una run .` prints:
@@ -803,7 +803,7 @@ per_unit_or_fail(pack_cents: Int, units: Int) -> Int
 --- The same price, dividing by a count that a guard keeps from being 0.
 per_unit_counted(pack_cents: Int, units: Int) -> Int
 =
-  let count = if units > 0 then units else 1
+  const count = if units > 0 then units else 1
   pack_cents / count
 
 --- The same price for a pack of 1 to 12 units. Inside the range arm, `units` is never 0.
@@ -818,9 +818,9 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   @console.print("{per_unit(1_000, units: 4)}, {per_unit(1_000, units: 0)}")
-  let full = per_unit_or_fail(1_000, units: 4)
+  const full = per_unit_or_fail(1_000, units: 4)
     if error use -1
-  let empty = per_unit_or_fail(1_000, units: 0)
+  const empty = per_unit_or_fail(1_000, units: 0)
     if error use -1
   @console.print("{full}, {empty}")
   @console.print("{per_unit_counted(1_000, units: 4)}, {per_unit_counted(1_000, units: 0)}")
@@ -844,7 +844,7 @@ pub main() -> Unit
 
 #### A guard that picks a safe value
 
-`per_unit_counted` uses the guard to choose the divisor: `let count = if units > 0 then units else 1`. The verifier knows the value of each branch under its condition, so it knows that `count` is `units` when `units > 0` and 1 otherwise, and never 0. The empty pack is priced as a pack of one, 1000.
+`per_unit_counted` uses the guard to choose the divisor: `const count = if units > 0 then units else 1`. The verifier knows the value of each branch under its condition, so it knows that `count` is `units` when `units > 0` and 1 otherwise, and never 0. The empty pack is priced as a pack of one, 1000.
 
 #### A range arm
 
@@ -878,20 +878,20 @@ points(total: Cents) -> Int
 line_total(line: Line) -> Cents
   ensures result >= line.unit_cents
 =
-  let total = line.unit_cents * line.quantity
+  const total = line.unit_cents * line.quantity
   if total < line.unit_cents then line.unit_cents else total
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let desk = Line(sku: "DESK-02", unit_cents: 14900, quantity: 2)
-  let total = line_total(desk)
+  const desk = Line(sku: "DESK-02", unit_cents: 14900, quantity: 2)
+  const total = line_total(desk)
   @console.print("{total} cents, {points(total)} points")
 ```
 
 1. **`kind Cents = Int where it >= 0`.** A refined kind of [section 5.3](/learn/contracts/#s5-3): an amount that is never negative. `line_total` promises a `Cents` that is at least the unit price, with `ensures result >= line.unit_cents`.
 2. **`points`.** Division by the literal 100 is linear, so the verifier proves both clauses with no help. `result * 100` is allowed in a clause: one side is a literal.
-3. **`let total = line.unit_cents * line.quantity`.** The product, named. The verifier knows its sign, since both factors are at least 0, and nothing of its size.
+3. **`const total = line.unit_cents * line.quantity`.** The product, named. The verifier knows its sign, since both factors are at least 0, and nothing of its size.
 4. **`if total < line.unit_cents then line.unit_cents else total`.** In the `else` branch, the verifier knows `total >= line.unit_cents`, so the result keeps the promise. The `then` branch gives the price itself, which keeps it too.
 :::
 
@@ -913,7 +913,7 @@ A fact holds inside its branch, and after an `if` only when the other branch can
 --- a/src/guards.una
 +++ b/src/guards.una
 @@ -22,3 +22,3 @@
-   let count = if units > 0 then units else 1
+   const count = if units > 0 then units else 1
 -  pack_cents / count
 +  pack_cents / units
  
@@ -1061,9 +1061,9 @@ depth(category: Category) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lighting = Category(name: "Lighting", parent: None)
-  let lamps = Category(name: "Lamps", parent: Some(lighting))
-  let desk_lamps = Category(name: "Desk lamps", parent: Some(lamps))
+  const lighting = Category(name: "Lighting", parent: None)
+  const lamps = Category(name: "Lamps", parent: Some(lighting))
+  const desk_lamps = Category(name: "Desk lamps", parent: Some(lamps))
   @console.print("{lamps}")
   @console.print("{path(desk_lamps)}, {depth(desk_lamps)} levels down")
 ```
@@ -1105,13 +1105,13 @@ items(bundle: Bundle) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Item(sku: "LAMP-01", cents: 1990)
-  let bulb = Item(sku: "BULB-02", cents: 350)
-  let reading = Kit(first: lamp, second: Kit(first: bulb, second: bulb))
+  const lamp = Item(sku: "LAMP-01", cents: 1990)
+  const bulb = Item(sku: "BULB-02", cents: 350)
+  const reading = Kit(first: lamp, second: Kit(first: bulb, second: bulb))
   @console.print("reading kit: {price(reading)} cents")
   @console.print("{reading}")
-  let desk = Item(sku: "DESK-02", cents: 15900)
-  let office = Kit(first: desk, second: reading)
+  const desk = Item(sku: "DESK-02", cents: 15900)
+  const office = Kit(first: desk, second: reading)
   @console.print("office kit: {items(office)} items")
 ```
 
@@ -1208,7 +1208,7 @@ office kit: 4 items
 
 The store ships parcels by post or by courier. Each parcel has a price for its zone and its weight. Carriers report events: a pickup, a delivery, a parcel that came back. The tracker keeps each shipment's history of events, works out its status from that history, ignores an event that does not fit, such as a pickup scan sent twice, and says how much of a returned parcel's price the store pays back.
 
-The program uses every part of the chapter: `when` with one arm per variant and with range arms, `if` inside arms, a guard that keeps a refund from going below 0, and a recursive kind for the history. Its package is one module, `tracking`, the entry of its `una.toml`, which grants the console.
+The program uses every part of the chapter: `when` with one arm per variant and with range arms, `if` inside arms, a guard that keeps a refund from going below 0, and a recursive kind for the history. Its package is one module, `tracking`, the entry of its `ita.una`, which grants the console.
 
 ### The kinds
 
@@ -1234,10 +1234,14 @@ pub kind Carrier = Post | Courier
 pub kind ReturnReason = Damaged | WrongItem | Refused
 
 --- Where a shipment is. Each state carries what is known in that state, and nothing else.
-pub kind Status = Packed | InTransit(carrier: Carrier, tracking: Text) | Delivered(day: Int) | Returned(reason: ReturnReason, day: Int)
+pub kind Status = Packed | InTransit(carrier: Carrier,
+  tracking: Text
+) | Delivered(day: Int) | Returned(reason: ReturnReason, day: Int)
 
 --- What a carrier or the warehouse reports about a shipment.
-pub kind Event = PickedUp(carrier: Carrier, tracking: Text) | DeliveredOn(day: Int) | CameBack(reason: ReturnReason, day: Int)
+pub kind Event = PickedUp(carrier: Carrier,
+  tracking: Text
+) | DeliveredOn(day: Int) | CameBack(reason: ReturnReason, day: Int)
 
 --- Every event of a shipment, the latest first. `Start` is the history before any event.
 pub kind History = Start | After(event: Event, earlier: History)
@@ -1292,7 +1296,9 @@ weight_cents(grams: Int) -> Int
 pub apply(status: Status, event: Event) -> Status
 =
   when event
-    is PickedUp(carrier, tracking) -> if status is Packed then InTransit(carrier, tracking) else status
+    is PickedUp(carrier, tracking) -> if status is Packed then InTransit(carrier,
+      tracking
+    ) else status
     is DeliveredOn(day) -> if status is InTransit then Delivered(day) else status
     is CameBack(reason, day) -> if status is Delivered then Returned(reason, day) else status
 
@@ -1309,7 +1315,7 @@ pub latest(history: History) -> Change[Status]
   when history
     is Start -> Change(before: Packed, after: Packed)
     is After(event, earlier) ->
-      let before = status_of(earlier)
+      const before = status_of(earlier)
       Change(before, after: apply(before, event))
 
 --- Whether something changed. Any type whose values can be compared will do.
@@ -1373,7 +1379,7 @@ pub refund(status: Status, paid: Cents) -> Cents
 --- One line of the tracking report.
 pub report(order: Text, history: History) -> Text
 =
-  let change = latest(history)
+  const change = latest(history)
   if changed(change)
     "{order}: {describe(change.after)}"
   else
@@ -1382,18 +1388,20 @@ pub report(order: Text, history: History) -> Text
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Parcel(order: "A-1001", grams: 1200, zone: National)
+  const lamp = Parcel(order: "A-1001", grams: 1200, zone: National)
   @console.print("{lamp.order}: postage {postage(lamp)}")
-  let picked = After(event: PickedUp(carrier: Courier, tracking: "CX-4471"), earlier: Start)
+  const picked = After(event: PickedUp(carrier: Courier, tracking: "CX-4471"), earlier: Start)
   @console.print(report(lamp.order, history: picked))
-  let again = After(event: PickedUp(carrier: Courier, tracking: "CX-4471"), earlier: picked)
+  const again = After(event: PickedUp(carrier: Courier, tracking: "CX-4471"), earlier: picked)
   @console.print(report(lamp.order, history: again))
-  let arrived = After(event: DeliveredOn(day: 3), earlier: again)
+  const arrived = After(event: DeliveredOn(day: 3), earlier: again)
   @console.print(report(lamp.order, history: arrived))
-  let vase = Parcel(order: "A-1002", grams: 300, zone: Abroad)
+  const vase = Parcel(order: "A-1002", grams: 300, zone: Abroad)
   @console.print("{vase.order}: postage {postage(vase)}")
-  let sent = After(event: DeliveredOn(day: 8), earlier: After(event: PickedUp(carrier: Post, tracking: "PO-2210"), earlier: Start))
-  let back = After(event: CameBack(reason: Refused, day: 12), earlier: sent)
+  const sent = After(event: DeliveredOn(day: 8),
+    earlier: After(event: PickedUp(carrier: Post, tracking: "PO-2210"), earlier: Start)
+  )
+  const back = After(event: CameBack(reason: Refused, day: 12), earlier: sent)
   @console.print("{report(vase.order, history: back)}; refund {refund(status_of(back), paid: 4500)}")
 ```
 
@@ -1425,10 +1433,14 @@ pub kind Carrier = Post | Courier
 pub kind ReturnReason = Damaged | WrongItem | Refused
 
 --- Where a shipment is. Each state carries what is known in that state, and nothing else.
-pub kind Status = Packed | InTransit(carrier: Carrier, tracking: Text) | Delivered(day: Int) | Returned(reason: ReturnReason, day: Int)
+pub kind Status = Packed | InTransit(carrier: Carrier,
+  tracking: Text
+) | Delivered(day: Int) | Returned(reason: ReturnReason, day: Int)
 
 --- What a carrier or the warehouse reports about a shipment.
-pub kind Event = PickedUp(carrier: Carrier, tracking: Text) | DeliveredOn(day: Int) | CameBack(reason: ReturnReason, day: Int)
+pub kind Event = PickedUp(carrier: Carrier,
+  tracking: Text
+) | DeliveredOn(day: Int) | CameBack(reason: ReturnReason, day: Int)
 
 --- Every event of a shipment, the latest first. `Start` is the history before any event.
 pub kind History = Start | After(event: Event, earlier: History)
@@ -1460,7 +1472,9 @@ weight_cents(grams: Int) -> Int
 pub apply(status: Status, event: Event) -> Status
 =
   when event
-    is PickedUp(carrier, tracking) -> if status is Packed then InTransit(carrier, tracking) else status
+    is PickedUp(carrier, tracking) -> if status is Packed then InTransit(carrier,
+      tracking
+    ) else status
     is DeliveredOn(day) -> if status is InTransit then Delivered(day) else status
     is CameBack(reason, day) -> if status is Delivered then Returned(reason, day) else status
 
@@ -1477,7 +1491,7 @@ pub latest(history: History) -> Change[Status]
   when history
     is Start -> Change(before: Packed, after: Packed)
     is After(event, earlier) ->
-      let before = status_of(earlier)
+      const before = status_of(earlier)
       Change(before, after: apply(before, event))
 
 --- Whether something changed. Any type whose values can be compared will do.
@@ -1521,7 +1535,7 @@ pub refund(status: Status, paid: Cents) -> Cents
 --- One line of the tracking report.
 pub report(order: Text, history: History) -> Text
 =
-  let change = latest(history)
+  const change = latest(history)
   if changed(change)
     "{order}: {describe(change.after)}"
   else
@@ -1530,45 +1544,49 @@ pub report(order: Text, history: History) -> Text
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Parcel(order: "A-1001", grams: 1200, zone: National)
+  const lamp = Parcel(order: "A-1001", grams: 1200, zone: National)
   @console.print("{lamp.order}: postage {postage(lamp)}")
-  let picked = After(event: PickedUp(carrier: Courier, tracking: "CX-4471"), earlier: Start)
+  const picked = After(event: PickedUp(carrier: Courier, tracking: "CX-4471"), earlier: Start)
   @console.print(report(lamp.order, history: picked))
-  let again = After(event: PickedUp(carrier: Courier, tracking: "CX-4471"), earlier: picked)
+  const again = After(event: PickedUp(carrier: Courier, tracking: "CX-4471"), earlier: picked)
   @console.print(report(lamp.order, history: again))
-  let arrived = After(event: DeliveredOn(day: 3), earlier: again)
+  const arrived = After(event: DeliveredOn(day: 3), earlier: again)
   @console.print(report(lamp.order, history: arrived))
-  let vase = Parcel(order: "A-1002", grams: 300, zone: Abroad)
+  const vase = Parcel(order: "A-1002", grams: 300, zone: Abroad)
   @console.print("{vase.order}: postage {postage(vase)}")
-  let sent = After(event: DeliveredOn(day: 8), earlier: After(event: PickedUp(carrier: Post, tracking: "PO-2210"), earlier: Start))
-  let back = After(event: CameBack(reason: Refused, day: 12), earlier: sent)
+  const sent = After(event: DeliveredOn(day: 8),
+    earlier: After(event: PickedUp(carrier: Post, tracking: "PO-2210"), earlier: Start)
+  )
+  const back = After(event: CameBack(reason: Refused, day: 12), earlier: sent)
   @console.print("{report(vase.order, history: back)}; refund {refund(status_of(back), paid: 4500)}")
 
-example "a heavy parcel abroad pays the zone and the weight"
+test "a heavy parcel abroad pays the zone and the weight"
   do postage(Parcel(order: "A-1003", grams: 2500, zone: Abroad))
   expect result == 1600
 
-example "a second pickup scan changes nothing"
-  do latest(After(event: PickedUp(carrier: Post, tracking: "PO-1"), earlier: After(event: PickedUp(carrier: Post, tracking: "PO-1"), earlier: Start)))
+test "a second pickup scan changes nothing"
+  do latest(After(event: PickedUp(carrier: Post, tracking: "PO-1"),
+      earlier: After(event: PickedUp(carrier: Post, tracking: "PO-1"), earlier: Start)
+    ))
   expect not changed(result)
 
-example "a parcel cannot come back before it was delivered"
+test "a parcel cannot come back before it was delivered"
   do status_of(After(event: CameBack(reason: Damaged, day: 2), earlier: Start))
   expect result is Packed
 
-example "a damaged parcel is refunded in full"
+test "a damaged parcel is refunded in full"
   do refund(Returned(reason: Damaged, day: 5), paid: 4500)
   expect result == 4500
 
-example "a refused parcel is refunded less the return postage"
+test "a refused parcel is refunded less the return postage"
   do refund(Returned(reason: Refused, day: 5), paid: 601)
   expect result == 1
 
-example "a refund never goes below 0"
+test "a refund never goes below 0"
   do refund(Returned(reason: Refused, day: 5), paid: 400)
   expect result == 0
 
-example "a delivered parcel is not refunded"
+test "a delivered parcel is not refunded"
   do refund(Delivered(day: 3), paid: 4500)
   expect result == 0
 ```
@@ -1577,65 +1595,67 @@ example "a delivered parcel is not refunded"
 
 ### The rules the run does not reach
 
-Each example builds the values it needs and checks one rule. The run in `main` shows the common path; the examples cover the edges it does not reach: a heavy parcel abroad, a return before any delivery, and each case of `refund`.
+Each test builds the values it needs and checks one rule. The run in `main` shows the common path; the tests cover the edges it does not reach: a heavy parcel abroad, a return before any delivery, and each case of `refund`.
 
-```una include="day-to-day/src/tracking.una#L141-L167" title="day-to-day/src/tracking.una" caption="the examples"
-example "a heavy parcel abroad pays the zone and the weight"
+```una include="day-to-day/src/tracking.una#L149-L177" title="day-to-day/src/tracking.una" caption="the tests"
+test "a heavy parcel abroad pays the zone and the weight"
   do postage(Parcel(order: "A-1003", grams: 2500, zone: Abroad))
   expect result == 1600
 
-example "a second pickup scan changes nothing"
-  do latest(After(event: PickedUp(carrier: Post, tracking: "PO-1"), earlier: After(event: PickedUp(carrier: Post, tracking: "PO-1"), earlier: Start)))
+test "a second pickup scan changes nothing"
+  do latest(After(event: PickedUp(carrier: Post, tracking: "PO-1"),
+      earlier: After(event: PickedUp(carrier: Post, tracking: "PO-1"), earlier: Start)
+    ))
   expect not changed(result)
 
-example "a parcel cannot come back before it was delivered"
+test "a parcel cannot come back before it was delivered"
   do status_of(After(event: CameBack(reason: Damaged, day: 2), earlier: Start))
   expect result is Packed
 
-example "a damaged parcel is refunded in full"
+test "a damaged parcel is refunded in full"
   do refund(Returned(reason: Damaged, day: 5), paid: 4500)
   expect result == 4500
 
-example "a refused parcel is refunded less the return postage"
+test "a refused parcel is refunded less the return postage"
   do refund(Returned(reason: Refused, day: 5), paid: 601)
   expect result == 1
 
-example "a refund never goes below 0"
+test "a refund never goes below 0"
   do refund(Returned(reason: Refused, day: 5), paid: 400)
   expect result == 0
 
-example "a delivered parcel is not refunded"
+test "a delivered parcel is not refunded"
   do refund(Delivered(day: 3), paid: 4500)
   expect result == 0
 ```
 
-As in [section 1.7](/learn/hello/#s1-7), `do` calls the code under test, `result` is what it gave, and each `expect` line states something that must hold. `expect result is Packed` checks the variant without its fields, and `expect not changed(result)` calls a function of the program on the result: any `Bool` works. [Chapter 14](/learn/testing/#s14-1) covers examples in full.
+As in [section 1.7](/learn/hello/#s1-7), `do` calls the code under test, `result` is what it gave, and each `expect` line states something that must hold. `expect result is Packed` checks the variant without its fields, and `expect not changed(result)` calls a function of the program on the result: any `Bool` works. [Chapter 14](/learn/testing/#s14-1) covers tests in full.
 
 ### The edges of a guard
 
-A guard has an edge, and each side of it deserves an example. "a refused parcel is refunded less the return postage" pays 601 cents, the smallest amount that takes the `then` branch, and gets 1 back. "a refund never goes below 0" pays 400, which takes the `else` branch. The verifier has already proven that the result is never negative; the examples show which number each side gives.
+A guard has an edge, and each side of it deserves a test. "a refused parcel is refunded less the return postage" pays 601 cents, the smallest amount that takes the `then` branch, and gets 1 back. "a refund never goes below 0" pays 400, which takes the `else` branch. The verifier has already proven that the result is never negative; the tests show which number each side gives.
 
-### One example per rule that an `else` decides
+### One test per rule that an `else` decides
 
-An arm per variant is checked by the checker: forget one, and the program does not check. An `else` is not: whatever it answers, it checks. So the rules that an `else` decides need examples of their own. "a delivered parcel is not refunded" tests the `else` of `refund`, and "a parcel cannot come back before it was delivered" tests the `else status` of `apply`.
+An arm per variant is checked by the checker: forget one, and the program does not check. An `else` is not: whatever it answers, it checks. So the rules that an `else` decides need tests of their own. "a delivered parcel is not refunded" tests the `else` of `refund`, and "a parcel cannot come back before it was delivered" tests the `else status` of `apply`.
 
-### Running the examples
+### Running the tests
 
 `una test .` prints:
 
 ```text include="day-to-day/expected/commands/test.txt#L2-L10"
-example tracking "a heavy parcel abroad pays the zone and the weight" ... ok
-example tracking "a second pickup scan changes nothing" ... ok
-example tracking "a parcel cannot come back before it was delivered" ... ok
-example tracking "a damaged parcel is refunded in full" ... ok
-example tracking "a refused parcel is refunded less the return postage" ... ok
-example tracking "a refund never goes below 0" ... ok
-example tracking "a delivered parcel is not refunded" ... ok
+test tracking "a heavy parcel abroad pays the zone and the weight" ... ok
+test tracking "a second pickup scan changes nothing" ... ok
+test tracking "a parcel cannot come back before it was delivered" ... ok
+test tracking "a damaged parcel is refunded in full" ... ok
+test tracking "a refused parcel is refunded less the return postage" ... ok
+test tracking "a refund never goes below 0" ... ok
+test tracking "a delivered parcel is not refunded" ... ok
 
-7 examples: 7 passed, 0 failed
+7 tests: 7 passed, 0 failed
 ```
 
-When an example fails, `una test .` names it and shows the value `result` had, as [Exercise 1](#exercise-1-a-lost-parcel) shows.
+When a test fails, `una test .` names it and shows the value `result` had, as [Exercise 1](#exercise-1-a-lost-parcel) shows.
 
 ## 8.7 Common mistakes
 
@@ -1649,7 +1669,7 @@ Remove the `Returned` arm from `describe`:
 ```diff include="day-to-day..mistakes/1:src/tracking.una" context="1" title="src/tracking.una"
 --- a/src/tracking.una
 +++ b/src/tracking.una
-@@ -86,3 +86,2 @@
+@@ -92,3 +92,2 @@
      is Delivered(day) -> "delivered on day {day}"
 -    is Returned(reason, day) -> "returned on day {day}, {reason_text(reason)}"
  
@@ -1657,9 +1677,9 @@ Remove the `Returned` arm from `describe`:
 
 ```text include="mistakes/1/expected/rendered.txt#L1-L8"
 [U2007] Error: `when` does not match variant `Returned` of `Status`
-    ╭─[ src/tracking.una:83:3 ]
+    ╭─[ src/tracking.una:89:3 ]
     │
- 83 │   when status
+ 89 │   when status
     │   ──┬─
     │     ╰─── `when` does not match variant `Returned` of `Status`
     │
@@ -1679,7 +1699,7 @@ Replace the `else` of `weight_cents` with a last band:
 ```diff include="day-to-day..mistakes/2:src/tracking.una" context="1" title="src/tracking.una"
 --- a/src/tracking.una
 +++ b/src/tracking.una
-@@ -49,3 +49,3 @@
+@@ -53,3 +53,3 @@
      in 501..2000 -> 150
 -    else -> 400
 +    in 2001..30000 -> 400
@@ -1705,11 +1725,11 @@ Put the `else` of `refund` first:
 ```diff include="day-to-day..mistakes/3:src/tracking.una" context="1" title="src/tracking.una"
 --- a/src/tracking.una
 +++ b/src/tracking.una
-@@ -107,2 +107,3 @@
+@@ -113,2 +113,3 @@
    when status
 +    else -> 0
      is Returned(reason) ->
-@@ -112,3 +113,2 @@
+@@ -118,3 +119,2 @@
          paid
 -    else -> 0
  
@@ -1717,12 +1737,12 @@ Put the `else` of `refund` first:
 
 ```text include="mistakes/3/expected/rendered.txt#L1-L9"
 [U2008] Error: this arm follows the `else` arm, so no value reaches it; `else` must be the last arm
-     ╭─[ src/tracking.una:109:5 ]
+     ╭─[ src/tracking.una:115:5 ]
      │
- 108 │     else -> 0
+ 114 │     else -> 0
      │     ──┬─
      │       ╰─── the `else` arm
- 109 │     is Returned(reason) ->
+ 115 │     is Returned(reason) ->
      │     ─────────┬─────────
      │              ╰─────────── this arm follows the `else` arm, so no value reaches it; `else` must be the last arm
 ```
@@ -1740,7 +1760,7 @@ Leave out the `else` of the guard in `refund`:
 ```diff include="day-to-day..mistakes/4:src/tracking.una" context="1" title="src/tracking.una"
 --- a/src/tracking.una
 +++ b/src/tracking.una
-@@ -109,3 +109,3 @@
+@@ -115,3 +115,3 @@
        if reason == Refused
 -        if paid > 600 then paid - 600 else 0
 +        if paid > 600 then paid - 600
@@ -1749,9 +1769,9 @@ Leave out the `else` of the guard in `refund`:
 
 ```text include="mistakes/4/expected/rendered.txt#L1-L8"
 [U0101] Error: unexpected end of line, expected `else`
-     ╭─[ src/tracking.una:110:38 ]
+     ╭─[ src/tracking.una:116:38 ]
      │
- 110 │         if paid > 600 then paid - 600
+ 116 │         if paid > 600 then paid - 600
      │                                      ┬
      │                                      ╰── unexpected end of line, expected `else`
      │
@@ -1771,7 +1791,7 @@ Guard the refund with `paid > 0` instead of `paid > 600`:
 ```diff include="day-to-day..mistakes/5:src/tracking.una" context="1" title="src/tracking.una"
 --- a/src/tracking.una
 +++ b/src/tracking.una
-@@ -109,3 +109,3 @@
+@@ -115,3 +115,3 @@
        if reason == Refused
 -        if paid > 600 then paid - 600 else 0
 +        if paid > 0 then paid - 600 else 0
@@ -1780,13 +1800,13 @@ Guard the refund with `paid > 0` instead of `paid > 600`:
 
 ```text include="mistakes/5/expected/rendered.txt#L1-L10,L18"
 [U5001] Error: refinement `result >= 0` is refuted
-     ╭─[ src/tracking.una:110:26 ]
+     ╭─[ src/tracking.una:116:26 ]
      │
   13 │ pub kind Cents = Int where it >= 0
      │                            ───┬───
      │                               ╰───── where clause
      │
- 110 │         if paid > 0 then paid - 600 else 0
+ 116 │         if paid > 0 then paid - 600 else 0
      │                          ─────┬────
      │                               ╰────── refinement `result >= 0` is refuted
      │ Note 2: counterexample: paid = 1, result = -599, status = Returned, status.reason = Refused
@@ -1805,8 +1825,8 @@ Test the status with `==` in `apply`:
 ```diff include="day-to-day..mistakes/6:src/tracking.una" context="1" title="src/tracking.una"
 --- a/src/tracking.una
 +++ b/src/tracking.una
-@@ -57,3 +57,3 @@
-     is PickedUp(carrier, tracking) -> if status is Packed then InTransit(carrier, tracking) else status
+@@ -63,3 +63,3 @@
+     ) else status
 -    is DeliveredOn(day) -> if status is InTransit then Delivered(day) else status
 +    is DeliveredOn(day) -> if status == InTransit then Delivered(day) else status
      is CameBack(reason, day) -> if status is Delivered then Returned(reason, day) else status
@@ -1814,7 +1834,7 @@ Test the status with `==` in `apply`:
 
 ```text include="mistakes/6/expected/rendered.txt#L1,L8"
 [U2009] Error: variant `InTransit` needs its fields: `carrier`, `tracking`
-    │ Help: repair 1: write `status is InTransit`; edit src/tracking.una:58:31..58:50 to "status is InTransit"
+    │ Help: repair 1: write `status is InTransit`; edit src/tracking.una:64:31..64:50 to "status is InTransit"
 ```
 
 *Why:* `InTransit` on its own is not a value: it needs a carrier and a tracking number. `==` compares two whole values, so it has nothing to compare `status` with. This one comes from other languages, where comparing a status with a name is the usual test.
@@ -1830,7 +1850,7 @@ Remove `Start` from `History`, so that every history is one event after another:
 ```diff include="day-to-day..mistakes/7:src/tracking.una" context="1" title="src/tracking.una"
 --- a/src/tracking.una
 +++ b/src/tracking.una
-@@ -27,3 +27,3 @@
+@@ -31,3 +31,3 @@
  --- Every event of a shipment, the latest first. `Start` is the history before any event.
 -pub kind History = Start | After(event: Event, earlier: History)
 +pub kind History = | After(event: Event, earlier: History)
@@ -1839,9 +1859,9 @@ Remove `Start` from `History`, so that every history is one event after another:
 
 ```text include="mistakes/7/expected/rendered.txt#L1-L9"
 [U2002] Error: kind `History` has no finite value: every variant contains a kind without one; add a variant without it, as `End`
-    ╭─[ src/tracking.una:28:10 ]
+    ╭─[ src/tracking.una:32:10 ]
     │
- 28 │ pub kind History = | After(event: Event, earlier: History)
+ 32 │ pub kind History = | After(event: Event, earlier: History)
     │          ───┬───
     │             ╰───── kind `History` has no finite value: every variant contains a kind without one; add a variant without it, as `End`
     │
@@ -1856,25 +1876,25 @@ Remove `Start` from `History`, so that every history is one event after another:
 
 ## 8.8 Exercises
 
-Each exercise starts from `exercises/N/start` in this chapter's download: the day-to-day program with the exercise's examples added, and a stub of what to write when there is one. `una check .` or `una test .` fails there until the exercise is done. Work in small steps: make one change, run `una check .`, and read what it reports before the next change.
+Each exercise starts from `exercises/N/start` in this chapter's download: the day-to-day program with the exercise's tests added, and a stub of what to write when there is one. `una check .` or `una test .` fails there until the exercise is done. Work in small steps: make one change, run `una check .`, and read what it reports before the next change.
 
 ### Exercise 1: a lost parcel
 
 ::::exercise
-Sometimes a carrier loses a parcel. Add a variant `Lost(day: Int)` to `Status`, describe it as "lost since day N", and refund it in full. The start package ends with these examples, and `una check .` reports U1001 until the variant exists:
+Sometimes a carrier loses a parcel. Add a variant `Lost(day: Int)` to `Status`, describe it as "lost since day N", and refund it in full. The start package ends with these tests, and `una check .` reports U1001 until the variant exists:
 
-```una include="exercises/1/start/src/tracking.una#L169-L175" title="exercises/1/start/src/tracking.una"
-example "a lost parcel says since when"
+```una include="exercises/1/start/src/tracking.una#L179-L185" title="exercises/1/start/src/tracking.una"
+test "a lost parcel says since when"
   do describe(Lost(day: 20))
   expect result == "lost since day 20"
 
-example "a lost parcel is refunded in full"
+test "a lost parcel is refunded in full"
   do refund(Lost(day: 20), paid: 4500)
   expect result == 4500
 ```
 
 :::hint
-*Hint:* work in three steps. First add the variant at the end of `Status`, after a `|`, and run `una check .`: the checker shows the one `when` that needs a new arm. Then add that arm to `describe`, binding `day`. Last, run `una test .`: `refund` has an `else`, so it checks, and only the second example tells you what it answers.
+*Hint:* work in three steps. First add the variant at the end of `Status`, after a `|`, and run `una check .`: the checker shows the one `when` that needs a new arm. Then add that arm to `describe`, binding `day`. Last, run `una test .`: `refund` has an `else`, so it checks, and only the second test tells you what it answers.
 :::
 
 What `una check .` reports after adding only the variant:
@@ -1887,11 +1907,11 @@ What `una check .` reports after adding only the variant:
 With the variant and an arm in `describe`, `una check .` is clean, and `una test .` shows what the `else` of `refund` answers:
 
 ```text include="exercises/1/described/expected/commands/test.txt#L10-L14"
-example tracking "a lost parcel is refunded in full" ... FAILED
-  src/tracking.una:176: expect result == 4500
+test tracking "a lost parcel is refunded in full" ... FAILED
+  src/tracking.una:186: expect result == 4500
   it is false, with `result` = `0`
 
-9 examples: 8 passed, 1 failed
+9 tests: 8 passed, 1 failed
 ```
 
 Check your answer with `una test .`.
@@ -1902,37 +1922,41 @@ Add the variant, an arm in `describe`, and an arm in `refund`:
 ```diff include="exercises/1/start..exercises/1/answer:src/tracking.una" context="1" title="src/tracking.una"
 --- a/src/tracking.una
 +++ b/src/tracking.una
-@@ -21,3 +21,3 @@
- --- Where a shipment is. Each state carries what is known in that state, and nothing else.
--pub kind Status = Packed | InTransit(carrier: Carrier, tracking: Text) | Delivered(day: Int) | Returned(reason: ReturnReason, day: Int)
-+pub kind Status = Packed | InTransit(carrier: Carrier, tracking: Text) | Delivered(day: Int) | Returned(reason: ReturnReason, day: Int) | Lost(day: Int)
+@@ -23,3 +23,3 @@
+   tracking: Text
+-) | Delivered(day: Int) | Returned(reason: ReturnReason, day: Int)
++) | Delivered(day: Int) | Returned(reason: ReturnReason, day: Int) | Lost(day: Int)
  
-@@ -87,2 +87,3 @@
+@@ -93,2 +93,3 @@
      is Returned(reason, day) -> "returned on day {day}, {reason_text(reason)}"
 +    is Lost(day) -> "lost since day {day}"
  
-@@ -112,2 +113,3 @@
+@@ -118,2 +119,3 @@
          paid
 +    is Lost -> paid
      else -> 0
 ```
 
-The `else` of `refund` would have answered 0 for a lost parcel. This is the cost of an `else` on a sum that grows: the checker cannot tell you that a new variant needs a different answer, so an example has to.
+The `else` of `refund` would have answered 0 for a lost parcel. This is the cost of an `else` on a sum that grows: the checker cannot tell you that a new variant needs a different answer, so a test has to.
 :::
 ::::
 
 ### Exercise 2: counting the events
 
 ::::exercise
-Write `scans`, which counts the events of a history. The start package has a stub that always gives 0, and these examples, the second of which fails until `scans` is written:
+Write `scans`, which counts the events of a history. The start package has a stub that always gives 0, and these tests, the second of which fails until `scans` is written:
 
-```una include="exercises/2/start/src/tracking.una#L172-L178" title="exercises/2/start/src/tracking.una"
-example "a new shipment has no events"
+```una include="exercises/2/start/src/tracking.una#L182-L192" title="exercises/2/start/src/tracking.una"
+test "a new shipment has no events"
   do scans(Start)
   expect result == 0
 
-example "every event counts, a repeated scan too"
-  do scans(After(event: DeliveredOn(day: 3), earlier: After(event: PickedUp(carrier: Post, tracking: "PO-1"), earlier: After(event: PickedUp(carrier: Post, tracking: "PO-1"), earlier: Start))))
+test "every event counts, a repeated scan too"
+  do scans(After(event: DeliveredOn(day: 3),
+      earlier: After(event: PickedUp(carrier: Post, tracking: "PO-1"),
+        earlier: After(event: PickedUp(carrier: Post, tracking: "PO-1"), earlier: Start)
+      )
+    ))
   expect result == 3
 ```
 
@@ -1948,7 +1972,7 @@ One arm for each variant, and a recursive call on the earlier history:
 ```diff include="exercises/2/start..exercises/2/answer:src/tracking.una" context="1" title="src/tracking.una"
 --- a/src/tracking.una
 +++ b/src/tracking.una
-@@ -76,4 +76,8 @@
+@@ -82,4 +82,8 @@
  
 ---- How many events a history holds. Exercise 2: count them.
 -pub scans(history: History) -> Int = 0
@@ -1968,28 +1992,28 @@ Each call works on a smaller history, so the calls end at `Start`. The repeated 
 ### Exercise 3: the next action
 
 ::::exercise
-Design a kind. For each status, the store does one thing next: wait while a parcel is packed, send the tracking number to the customer while it is in transit, ask for a review once it is delivered, put a refused parcel back on the shelf, and refund one returned for any other reason. The start package has a placeholder kind, `Action`, a stub for `next_action`, and these examples, which report U1001 until the kind has the variants they name:
+Design a kind. For each status, the store does one thing next: wait while a parcel is packed, send the tracking number to the customer while it is in transit, ask for a review once it is delivered, put a refused parcel back on the shelf, and refund one returned for any other reason. The start package has a placeholder kind, `Action`, a stub for `next_action`, and these tests, which report U1001 until the kind has the variants they name:
 
-```una include="exercises/3/start/src/tracking.una#L175-L189" title="exercises/3/start/src/tracking.una"
-example "a parcel in transit sends its tracking number"
+```una include="exercises/3/start/src/tracking.una#L185-L199" title="exercises/3/start/src/tracking.una"
+test "a parcel in transit sends its tracking number"
   do next_action(InTransit(carrier: Post, tracking: "PO-7"))
   expect result == SendTracking(tracking: "PO-7")
 
-example "a damaged parcel is refunded"
+test "a damaged parcel is refunded"
   do next_action(Returned(reason: Damaged, day: 4))
   expect result == Refund
 
-example "a refused parcel goes back on the shelf"
+test "a refused parcel goes back on the shelf"
   do next_action(Returned(reason: Refused, day: 4))
   expect result == Restock
 
-example "a delivered parcel asks for a review"
+test "a delivered parcel asks for a review"
   do next_action(Delivered(day: 3))
   expect result == AskForReview
 ```
 
 :::hint
-*Hint:* read the examples first: they name the variants `SendTracking`, `Refund`, `Restock` and `AskForReview`, and the placeholder has `Wait`. Only one action carries data, so only one variant has a field. In `next_action`, write one arm per status; the `Returned` arm binds `reason` and chooses with an `if`, comparing the reason with `==`, which works on a variant without fields.
+*Hint:* read the tests first: they name the variants `SendTracking`, `Refund`, `Restock` and `AskForReview`, and the placeholder has `Wait`. Only one action carries data, so only one variant has a field. In `next_action`, write one arm per status; the `Returned` arm binds `reason` and chooses with an `if`, comparing the reason with `==`, which works on a variant without fields.
 :::
 
 Check your answer with `una test .`.
@@ -2000,15 +2024,16 @@ Declare the actions, and choose one for each status:
 ```diff include="exercises/3/start..exercises/3/answer:src/tracking.una" context="1" title="src/tracking.una"
 --- a/src/tracking.una
 +++ b/src/tracking.una
-@@ -114,7 +114,13 @@
+@@ -120,7 +120,13 @@
  
 ---- What the store does next about a shipment. Exercise 3: declare it as a sum kind.
 -pub kind Action = | Wait
-+--- What the store does next about a shipment.
-+pub kind Action = Wait | SendTracking(tracking: Text) | AskForReview | Refund | Restock
- 
+-
 ---- The next action for a status. Exercise 3: one action for each case.
 -pub next_action(status: Status) -> Action = Wait
++--- What the store does next about a shipment.
++pub kind Action = Wait | SendTracking(tracking: Text) | AskForReview | Refund | Restock
++
 +--- The next action for a status.
 +pub next_action(status: Status) -> Action
 +=
@@ -2032,17 +2057,17 @@ Declare the actions, and choose one for each status:
 `una --json check .` gives every diagnostic as JSON. For [A `when` that misses a variant](#a-when-that-misses-a-variant-u2007):
 
 ```json include="mistakes/1/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2007","severity":"error","domain":"types","message":"`when` does not match variant `Returned` of `Status`","primary":{"file":"src/tracking.una","start":{"line":83,"col":3},"end":{"line":83,"col":7}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"add an arm for each missing variant, such as `is Returned`, or an `else` arm","edit":null}],"explain":"una explain U2007"}],"fixable":0}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2007","severity":"error","domain":"types","message":"`when` does not match variant `Returned` of `Status`","primary":{"file":"src/tracking.una","start":{"line":89,"col":3},"end":{"line":89,"col":7}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"add an arm for each missing variant, such as `is Returned`, or an `else` arm","edit":null}],"explain":"una explain U2007"}],"fixable":0}
 ```
 
-U2007, U2008 and U5001 carry no `edit`, since only the author knows what a missing or misplaced arm should do. The block form of an `if` written with `then` (U0101) and the `==` form of U2009 carry exact edits, which `una fix .` applies. The compact rule: *an `if` without `else` is a statement; an `if` with `else` gives a value and is the last line or a `let`; `when` covers every variant, literal and range, or ends with `else`, which comes last; a pattern holds no condition; a fact holds on its path only; a recursive kind has a variant that ends.*
+U2007, U2008 and U5001 carry no `edit`, since only the author knows what a missing or misplaced arm should do. The block form of an `if` written with `then` (U0101) and the `==` form of U2009 carry exact edits, which `una fix .` applies. The compact rule: *an `if` without `else` is a statement; an `if` with `else` gives a value and ends its block or sets a `const`; `when` covers every variant, literal and range, or ends with `else`, which comes last; a pattern holds no condition; a fact holds on its path only; a recursive kind has a variant that ends.*
 :::
 
 ### Recap
 
 :::recap
 - An `if` without `else` runs its lines only when its condition holds; it gives no value.
-- An `if` with `else`, over several lines, is the last line of its block, the value of a `let` or the value of an assignment.
+- An `if` with `else`, over several lines, is the last line of its block, or the value of a `const` or of an assignment.
 - `when` takes literal arms (`is 2`, `is "RUG-07"`, `is true`) and range arms (`in 1..<10`, `in 10..49`); end them with `else` unless they cover every value.
 - The arms are tried in order; prefer ranges that do not overlap, and put `else` last.
 - A pattern holds no condition: put an `if` inside the arm.
@@ -2054,7 +2079,7 @@ U2007, U2008 and U5001 carry no `edit`, since only the author knows what a missi
 ### Reference
 
 :::reference
-- Construct pages: [`when`](/docs/language/control-flow/when/), [`kind`](/docs/language/types/kind/), [`example`](/docs/language/examples/example/)
+- Construct pages: [`when`](/docs/language/control-flow/when/), [`kind`](/docs/language/types/kind/), [`test`](/docs/language/examples/test/)
 - Prelude: [`Option`](/docs/std/)
 - Commands: [`una fix`](/docs/cli/fix/), [`una obligations`](/docs/cli/obligations/)
 - Diagnostics: [U0101](/docs/errors/U0101/), [U1001](/docs/errors/U1001/), [U1002](/docs/errors/U1002/), [U2001](/docs/errors/U2001/), [U2002](/docs/errors/U2002/), [U2007](/docs/errors/U2007/), [U2008](/docs/errors/U2008/), [U2009](/docs/errors/U2009/), [U5001](/docs/errors/U5001/), [U5002](/docs/errors/U5002/), [U6003](/docs/errors/U6003/)

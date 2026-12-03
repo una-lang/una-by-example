@@ -3,7 +3,7 @@
 @@ -19,9 +19,7 @@
  price_of(sku: Text) -> Option[Int]
  =
-   let found = find_product(sku)
+   const found = find_product(sku)
 -  when found
 -    is Some(product) -> Some(product.cents)
 -    is None -> None

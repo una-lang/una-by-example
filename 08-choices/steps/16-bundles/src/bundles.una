@@ -20,11 +20,11 @@ items(bundle: Bundle) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Item(sku: "LAMP-01", cents: 1990)
-  let bulb = Item(sku: "BULB-02", cents: 350)
-  let reading = Kit(first: lamp, second: Kit(first: bulb, second: bulb))
+  const lamp = Item(sku: "LAMP-01", cents: 1990)
+  const bulb = Item(sku: "BULB-02", cents: 350)
+  const reading = Kit(first: lamp, second: Kit(first: bulb, second: bulb))
   @console.print("reading kit: {price(reading)} cents")
   @console.print("{reading}")
-  let desk = Item(sku: "DESK-02", cents: 15900)
-  let office = Kit(first: desk, second: reading)
+  const desk = Item(sku: "DESK-02", cents: 15900)
+  const office = Kit(first: desk, second: reading)
   @console.print("office kit: {items(office)} items")

@@ -1,10 +1,10 @@
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -124,3 +124,7 @@
- example "the report says how many units are left"
+@@ -126,3 +126,7 @@
+ test "the report says how many units are left"
    do report("DESK-02, 3")
    expect result == "reject  3 of DESK-02 wanted, 1 left"
 +
-+example "more than ten units on one line is TooMany"
++test "more than ten units on one line is TooMany"
 +  do parse_order("LAMP-01, 11")
 +  expect fails TooMany

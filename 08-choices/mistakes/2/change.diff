@@ -1,6 +1,6 @@
 --- a/src/tracking.una
 +++ b/src/tracking.una
-@@ -47,7 +47,7 @@
+@@ -51,7 +51,7 @@
    when grams
      in 0..500 -> 0
      in 501..2000 -> 150

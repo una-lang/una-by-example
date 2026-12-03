@@ -1,10 +1,10 @@
 --- a/src/orders.una
 +++ b/src/orders.una
-@@ -55,9 +55,7 @@
+@@ -57,9 +57,7 @@
  pub accept(line: Text) -> Order
    fails OrderError
  =
--  let order = parse_order(line)
+-  const order = parse_order(line)
 -    if error pass
 -  check_stock(order)
 +  check_stock(parse_order(line))

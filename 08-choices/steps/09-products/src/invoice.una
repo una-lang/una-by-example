@@ -20,12 +20,12 @@ points(total: Cents) -> Int
 line_total(line: Line) -> Cents
   ensures result >= line.unit_cents
 =
-  let total = line.unit_cents * line.quantity
+  const total = line.unit_cents * line.quantity
   if total < line.unit_cents then line.unit_cents else total
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let desk = Line(sku: "DESK-02", unit_cents: 14900, quantity: 2)
-  let total = line_total(desk)
+  const desk = Line(sku: "DESK-02", unit_cents: 14900, quantity: 2)
+  const total = line_total(desk)
   @console.print("{total} cents, {points(total)} points")

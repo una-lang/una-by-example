@@ -1,7 +1,7 @@
 [U1001] Error: cannot find name `Lost` in this module, its imports or the prelude
-     ╭─[ src/tracking.una:170:15 ]
+     ╭─[ src/tracking.una:180:15 ]
      │
- 170 │   do describe(Lost(day: 20))
+ 180 │   do describe(Lost(day: 20))
      │               ──┬─
      │                 ╰─── cannot find name `Lost` in this module, its imports or the prelude
      │
@@ -10,9 +10,9 @@
      │ Note: run `una explain U1001` for an explanation
 ─────╯
 [U1001] Error: cannot find name `Lost` in this module, its imports or the prelude
-     ╭─[ src/tracking.una:174:13 ]
+     ╭─[ src/tracking.una:184:13 ]
      │
- 174 │   do refund(Lost(day: 20), paid: 4500)
+ 184 │   do refund(Lost(day: 20), paid: 4500)
      │             ──┬─
      │               ╰─── cannot find name `Lost` in this module, its imports or the prelude
      │

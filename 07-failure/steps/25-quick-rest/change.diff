@@ -7,10 +7,10 @@
 +--- A rest computed from typed text, without `parse_rate`.
 +quick_rest(raw: Text) -> Percent
 +=
-+  let n = raw.trim.to_int()
++  const n = raw.trim.to_int()
 +    if none use 0
 +  rest_of(n)
 +
  describe(raw: Text) -> Text
  =
-   let outcome = attempt parse_rate(raw)
+   const outcome = attempt parse_rate(raw)

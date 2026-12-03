@@ -1,9 +1,9 @@
-[U3013] Error: `parse_order` has effects or can fail, so it must be the whole expression of a statement or `let`; bind its result with `let` first
-    ╭─[ src/orders.una:58:15 ]
+[U3013] Error: `parse_order` has effects or can fail, so it must be the whole expression of a statement, or of a `const` or `var`; bind its result with `const` first
+    ╭─[ src/orders.una:60:15 ]
     │
- 58 │   check_stock(parse_order(line))
+ 60 │   check_stock(parse_order(line))
     │               ────────┬────────
-    │                       ╰────────── `parse_order` has effects or can fail, so it must be the whole expression of a statement or `let`; bind its result with `let` first
+    │                       ╰────────── `parse_order` has effects or can fail, so it must be the whole expression of a statement, or of a `const` or `var`; bind its result with `const` first
     │
     │ Note: run `una explain U3013` for an explanation
 ────╯

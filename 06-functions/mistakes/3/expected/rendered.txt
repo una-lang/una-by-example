@@ -1,9 +1,9 @@
-[U2011] Error: this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `let`
-    ╭─[ src/shipping.una:78:3 ]
+[U2011] Error: this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `const`
+    ╭─[ src/shipping.una:80:3 ]
     │
- 78 │   lamp.quote
+ 80 │   lamp.quote
     │   ─────┬────
-    │        ╰────── this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `let`
+    │        ╰────── this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `const`
     │
     │ Note: run `una explain U2011` for an explanation
 ────╯

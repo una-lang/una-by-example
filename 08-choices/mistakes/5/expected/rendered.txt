@@ -1,11 +1,11 @@
 [U5001] Error: refinement `result >= 0` is refuted
-     ╭─[ src/tracking.una:110:26 ]
+     ╭─[ src/tracking.una:116:26 ]
      │
   13 │ pub kind Cents = Int where it >= 0
      │                            ───┬───
      │                               ╰───── where clause
      │
- 110 │         if paid > 0 then paid - 600 else 0
+ 116 │         if paid > 0 then paid - 600 else 0
      │                          ─────┬────
      │                               ╰────── refinement `result >= 0` is refuted
      │
