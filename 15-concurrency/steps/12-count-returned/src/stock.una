@@ -19,9 +19,9 @@ total(sku: Text) -> Int
   fails StockError
 =
   together
-    let in_north = @north.on_hand(sku)
+    const in_north = @north.on_hand(sku)
       if error pass
-    let in_south = @south.on_hand(sku)
+    const in_south = @south.on_hand(sku)
       if error pass
   in_north + in_south
 
@@ -31,8 +31,8 @@ stock_lines(skus: List[Text]) -> List[Text]
   uses @south: Warehouse[on_hand]
   fails StockError
 =
-  let lines = together for sku in skus
-    let units = total(sku)
+  const lines = together for sku in skus
+    const units = total(sku)
       if error pass
     "{sku}: {units} units"
   lines.append(item: "{lines.len} SKUs asked")
@@ -40,9 +40,11 @@ stock_lines(skus: List[Text]) -> List[Text]
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let north = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 3)
-  let south = empty_map().with(key: "LAMP-01", value: 2)
-  let lines = stock_lines(["LAMP-01", "DESK-02", "CHAIR-09"]) with @north = shelves(north), @south = shelves(south)
+  const north = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 3)
+  const south = empty_map().with(key: "LAMP-01", value: 2)
+  const lines = stock_lines(["LAMP-01", "DESK-02",
+      "CHAIR-09"
+    ]) with @north = shelves(north), @south = shelves(south)
     if error use ["a warehouse did not answer"]
   for line in lines
     @console.print(line)

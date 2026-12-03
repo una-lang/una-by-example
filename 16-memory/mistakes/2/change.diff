@@ -4,8 +4,8 @@
  --- Replays one site's day, movement by movement.
  pub close_day(day: Day) -> Report
  =
--  let edit ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
-+  let ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
-   let edit lines: List[Text] = []
+-  var ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
++  const ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
+   var lines: List[Text] = []
    for movement in day.movements
-     let line = apply(edit ledger, movement: movement)
+     const line = apply(edit ledger, movement: movement)

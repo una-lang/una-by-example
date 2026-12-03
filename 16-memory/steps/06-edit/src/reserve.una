@@ -14,7 +14,7 @@ reserve(edit shelf: Shelf, units: Int) -> Unit
   ensures shelf.reserved == old(shelf).reserved + units
   fails ReserveError
 =
-  let free = shelf.units - shelf.reserved
+  const free = shelf.units - shelf.reserved
   if units > free
     fail NotEnough(sku: shelf.sku, wanted: units, free: free)
   shelf.reserved = shelf.reserved + units
@@ -22,7 +22,7 @@ reserve(edit shelf: Shelf, units: Int) -> Unit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let edit lamps = Shelf(sku: "LAMP-01", units: 5, reserved: 0)
+  var lamps = Shelf(sku: "LAMP-01", units: 5, reserved: 0)
   edit lamps.reserve(units: 2)
     if error use unit
   reserve(edit lamps, units: 9)

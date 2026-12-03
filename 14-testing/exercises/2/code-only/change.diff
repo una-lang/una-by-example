@@ -1,22 +1,24 @@
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -79,7 +79,9 @@
+@@ -79,7 +79,11 @@
        is Err(problem) ->
          release_all(lines)
          when problem
 -          is Refused -> fail Declined(cents)
 +          is Refused ->
-+            @mailer.send(email, body: "Your card was declined for {cents} cents. Nothing was charged.")
++            @mailer.send(email,
++              body: "Your card was declined for {cents} cents. Nothing was charged."
++            )
 +            fail Declined(cents)
            is Unreachable -> fail PaymentDown
  
  --- What the store's log says about a checkout.
-@@ -172,3 +174,11 @@
+@@ -178,3 +182,11 @@
    do checkout([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)], email: "buyer@example.invalid")
    expect fails PaymentDown
    expect performed @inventory.release
 +
-+example "a declined card mails the customer"
++test "a declined card mails the customer"
 +  given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
 +  given @payments = card(limit: 1000)
 +  given @mailer = outbox()

@@ -36,7 +36,7 @@ pub shipping_fee(subtotal: Int) -> Int
 --- What the customer pays for a cart, shipping included.
 pub total(lines: List[Line]) -> Int
 =
-  let edit subtotal = 0
+  var subtotal = 0
   for line in lines
     subtotal = subtotal + line.quantity * line.unit_cents
   subtotal + shipping_fee(subtotal)
@@ -47,7 +47,7 @@ reserve_all(lines: List[Line]) -> Unit
   fails CheckoutError
 =
   for line in lines
-    let held = @inventory.reserve(line.sku, quantity: line.quantity)
+    const held = @inventory.reserve(line.sku, quantity: line.quantity)
     if not held
       fail OutOfStock(sku: line.sku)
 
@@ -70,8 +70,8 @@ pub checkout(lines: List[Line], email: Text) -> Text
   else
     reserve_all(lines)
       if error pass
-    let cents = total(lines)
-    let charged = attempt @payments.charge(cents)
+    const cents = total(lines)
+    const charged = attempt @payments.charge(cents)
     when charged
       is Ok(reference) ->
         @mailer.send(email, body: "Paid {cents} cents. Reference {reference}.")
@@ -117,20 +117,22 @@ handler outbox() for Mailer
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let stock = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
-  let lamps = [Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)]
-  let two_desks = [Line(sku: "DESK-02", quantity: 2, unit_cents: 24900)]
-  let one_desk = [Line(sku: "DESK-02", quantity: 1, unit_cents: 24900)]
-  let empty: List[Line] = []
+  const stock = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
+  const lamps = [Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)]
+  const two_desks = [Line(sku: "DESK-02", quantity: 2, unit_cents: 24900)]
+  const one_desk = [Line(sku: "DESK-02", quantity: 1, unit_cents: 24900)]
+  const empty: List[Line] = []
   for cart in [lamps, two_desks, one_desk, empty]
-    let outcome = attempt checkout(cart, email: "buyer@example.invalid") with @inventory = shelf(stock), @payments = card(limit: 10000), @mailer = outbox()
+    const outcome = attempt checkout(cart,
+      email: "buyer@example.invalid"
+    ) with @inventory = shelf(stock), @payments = card(limit: 10000), @mailer = outbox()
     @console.print(describe(outcome))
 
-example "a cart under 50.00 pays shipping"
+test "a cart under 50.00 pays shipping"
   do total([Line(sku: "MUG-03", quantity: 1, unit_cents: 4999)])
   expect result == 5489
 
-example "a cart of two lamps is charged and mailed"
+test "a cart of two lamps is charged and mailed"
   given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
   given @payments = card(limit: 10000)
   given @mailer = outbox()
@@ -138,7 +140,7 @@ example "a cart of two lamps is charged and mailed"
   expect result == "PAY-4470"
   expect performed @mailer.sent
 
-example "an empty cart asks nobody anything"
+test "an empty cart asks nobody anything"
   given @inventory = shelf(empty_map())
   given @payments = processor_down()
   given @mailer = outbox()
@@ -148,24 +150,28 @@ example "an empty cart asks nobody anything"
   expect not performed @payments.charge
   expect not performed @mailer.send
 
-example "a cart the warehouse cannot hold is never charged"
+test "a cart the warehouse cannot hold is never charged"
   given @inventory = shelf(empty_map().with(key: "DESK-02", value: 1))
   given @payments = card(limit: 100000)
   given @mailer = outbox()
-  do checkout([Line(sku: "DESK-02", quantity: 2, unit_cents: 24900)], email: "buyer@example.invalid")
+  do checkout([Line(sku: "DESK-02", quantity: 2, unit_cents: 24900)],
+    email: "buyer@example.invalid"
+  )
   expect fails OutOfStock
   expect not performed @payments.charge
 
-example "a declined card releases the stock and mails nothing"
+test "a declined card releases the stock and mails nothing"
   given @inventory = shelf(empty_map().with(key: "DESK-02", value: 1))
   given @payments = card(limit: 10000)
   given @mailer = outbox()
-  do checkout([Line(sku: "DESK-02", quantity: 1, unit_cents: 24900)], email: "buyer@example.invalid")
+  do checkout([Line(sku: "DESK-02", quantity: 1, unit_cents: 24900)],
+    email: "buyer@example.invalid"
+  )
   expect fails Declined
   expect performed @inventory.release
   expect not performed @mailer.send
 
-example "a card processor that does not answer is PaymentDown"
+test "a card processor that does not answer is PaymentDown"
   given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
   given @payments = processor_down()
   given @mailer = outbox()

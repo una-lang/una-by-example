@@ -23,12 +23,14 @@ pub sale_price(cents: Int, percent: Percent) -> Int = cents - cents * percent / 
 pub apply_sale(item: Item, percent: Percent, dry_run: Bool) -> Int
   uses @prices: PriceList[set_price where not dry_run]
 =
-  let sale = sale_price(item.cents, percent)
+  const sale = sale_price(item.cents, percent)
   @prices.set_price(item.sku, cents: sale)
   sale
 
 --- The line a dry run prints for one item.
-pub planned_line(item: Item, sale: Int) -> Text = "  {item.sku} would go from {item.cents} to {sale}"
+pub planned_line(item: Item,
+  sale: Int
+) -> Text = "  {item.sku} would go from {item.cents} to {sale}"
 
 --- Runs the sale over every item, and gives back the cents taken off in all. A dry run prints
 --- what it would do, and changes no price; a real run sets each price and prints its tag.
@@ -36,9 +38,9 @@ pub run_sale(items: List[Item], percent: Percent, dry_run: Bool) -> Int
   uses @prices: PriceList[set_price where not dry_run]
   uses @console: Console[print]
 =
-  let edit saved = 0
+  var saved = 0
   for item in items
-    let sale = apply_sale(item, percent, dry_run)
+    const sale = apply_sale(item, percent, dry_run)
     saved = saved + item.cents - sale
     if dry_run
       @console.print(planned_line(item, sale))

@@ -1,25 +1,25 @@
 --- a/src/coupons.una
 +++ b/src/coupons.una
 @@ -27,18 +27,10 @@
-   let winter = attempt apply_coupon("WINTER5", cents: 5000)
+   const winter = attempt apply_coupon("WINTER5", cents: 5000)
    @console.print("{spring} {winter}")
  
--example "SPRING10 takes 10 percent off"
-+example "SPRING10 on 50.00 is refused"
+-test "SPRING10 takes 10 percent off"
++test "SPRING10 on 50.00 is refused"
    do apply_coupon("SPRING10", cents: 5000)
 -  expect result == 4500
 -
--example "an unknown code is Unknown"
+-test "an unknown code is Unknown"
 -  do apply_coupon("WINTER5", cents: 5000)
 -  expect fails Unknown
 -
--example "a small cart is BelowMinimum, even with a good code"
+-test "a small cart is BelowMinimum, even with a good code"
 -  do apply_coupon("VIP25", cents: 1500)
    expect fails BelowMinimum
  
--example "the code is checked before the amount"
+-test "the code is checked before the amount"
 -  do apply_coupon("WINTER5", cents: 1500)
 -  expect fails Unknown
-+example "WINTER5 takes 5 percent off"
++test "WINTER5 takes 5 percent off"
 +  do apply_coupon("WINTER5", cents: 5000)
 +  expect result == 4750

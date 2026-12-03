@@ -16,7 +16,7 @@ reorder(sku: Text, units: Int, dry_run: Bool) -> Unit
 restock(sku: Text, units: Int, dry_run: Bool) -> Int
   uses @supplier: Supplier[quote, order where not dry_run and units <= 50]
 =
-  let cost = @supplier.quote(sku, units)
+  const cost = @supplier.quote(sku, units)
   if not dry_run and units <= 50
     @supplier.order(sku, units)
   cost
@@ -43,9 +43,11 @@ pub main() -> Unit
 =
   reorder("LAMP-01", units: 20, dry_run: true) with @supplier = printed(quiet: false)
   reorder("LAMP-01", units: 20, dry_run: false) with @supplier = printed(quiet: false)
-  let small = restock("DESK-02", units: 5, dry_run: false) with @supplier = printed(quiet: false)
+  const small = restock("DESK-02", units: 5, dry_run: false) with @supplier = printed(quiet: false)
   @console.print("5 desks cost {small}")
-  let large = restock("RUG-07", units: 80, dry_run: false) with @supplier = printed(quiet: false)
+  const large = restock("RUG-07", units: 80, dry_run: false) with @supplier = printed(quiet: false)
   @console.print("80 rugs would cost {large}, too many to order at once")
-  reorder_pair("CHAIR-09", second: "SHELF-04", dry_run: false) with @supplier = printed(quiet: false)
+  reorder_pair("CHAIR-09", second: "SHELF-04",
+    dry_run: false
+  ) with @supplier = printed(quiet: false)
   reorder("CHAIR-09", units: 10, dry_run: false) with @supplier = printed(quiet: true)

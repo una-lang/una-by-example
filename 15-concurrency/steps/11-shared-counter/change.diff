@@ -5,10 +5,10 @@
    fails StockError
  =
 -  together for sku in skus
-+  let edit asked = 0
-+  let lines = together for sku in skus
++  var asked = 0
++  const lines = together for sku in skus
 +    asked = asked + 1
-     let units = total(sku)
+     const units = total(sku)
        if error pass
      "{sku}: {units} units"
 +  lines.append(item: "{asked} SKUs asked")

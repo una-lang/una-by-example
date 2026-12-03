@@ -8,6 +8,6 @@ pub capability PriceList
 pub apply_sale(sku: Text, cents: Int, percent: Int, dry_run: Bool) -> Int
   uses @prices: PriceList[set_price]
 =
-  let sale = cents - cents * percent / 100
+  const sale = cents - cents * percent / 100
   @prices.set_price(sku, cents: sale)
   sale

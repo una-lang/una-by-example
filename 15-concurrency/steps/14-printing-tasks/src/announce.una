@@ -11,5 +11,5 @@ announce(skus: List[Text]) -> List[Int]
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lengths = announce(["LAMP-01", "RUG-07", "DESK-02"])
+  const lengths = announce(["LAMP-01", "RUG-07", "DESK-02"])
   @console.print("lengths: {lengths}")

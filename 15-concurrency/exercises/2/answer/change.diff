@@ -13,22 +13,22 @@
 +  uses @east: Warehouse[on_hand]
 +=
 +  together
-+    let north = @north.on_hand(line.sku)
++    const north = @north.on_hand(line.sku)
 +      if error use 0
-+    let south = @south.on_hand(line.sku)
++    const south = @south.on_hand(line.sku)
 +      if error use 0
-+    let east = @east.on_hand(line.sku)
++    const east = @east.on_hand(line.sku)
 +      if error use 0
 +  Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
  
  --- The units of the line's SKU in the three warehouses together.
  pub held(found: Availability) -> Int = found.north + found.south + found.east
-@@ -175,3 +191,10 @@
- example "the reason names the warehouse"
+@@ -183,3 +199,10 @@
+ test "the reason names the warehouse"
    do reason(Offline("east"))
    expect result == "the east warehouse did not answer; check again later"
 +
-+example "a warehouse that does not answer is recorded as holding none"
++test "a warehouse that does not answer is recorded as holding none"
 +  given @north = shelves(north_stock())
 +  given @south = offline("south")
 +  given @east = shelves(east_stock())

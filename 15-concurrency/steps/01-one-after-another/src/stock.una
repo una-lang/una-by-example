@@ -18,17 +18,17 @@ total(sku: Text) -> Int
   uses @south: Warehouse[on_hand]
   fails StockError
 =
-  let in_north = @north.on_hand(sku)
+  const in_north = @north.on_hand(sku)
     if error pass
-  let in_south = @south.on_hand(sku)
+  const in_south = @south.on_hand(sku)
     if error pass
   in_north + in_south
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let north = empty_map().with(key: "LAMP-01", value: 4)
-  let south = empty_map().with(key: "LAMP-01", value: 2)
-  let units = total("LAMP-01") with @north = shelves(north), @south = shelves(south)
+  const north = empty_map().with(key: "LAMP-01", value: 4)
+  const south = empty_map().with(key: "LAMP-01", value: 2)
+  const units = total("LAMP-01") with @north = shelves(north), @south = shelves(south)
     if error use 0
   @console.print("LAMP-01: {units} units")

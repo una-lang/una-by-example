@@ -2,7 +2,7 @@
 +++ b/src/availability.una
 @@ -45,7 +45,7 @@
        if error pass
-     let east = @east.on_hand(line.sku)
+     const east = @east.on_hand(line.sku)
        if error pass
 -  Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
 +    Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)

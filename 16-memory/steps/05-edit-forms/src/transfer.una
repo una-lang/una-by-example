@@ -16,7 +16,7 @@ kind PickError = | Short(sku: Text, wanted: Int, left: Int)
 receive(edit shelf: Shelf, units: Int) -> Int
   ensures shelf.units == old(shelf).units + units
 =
-  let before = shelf.units
+  const before = shelf.units
   shelf.units = shelf.units + units
   before
 
@@ -39,7 +39,7 @@ pick(edit shelf: Shelf, units: Int) -> Unit
 --- What is left on a shelf of 5 rugs after the orders ask for each number of `wanted` in turn.
 after_picks(wanted: List[Int]) -> Int
 =
-  let edit shelf = Shelf(sku: "RUG-07", units: 5)
+  var shelf = Shelf(sku: "RUG-07", units: 5)
   for units in wanted
     pick(edit shelf, units: units)
       if error use unit
@@ -48,15 +48,15 @@ after_picks(wanted: List[Int]) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let edit front = Shelf(sku: "LAMP-01", units: 2)
-  let edit back = Shelf(sku: "LAMP-01", units: 10)
-  let before = receive(edit front, units: 4)
+  var front = Shelf(sku: "LAMP-01", units: 2)
+  var back = Shelf(sku: "LAMP-01", units: 10)
+  const before = receive(edit front, units: 4)
   @console.print("front had {before}, now {front.units}")
-  let earlier = edit front.receive(units: 1)
+  const earlier = edit front.receive(units: 1)
   @console.print("front had {earlier}, now {front.units}")
   move(edit back, target: edit front, units: 3)
   @console.print("front {front.units}, back {back.units}")
-  let edit spot = Spot(front: front, back: back)
-  let back_before = receive(edit spot.back, units: 5)
+  var spot = Spot(front: front, back: back)
+  const back_before = receive(edit spot.back, units: 5)
   @console.print("the stockroom had {back_before}, now {spot.back.units}")
   @console.print("rugs left: {after_picks([2, 4, 3])}")

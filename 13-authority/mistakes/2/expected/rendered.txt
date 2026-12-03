@@ -1,9 +1,18 @@
-[U0101] Error: unexpected keyword `where`, expected `,` or `]`
-   ╭─[ src/restock.una:9:34 ]
-   │
- 9 │   uses @supplier: Supplier[order where not dry_run]
-   │                                  ──┬──
-   │                                    ╰──── unexpected keyword `where`, expected `,` or `]`
-   │
-   │ Note: run `una explain U0101` for an explanation
-───╯
+[U3020] Error: `print_tag` is in the boundary `vendor.tags` and needs `@console: Console[print]`, which a call into it grants only with `with`
+    ╭─[ src/store/sale.una:49:7 ]
+    │
+ 49 │       print_tag(item.name, cents: sale)
+    │       ────────────────┬────────────────
+    │                       ╰────────────────── `print_tag` is in the boundary `vendor.tags` and needs `@console: Console[print]`, which a call into it grants only with `with`
+    │
+    ├─[ src/vendor/tags.una:6:3 ]
+    │
+  6 │   uses @console: Console[print]
+    │   ──────────────┬──────────────
+    │                 ╰──────────────── the boundary's requirement
+    │
+    │ Help: repair 1: grant `with @console = @console[print]`, narrowed to the operations the callee declares, which lie within the ceiling of `vendor.tags`; edit src/store/sale.una:49:40..49:40 to " with @console = @console[print]"
+    │
+    │ Note: run `una explain U3020` for an explanation
+────╯
+1 of 1 diagnostics have an edit that `una fix` applies (`una fix --dry-run` lists them)

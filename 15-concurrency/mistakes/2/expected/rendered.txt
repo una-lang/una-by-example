@@ -1,13 +1,13 @@
-[U2024] Error: the body of `together` holds only `let` statements, one per branch; call a function from a branch's `let` for more steps
+[U2024] Error: the body of `together` holds only `const` or `var` statements, one per branch; call a function from a branch's `const` for more steps
     ╭─[ src/availability.una:41:3 ]
     │
  41 │   together
     │   ────┬───
-    │       ╰───── the body of `together` holds only `let` statements, one per branch; call a function from a branch's `let` for more steps
+    │       ╰───── the body of `together` holds only `const` or `var` statements, one per branch; call a function from a branch's `const` for more steps
     │
  48 │     Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
     │     ─────────────────────────────────────────────┬────────────────────────────────────────────
-    │                                                  ╰────────────────────────────────────────────── not a `let`
+    │                                                  ╰────────────────────────────────────────────── not a `const` or `var` statement
     │
     │ Note: run `una explain U2024` for an explanation
 ────╯

@@ -14,8 +14,8 @@ pub kind Summary
 --- Adds up the units and the price of every line.
 pub summarize(lines: List[Line]) -> Summary
 =
-  let edit units = 0
-  let edit cents = 0
+  var units = 0
+  var cents = 0
   for line in lines
     units = units + line.quantity
     cents = cents + line.quantity * line.unit_cents
@@ -24,20 +24,24 @@ pub summarize(lines: List[Line]) -> Summary
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let cart = [Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990), Line(sku: "MUG-03", quantity: 1, unit_cents: 890)]
-  let summary = summarize(cart)
+  const cart = [Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990),
+    Line(sku: "MUG-03", quantity: 1, unit_cents: 890)
+  ]
+  const summary = summarize(cart)
   @console.print("{summary.units} units, {summary.cents} cents")
 
-example "two lamps and a mug"
-  do summarize([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990), Line(sku: "MUG-03", quantity: 1, unit_cents: 890)])
+test "two lamps and a mug"
+  do summarize([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990),
+      Line(sku: "MUG-03", quantity: 1, unit_cents: 890)
+    ])
   expect result.units == 3
   expect result.cents == 4870
 
-example "an empty cart holds nothing"
+test "an empty cart holds nothing"
   do summarize([])
   expect result == Summary(units: 0, cents: 0)
 
-example "three mugs on one line"
+test "three mugs on one line"
   do summarize([Line(sku: "MUG-03", quantity: 3, unit_cents: 890)])
   expect result.units == 1
   expect result.cents == 2670

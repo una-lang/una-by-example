@@ -1,11 +1,11 @@
---- a/una.toml
-+++ b/una.toml
-@@ -9,7 +9,7 @@
- 
- # What the sale may do with the price list, and when.
- [contracts]
--"store.sale.apply_sale" = ["@prices: PriceList[set_price where not dry_run]"]
-+"apply_sale" = ["@prices: PriceList[set_price where not dry_run]"]
- "store.sale.run_sale" = ["@prices: PriceList[set_price where not dry_run]", "@console: Console[print]"]
- 
- # Code from the maker of the tag printer: the most the store may ever grant it.
+--- a/src/pricing.una
++++ b/src/pricing.una
+@@ -40,7 +40,7 @@
+   show_price("LAMP-01") with @prices = @prices[price]
+   if not dry_run
+     raise_price("LAMP-01", cents: 100) with @prices = @prices[price, set_price]
+-  const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price]
++  const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price where not dry_run]
+   @console.print("DESK-02 goes to {sale}")
+   if not dry_run
+     @prices.remove("RUG-07")

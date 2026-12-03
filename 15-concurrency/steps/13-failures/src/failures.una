@@ -23,22 +23,22 @@ total(sku: Text) -> Int
   fails StockError
 =
   together
-    let in_north = @north.on_hand(sku)
+    const in_north = @north.on_hand(sku)
       if error pass
-    let in_south = @south.on_hand(sku)
+    const in_south = @south.on_hand(sku)
       if error pass
   in_north + in_south
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let north = empty_map().with(key: "LAMP-01", value: 4)
-  let south_down = attempt total("LAMP-01") with @north = shelves(north), @south = offline("south")
+  const north = empty_map().with(key: "LAMP-01", value: 4)
+  const south_down = attempt total("LAMP-01") with @north = shelves(north), @south = offline("south")
   @console.print("south offline: {south_down}")
-  let both_down = attempt total("LAMP-01") with @north = offline("north"), @south = offline("south")
+  const both_down = attempt total("LAMP-01") with @north = offline("north"), @south = offline("south")
   @console.print("both offline: {both_down}")
 
-example "the north warehouse is asked even though the south one fails"
+test "the north warehouse is asked even though the south one fails"
   given @north = shelves(empty_map().with(key: "LAMP-01", value: 4))
   given @south = offline("south")
   do total("LAMP-01")

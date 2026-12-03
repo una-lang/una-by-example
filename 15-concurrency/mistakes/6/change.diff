@@ -4,8 +4,8 @@
    fails StockError
  =
    together
--    let north = @north.on_hand(line.sku)
-+    let north = await @north.on_hand(line.sku)
+-    const north = @north.on_hand(line.sku)
++    const north = await @north.on_hand(line.sku)
        if error pass
-     let south = @south.on_hand(line.sku)
+     const south = @south.on_hand(line.sku)
        if error pass

@@ -1,15 +1,20 @@
---- a/una.toml
-+++ b/una.toml
-@@ -5,8 +5,4 @@
- 
- [run]
- entry = "store.app"
--grants = ["console"]
+--- a/ita.una
++++ b/ita.una
+@@ -1,13 +1,9 @@
+ ita store
+   version 0.1.0
+   edition 0.5
 -
--# Code from the label printer's supplier: the most the store may ever grant it.
--[boundaries]
--"vendor.labels" = ["Console[print]"]
-+grants = ["console", "clock"]
+--- Code from the label printer's supplier: the most the store may ever grant it.
+-boundaries
+-  vendor.labels
+-    may Console[print]
+ 
+ run
+   entry store.app
+   grants
+     console
++    clock
 --- a/src/store/app.una
 +++ b/src/store/app.una
 @@ -4,5 +4,6 @@
@@ -31,5 +36,5 @@
    uses @console: Console[print]
 +  uses @clock: Clock[now]
  =
-+  let printed_at = @clock.now()
++  const printed_at = @clock.now()
    @console.print("[{sku} | {price}]")

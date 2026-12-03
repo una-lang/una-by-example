@@ -1,1 +1,1 @@
-error U0101 at src/restock.una:9:34: unexpected keyword `where`, expected `,` or `]`
+error U3020 at src/store/sale.una:49:7: `print_tag` is in the boundary `vendor.tags` and needs `@console: Console[print]`, which a call into it grants only with `with`

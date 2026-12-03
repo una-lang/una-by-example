@@ -20,8 +20,8 @@ pub apply_sale(sku: Text, percent: Int, dry_run: Bool) -> Int
   uses @prices: PriceList[price, set_price where not dry_run]
   uses @audit: Audit[record]
 =
-  let cents = @prices.price(sku)
-  let sale = cents - cents * percent / 100
+  const cents = @prices.price(sku)
+  const sale = cents - cents * percent / 100
   if not dry_run
     @prices.set_price(sku, cents: sale)
   @audit.record("{sku}: {cents} to {sale}")

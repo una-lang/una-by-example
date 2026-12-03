@@ -22,9 +22,9 @@ estimate(sku: Text) -> Int
   uses @south: Warehouse[on_hand]
 =
   together
-    let in_north = @north.on_hand(sku)
+    const in_north = @north.on_hand(sku)
       if error use 0
-    let in_south = @south.on_hand(sku)
+    const in_south = @south.on_hand(sku)
       if error use 0
   in_north + in_south
 
@@ -35,18 +35,18 @@ total(sku: Text) -> Int
   fails StockError
 =
   together
-    let in_north = @north.on_hand(sku)
+    const in_north = @north.on_hand(sku)
       if error pass
-    let in_south = @south.on_hand(sku)
+    const in_south = @south.on_hand(sku)
       if error pass
   in_north + in_south
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let north = empty_map().with(key: "LAMP-01", value: 4)
-  let rough = estimate("LAMP-01") with @north = shelves(north), @south = offline("south")
+  const north = empty_map().with(key: "LAMP-01", value: 4)
+  const rough = estimate("LAMP-01") with @north = shelves(north), @south = offline("south")
   @console.print("estimate: {rough}")
-  let exact = total("LAMP-01") with @north = shelves(north), @south = offline("south")
+  const exact = total("LAMP-01") with @north = shelves(north), @south = offline("south")
     if error use -1
   @console.print("total: {exact}")

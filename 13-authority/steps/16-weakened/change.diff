@@ -7,5 +7,5 @@
 -  uses @prices: PriceList[set_price where not dry_run]
 +  uses @prices: PriceList[set_price]
  =
-   let sale = cents - cents * percent / 100
+   const sale = cents - cents * percent / 100
    if not dry_run

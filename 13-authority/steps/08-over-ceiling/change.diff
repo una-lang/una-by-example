@@ -1,14 +1,10 @@
---- a/una.toml
-+++ b/una.toml
-@@ -5,7 +5,7 @@
- 
- [run]
- entry = "store.app"
--grants = ["console"]
-+grants = ["console", "clock"]
- 
- # Code from the label printer's supplier: the most the store may ever grant it.
- [boundaries]
+--- a/ita.una
++++ b/ita.una
+@@ -11,3 +11,4 @@
+   entry store.app
+   grants
+     console
++    clock
 --- a/src/store/app.una
 +++ b/src/store/app.una
 @@ -4,5 +4,6 @@
@@ -31,5 +27,5 @@
 +  uses @clock: Clock[now]
  =
 -  @console.print("[{sku} | {price}]")
-+  let printed_at = @clock.now()
++  const printed_at = @clock.now()
 +  @console.print("[{sku} | {price} | {printed_at}]")

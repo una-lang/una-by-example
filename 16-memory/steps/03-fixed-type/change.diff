@@ -3,9 +3,9 @@
 @@ -24,7 +24,7 @@
    uses @console: Console[print]
  =
-   let edit points = 120
+   var points = 120
 -  points = points + 30
 +  points = "150 points"
    @console.print("points: {points}")
-   let edit customer = Customer(number: "C-1042", address: Address(street: "1 Elm Row", city: "Porto"), points: points)
-   customer.points = customer.points + 10
+   var customer = Customer(number: "C-1042", address: Address(street: "1 Elm Row", city: "Porto"),
+     points: points

@@ -1,9 +1,9 @@
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -161,7 +161,7 @@
-   given @payments = card(limit: 10000)
-   given @mailer = outbox()
-   do checkout([Line(sku: "DESK-02", quantity: 1, unit_cents: 24900)], email: "buyer@example.invalid")
+@@ -167,7 +167,7 @@
+   do checkout([Line(sku: "DESK-02", quantity: 1, unit_cents: 24900)],
+     email: "buyer@example.invalid"
+   )
 -  expect fails Declined
 +  expect fails Refused
    expect performed @inventory.release

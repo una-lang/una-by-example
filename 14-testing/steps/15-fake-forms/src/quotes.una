@@ -16,7 +16,7 @@ pub quote(sku: Text, quantity: Int) -> Int
   uses @catalog: Catalog[price]
   fails QuoteError
 =
-  let cents = @catalog.price(sku)
+  const cents = @catalog.price(sku)
     if error fail Unavailable
     if none fail NoPrice(sku)
   cents * quantity
@@ -45,32 +45,32 @@ handler quiet() for Console
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamps = attempt quote("LAMP-01", quantity: 2) with @catalog = flat_price(1990)
+  const lamps = attempt quote("LAMP-01", quantity: 2) with @catalog = flat_price(1990)
   @console.print("{lamps}")
 
-example "two lamps at a flat price"
+test "two lamps at a flat price"
   given @catalog = flat_price(1990)
   do quote("LAMP-01", quantity: 2)
   expect result == 3980
   expect performed @catalog.price
 
-example "a SKU the list does not hold has no price"
+test "a SKU the list does not hold has no price"
   given @catalog = price_list(empty_map().with(key: "LAMP-01", value: 1990))
   do quote("DESK-02", quantity: 1)
   expect fails NoPrice
 
-example "a catalog that does not answer"
+test "a catalog that does not answer"
   given @catalog = catalog_down()
   do quote("LAMP-01", quantity: 1)
   expect fails Unavailable
   expect performed @catalog.price
 
-example "three mugs from a catalog that knows only mugs"
+test "three mugs from a catalog that knows only mugs"
   given @catalog = mugs_only()
   do quote("MUG-03", quantity: 3)
   expect result == 2670
 
-example "main prints, and nothing reaches the terminal"
+test "main prints, and nothing reaches the terminal"
   given @console = quiet()
   do main()
   expect performed @console.print

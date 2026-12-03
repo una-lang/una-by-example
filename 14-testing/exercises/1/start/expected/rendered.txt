@@ -1,7 +1,7 @@
 [U1001] Error: cannot find handler `refusing` in this module, its imports or the prelude
-     ╭─[ src/checkout.una:178:21 ]
+     ╭─[ src/checkout.una:184:21 ]
      │
- 178 │   given @payments = refusing()
+ 184 │   given @payments = refusing()
      │                     ────┬───
      │                         ╰───── cannot find handler `refusing` in this module, its imports or the prelude
      │

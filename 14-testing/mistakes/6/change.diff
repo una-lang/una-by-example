@@ -1,8 +1,8 @@
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -167,8 +167,7 @@
+@@ -173,8 +173,7 @@
  
- example "a card processor that does not answer is PaymentDown"
+ test "a card processor that does not answer is PaymentDown"
    given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
 -  given @payments = processor_down()
    given @mailer = outbox()

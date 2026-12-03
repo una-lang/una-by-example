@@ -1,9 +1,9 @@
-[U7002] Error: [contracts] locks `apply_sale`, which is not a public function of this package
-    ╭─[ una.toml:12:1 ]
+[U0101] Error: unexpected keyword `where`, expected `,` or `]`
+    ╭─[ src/pricing.una:43:86 ]
     │
- 12 │ "apply_sale" = ["@prices: PriceList[set_price where not dry_run]"]
-    │ ──────┬─────
-    │       ╰─────── [contracts] locks `apply_sale`, which is not a public function of this package
+ 43 │   const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price where not dry_run]
+    │                                                                                      ──┬──
+    │                                                                                        ╰──── unexpected keyword `where`, expected `,` or `]`
     │
-    │ Note: run `una explain U7002` for an explanation
+    │ Note: run `una explain U0101` for an explanation
 ────╯

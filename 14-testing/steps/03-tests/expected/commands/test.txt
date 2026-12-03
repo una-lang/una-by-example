@@ -1,0 +1,5 @@
+$ una test .
+test cart "two lamps and a mug" ... ok
+test cart "an empty cart holds nothing" ... ok
+
+2 tests: 2 passed, 0 failed
