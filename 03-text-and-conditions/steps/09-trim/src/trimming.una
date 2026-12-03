@@ -4,12 +4,12 @@ module trimming
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let padded = "  oak desk  "
+  const padded = "  oak desk  "
   @console.print("[{padded}]")
   @console.print("[{padded.trim}]")
   @console.print("[{padded.trim_start}]")
   @console.print("[{padded.trim_end}]")
-  let typed = "\t RUG-07 \n"
+  const typed = "\t RUG-07 \n"
   @console.print("[{typed.trim}]")
-  let blank = "   "
+  const blank = "   "
   @console.print("[{blank.trim}] has {blank.trim.len} characters")

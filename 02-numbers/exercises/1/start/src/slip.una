@@ -35,12 +35,12 @@ pub closing() -> Text = "Questions? Write to orders@example.invalid and quote th
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let order: U32 = 1042
-  let lamps = 2
-  let rugs = 1
-  let units = lamps + rugs
-  let lamp_cents = line_cents(lamps, cents: 1990)
-  let rug_cents = line_cents(rugs, cents: 4500)
+  const order: U32 = 1042
+  const lamps = 2
+  const rugs = 1
+  const units = lamps + rugs
+  const lamp_cents = line_cents(lamps, cents: 1990)
+  const rug_cents = line_cents(rugs, cents: 4500)
   @console.print(title(order))
   @console.print(ship_to(318, email: "customer318@example.invalid"))
   @console.print(item(lamps, sku: "LAMP-01", name: "Desk lamp, brass"))
@@ -50,57 +50,57 @@ pub main() -> Unit
   @console.print(total_line(lamp_cents + rug_cents))
   @console.print(closing())
 
-example "the title names the order"
+test "the title names the order"
   do title(1042)
   expect result == "Packing slip for order 1042"
 
-example "the address line holds the customer number and the email"
+test "the address line holds the customer number and the email"
   do ship_to(318, email: "customer318@example.invalid")
   expect result == "Ship to customer 318 <customer318@example.invalid>"
 
-example "an item line is indented and starts with the quantity"
+test "an item line is indented and starts with the quantity"
   do item(2, sku: "LAMP-01", name: "Desk lamp, brass")
   expect result == "  2 x LAMP-01  Desk lamp, brass"
 
-example "a line costs its quantity times the unit price"
+test "a line costs its quantity times the unit price"
   do line_cents(2, cents: 1990)
   expect result == 3980
 
-example "a line of zero units costs nothing"
+test "a line of zero units costs nothing"
   do line_cents(0, cents: 1990)
   expect result == 0
 
-example "an odd number of units needs one box more than half of them"
+test "an odd number of units needs one box more than half of them"
   do boxes(3)
   expect result == 2
 
-example "an even number of units fills every box"
+test "an even number of units fills every box"
   do boxes(4)
   expect result == 2
 
-example "no units need no box"
+test "no units need no box"
   do boxes(0)
   expect result == 0
 
-example "the count line gives units and lines"
+test "the count line gives units and lines"
   do count_line(3, lines: 2)
   expect result == "3 units in 2 lines"
 
-example "the box line gives the number of boxes"
+test "the box line gives the number of boxes"
   do box_line(2)
   expect result == "Boxes in this shipment: 2"
 
-example "the total is in cents"
+test "the total is in cents"
   do total_line(8480)
   expect result == "Total paid: 8480 cents"
 
 --- The weight of a parcel, in kilograms and grams: 2350 is "Parcel weight: 2 kg 350 g".
 pub weight_line(grams: Int) -> Text = ""
 
-example "a weight shows whole kilograms and the grams left over"
+test "a weight shows whole kilograms and the grams left over"
   do weight_line(2350)
   expect result == "Parcel weight: 2 kg 350 g"
 
-example "a parcel under one kilogram shows 0 kg"
+test "a parcel under one kilogram shows 0 kg"
   do weight_line(800)
   expect result == "Parcel weight: 0 kg 800 g"

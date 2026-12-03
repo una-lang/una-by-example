@@ -1,10 +1,10 @@
 ---
 learn: "4"
 title: Kinds
-editions: ["0.2"]
+editions: ["0.5"]
 codes: [U1001, U1002, U2001, U2004, U2007, U2009, U2025, U2026]
 time: 55
-builds: A parcel pricer built from records, sum kinds and a generic kind, with an example for each rule
+builds: A parcel pricer built from records, sum kinds and a generic kind, with a test for each rule
 prerequisites: ["2", "3"]
 template: 2
 nav: ["Records", "Sum kinds and is", "Taking a sum apart: when", "Generic kinds and constraints", "Day-to-day: parcel pricing", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
@@ -90,13 +90,19 @@ Without a record, a function that writes a parcel's label must take each part of
 module slips
 
 --- The line printed on a parcel's label, from five loose values.
-label(order: Text, grams: Int, name: Text, street: Text, city: Text) -> Text = "{order}: {name}, {street}, {city}, {grams} g"
+label(order: Text, grams: Int, name: Text, street: Text,
+  city: Text
+) -> Text = "{order}: {name}, {street}, {city}, {grams} g"
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  @console.print(label("A-1001", grams: 1200, name: "Corner Bakery", street: "12 Elm Road", city: "Northfield"))
-  @console.print(label("A-1002", grams: 300, name: "12 Elm Road", street: "Northfield", city: "Corner Bakery"))
+  @console.print(label("A-1001", grams: 1200, name: "Corner Bakery", street: "12 Elm Road",
+      city: "Northfield"
+    ))
+  @console.print(label("A-1002", grams: 300, name: "12 Elm Road", street: "Northfield",
+      city: "Corner Bakery"
+    ))
 ```
 
 Like every example of this chapter, this one is a package of its own, made as [chapter 2](/learn/numbers/#each-step-is-a-package) explains, and the chapter's download, `04-kinds.tar.gz`, holds them all. `una run .` prints:
@@ -173,15 +179,17 @@ kind Parcel
 label(parcel: Parcel) -> Text = "{parcel.address.name}, {parcel.address.city}, {parcel.grams} g"
 
 --- The same parcel, sent to another address. A record never changes: this builds a new one.
-redirect(parcel: Parcel, address: Address) -> Parcel = Parcel(order: parcel.order, grams: parcel.grams, address: address)
+redirect(parcel: Parcel, address: Address) -> Parcel = Parcel(order: parcel.order,
+  grams: parcel.grams, address: address
+)
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let home = Address(name: "Corner Bakery", street: "12 Elm Road", city: "Northfield")
-  let office = Address(name: "Corner Bakery", street: "4 Quay Street", city: "Southport")
-  let parcel = Parcel(order: "A-1001", grams: 1200, address: home)
-  let moved = redirect(parcel, address: office)
+  const home = Address(name: "Corner Bakery", street: "12 Elm Road", city: "Northfield")
+  const office = Address(name: "Corner Bakery", street: "4 Quay Street", city: "Southport")
+  const parcel = Parcel(order: "A-1001", grams: 1200, address: home)
+  const moved = redirect(parcel, address: office)
   @console.print(label(parcel))
   @console.print(label(moved))
   @console.print("{home}")
@@ -228,15 +236,15 @@ relabel(box: Box, text: Text) -> Box = Box(sku: box.sku, grams: box.grams, note:
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let fragile = Note("fragile")
-  let lamp: Sku = "LAMP-01"
-  let box = Box(sku: lamp, grams: 1200, note: fragile)
-  let heavier = Box(sku: box.sku, grams: 1500, note: box.note)
+  const fragile = Note("fragile")
+  const lamp: Sku = "LAMP-01"
+  const box = Box(sku: lamp, grams: 1200, note: fragile)
+  const heavier = Box(sku: box.sku, grams: 1500, note: box.note)
   @console.print("{box}")
   @console.print("{heavier}")
   @console.print("same box: {box == heavier}")
   @console.print("{lamp.len} characters in {lamp}")
-  let marked = relabel(box, text: "this side up")
+  const marked = relabel(box, text: "this side up")
   @console.print("{box.note.text}, then {marked.note.text}")
 ```
 
@@ -255,11 +263,11 @@ A value of a record has a value in every field. There are no default values and 
 
 #### A value never changes
 
-A record value, once built, never changes. `heavier` is a second box, built from the fields of `box` with another weight: `box` still weighs 1200 grams, as the first line of the output shows. `relabel` works the same way, as a function: it builds a new box with the new note, and the box passed in keeps its own. A name that can take a new value, `let edit`, comes in [chapter 9](/learn/loops/#s9-2).
+A record value, once built, never changes. `heavier` is a second box, built from the fields of `box` with another weight: `box` still weighs 1200 grams, as the first line of the output shows. `relabel` works the same way, as a function: it builds a new box with the new note, and the box passed in keeps its own. A name that can take a new value, `var`, comes in [chapter 9](/learn/loops/#s9-2).
 
 #### Equality, and how a record prints
 
-`==` compares two records field by field: two records are equal when every field is equal. `box == heavier` is `false`, since their weights differ. Interpolation writes a record as you would build it, with its kind's name and every field labeled, and a record of one field without its label, as `Note("fragile")` shows. Interpolating a record works from edition 0.2 on, the edition of every package in this book.
+`==` compares two records field by field: two records are equal when every field is equal. `box == heavier` is `false`, since their weights differ. Interpolation writes a record as you would build it, with its kind's name and every field labeled, and a record of one field without its label, as `Note("fragile")` shows. Interpolating a record works in edition 0.5, the edition of this chapter's packages.
 
 #### Records are nominal
 
@@ -275,20 +283,20 @@ Records are **nominal**: two kinds with the same fields are two different types,
 +
 +--- A warehouse of the store. Its fields are those of an `Address`, but it is another kind.
 +kind Warehouse
-@@ -25 +31 @@
--  let office = Address(name: "Corner Bakery", street: "4 Quay Street", city: "Southport")
-+  let office = Warehouse(name: "North Depot", street: "4 Quay Street", city: "Southport")
+@@ -27 +33 @@
+-  const office = Address(name: "Corner Bakery", street: "4 Quay Street", city: "Southport")
++  const office = Warehouse(name: "North Depot", street: "4 Quay Street", city: "Southport")
 ```
 
 `una check .` reports:
 
 ```text include="steps/04-nominal/expected/rendered.txt"
 [U2001] Error: argument `address` of `redirect` must be `Address`, found `Warehouse`
-    ╭─[ src/labels.una:33:41 ]
+    ╭─[ src/labels.una:35:43 ]
     │
- 33 │   let moved = redirect(parcel, address: office)
-    │                                         ───┬──
-    │                                            ╰──── argument `address` of `redirect` must be `Address`, found `Warehouse`
+ 35 │   const moved = redirect(parcel, address: office)
+    │                                           ───┬──
+    │                                              ╰──── argument `address` of `redirect` must be `Address`, found `Warehouse`
     │
     │ Note: run `una explain U2001` for an explanation
 ────╯
@@ -321,7 +329,7 @@ An alias documents what a field holds: `sku: Sku` says more than `sku: Text`. It
 `main`, in the step of [How a record behaves](#how-a-record-behaves), ends with these two lines:
 
 ```una include="steps/03-record-forms/src/packing.una#L30-L31" title="steps/03-record-forms/src/packing.una"
-  let marked = relabel(box, text: "this side up")
+  const marked = relabel(box, text: "this side up")
   @console.print("{box.note.text}, then {marked.note.text}")
 ```
 
@@ -431,13 +439,13 @@ needs_code(delivery: Delivery) -> Bool = delivery is AtLocker
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let locker = AtLocker(locker: "Station 14")
-  let store = AtStore(store: "Harbour Road", opens: 9)
+  const locker = AtLocker(locker: "Station 14")
+  const store = AtStore(store: "Harbour Road", opens: 9)
   @console.print("{locker} {store} {AtDoor}")
   @console.print("code needed: {needs_code(locker)} {needs_code(AtDoor)}")
   @console.print("Local before Abroad: {Local < Abroad}; same zone: {National == National}")
   @console.print("{NoCarrier}")
-  let later = AtStore(store: "Harbour Road", opens: 10)
+  const later = AtStore(store: "Harbour Road", opens: 10)
   @console.print("{Abroad > National} {store == later} {needs_code(store)}")
 ```
 
@@ -486,8 +494,8 @@ A variant with fields prints as you would build it: one field without its label,
 +--- How a parcel is packed. `AtDoor` is a variant of `Delivery` already.
 +kind Packing = Box | AtDoor
 @@ -23,0 +27,2 @@
-+  let pending = AtLocker
-+  let first = locker < store
++  const pending = AtLocker
++  const first = locker < store
 ```
 
 `una check .` reports three errors. The first is about the new kind:
@@ -572,7 +580,7 @@ A record and a sum combine. A variant's field can be a record, and a record's fi
 `main` ends with three more values:
 
 ```una include="steps/06-sums/src/carriers.una#L24-L25" title="steps/06-sums/src/carriers.una"
-  let later = AtStore(store: "Harbour Road", opens: 10)
+  const later = AtStore(store: "Harbour Road", opens: 10)
   @console.print("{Abroad > National} {store == later} {needs_code(store)}")
 ```
 
@@ -597,7 +605,7 @@ true false false
 - The **pattern** is the start of an arm, such as `is AtLocker(locker)`: what the arm matches.
 - After `->` comes the arm's value: what the `when` gives when that arm matches.
 
-`when` is an expression, as `if` is ([section 3.4](/learn/text-and-conditions/#s3-4)): it gives the value of the arm that matched, so it can be a function's body or the value of a `let`.
+`when` is an expression, as `if` is ([section 3.4](/learn/text-and-conditions/#s3-4)): it gives the value of the arm that matched, so it can be a function's body or the value of a `const`.
 
 ### Why `when` exists
 
@@ -709,7 +717,7 @@ On a variant of two or more fields, a name must be a field's name: `is AtStore(p
 
 #### An arm of several lines
 
-When an arm needs more than one line, write nothing after `->`, and put the arm's lines under it, indented two more spaces. The lines are a block, as a branch of an `if` over several lines is ([section 3.4](/learn/text-and-conditions/#s3-4)): `let` lines first, and the block's value is its last line.
+When an arm needs more than one line, write nothing after `->`, and put the arm's lines under it, indented two more spaces. The lines are a block, as a branch of an `if` over several lines is ([section 3.4](/learn/text-and-conditions/#s3-4)): `const` lines first, and the block's value is its last line.
 
 ```una include="steps/10-when-forms/src/desk.una#opening" title="steps/10-when-forms/src/desk.una"
 --- An arm of several lines: a block, whose value is its last line.
@@ -717,7 +725,7 @@ opening(delivery: Delivery) -> Text
 =
   when delivery
     is AtStore(store, opens) ->
-      let closes = opens + 9
+      const closes = opens + 9
       "{store}, {opens}:00 to {closes}:00"
     else -> "any time"
 ```
@@ -726,12 +734,12 @@ opening(delivery: Delivery) -> Text
 Harbour Road, 9:00 to 18:00
 ```
 
-#### `when` as the value of a `let`
+#### `when` as the value of a `const`
 
-A `when` can stand after `let`, and the name takes the value of the arm that matched:
+A `when` can stand after `const`, and the name takes the value of the arm that matched:
 
 ```una include="steps/10-when-forms/src/desk.una#L54-L57" title="steps/10-when-forms/src/desk.una"
-  let urgent = when locker
+  const urgent = when locker
     is AtDoor -> "no"
     else -> "yes"
   @console.print("collect soon: {urgent}")
@@ -781,7 +789,7 @@ pickup_note(delivery: Delivery) -> Text
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let store = AtStore(store: "Harbour Road", opens: 9)
+  const store = AtStore(store: "Harbour Road", opens: 9)
   @console.print("{zone_cents(National) + delivery_cents(AtDoor)} cents")
   @console.print("{zone_cents(Abroad) + delivery_cents(store)} cents")
   @console.print(pickup_note(store))
@@ -911,7 +919,9 @@ kind NameChange
   after: Text
 
 --- The price edit the other way round.
-undo_price(change: PriceChange) -> PriceChange = PriceChange(before: change.after, after: change.before)
+undo_price(change: PriceChange) -> PriceChange = PriceChange(before: change.after,
+  after: change.before
+)
 
 --- The name edit the other way round: the same body, written again.
 undo_name(change: NameChange) -> NameChange = NameChange(before: change.after, after: change.before)
@@ -919,8 +929,8 @@ undo_name(change: NameChange) -> NameChange = NameChange(before: change.after, a
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let price = undo_price(PriceChange(before: 1990, after: 1790))
-  let name = undo_name(NameChange(before: "Desk lamp", after: "Reading lamp"))
+  const price = undo_price(PriceChange(before: 1990, after: 1790))
+  const name = undo_name(NameChange(before: "Desk lamp", after: "Reading lamp"))
   @console.print("{price}")
   @console.print("{name}")
 ```
@@ -971,15 +981,15 @@ differs[T](before: T, after: T) -> Bool = before != after
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let price: Change[Int] = Change(before: 1990, after: 1790)
-  let name = Change(before: "Desk lamp", after: "Reading lamp")
-  let lamps = Count(item: "LAMP-01", units: 3)
-  let shelf = Slot(place: "A-4", amount: 12)
+  const price: Change[Int] = Change(before: 1990, after: 1790)
+  const name = Change(before: "Desk lamp", after: "Reading lamp")
+  const lamps = Count(item: "LAMP-01", units: 3)
+  const shelf = Slot(place: "A-4", amount: 12)
   @console.print("{price}")
   @console.print("{name.after}, {lamps.units} of {lamps.item}, shelf {shelf.place}")
   @console.print("price differs: {differs(price.before, after: price.after)}")
-  let found: Option[Text] = Some("LAMP-01")
-  let missing: Option[Text] = None
+  const found: Option[Text] = Some("LAMP-01")
+  const missing: Option[Text] = None
   @console.print("{found} {missing}")
 ```
 
@@ -1000,7 +1010,7 @@ Some("LAMP-01") None
 
 #### The type argument, inferred or written
 
-Where a value is built, the checker **infers** the type argument, which means it works the type out from the values given: `Change(before: "Desk lamp", after: "Reading lamp")` is a `Change[Text]`. You can also write it, in a type: `let price: Change[Int] = …` says what `price` holds, and the checker holds the value to it.
+Where a value is built, the checker **infers** the type argument, which means it works the type out from the values given: `Change(before: "Desk lamp", after: "Reading lamp")` is a `Change[Text]`. You can also write it, in a type: `const price: Change[Int] = …` says what `price` holds, and the checker holds the value to it.
 
 #### Generic sums
 
@@ -1021,7 +1031,7 @@ A **constraint** says what the function needs from `T`, and in exchange limits t
 A record or a sum is `Eq` when its values hold no functions, and only a sum without fields is `Ord`. A function as a value comes in [chapter 10](/learn/collections/#s10-2); every type of this chapter is `Eq`.
 
 > [!NOTE]
-> Constraints exist from edition 0.2 on, the edition of every package in this book. In edition 0.1, a type parameter takes no constraint, and the checker works out on its own whether a function compares values of `T`.
+> Constraints exist from edition 0.2 on, so edition 0.5, the edition of this chapter's packages, has them. In edition 0.1, a type parameter takes no constraint, and the checker works out on its own whether a function compares values of `T`.
 
 ### Undoing and comparing changes
 
@@ -1050,13 +1060,13 @@ larger[T: Ord](change: Change[T]) -> T = if change.after > change.before then ch
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let price = Change(before: 1990, after: 1790)
-  let name = Change(before: "Desk lamp", after: "Desk lamp")
-  let zone = Change(before: Local, after: Abroad)
+  const price = Change(before: 1990, after: 1790)
+  const name = Change(before: "Desk lamp", after: "Desk lamp")
+  const zone = Change(before: Local, after: Abroad)
   @console.print("{undo(price)}")
   @console.print("price changed: {changed(price)}, name changed: {changed(name)}")
   @console.print("larger price {larger(price)}, farther zone {larger(zone)}")
-  let label = Change(before: "desk lamp", after: "Desk lamp")
+  const label = Change(before: "desk lamp", after: "Desk lamp")
   @console.print("{changed(label)} {larger(label)}")
 ```
 
@@ -1085,17 +1095,17 @@ A type parameter stands for one type in each value. Build a `Change` with a text
 --- a/src/forms.una
 +++ b/src/forms.una
 @@ -25 +25 @@
--  let name = Change(before: "Desk lamp", after: "Reading lamp")
-+  let name = Change(before: "Desk lamp", after: 1790)
+-  const name = Change(before: "Desk lamp", after: "Reading lamp")
++  const name = Change(before: "Desk lamp", after: 1790)
 ```
 
 ```text include="steps/16-mixed-change/expected/rendered.txt"
 [U2001] Error: field `after` of `Change` must be `Text`, found `Int`
-    ╭─[ src/forms.una:25:49 ]
+    ╭─[ src/forms.una:25:51 ]
     │
- 25 │   let name = Change(before: "Desk lamp", after: 1790)
-    │                                                 ──┬─
-    │                                                   ╰─── field `after` of `Change` must be `Text`, found `Int`
+ 25 │   const name = Change(before: "Desk lamp", after: 1790)
+    │                                                   ──┬─
+    │                                                     ╰─── field `after` of `Change` must be `Text`, found `Int`
     │
     │ Note: run `una explain U2001` for an explanation
 ────╯
@@ -1121,7 +1131,7 @@ At each call, the type argument must satisfy the constraint. Pass `larger` a cha
 +  aisle: Int
 +  level: Int
 @@ -29,0 +35,2 @@
-+  let moved = Change(before: Shelf(aisle: 4, level: 1), after: Shelf(aisle: 2, level: 3))
++  const moved = Change(before: Shelf(aisle: 4, level: 1), after: Shelf(aisle: 2, level: 3))
 +  @console.print("{larger(moved)}")
 ```
 
@@ -1175,7 +1185,7 @@ Write the weakest constraint the body needs. `undo` needs none, so it works on a
 `main` ends with a change of a product name that only changes one letter from small to capital:
 
 ```una include="steps/15-generics/src/changes.una#L28-L29" title="steps/15-generics/src/changes.una"
-  let label = Change(before: "desk lamp", after: "Desk lamp")
+  const label = Change(before: "desk lamp", after: "Desk lamp")
   @console.print("{changed(label)} {larger(label)}")
 ```
 
@@ -1200,17 +1210,17 @@ Each afternoon the store prices the parcels it ships that day. A parcel's price 
 - **the speed:** standard is free, and express costs 500 cents, or 900 abroad;
 - **the delivery:** 250 cents to the door, and nothing to a locker or a store.
 
-The price list shows each part on a line of its own, then the total, so that a customer at the desk can see where the price comes from. The program is one module, `pricing`, in a package whose `una.toml` names it as the entry and grants the console:
+The price list shows each part on a line of its own, then the total, so that a customer at the desk can see where the price comes from. The program is one module, `pricing`, in a package whose `ita.una` names it as the entry and grants the console:
 
-```toml include="day-to-day/una.toml" title="day-to-day/una.toml"
-[package]
-name = "pricing"
-version = "0.1.0"
-edition = "0.2"
+```una include="day-to-day/ita.una" title="day-to-day/ita.una"
+ita pricing
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "pricing"
-grants = ["console"]
+run
+  entry pricing
+  grants
+    console
 ```
 
 ### The kinds
@@ -1295,17 +1305,18 @@ delivery_charge(delivery: Delivery) -> Charge[Text]
 --- The price of a parcel, in cents: the four charges added up.
 total(parcel: Parcel) -> Int
 =
-  let zone = zone_charge(parcel.zone)
-  let weight = weight_charge(parcel.grams)
-  let speed = speed_charge(parcel.speed, zone: parcel.zone)
-  let delivery = delivery_charge(parcel.delivery)
+  const zone = zone_charge(parcel.zone)
+  const weight = weight_charge(parcel.grams)
+  const speed = speed_charge(parcel.speed, zone: parcel.zone)
+  const delivery = delivery_charge(parcel.delivery)
   zone.cents + weight.cents + speed.cents + delivery.cents
 
 --- The same parcel, sent express. The parcel passed in does not change.
-express(parcel: Parcel) -> Parcel = Parcel(order: parcel.order, grams: parcel.grams, zone: parcel.zone, speed: Express, delivery: parcel.delivery)
+express(parcel: Parcel) -> Parcel = Parcel(order: parcel.order, grams: parcel.grams,
+  zone: parcel.zone, speed: Express, delivery: parcel.delivery
 ```
 
-`total` names each charge with `let`, then adds their `cents` fields. Each `let` holds a `Charge` of its own type: `zone` is a `Charge[Zone]` and `weight` a `Charge[Text]`, and both have a `cents` field that is an `Int`, so they add up.
+`total` names each charge with `const`, then adds their `cents` fields. Each `const` holds a `Charge` of its own type: `zone` is a `Charge[Zone]` and `weight` a `Charge[Text]`, and both have a `cents` field that is an `Int`, so they add up.
 
 `express` gives back the parcel as it would be sent express. A record never changes, so it builds a new `Parcel` with every field of the old one and `Express` as its speed. The parcel passed in is unchanged: `main` prices both.
 
@@ -1330,9 +1341,13 @@ quote(parcel: Parcel) -> Unit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Parcel(order: "A-1001", grams: 1200, zone: National, speed: Standard, delivery: AtLocker("Station 14"))
-  let rug = Parcel(order: "A-1002", grams: 3500, zone: Local, speed: Express, delivery: AtDoor)
-  let gift = Parcel(order: "A-1003", grams: 400, zone: Abroad, speed: Express, delivery: AtStore("Harbour Road"))
+  const lamp = Parcel(order: "A-1001", grams: 1200, zone: National, speed: Standard,
+    delivery: AtLocker("Station 14")
+  )
+  const rug = Parcel(order: "A-1002", grams: 3500, zone: Local, speed: Express, delivery: AtDoor)
+  const gift = Parcel(order: "A-1003", grams: 400, zone: Abroad, speed: Express,
+    delivery: AtStore("Harbour Road")
+  )
   quote(lamp)
   quote(rug)
   quote(gift)
@@ -1443,14 +1458,16 @@ delivery_charge(delivery: Delivery) -> Charge[Text]
 --- The price of a parcel, in cents: the four charges added up.
 total(parcel: Parcel) -> Int
 =
-  let zone = zone_charge(parcel.zone)
-  let weight = weight_charge(parcel.grams)
-  let speed = speed_charge(parcel.speed, zone: parcel.zone)
-  let delivery = delivery_charge(parcel.delivery)
+  const zone = zone_charge(parcel.zone)
+  const weight = weight_charge(parcel.grams)
+  const speed = speed_charge(parcel.speed, zone: parcel.zone)
+  const delivery = delivery_charge(parcel.delivery)
   zone.cents + weight.cents + speed.cents + delivery.cents
 
 --- The same parcel, sent express. The parcel passed in does not change.
-express(parcel: Parcel) -> Parcel = Parcel(order: parcel.order, grams: parcel.grams, zone: parcel.zone, speed: Express, delivery: parcel.delivery)
+express(parcel: Parcel) -> Parcel = Parcel(order: parcel.order, grams: parcel.grams,
+  zone: parcel.zone, speed: Express, delivery: parcel.delivery
+)
 
 --- One line of the price list. Interpolating `charge.item` needs `Eq`.
 charge_line[T: Eq](charge: Charge[T]) -> Text = "  {charge.item}: {charge.cents} cents"
@@ -1470,93 +1487,101 @@ quote(parcel: Parcel) -> Unit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Parcel(order: "A-1001", grams: 1200, zone: National, speed: Standard, delivery: AtLocker("Station 14"))
-  let rug = Parcel(order: "A-1002", grams: 3500, zone: Local, speed: Express, delivery: AtDoor)
-  let gift = Parcel(order: "A-1003", grams: 400, zone: Abroad, speed: Express, delivery: AtStore("Harbour Road"))
+  const lamp = Parcel(order: "A-1001", grams: 1200, zone: National, speed: Standard,
+    delivery: AtLocker("Station 14")
+  )
+  const rug = Parcel(order: "A-1002", grams: 3500, zone: Local, speed: Express, delivery: AtDoor)
+  const gift = Parcel(order: "A-1003", grams: 400, zone: Abroad, speed: Express,
+    delivery: AtStore("Harbour Road")
+  )
   quote(lamp)
   quote(rug)
   quote(gift)
   @console.print("Express for {lamp.order}: {total(lamp)} cents now, {total(express(lamp))} cents express")
 
-example "each zone has its price"
+test "each zone has its price"
   do zone_charge(National)
   expect result == Charge(item: National, cents: 450)
 
-example "the nearest zone is the cheapest"
+test "the nearest zone is the cheapest"
   do zone_charge(Local)
   expect result.cents == 300
 
-example "abroad costs the most"
+test "abroad costs the most"
   do zone_charge(Abroad)
   expect result.cents == 1200
 
-example "500 g is still the lightest band"
+test "500 g is still the lightest band"
   do weight_charge(500)
   expect result == Charge(item: "up to 500 g", cents: 0)
 
-example "501 g is the next band"
+test "501 g is the next band"
   do weight_charge(501)
   expect result == Charge(item: "up to 2 kg", cents: 150)
 
-example "2 kg is the last gram of the middle band"
+test "2 kg is the last gram of the middle band"
   do weight_charge(2000)
   expect result.cents == 150
 
-example "over 2 kg pays the most"
+test "over 2 kg pays the most"
   do weight_charge(2001)
   expect result == Charge(item: "over 2 kg", cents: 400)
 
-example "standard speed is free"
+test "standard speed is free"
   do speed_charge(Standard, zone: Abroad)
   expect result.cents == 0
 
-example "express at home costs 500"
+test "express at home costs 500"
   do speed_charge(Express, zone: National)
   expect result == Charge(item: Express, cents: 500)
 
-example "express abroad costs 900"
+test "express abroad costs 900"
   do speed_charge(Express, zone: Abroad)
   expect result.cents == 900
 
-example "the door costs extra"
+test "the door costs extra"
   do delivery_charge(AtDoor)
   expect result == Charge(item: "to the door", cents: 250)
 
-example "a locker is free, and named"
+test "a locker is free, and named"
   do delivery_charge(AtLocker("Station 14"))
   expect result == Charge(item: "locker Station 14", cents: 0)
 
-example "a store is free, and named"
+test "a store is free, and named"
   do delivery_charge(AtStore("Harbour Road"))
   expect result == Charge(item: "store Harbour Road", cents: 0)
 
-example "the total adds the four charges"
+test "the total adds the four charges"
   do total(Parcel(order: "A-1002", grams: 3500, zone: Local, speed: Express, delivery: AtDoor))
   expect result == 1450
 
-example "express changes the speed and nothing else"
-  do express(Parcel(order: "A-1001", grams: 1200, zone: National, speed: Standard, delivery: AtDoor))
-  expect result == Parcel(order: "A-1001", grams: 1200, zone: National, speed: Express, delivery: AtDoor)
+test "express changes the speed and nothing else"
+  do express(Parcel(order: "A-1001", grams: 1200, zone: National, speed: Standard,
+      delivery: AtDoor
+    ))
+  expect result == Parcel(order: "A-1001", grams: 1200, zone: National, speed: Express,
+    delivery: AtDoor
+  )
 ```
 
 ## 4.6 Testing it
 
-The examples are the simplest form of [section 1.7](/learn/hello/#s1-7): a call, and what it must give back. A sum makes it easy to see what to test, since its variants are listed in one place.
+The tests are the simplest form of [section 1.7](/learn/hello/#s1-7): a call, and what it must give back. A sum makes it easy to see what to test, since its variants are listed in one place.
 
-### One example per variant
+### One test per variant
 
-Each function that chooses by a variant has an example for each variant: the three zones, the two speeds, the three deliveries. When a variant is added, a `when` without an `else` stops checking, and the list of examples shows the variant that has none yet.
+Each function that chooses by a variant has a test for each variant: the three zones, the two speeds, the three deliveries. When a variant is added, a `when` without an `else` stops checking, and the list of tests shows the variant that has none yet.
 
-```una include="day-to-day/src/pricing.una#L138-L148" title="day-to-day/src/pricing.una" caption="one example per delivery"
-example "the door costs extra"
+```una include="day-to-day/src/pricing.una#L144-L154" title="day-to-day/src/pricing.una" caption="one test per delivery"
+test "the door costs extra"
   do delivery_charge(AtDoor)
   expect result == Charge(item: "to the door", cents: 250)
 
-example "a locker is free, and named"
+test "a locker is free, and named"
   do delivery_charge(AtLocker("Station 14"))
   expect result == Charge(item: "locker Station 14", cents: 0)
 
-example "a store is free, and named"
+test "a store is free, and named"
   do delivery_charge(AtStore("Harbour Road"))
   expect result == Charge(item: "store Harbour Road", cents: 0)
 ```
@@ -1565,37 +1590,37 @@ example "a store is free, and named"
 
 ### The edges of the weight bands
 
-The bands of `weight_charge` meet at 500 and 2000 grams, and the examples sit on both sides of each edge: 500 and 501, 2000 and 2001. A mistake such as `<` in place of `<=` moves a parcel into the wrong band at exactly one weight, which only an example at that weight catches.
+The bands of `weight_charge` meet at 500 and 2000 grams, and the tests sit on both sides of each edge: 500 and 501, 2000 and 2001. A mistake such as `<` in place of `<=` moves a parcel into the wrong band at exactly one weight, which only a test at that weight catches.
 
 ### A field of the result
 
-`expect result.cents == 300` reads one field of the result. Use it when only one field matters to the rule, as the price of a zone does. The example for the whole parcel, `the total adds the four charges`, checks the sum that `quote` prints.
+`expect result.cents == 300` reads one field of the result. Use it when only one field matters to the rule, as the price of a zone does. The test for the whole parcel, `the total adds the four charges`, checks the sum that `quote` prints.
 
-### Running the examples
+### Running the tests
 
-In the `day-to-day` directory, `una test .` checks the package, then runs the examples:
+In the `day-to-day` directory, `una test .` checks the package, then runs the tests:
 
 ```text include="day-to-day/expected/commands/test.txt#L2-L18"
-example pricing "each zone has its price" ... ok
-example pricing "the nearest zone is the cheapest" ... ok
-example pricing "abroad costs the most" ... ok
-example pricing "500 g is still the lightest band" ... ok
-example pricing "501 g is the next band" ... ok
-example pricing "2 kg is the last gram of the middle band" ... ok
-example pricing "over 2 kg pays the most" ... ok
-example pricing "standard speed is free" ... ok
-example pricing "express at home costs 500" ... ok
-example pricing "express abroad costs 900" ... ok
-example pricing "the door costs extra" ... ok
-example pricing "a locker is free, and named" ... ok
-example pricing "a store is free, and named" ... ok
-example pricing "the total adds the four charges" ... ok
-example pricing "express changes the speed and nothing else" ... ok
+test pricing "each zone has its price" ... ok
+test pricing "the nearest zone is the cheapest" ... ok
+test pricing "abroad costs the most" ... ok
+test pricing "500 g is still the lightest band" ... ok
+test pricing "501 g is the next band" ... ok
+test pricing "2 kg is the last gram of the middle band" ... ok
+test pricing "over 2 kg pays the most" ... ok
+test pricing "standard speed is free" ... ok
+test pricing "express at home costs 500" ... ok
+test pricing "express abroad costs 900" ... ok
+test pricing "the door costs extra" ... ok
+test pricing "a locker is free, and named" ... ok
+test pricing "a store is free, and named" ... ok
+test pricing "the total adds the four charges" ... ok
+test pricing "express changes the speed and nothing else" ... ok
 
-15 examples: 15 passed, 0 failed
+15 tests: 15 passed, 0 failed
 ```
 
-`main`, `quote` and `charge_line` have no examples of their own: the first two print, and the third only writes the line that the tested charges give it.
+`main`, `quote` and `charge_line` have no tests of their own: the first two print, and the third only writes the line that the tested charges give it.
 
 ## 4.7 Common mistakes
 
@@ -1609,11 +1634,11 @@ Build a parcel without its speed:
 ```diff include="day-to-day..mistakes/1:src/pricing.una" context="1"
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -90,3 +90,3 @@
-   let lamp = Parcel(order: "A-1001", grams: 1200, zone: National, speed: Standard, delivery: AtLocker("Station 14"))
--  let rug = Parcel(order: "A-1002", grams: 3500, zone: Local, speed: Express, delivery: AtDoor)
-+  let rug = Parcel(order: "A-1002", grams: 3500, zone: Local, delivery: AtDoor)
-   let gift = Parcel(order: "A-1003", grams: 400, zone: Abroad, speed: Express, delivery: AtStore("Harbour Road"))
+@@ -94,3 +94,3 @@
+   )
+-  const rug = Parcel(order: "A-1002", grams: 3500, zone: Local, speed: Express, delivery: AtDoor)
++  const rug = Parcel(order: "A-1002", grams: 3500, zone: Local, delivery: AtDoor)
+   const gift = Parcel(order: "A-1003", grams: 400, zone: Abroad, speed: Express,
 ```
 
 ```text include="mistakes/1/expected/rendered.txt#L1"
@@ -1666,11 +1691,11 @@ Write the zone as a text:
 ```diff include="day-to-day..mistakes/3:src/pricing.una" context="1"
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -89,3 +89,3 @@
+@@ -91,3 +91,3 @@
  =
--  let lamp = Parcel(order: "A-1001", grams: 1200, zone: National, speed: Standard, delivery: AtLocker("Station 14"))
-+  let lamp = Parcel(order: "A-1001", grams: 1200, zone: "National", speed: Standard, delivery: AtLocker("Station 14"))
-   let rug = Parcel(order: "A-1002", grams: 3500, zone: Local, speed: Express, delivery: AtDoor)
+-  const lamp = Parcel(order: "A-1001", grams: 1200, zone: National, speed: Standard,
++  const lamp = Parcel(order: "A-1001", grams: 1200, zone: "National", speed: Standard,
+     delivery: AtLocker("Station 14")
 ```
 
 ```text include="mistakes/3/expected/rendered.txt#L1"
@@ -1746,7 +1771,7 @@ Make `charge_line` public, and leave out its constraint:
 ```diff include="day-to-day..mistakes/6:src/pricing.una" context="1"
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -72,3 +72,3 @@
+@@ -74,3 +74,3 @@
  --- One line of the price list. Interpolating `charge.item` needs `Eq`.
 -charge_line[T: Eq](charge: Charge[T]) -> Text = "  {charge.item}: {charge.cents} cents"
 +pub charge_line[T](charge: Charge[T]) -> Text = "  {charge.item}: {charge.cents} cents"
@@ -1755,13 +1780,13 @@ Make `charge_line` public, and leave out its constraint:
 
 ```text include="mistakes/6/expected/rendered.txt#L1-L10"
 [U2026] Error: interpolation on values of the type parameter `T` needs the constraint `Eq`; write `[T: Eq]`
-    ╭─[ src/pricing.una:73:53 ]
+    ╭─[ src/pricing.una:75:53 ]
     │
- 73 │ pub charge_line[T](charge: Charge[T]) -> Text = "  {charge.item}: {charge.cents} cents"
+ 75 │ pub charge_line[T](charge: Charge[T]) -> Text = "  {charge.item}: {charge.cents} cents"
     │                                                     ─────┬─────
     │                                                          ╰─────── interpolation on values of the type parameter `T` needs the constraint `Eq`; write `[T: Eq]`
     │
-    │ Help: repair 1: constrain `T` by `Eq`; edit src/pricing.una:73:17..73:18 to "T: Eq"
+    │ Help: repair 1: constrain `T` by `Eq`; edit src/pricing.una:75:17..75:18 to "T: Eq"
     │
     │ Note: run `una explain U2026` for an explanation
 ```
@@ -1773,20 +1798,20 @@ Make `charge_line` public, and leave out its constraint:
 
 ## 4.8 Exercises
 
-The exercises come with the chapter's download, `04-kinds.tar.gz`. Each starts from `exercises/N/start`: the day-to-day program with the exercise's example added. Work in this order: read the example, change the code, run `una check .` and fix what it reports, then run `una test .` until every example passes.
+The exercises come with the chapter's download, `04-kinds.tar.gz`. Each starts from `exercises/N/start`: the day-to-day program with the exercise's test added. Work in this order: read the test, change the code, run `una check .` and fix what it reports, then run `una test .` until every test passes.
 
 ### Exercise 1: lockers cost 100 cents
 
 ::::exercise
-The locker company now charges the store, and the store passes it on: a locker delivery costs 100 cents. The example for lockers has already been changed:
+The locker company now charges the store, and the store passes it on: a locker delivery costs 100 cents. The test for lockers has already been changed:
 
-```una include="exercises/1/start/src/pricing.una#L142-L144" title="exercises/1/start/src/pricing.una"
-example "a locker costs 100 cents, and is named"
+```una include="exercises/1/start/src/pricing.una#L148-L150" title="exercises/1/start/src/pricing.una"
+test "a locker costs 100 cents, and is named"
   do delivery_charge(AtLocker("Station 14"))
   expect result == Charge(item: "locker Station 14", cents: 100)
 ```
 
-Change `delivery_charge` so that the example passes.
+Change `delivery_charge` so that the test passes.
 
 :::hint
 *Hint:* only one arm of the `when` in `delivery_charge` changes. Its doc comment, which says that only the door costs extra, should change too.
@@ -1795,10 +1820,10 @@ Change `delivery_charge` so that the example passes.
 Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L13-L15,L20"
-example pricing "a locker costs 100 cents, and is named" ... FAILED
-  src/pricing.una:144: expect result == Charge(item: "locker Station 14", cents: 100)
+test pricing "a locker costs 100 cents, and is named" ... FAILED
+  src/pricing.una:150: expect result == Charge(item: "locker Station 14", cents: 100)
   it is false, with `result` = `Charge(item: "locker Station 14", cents: 0)`
-15 examples: 14 passed, 1 failed
+15 tests: 14 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/1/answer`).
@@ -1826,15 +1851,15 @@ The first parcel goes to a locker, so its total is now 700 cents.
 ### Exercise 2: overnight shipping
 
 ::::exercise
-The store adds a third speed, overnight, at 1500 cents in every zone. The start package adds the variant and its example:
+The store adds a third speed, overnight, at 1500 cents in every zone. The start package adds the variant and its test:
 
 ```una include="exercises/2/start/src/pricing.una#Speed" title="exercises/2/start/src/pricing.una"
 --- How fast a parcel travels.
 kind Speed = Standard | Express | Overnight
 ```
 
-```una include="exercises/2/start/src/pricing.una#L158-L160" title="exercises/2/start/src/pricing.una"
-example "overnight costs 1500 in every zone"
+```una include="exercises/2/start/src/pricing.una#L168-L170" title="exercises/2/start/src/pricing.una"
+test "overnight costs 1500 in every zone"
   do speed_charge(Overnight, zone: Local)
   expect result == Charge(item: Overnight, cents: 1500)
 ```
@@ -1854,7 +1879,7 @@ example "overnight costs 1500 in every zone"
     │ Note: run `una explain U2007` for an explanation
 ```
 
-Make the program check, and the example pass.
+Make the program check, and the test pass.
 
 :::hint
 *Hint:* the message names the `when` and the missing variant. Add an arm for it. Do not add an `else`: a fourth speed should be reported in the same way.
@@ -1883,16 +1908,18 @@ No other function chooses by the speed, so this is the only change. The checker 
 ::::exercise
 A clerk wants to tell customers which of two ways to collect a parcel costs less. Write `cheaper`, which gives back the charge with fewer cents, and the first one when the two cost the same. It must work for a `Charge` of any type. The start package ends with:
 
-```una include="exercises/3/start/src/pricing.una#L158-L167" title="exercises/3/start/src/pricing.una"
+```una include="exercises/3/start/src/pricing.una#L168-L179" title="exercises/3/start/src/pricing.una"
 --- The cheaper of two charges, and the first one when they cost the same.
 cheaper[T](first: Charge[T], second: Charge[T]) -> Charge[T] = first
 
-example "a locker is cheaper than the door"
+test "a locker is cheaper than the door"
   do cheaper(delivery_charge(AtDoor), second: delivery_charge(AtLocker("Station 14")))
   expect result == Charge(item: "locker Station 14", cents: 0)
 
-example "on a tie, the first charge"
-  do cheaper(delivery_charge(AtLocker("Station 14")), second: delivery_charge(AtStore("Harbour Road")))
+test "on a tie, the first charge"
+  do cheaper(delivery_charge(AtLocker("Station 14")),
+    second: delivery_charge(AtStore("Harbour Road"))
+  )
   expect result == Charge(item: "locker Station 14", cents: 0)
 ```
 
@@ -1903,10 +1930,10 @@ example "on a tie, the first charge"
 Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/3/start/expected/commands/test.txt#L17-L19,L22"
-example pricing "a locker is cheaper than the door" ... FAILED
-  src/pricing.una:163: expect result == Charge(item: "locker Station 14", cents: 0)
+test pricing "a locker is cheaper than the door" ... FAILED
+  src/pricing.una:173: expect result == Charge(item: "locker Station 14", cents: 0)
   it is false, with `result` = `Charge(item: "to the door", cents: 250)`
-17 examples: 16 passed, 1 failed
+17 tests: 16 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/3/answer`).
@@ -1915,10 +1942,12 @@ Give back the second charge only when it costs less:
 ```diff include="exercises/3/start..exercises/3/answer:src/pricing.una" context="1" title="src/pricing.una"
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -158,3 +158,3 @@
+@@ -168,3 +168,5 @@
  --- The cheaper of two charges, and the first one when they cost the same.
 -cheaper[T](first: Charge[T], second: Charge[T]) -> Charge[T] = first
-+cheaper[T](first: Charge[T], second: Charge[T]) -> Charge[T] = if second.cents < first.cents then second else first
++cheaper[T](first: Charge[T],
++  second: Charge[T]
++) -> Charge[T] = if second.cents < first.cents then second else first
  
 ```
 
@@ -1931,7 +1960,7 @@ Give back the second charge only when it costs less:
 ### For agents
 
 :::agents
-`una --json check .` prints each diagnostic with its `code`, `message`, `primary` span and `repairs`; `una --json test .` prints each example's outcome. U2004 and U2026 carry exact edits, which `una fix .` applies: the field's label, and the constraint `[T: Eq]`. U2007's repair names the missing variant, but the arm's value depends on intent, so add it by hand. U1001, U2001, U2009 and U2025 depend on intent. The compact rule: *a record builds with every field labeled; a sum lists its variants with `|`, and one of a single variant starts with `|`; a `when` over a sum matches every variant or ends with `else`; a public generic function writes the constraint its body needs.*
+`una --json check .` prints each diagnostic with its `code`, `message`, `primary` span and `repairs`; `una --json test .` prints each test's outcome. U2004 and U2026 carry exact edits, which `una fix .` applies: the field's label, and the constraint `[T: Eq]`. U2007's repair names the missing variant, but the arm's value depends on intent, so add it by hand. U1001, U2001, U2009 and U2025 depend on intent. The compact rule: *a record builds with every field labeled; a sum lists its variants with `|`, and one of a single variant starts with `|`; a `when` over a sum matches every variant or ends with `else`; a public generic function writes the constraint its body needs.*
 :::
 
 ### Recap
@@ -1950,7 +1979,7 @@ Give back the second charge only when it costs less:
 ### Reference
 
 :::reference
-- Construct pages: [`kind`](/docs/language/types/kind/), [`when`](/docs/language/control-flow/when/), [constraints on generics](/docs/language/types/constraints/), [`example`](/docs/language/examples/example/)
+- Construct pages: [`kind`](/docs/language/types/kind/), [`when`](/docs/language/control-flow/when/), [constraints on generics](/docs/language/types/constraints/), [`test`](/docs/language/examples/test/)
 - Prelude: [`Option`](/docs/std/)
 - Commands: [`una check`](/docs/cli/check/), [`una test`](/docs/cli/test/), [`una fix`](/docs/cli/fix/), [`una contract`](/docs/cli/contract/)
 - Diagnostics: [U0101](/docs/errors/U0101/), [U1001](/docs/errors/U1001/), [U1002](/docs/errors/U1002/), [U2001](/docs/errors/U2001/), [U2004](/docs/errors/U2004/), [U2007](/docs/errors/U2007/), [U2008](/docs/errors/U2008/), [U2009](/docs/errors/U2009/), [U2025](/docs/errors/U2025/), [U2026](/docs/errors/U2026/), [U2027](/docs/errors/U2027/), [U7001](/docs/errors/U7001/)

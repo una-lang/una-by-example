@@ -4,9 +4,9 @@ module case
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let typed = "lamp-01"
+  const typed = "lamp-01"
   @console.print(typed.to_upper)
-  let shouted = "WOOL RUG, Natural"
+  const shouted = "WOOL RUG, Natural"
   @console.print(shouted.to_lower)
-  let cafe = "Café crème"
+  const cafe = "Café crème"
   @console.print("{cafe.to_upper}: {cafe.len} characters, then {cafe.to_upper.len}")

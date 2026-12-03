@@ -19,13 +19,13 @@ relabel(box: Box, text: Text) -> Box = Box(sku: box.sku, grams: box.grams, note:
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let fragile = Note("fragile")
-  let lamp: Sku = "LAMP-01"
-  let box = Box(sku: lamp, grams: 1200, note: fragile)
-  let heavier = Box(sku: box.sku, grams: 1500, note: box.note)
+  const fragile = Note("fragile")
+  const lamp: Sku = "LAMP-01"
+  const box = Box(sku: lamp, grams: 1200, note: fragile)
+  const heavier = Box(sku: box.sku, grams: 1500, note: box.note)
   @console.print("{box}")
   @console.print("{heavier}")
   @console.print("same box: {box == heavier}")
   @console.print("{lamp.len} characters in {lamp}")
-  let marked = relabel(box, text: "this side up")
+  const marked = relabel(box, text: "this side up")
   @console.print("{box.note.text}, then {marked.note.text}")

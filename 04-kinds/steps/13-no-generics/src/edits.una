@@ -11,7 +11,9 @@ kind NameChange
   after: Text
 
 --- The price edit the other way round.
-undo_price(change: PriceChange) -> PriceChange = PriceChange(before: change.after, after: change.before)
+undo_price(change: PriceChange) -> PriceChange = PriceChange(before: change.after,
+  after: change.before
+)
 
 --- The name edit the other way round: the same body, written again.
 undo_name(change: NameChange) -> NameChange = NameChange(before: change.after, after: change.before)
@@ -19,7 +21,7 @@ undo_name(change: NameChange) -> NameChange = NameChange(before: change.after, a
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let price = undo_price(PriceChange(before: 1990, after: 1790))
-  let name = undo_name(NameChange(before: "Desk lamp", after: "Reading lamp"))
+  const price = undo_price(PriceChange(before: 1990, after: 1790))
+  const name = undo_name(NameChange(before: "Desk lamp", after: "Reading lamp"))
   @console.print("{price}")
   @console.print("{name}")

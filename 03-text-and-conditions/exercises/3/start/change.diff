@@ -1,18 +1,18 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -76,9 +76,13 @@
+@@ -86,9 +86,13 @@
    do valid_sku("LAMP-")
    expect not result
  
--example "a long name is cut to 24 characters"
-+example "a long name ends with three dots"
+-test "a long name is cut to 24 characters"
++test "a long name ends with three dots"
    do fit_name("Wool rug, 120 by 180 cm, natural")
 -  expect result.len == 24
 +  expect result == "Wool rug, 120 by 180..."
 +
-+example "a cut name still fits the label"
++test "a cut name still fits the label"
 +  do fit_name("Coffee beans, dark roast, whole")
 +  expect result.len <= 24
  
- example "a short name is kept as it is"
+ test "a short name is kept as it is"
    do fit_name("Desk lamp, brass")

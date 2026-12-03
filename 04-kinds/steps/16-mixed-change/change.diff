@@ -3,9 +3,9 @@
 @@ -22,7 +22,7 @@
    uses @console: Console[print]
  =
-   let price: Change[Int] = Change(before: 1990, after: 1790)
--  let name = Change(before: "Desk lamp", after: "Reading lamp")
-+  let name = Change(before: "Desk lamp", after: 1790)
-   let lamps = Count(item: "LAMP-01", units: 3)
-   let shelf = Slot(place: "A-4", amount: 12)
+   const price: Change[Int] = Change(before: 1990, after: 1790)
+-  const name = Change(before: "Desk lamp", after: "Reading lamp")
++  const name = Change(before: "Desk lamp", after: 1790)
+   const lamps = Count(item: "LAMP-01", units: 3)
+   const shelf = Slot(place: "A-4", amount: 12)
    @console.print("{price}")

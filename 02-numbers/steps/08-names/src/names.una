@@ -4,11 +4,11 @@ module names
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let mugs = 6
-  let per_box = 4
-  let boxes = 2
-  let places = boxes * per_box
-  let spare = places - mugs
+  const mugs = 6
+  const per_box = 4
+  const boxes = 2
+  const places = boxes * per_box
+  const spare = places - mugs
   @console.print("{mugs} mugs in {boxes} boxes")
   @console.print("{spare} empty places")
   @console.print("{places - spare} of {places} places taken")

@@ -1,17 +1,17 @@
 --- a/src/slip.una
 +++ b/src/slip.una
 @@ -93,3 +93,14 @@
- example "the total is in cents"
+ test "the total is in cents"
    do total_line(8480)
    expect result == "Total paid: 8480 cents"
 +
 +--- The weight of a parcel, in kilograms and grams: 2350 is "Parcel weight: 2 kg 350 g".
 +pub weight_line(grams: Int) -> Text = "Parcel weight: {grams / 1000} kg {grams mod 1000} g"
 +
-+example "a weight shows whole kilograms and the grams left over"
++test "a weight shows whole kilograms and the grams left over"
 +  do weight_line(2350)
 +  expect result == "Parcel weight: 2 kg 350 g"
 +
-+example "a parcel under one kilogram shows 0 kg"
++test "a parcel under one kilogram shows 0 kg"
 +  do weight_line(800)
 +  expect result == "Parcel weight: 0 kg 800 g"

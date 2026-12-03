@@ -9,11 +9,11 @@
  
  --- Where the customer collects a parcel. Each variant carries what that place needs.
  kind Delivery = AtDoor | AtLocker(locker: Text) | AtStore(store: Text)
-@@ -154,3 +154,7 @@
- example "express changes the speed and nothing else"
-   do express(Parcel(order: "A-1001", grams: 1200, zone: National, speed: Standard, delivery: AtDoor))
-   expect result == Parcel(order: "A-1001", grams: 1200, zone: National, speed: Express, delivery: AtDoor)
+@@ -164,3 +164,7 @@
+   expect result == Parcel(order: "A-1001", grams: 1200, zone: National, speed: Express,
+     delivery: AtDoor
+   )
 +
-+example "overnight costs 1500 in every zone"
++test "overnight costs 1500 in every zone"
 +  do speed_charge(Overnight, zone: Local)
 +  expect result == Charge(item: Overnight, cents: 1500)

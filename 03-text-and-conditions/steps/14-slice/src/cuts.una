@@ -4,7 +4,7 @@ module cuts
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let sku = "COFFEE-05"
+  const sku = "COFFEE-05"
   @console.print(sku.slice(start: 0, end: 6))
   @console.print(sku.slice(start: 7, end: 9))
   @console.print(sku.slice(start: 7, end: sku.len))

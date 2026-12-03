@@ -8,4 +8,4 @@
 +  @console.print(lamp_cents + rug_cents)
    @console.print(closing())
  
- example "the title names the order"
+ test "the title names the order"

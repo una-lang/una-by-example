@@ -1,0 +1,8 @@
+ita search_box
+  version 0.1.0
+  edition 0.5
+
+run
+  entry search_box
+  grants
+    console

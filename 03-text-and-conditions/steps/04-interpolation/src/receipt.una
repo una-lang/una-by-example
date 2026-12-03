@@ -7,11 +7,11 @@ lamp_sku() -> Text = "LAMP-01"
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let units = 3
-  let unit_cents = 1_990
-  let sku = lamp_sku()
-  let gift = true
-  let copies: U8 = 2
+  const units = 3
+  const unit_cents = 1_990
+  const sku = lamp_sku()
+  const gift = true
+  const copies: U8 = 2
   @console.print("{units} x {sku}")
   @console.print("{units} x {unit_cents} cents = {units * unit_cents} cents")
   @console.print("SKU: {lamp_sku()}")

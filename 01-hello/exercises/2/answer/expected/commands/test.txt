@@ -1,12 +1,12 @@
 $ una test .
-example morning "the notices start with the store's name" ... ok
-example morning "the address gives the street" ... ok
-example morning "the greeting is for the morning" ... ok
-example morning "the hours give the opening and the closing time" ... ok
-example morning "the cutoff names the hour" ... ok
-example morning "the offer names what is on sale" ... ok
-example morning "the café keeps its own hours" ... ok
-example morning "the help desk says where to go" ... ok
-example morning "returns are free for 30 days" ... ok
+test morning "the notices start with the store's name" ... ok
+test morning "the address gives the street" ... ok
+test morning "the greeting is for the morning" ... ok
+test morning "the hours give the opening and the closing time" ... ok
+test morning "the cutoff names the hour" ... ok
+test morning "the offer names what is on sale" ... ok
+test morning "the café keeps its own hours" ... ok
+test morning "the help desk says where to go" ... ok
+test morning "returns are free for 30 days" ... ok
 
-9 examples: 9 passed, 0 failed
+9 tests: 9 passed, 0 failed

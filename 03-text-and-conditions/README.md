@@ -1,7 +1,7 @@
 ---
 learn: "3"
 title: Text and conditions
-editions: ["0.2"]
+editions: ["0.5"]
 codes: [U0006, U0007, U0101, U2001, U5001]
 time: 55
 builds: The shelf labels of a store, with cleaned SKUs, names cut to fit, sale prices, prices per kilogram and stock notes
@@ -57,7 +57,7 @@ A text can hold the characters of any language, `é`, `ü` and `×` included, si
 
 ### Why a text is not a number
 
-Some values are written in digits but are not amounts: a postal code, a phone number, the digits of a SKU. You never add them, and every character counts, a leading zero included. Keep a postal code as an `Int`, with `let postal_code = 02134`, and `una check .` refuses it:
+Some values are written in digits but are not amounts: a postal code, a phone number, the digits of a SKU. You never add them, and every character counts, a leading zero included. Keep a postal code as an `Int`, with `const postal_code = 02134`, and `una check .` refuses it:
 
 ```text include="steps/01-postal-number/expected/rendered.txt#L1"
 [U0007] Error: malformed integer literal `02134`
@@ -70,7 +70,7 @@ This is the error of [A number with a leading zero](/learn/numbers/#a-number-wit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let postal_code = "02134"
+  const postal_code = "02134"
   @console.print("Deliver to {postal_code}")
 ```
 
@@ -150,11 +150,11 @@ lamp_sku() -> Text = "LAMP-01"
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let units = 3
-  let unit_cents = 1_990
-  let sku = lamp_sku()
-  let gift = true
-  let copies: U8 = 2
+  const units = 3
+  const unit_cents = 1_990
+  const sku = lamp_sku()
+  const gift = true
+  const copies: U8 = 2
   @console.print("{units} x {sku}")
   @console.print("{units} x {unit_cents} cents = {units * unit_cents} cents")
   @console.print("SKU: {lamp_sku()}")
@@ -192,13 +192,13 @@ Interpolation is also how you join texts. To put a SKU, a bar and a name in one 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let sku = "LAMP-01"
-  let cafe = "Café"
-  let empty = ""
-  let space = " "
+  const sku = "LAMP-01"
+  const cafe = "Café"
+  const empty = ""
+  const space = " "
   @console.print("{sku.len} {cafe.len} {empty.len} {space.len}")
-  let typed = "lamp-01"
-  let escaped = "Caf\u{e9}"
+  const typed = "lamp-01"
+  const escaped = "Caf\u{e9}"
   @console.print("{sku == typed} {cafe == escaped}")
 ```
 
@@ -217,7 +217,7 @@ false true
 - **A text literal is one line.** A text that is not closed by `"` on its own line is U0004. For a text of several lines, write `\n` where each new line starts.
 - **An unknown escape is refused.** `\q` is not an escape, and `una check` reports U0005; a backslash itself is written `\\`.
 - **A brace in a text is an interpolation, or escaped.** A `{` that cannot start an interpolation, such as one followed by a quote, and a `}` outside an interpolation, are U0007, with a repair that writes `\{` or `\}`.
-- **No text literal inside braces.** The quotes of a literal would end the outer text, so `una check` refuses a literal between the braces of an interpolation. Name the text with `let` first, then put the name in the braces, as [A text inside an interpolation](#a-text-inside-an-interpolation-u0006) shows.
+- **No text literal inside braces.** The quotes of a literal would end the outer text, so `una check` refuses a literal between the braces of an interpolation. Name the text with `const` first, then put the name in the braces, as [A text inside an interpolation](#a-text-inside-an-interpolation-u0006) shows.
 
 ### When to use a text
 
@@ -242,9 +242,9 @@ A gift receipt is printed by this `main`:
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let sku = "RUG-07"
-  let units = 2
-  let empty = ""
+  const sku = "RUG-07"
+  const units = 2
+  const empty = ""
   @console.print("{units} x {sku} \{gift\}")
   @console.print("[{empty}] has {empty.len} characters, {sku} has {sku.len}")
   @console.print("Thank you\nCome again")
@@ -280,8 +280,8 @@ Texts come from people and from other systems, and they are messy. A SKU typed a
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let typed = " lamp-01"
-  let catalog = "LAMP-01"
+  const typed = " lamp-01"
+  const catalog = "LAMP-01"
   @console.print("[{typed}] and [{catalog}]")
   @console.print("the same SKU: {typed == catalog}")
 ```
@@ -307,14 +307,14 @@ clean_sku(raw: Text) -> Text = raw.trim.to_upper
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let typed = " lamp-01"
+  const typed = " lamp-01"
   @console.print("[{trim(typed)}]")
   @console.print("[{typed.trim()}]")
   @console.print("[{typed.trim}]")
   @console.print("[{to_upper(trim(typed))}]")
   @console.print("[{typed.trim.to_upper}]")
   @console.print("[{clean_sku(typed)}] [{typed.clean_sku}]")
-  let catalog = "LAMP-01"
+  const catalog = "LAMP-01"
   @console.print("the same SKU: {typed.clean_sku == catalog}")
 ```
 
@@ -359,14 +359,14 @@ A call with more arguments keeps their labels inside the parentheses: `sku.start
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let padded = "  oak desk  "
+  const padded = "  oak desk  "
   @console.print("[{padded}]")
   @console.print("[{padded.trim}]")
   @console.print("[{padded.trim_start}]")
   @console.print("[{padded.trim_end}]")
-  let typed = "\t RUG-07 \n"
+  const typed = "\t RUG-07 \n"
   @console.print("[{typed.trim}]")
-  let blank = "   "
+  const blank = "   "
   @console.print("[{blank.trim}] has {blank.trim.len} characters")
 ```
 
@@ -390,11 +390,11 @@ The space between `oak` and `desk` stays: trimming touches the ends only. The ta
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let typed = "lamp-01"
+  const typed = "lamp-01"
   @console.print(typed.to_upper)
-  let shouted = "WOOL RUG, Natural"
+  const shouted = "WOOL RUG, Natural"
   @console.print(shouted.to_lower)
-  let cafe = "Café crème"
+  const cafe = "Café crème"
   @console.print("{cafe.to_upper}: {cafe.len} characters, then {cafe.to_upper.len}")
 ```
 
@@ -420,16 +420,16 @@ These four answer a question about a text, with `true` or `false`:
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let sku = "COFFEE-05"
-  let food = sku.starts_with(prefix: "COFFEE-")
-  let small = sku.ends_with(suffix: "-05")
-  let dash = sku.contains_text(part: "-")
+  const sku = "COFFEE-05"
+  const food = sku.starts_with(prefix: "COFFEE-")
+  const small = sku.ends_with(suffix: "-05")
+  const dash = sku.contains_text(part: "-")
   @console.print("starts with COFFEE-: {food}, ends with -05: {small}, has a dash: {dash}")
-  let lower = sku.starts_with(prefix: "coffee-")
+  const lower = sku.starts_with(prefix: "coffee-")
   @console.print("starts with coffee-: {lower}")
-  let count = "0042"
-  let typed = "42 "
-  let empty = ""
+  const count = "0042"
+  const typed = "42 "
+  const empty = ""
   @console.print("only digits: {count.is_digits}, {typed.is_digits}, {empty.is_digits}")
 ```
 
@@ -441,7 +441,7 @@ only digits: true, false, true
 
 The search is exact: `"coffee-"` is not found at the start of `"COFFEE-05"`, since the case differs. `"42 "` is not all digits, because of its space. `is_digits` of the empty text is `true`: it has no character that is not a digit.
 
-Each answer is named with `let` before it is printed, such as `let food = sku.starts_with(prefix: "COFFEE-")`. The call holds a text literal, `"COFFEE-"`, and a text literal cannot stand inside the braces of an interpolation; the name can.
+Each answer is named with `const` before it is printed, such as `const food = sku.starts_with(prefix: "COFFEE-")`. The call holds a text literal, `"COFFEE-"`, and a text literal cannot stand inside the braces of an interpolation; the name can.
 
 ### Replacing: `replace`
 
@@ -452,13 +452,13 @@ Each answer is named with `let` before it is printed, such as `let food = sku.st
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let name = "Oak desk, oak legs"
+  const name = "Oak desk, oak legs"
   @console.print(name.replace(pattern: "oak", by: "walnut"))
   @console.print(name.replace(pattern: "Oak", by: "Walnut"))
   @console.print(name.replace(pattern: "pine", by: "walnut"))
-  let typed = "lamp 01"
+  const typed = "lamp 01"
   @console.print(typed.replace(pattern: " ", by: "-"))
-  let draft = "RUG-07 (draft)"
+  const draft = "RUG-07 (draft)"
   @console.print(draft.replace(pattern: " (draft)", by: ""))
 ```
 
@@ -502,7 +502,7 @@ The message names what the call needs, `part.len > 0`, and says that the checker
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let sku = "COFFEE-05"
+  const sku = "COFFEE-05"
   @console.print(sku.slice(start: 0, end: 6))
   @console.print(sku.slice(start: 7, end: 9))
   @console.print(sku.slice(start: 7, end: sku.len))
@@ -553,7 +553,7 @@ The message writes out what `slice` needs, with the call's own values in place o
 | `t.replace(pattern: p, by: r)` | `Text` | `p` is not empty |
 | `t.slice(start: a, end: b)` | `Text`, the characters from `a` up to `b` | `0 <= a`, `a <= b`, `b <= t.len` |
 
-The prelude has a few more text functions, whose results are values of later chapters. `split`, `chars` and `bytes` give a **list**, a sequence of values ([chapter 10](/learn/collections/#s10-1)). `find` and `to_int` give an `Option`, a value that may be missing, as when a text holds no number ([chapter 7](/learn/failure/#s7-1)). Most of the text functions of this section came with edition `0.2`, the edition of every package in this book.
+The prelude has a few more text functions, whose results are values of later chapters. `split`, `chars` and `bytes` give a **list**, a sequence of values ([chapter 10](/learn/collections/#s10-1)). `find` and `to_int` give an `Option`, a value that may be missing, as when a text holds no number ([chapter 7](/learn/failure/#s7-1)). Every text function of this section is in edition `0.5`, the edition of this chapter's packages.
 
 ### A search box
 
@@ -572,17 +572,21 @@ pub matches(name: Text, typed: Text) -> Bool = name.to_lower.contains_text(part:
 
 --- The last part of a product's web address: the name in small letters, with dashes for the
 --- comma and the spaces.
-pub web_name(name: Text) -> Text = name.trim.to_lower.replace(pattern: ",", by: "").replace(pattern: " ", by: "-")
+pub web_name(name: Text) -> Text = name.trim.to_lower.replace(pattern: ",",
+  by: ""
+).replace(pattern: " ", by: "-")
 
 --- The line the search shows for one product and one search.
-pub search_line(name: Text, typed: Text) -> Text = "[{typed}] in {name}: {matches(name, typed: typed)}"
+pub search_line(name: Text,
+  typed: Text
+) -> Text = "[{typed}] in {name}: {matches(name, typed: typed)}"
 
 --- Prints four searches, and the web address of a product.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = "Desk lamp, Brass"
-  let rug = "Wool rug, natural"
+  const lamp = "Desk lamp, Brass"
+  const rug = "Wool rug, natural"
   @console.print(search_line(lamp, typed: "LAMP "))
   @console.print(search_line(rug, typed: "LAMP "))
   @console.print(search_line(rug, typed: " wool"))
@@ -629,10 +633,10 @@ A product name is typed with stray spaces:
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let typed = "  Wool Rug "
+  const typed = "  Wool Rug "
   @console.print(typed.trim.to_lower.replace(pattern: " ", by: "-"))
-  let code = typed.trim.to_upper
-  let wool = code.starts_with(prefix: "WOOL")
+  const code = typed.trim.to_upper
+  const wool = code.starts_with(prefix: "WOOL")
   @console.print("{code.len} {wool}")
 ```
 
@@ -691,13 +695,13 @@ pub in_stock(units: Int) -> Bool = units > 0
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let units = 3
+  const units = 3
   @console.print("{units == 3} {units != 3} {units < 3} {units <= 3} {units > 3} {units >= 3}")
   @console.print("{true and true} {true and false} {false and false}")
   @console.print("{true or false} {false or false}")
   @console.print("{not true} {not false}")
   @console.print("{in_stock(units)} {in_stock(0)} {not in_stock(0)}")
-  let few = units < 5
+  const few = units < 5
   @console.print("few left: {few}")
   @console.print("{units > 1 and units < 5} {units < 1 or units > 5}")
 ```
@@ -745,9 +749,9 @@ Three operators join conditions into larger ones:
 
 `in_stock(units: Int) -> Bool = units > 0` is a function whose result is a `Bool`. A call of it, `in_stock(0)`, is a condition like any other, and `not in_stock(0)` asks the opposite question. Naming a condition this way, after the question it answers, is how a program keeps a rule in one place.
 
-#### Naming a condition with `let`
+#### Naming a condition with `const`
 
-`let few = units < 5` names a condition, as `let` names any value ([section 2.1](/learn/numbers/#s2-1)). `few` is a `Bool`, and you can use it wherever a condition goes.
+`const few = units < 5` names a condition, as `const` names any value ([section 2.1](/learn/numbers/#s2-1)). `few` is a `Bool`, and you can use it wherever a condition goes.
 
 #### The order of operations
 
@@ -762,16 +766,16 @@ When a condition mixes operators, Una works it out in this order: arithmetic fir
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = "LAMP-01"
-  let rug = "RUG-07"
+  const lamp = "LAMP-01"
+  const rug = "RUG-07"
   @console.print("{lamp < rug} {rug < lamp}")
-  let small = "lamp-01"
+  const small = "lamp-01"
   @console.print("{lamp == small} {lamp < small}")
-  let ten = "10"
-  let nine = "9"
+  const ten = "10"
+  const nine = "9"
   @console.print("{ten < nine} {10 < 9}")
-  let short = "LAMP"
-  let empty = ""
+  const short = "LAMP"
+  const empty = ""
   @console.print("{short < lamp} {empty < short}")
 ```
 
@@ -807,16 +811,16 @@ pub looks_like_sku(typed: Text) -> Bool = typed.trim.len >= 4 and typed.contains
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let home = ships_free(12_000, domestic: true)
-  let abroad = ships_free(12_000, domestic: false)
+  const home = ships_free(12_000, domestic: true)
+  const abroad = ships_free(12_000, domestic: false)
   @console.print("12000 cents: free at home {home}, free abroad {abroad}")
-  let gift = needs_signature(30_000, gift: true)
-  let plain = needs_signature(30_000, gift: false)
+  const gift = needs_signature(30_000, gift: true)
+  const plain = needs_signature(30_000, gift: false)
   @console.print("30000 cents: a signature as a gift {gift}, otherwise {plain}")
-  let pays = not ships_free(2_500, domestic: true)
+  const pays = not ships_free(2_500, domestic: true)
   @console.print("2500 cents pays for shipping: {pays}")
-  let typed = " lamp-01"
-  let word = "lamp"
+  const typed = " lamp-01"
+  const word = "lamp"
   @console.print("{looks_like_sku(typed)} {looks_like_sku(word)}")
 ```
 
@@ -916,8 +920,8 @@ This is the division obligation of [section 2.2](/learn/numbers/#s2-2): the chec
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let units = 3
-  let gift = true
+  const units = 3
+  const gift = true
   @console.print("{not units > 5}")
   @console.print("{not gift or units > 5}")
   @console.print("{units < 2 or units < 5 and gift}")
@@ -946,7 +950,7 @@ Two words name its parts:
 - the **condition**, after `if`: a `Bool`;
 - the **branches**: the value after `then`, which is the answer when the condition is `true`, and the value after `else`, which is the answer when it is `false`.
 
-Only the branch the condition picks is worked out. The other is skipped. An `if` is an **expression**: a piece of code that gives a value, as `2 + 3` or a call does. So an `if` can stand wherever a value goes: as the body of a function, after `let`, as an argument, or as part of a larger expression.
+Only the branch the condition picks is worked out. The other is skipped. An `if` is an **expression**: a piece of code that gives a value, as `2 + 3` or a call does. So an `if` can stand wherever a value goes: as the body of a function, after `const`, as an argument, or as part of a larger expression.
 
 ### Why a program chooses
 
@@ -999,7 +1003,7 @@ box_for(grams: Int) -> Text
   if grams <= 1_000
     "small box"
   else if grams <= 5_000
-    let kilos = (grams + 999) / 1_000
+    const kilos = (grams + 999) / 1_000
     "medium box for {kilos} kg"
   else
     "large box"
@@ -1012,8 +1016,8 @@ pub main() -> Unit
   @console.print("{zone_name(1)}, {zone_name(2)}, {zone_name(7)}")
   @console.print("{handling(4_500)}, {handling(12_000)}")
   @console.print("{box_for(800)}; {box_for(3_200)}; {box_for(9_000)}")
-  let units = 1
-  let word = if units == 1 then "unit" else "units"
+  const units = 1
+  const word = if units == 1 then "unit" else "units"
   @console.print("{units} {word}")
   @console.print(if units > 10 then "a bulk order" else "a regular order")
 ```
@@ -1039,9 +1043,9 @@ The value after `else` may be another `if`. `if zone == 1 then "home" else if zo
 
 `190 + (if goods >= 10_000 then 0 else 300)` adds the result of the `if` to 190. The parentheses are required when an `if` is one part of a larger expression, so that the reader and the checker see where it ends. An order of 4500 cents pays 190 plus 300, and one of 12000 cents pays 190 plus 0.
 
-#### After `let`, and as an argument
+#### After `const`, and as an argument
 
-`let word = if units == 1 then "unit" else "units"` names the value an `if` gives. `@console.print(if units > 10 then "a bulk order" else "a regular order")` passes it to a call. In both places the `if` is the whole value, so it needs no parentheses.
+`const word = if units == 1 then "unit" else "units"` names the value an `if` gives. `@console.print(if units > 10 then "a bulk order" else "a regular order")` passes it to a call. In both places the `if` is the whole value, so it needs no parentheses.
 
 #### Over several lines: a block in each branch
 
@@ -1054,7 +1058,7 @@ box_for(grams: Int) -> Text
   if grams <= 1_000
     "small box"
   else if grams <= 5_000
-    let kilos = (grams + 999) / 1_000
+    const kilos = (grams + 999) / 1_000
     "medium box for {kilos} kg"
   else
     "large box"
@@ -1064,7 +1068,7 @@ The form has four rules:
 
 1. **The condition goes on the `if` line, with no `then`.** `if grams <= 1_000` ends the line.
 2. **Each branch is indented two spaces** under its `if`, `else if` or `else`, which each stand on a line of their own.
-3. **A branch may hold several lines, a block.** Its lines run in order, from the top, and its value is its last line: the lines before it are steps, such as a `let`. The middle branch names `kilos` with `let`, then gives the text. A function's body of several lines works the same way, as [section 6.2](/learn/functions/#s6-2) shows in full.
+3. **A branch may hold several lines, a block.** Its lines run in order, from the top, and its value is its last line: the lines before it are steps, such as a `const`. The middle branch names `kilos` with `const`, then gives the text. A function's body of several lines works the same way, as [section 6.2](/learn/functions/#s6-2) shows in full.
 4. **The whole `if` still gives one value**, so it still has its `else`, and every branch gives the same type.
 
 A `then` at the end of the `if` line, against rule 1, is U0101:
@@ -1087,7 +1091,7 @@ Leave out the last `else`, against rule 4, and the check reports U0101 where the
 small box; medium box for 4 kg; large box
 ```
 
-3200 grams is above 1000 and not above 5000, so the middle branch runs: it rounds the weight up to 4 started kilograms. `/` drops the fraction ([section 2.2](/learn/numbers/#s2-2)), so adding 999 grams before dividing counts every started kilogram: 3200 plus 999 is 4199, and 4199 / 1000 is 4. Use this form when a branch needs a `let` or would make one line hard to read. Both forms are canonical: `una fmt .` keeps whichever one you wrote.
+3200 grams is above 1000 and not above 5000, so the middle branch runs: it rounds the weight up to 4 started kilograms. `/` drops the fraction ([section 2.2](/learn/numbers/#s2-2)), so adding 999 grams before dividing counts every started kilogram: 3200 plus 999 is 4199, and 4199 / 1000 is 4. Use this form when a branch needs a `const` or would make one line hard to read. Both forms are canonical: `una fmt .` keeps whichever one you wrote.
 
 Una has one more form of `if`, over several lines and with no `else`, which runs its lines only when the condition holds, and `when`, which chooses by the shape of a value. [Chapter 8](/learn/choices/#s8-1) covers every form of `if`, and [section 4.3](/learn/kinds/#s4-3) introduces `when`.
 
@@ -1131,11 +1135,11 @@ The two branches are two possible values of one expression, so they must have on
 
 ```text include="steps/30-two-types/expected/rendered.txt#L1-L6"
 [U2001] Error: expected `Text`, found `Int`
-    ╭─[ src/choices.una:20:45 ]
+    ╭─[ src/choices.una:20:47 ]
     │
- 20 │   let word = if units == 1 then "unit" else 2
-    │                                             ┬
-    │                                             ╰── expected `Text`, found `Int`
+ 20 │   const word = if units == 1 then "unit" else 2
+    │                                               ┬
+    │                                               ╰── expected `Text`, found `Int`
 ```
 
 The `then` branch is a `Text`, so the checker expects a `Text` from the `else` branch too, and reports the `Int` it found there. A choice between `"unit"` and `"units"` is a choice between two texts.
@@ -1196,7 +1200,7 @@ pub units_word(count: Int) -> Text = if count == 1 then "unit" else "units"
 --- What a product page says about the stock of a product.
 pub availability(on_hand: Int) -> Text
 =
-  let few = "only {on_hand} {units_word(on_hand)} left"
+  const few = "only {on_hand} {units_word(on_hand)} left"
   if on_hand <= 0 then "out of stock" else if on_hand < 5 then few else "in stock"
 
 --- Prints what the product page says for four stock levels.
@@ -1210,7 +1214,7 @@ pub main() -> Unit
 ```
 
 1. **`if count == 1 then "unit" else "units"`.** The one-line form as a function's whole body: the word that goes with a count.
-2. **`let few = "only {on_hand} {units_word(on_hand)} left"`.** The long form of a function may name values with `let` before its last line, and the last line is the function's result ([section 6.2](/learn/functions/#s6-2)). Naming the sentence keeps the `if` short.
+2. **`const few = "only {on_hand} {units_word(on_hand)} left"`.** The long form of a function may name values with `const` before its last line, and the last line is the function's result ([section 6.2](/learn/functions/#s6-2)). Naming the sentence keeps the `if` short.
 3. **`if on_hand <= 0 then "out of stock" else if on_hand < 5 then few else "in stock"`.** Three cases, tried in order: an empty shelf, then a shelf with a few units, then every other.
 :::
 
@@ -1246,7 +1250,8 @@ Each stock level now gets the sentence that fits it, and the rule for each case 
 
 ```una include="steps/34-if-check/src/wrapping.una#wrap_fee" title="src/wrapping.una"
 --- The gift-wrapping fee of an order: nothing without a gift, 150 cents a unit, 500 at most.
-wrap_fee(units: Int, gift: Bool) -> Int = if not gift then 0 else if units > 3 then 500 else 150 * units
+wrap_fee(units: Int,
+  gift: Bool
 ```
 
 `main` prints `wrap_fee(2, gift: true)`, `wrap_fee(5, gift: true)` and `wrap_fee(5, gift: false)`, separated by commas. Predict the line.
@@ -1272,7 +1277,7 @@ Every section of this chapter has its part:
 - `Bool` rules, from [section 3.3](#s3-3), say when a discount is a sale and when a SKU looks right;
 - `if`, from [section 3.4](#s3-4), chooses the price, the note and the line, and guards the cut and the division.
 
-The program is one module, `labels`, in a package whose `una.toml` names it as the entry, as in [chapter 1](/learn/hello/#making-the-package).
+The program is one module, `labels`, in a package whose `ita.una` names it as the entry, as in [chapter 1](/learn/hello/#making-the-package).
 
 ### Cleaning and checking the SKU
 
@@ -1284,8 +1289,8 @@ pub clean_sku(raw: Text) -> Text = raw.trim.to_upper
 --- that is neither the first character nor the last, as in "LAMP-01".
 pub valid_sku(sku: Text) -> Bool
 =
-  let dash = "-"
-  let inside = not sku.starts_with(prefix: dash) and not sku.ends_with(suffix: dash)
+  const dash = "-"
+  const inside = not sku.starts_with(prefix: dash) and not sku.ends_with(suffix: dash)
   sku.len >= 4 and sku.contains_text(part: dash) and inside
 ```
 
@@ -1320,9 +1325,9 @@ pub per_kilo(cents: Int, grams: Int) -> Int = if grams > 0 then cents * 1000 / g
 --- of a kilogram for a product sold by weight, or else the price alone.
 pub price_text(cents: Int, percent: Int, grams: Int) -> Text
 =
-  let regular = money(cents)
-  let sale = "{regular}, now {money(sale_cents(cents, percent: percent))} ({percent}% off)"
-  let weighed = "{regular} ({money(per_kilo(cents, grams: grams))} per kg)"
+  const regular = money(cents)
+  const sale = "{regular}, now {money(sale_cents(cents, percent: percent))} ({percent}% off)"
+  const weighed = "{regular} ({money(per_kilo(cents, grams: grams))} per kg)"
   if on_sale(percent) then sale else if grams > 0 then weighed else regular
 ```
 
@@ -1340,9 +1345,9 @@ pub stock_note(units: Int) -> Text = if units <= 0 then "sold out" else "only {u
 --- and a shelf with fewer than five units gets a note on its stock.
 pub shelf_label(raw: Text, name: Text, cents: Int, percent: Int, grams: Int, units: Int) -> Text
 =
-  let sku = clean_sku(raw)
-  let line = "{sku} | {fit_name(name)} | {price_text(cents, percent: percent, grams: grams)}"
-  let noted = if units < 5 then "{line} | {stock_note(units)}" else line
+  const sku = clean_sku(raw)
+  const line = "{sku} | {fit_name(name)} | {price_text(cents, percent: percent, grams: grams)}"
+  const noted = if units < 5 then "{line} | {stock_note(units)}" else line
   if valid_sku(sku) then noted else "{name}: check the SKU \"{raw}\""
 ```
 
@@ -1355,11 +1360,21 @@ pub shelf_label(raw: Text, name: Text, cents: Int, percent: Int, grams: Int, uni
 pub main() -> Unit
   uses @console: Console[print]
 =
-  @console.print(shelf_label(" lamp-01", name: "Desk lamp, brass", cents: 1990, percent: 0, grams: 0, units: 12))
-  @console.print(shelf_label("rug-07 ", name: "Wool rug, 120 by 180 cm, natural", cents: 4500, percent: 15, grams: 0, units: 2))
-  @console.print(shelf_label("coffee-05", name: "Coffee beans, dark roast", cents: 1250, percent: 0, grams: 500, units: 30))
-  @console.print(shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0, grams: 0, units: 0))
-  @console.print(shelf_label("mug 4", name: "Tea mug, blue", cents: 650, percent: 0, grams: 0, units: 8))
+  @console.print(shelf_label(" lamp-01", name: "Desk lamp, brass", cents: 1990, percent: 0,
+      grams: 0, units: 12
+    ))
+  @console.print(shelf_label("rug-07 ", name: "Wool rug, 120 by 180 cm, natural", cents: 4500,
+      percent: 15, grams: 0, units: 2
+    ))
+  @console.print(shelf_label("coffee-05", name: "Coffee beans, dark roast", cents: 1250, percent: 0,
+      grams: 500, units: 30
+    ))
+  @console.print(shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0,
+      grams: 0, units: 0
+    ))
+  @console.print(shelf_label("mug 4", name: "Tea mug, blue", cents: 650, percent: 0, grams: 0,
+      units: 8
+    ))
 ```
 
 Each step prints one label. Every value of a label is an argument of `shelf_label`, labeled after the first, as in [chapter 1](/learn/hello/#parameters-and-labels-at-the-call), so a reader sees which number is the price and which the discount.
@@ -1394,8 +1409,8 @@ pub clean_sku(raw: Text) -> Text = raw.trim.to_upper
 --- that is neither the first character nor the last, as in "LAMP-01".
 pub valid_sku(sku: Text) -> Bool
 =
-  let dash = "-"
-  let inside = not sku.starts_with(prefix: dash) and not sku.ends_with(suffix: dash)
+  const dash = "-"
+  const inside = not sku.starts_with(prefix: dash) and not sku.ends_with(suffix: dash)
   sku.len >= 4 and sku.contains_text(part: dash) and inside
 
 --- A product name cut to the 24 characters a label has room for.
@@ -1418,9 +1433,9 @@ pub per_kilo(cents: Int, grams: Int) -> Int = if grams > 0 then cents * 1000 / g
 --- of a kilogram for a product sold by weight, or else the price alone.
 pub price_text(cents: Int, percent: Int, grams: Int) -> Text
 =
-  let regular = money(cents)
-  let sale = "{regular}, now {money(sale_cents(cents, percent: percent))} ({percent}% off)"
-  let weighed = "{regular} ({money(per_kilo(cents, grams: grams))} per kg)"
+  const regular = money(cents)
+  const sale = "{regular}, now {money(sale_cents(cents, percent: percent))} ({percent}% off)"
+  const weighed = "{regular} ({money(per_kilo(cents, grams: grams))} per kg)"
   if on_sale(percent) then sale else if grams > 0 then weighed else regular
 
 --- A note on the stock left, for a shelf with fewer than five units.
@@ -1430,132 +1445,142 @@ pub stock_note(units: Int) -> Text = if units <= 0 then "sold out" else "only {u
 --- and a shelf with fewer than five units gets a note on its stock.
 pub shelf_label(raw: Text, name: Text, cents: Int, percent: Int, grams: Int, units: Int) -> Text
 =
-  let sku = clean_sku(raw)
-  let line = "{sku} | {fit_name(name)} | {price_text(cents, percent: percent, grams: grams)}"
-  let noted = if units < 5 then "{line} | {stock_note(units)}" else line
+  const sku = clean_sku(raw)
+  const line = "{sku} | {fit_name(name)} | {price_text(cents, percent: percent, grams: grams)}"
+  const noted = if units < 5 then "{line} | {stock_note(units)}" else line
   if valid_sku(sku) then noted else "{name}: check the SKU \"{raw}\""
 
 --- Prints the labels of five products.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  @console.print(shelf_label(" lamp-01", name: "Desk lamp, brass", cents: 1990, percent: 0, grams: 0, units: 12))
-  @console.print(shelf_label("rug-07 ", name: "Wool rug, 120 by 180 cm, natural", cents: 4500, percent: 15, grams: 0, units: 2))
-  @console.print(shelf_label("coffee-05", name: "Coffee beans, dark roast", cents: 1250, percent: 0, grams: 500, units: 30))
-  @console.print(shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0, grams: 0, units: 0))
-  @console.print(shelf_label("mug 4", name: "Tea mug, blue", cents: 650, percent: 0, grams: 0, units: 8))
+  @console.print(shelf_label(" lamp-01", name: "Desk lamp, brass", cents: 1990, percent: 0,
+      grams: 0, units: 12
+    ))
+  @console.print(shelf_label("rug-07 ", name: "Wool rug, 120 by 180 cm, natural", cents: 4500,
+      percent: 15, grams: 0, units: 2
+    ))
+  @console.print(shelf_label("coffee-05", name: "Coffee beans, dark roast", cents: 1250, percent: 0,
+      grams: 500, units: 30
+    ))
+  @console.print(shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0,
+      grams: 0, units: 0
+    ))
+  @console.print(shelf_label("mug 4", name: "Tea mug, blue", cents: 650, percent: 0, grams: 0,
+      units: 8
+    ))
 
-example "a SKU loses its spaces and is written in capitals"
+test "a SKU loses its spaces and is written in capitals"
   do clean_sku("  lamp-01 ")
   expect result == "LAMP-01"
 
-example "a SKU with a dash inside it looks right"
+test "a SKU with a dash inside it looks right"
   do valid_sku("RUG-07")
   expect result
 
-example "a SKU without a dash does not"
+test "a SKU without a dash does not"
   do valid_sku("MUG 4")
   expect not result
 
-example "a SKU that ends with its dash does not either"
+test "a SKU that ends with its dash does not either"
   do valid_sku("LAMP-")
   expect not result
 
-example "a long name is cut to 24 characters"
+test "a long name is cut to 24 characters"
   do fit_name("Wool rug, 120 by 180 cm, natural")
   expect result.len == 24
 
-example "a short name is kept as it is"
+test "a short name is kept as it is"
   do fit_name("Desk lamp, brass")
   expect result == "Desk lamp, brass"
 
-example "an amount keeps the zero of its cents"
+test "an amount keeps the zero of its cents"
   do money(1205)
   expect result == "12.05"
 
-example "a discount over 90 percent is not a sale"
+test "a discount over 90 percent is not a sale"
   do on_sale(95)
   expect not result
 
-example "a discount rounds down to a whole cent"
+test "a discount rounds down to a whole cent"
   do sale_cents(1999, percent: 15)
   expect result == 1699
 
-example "a product not sold by weight has no price per kilogram"
+test "a product not sold by weight has no price per kilogram"
   do per_kilo(1990, grams: 0)
   expect result == 0
 
-example "a sale shows the old and the new price"
+test "a sale shows the old and the new price"
   do price_text(4500, percent: 15, grams: 0)
   expect result == "45.00, now 38.25 (15% off)"
 
-example "an empty shelf is sold out"
+test "an empty shelf is sold out"
   do stock_note(0)
   expect result == "sold out"
 
-example "a SKU that does not look right asks for a check"
+test "a SKU that does not look right asks for a check"
   do shelf_label("mug 4", name: "Tea mug", cents: 650, percent: 0, grams: 0, units: 8)
   expect result == "Tea mug: check the SKU \"mug 4\""
 ```
 
 ## 3.6 Testing it
 
-### Examples for each rule
+### Tests for each rule
 
-Every function of the program but `main` gives back a value and prints nothing, so each one can have examples, in the form of [section 1.7](/learn/hello/#s1-7): `do` a call, then `expect` what must hold. The examples aim at the edges, where values go wrong:
+Every function of the program but `main` gives back a value and prints nothing, so each one can have tests, in the form of [section 1.7](/learn/hello/#s1-7): `do` a call, then `expect` what must hold. The tests aim at the edges, where values go wrong:
 
-```una include="day-to-day/src/labels.una#L63-L81" title="day-to-day/src/labels.una" caption="the first five examples"
-example "a SKU loses its spaces and is written in capitals"
+```una include="day-to-day/src/labels.una#L73-L91" title="day-to-day/src/labels.una" caption="the first five tests"
+test "a SKU loses its spaces and is written in capitals"
   do clean_sku("  lamp-01 ")
   expect result == "LAMP-01"
 
-example "a SKU with a dash inside it looks right"
+test "a SKU with a dash inside it looks right"
   do valid_sku("RUG-07")
   expect result
 
-example "a SKU without a dash does not"
+test "a SKU without a dash does not"
   do valid_sku("MUG 4")
   expect not result
 
-example "a SKU that ends with its dash does not either"
+test "a SKU that ends with its dash does not either"
   do valid_sku("LAMP-")
   expect not result
 
-example "a long name is cut to 24 characters"
+test "a long name is cut to 24 characters"
   do fit_name("Wool rug, 120 by 180 cm, natural")
   expect result.len == 24
 ```
 
 - "a SKU loses its spaces and is written in capitals" gives `clean_sku` a value with spaces at both ends.
-- The three examples of `valid_sku` cover a right SKU and two wrong ones, one for each part of the rule.
+- The three tests of `valid_sku` cover a right SKU and two wrong ones, one for each part of the rule.
 - "a long name is cut to 24 characters" checks the length of the result, `result.len`, not its text: the width is what matters.
 
-The other examples cover the rest: a price whose cents are under ten, a discount over 90 percent, the rounding of a sale, a product not sold by weight, a sale's price text, an empty shelf, and a label for a SKU that does not look right.
+The other tests cover the rest: a price whose cents are under ten, a discount over 90 percent, the rounding of a sale, a product not sold by weight, a sale's price text, an empty shelf, and a label for a SKU that does not look right.
 
 ### `expect` takes a condition
 
-The line after `expect` is a condition, a `Bool`, and the example passes when it is `true`. `expect result == "LAMP-01"` is a comparison, as in [chapter 1](/learn/hello/#s1-7). When the function itself gives a `Bool`, the result is already the condition: `expect result` says that `valid_sku("RUG-07")` must be `true`, and `expect not result` that `valid_sku("MUG 4")` must be `false`. Write them this way, not `expect result == true`, as you write `domestic` and not `domestic == true`.
+The line after `expect` is a condition, a `Bool`, and the test passes when it is `true`. `expect result == "LAMP-01"` is a comparison, as in [chapter 1](/learn/hello/#s1-7). When the function itself gives a `Bool`, the result is already the condition: `expect result` says that `valid_sku("RUG-07")` must be `true`, and `expect not result` that `valid_sku("MUG 4")` must be `false`. Write them this way, not `expect result == true`, as you write `domestic` and not `domestic == true`.
 
-### Running the examples
+### Running the tests
 
 In the `day-to-day` directory, `una test .` prints:
 
 ```text include="day-to-day/expected/commands/test.txt#L2-L16"
-example labels "a SKU loses its spaces and is written in capitals" ... ok
-example labels "a SKU with a dash inside it looks right" ... ok
-example labels "a SKU without a dash does not" ... ok
-example labels "a SKU that ends with its dash does not either" ... ok
-example labels "a long name is cut to 24 characters" ... ok
-example labels "a short name is kept as it is" ... ok
-example labels "an amount keeps the zero of its cents" ... ok
-example labels "a discount over 90 percent is not a sale" ... ok
-example labels "a discount rounds down to a whole cent" ... ok
-example labels "a product not sold by weight has no price per kilogram" ... ok
-example labels "a sale shows the old and the new price" ... ok
-example labels "an empty shelf is sold out" ... ok
-example labels "a SKU that does not look right asks for a check" ... ok
+test labels "a SKU loses its spaces and is written in capitals" ... ok
+test labels "a SKU with a dash inside it looks right" ... ok
+test labels "a SKU without a dash does not" ... ok
+test labels "a SKU that ends with its dash does not either" ... ok
+test labels "a long name is cut to 24 characters" ... ok
+test labels "a short name is kept as it is" ... ok
+test labels "an amount keeps the zero of its cents" ... ok
+test labels "a discount over 90 percent is not a sale" ... ok
+test labels "a discount rounds down to a whole cent" ... ok
+test labels "a product not sold by weight has no price per kilogram" ... ok
+test labels "a sale shows the old and the new price" ... ok
+test labels "an empty shelf is sold out" ... ok
+test labels "a SKU that does not look right asks for a check" ... ok
 
-13 examples: 13 passed, 0 failed
+13 tests: 13 passed, 0 failed
 ```
 
 ## 3.7 Common mistakes
@@ -1571,19 +1596,19 @@ Build the start of the label with `+`, as some languages allow:
 --- a/src/labels.una
 +++ b/src/labels.una
 @@ -48,3 +48,3 @@
-   let sku = clean_sku(raw)
--  let line = "{sku} | {fit_name(name)} | {price_text(cents, percent: percent, grams: grams)}"
-+  let line = sku + " | " + fit_name(name)
-   let noted = if units < 5 then "{line} | {stock_note(units)}" else line
+   const sku = clean_sku(raw)
+-  const line = "{sku} | {fit_name(name)} | {price_text(cents, percent: percent, grams: grams)}"
++  const line = sku + " | " + fit_name(name)
+   const noted = if units < 5 then "{line} | {stock_note(units)}" else line
 ```
 
 ```text include="mistakes/1/expected/rendered.txt#L1-L9"
 [U2001] Error: an operand of `+` must be `Int`, found `Text`
-    ╭─[ src/labels.una:49:14 ]
+    ╭─[ src/labels.una:49:16 ]
     │
- 49 │   let line = sku + " | " + fit_name(name)
-    │              ─┬─
-    │               ╰─── an operand of `+` must be `Int`, found `Text`
+ 49 │   const line = sku + " | " + fit_name(name)
+    │                ─┬─
+    │                 ╰─── an operand of `+` must be `Int`, found `Text`
     │
     │ Note: run `una explain U2001` for an explanation
 ────╯
@@ -1602,20 +1627,22 @@ Print a label through an interpolation, with its arguments written in place:
 ```diff include="day-to-day..mistakes/2:src/labels.una" context="1"
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -59,3 +59,3 @@
-   @console.print(shelf_label("coffee-05", name: "Coffee beans, dark roast", cents: 1250, percent: 0, grams: 500, units: 30))
--  @console.print(shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0, grams: 0, units: 0))
+@@ -65,5 +65,3 @@
+     ))
+-  @console.print(shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0,
+-      grams: 0, units: 0
+-    ))
 +  @console.print("{shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0, grams: 0, units: 0)}")
-   @console.print(shelf_label("mug 4", name: "Tea mug, blue", cents: 650, percent: 0, grams: 0, units: 8))
+   @console.print(shelf_label("mug 4", name: "Tea mug, blue", cents: 650, percent: 0, grams: 0,
 ```
 
 ```text include="mistakes/2/expected/rendered.txt#L1-L9"
-[U0006] Error: text literal inside interpolation; bind it with `let` and interpolate the name
-    ╭─[ src/labels.una:60:32 ]
+[U0006] Error: text literal inside interpolation; bind it with `const` and interpolate the name
+    ╭─[ src/labels.una:66:32 ]
     │
- 60 │   @console.print("{shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0, grams: 0, units: 0)}")
+ 66 │   @console.print("{shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0, grams: 0, units: 0)}")
     │                                ────┬────
-    │                                    ╰────── text literal inside interpolation; bind it with `let` and interpolate the name
+    │                                    ╰────── text literal inside interpolation; bind it with `const` and interpolate the name
     │
     │ Note: run `una explain U0006` for an explanation
 ────╯
@@ -1623,7 +1650,7 @@ Print a label through an interpolation, with its arguments written in place:
 
 *Why:* the braces of an interpolation cannot hold a text literal, since its quotes would end the outer text. The check reports each of the two literals, `"DESK-02"` and `"Oak writing desk"`, and the message says how to repair it.
 
-*Fix:* the braces add nothing here, so print the label itself, `@console.print(shelf_label("DESK-02", …))`. Where a text must go into braces, name it with `let` first and put the name there. See [U0006](/docs/errors/U0006/).
+*Fix:* the braces add nothing here, so print the label itself, `@console.print(shelf_label("DESK-02", …))`. Where a text must go into braces, name it with `const` first and put the name there. See [U0006](/docs/errors/U0006/).
 :::
 
 ### A number as a condition (U2001)
@@ -1635,7 +1662,7 @@ Test the discount itself, as if a number could be true:
 --- a/src/labels.una
 +++ b/src/labels.una
 @@ -38,3 +38,3 @@
-   let weighed = "{regular} ({money(per_kilo(cents, grams: grams))} per kg)"
+   const weighed = "{regular} ({money(per_kilo(cents, grams: grams))} per kg)"
 -  if on_sale(percent) then sale else if grams > 0 then weighed else regular
 +  if percent then sale else if grams > 0 then weighed else regular
  
@@ -1746,31 +1773,31 @@ Leave out the `else` of the stock note, as if a shelf with units needed no note:
 
 ## 3.8 Exercises
 
-The exercises come with the chapter's download, `03-text-and-conditions.tar.gz`. Each starts from `exercises/N/start`: the day-to-day program with the exercise's examples added, and, when the exercise asks for a new function, a **stub** of it, whose body is a **placeholder** value. `una test .` fails there until the exercise is done. Work as in [chapter 1](/learn/hello/#s1-9):
+The exercises come with the chapter's download, `03-text-and-conditions.tar.gz`. Each starts from `exercises/N/start`: the day-to-day program with the exercise's tests added, and, when the exercise asks for a new function, a **stub** of it, whose body is a **placeholder** value. `una test .` fails there until the exercise is done. Work as in [chapter 1](/learn/hello/#s1-9):
 
-1. Read the examples: they say what the function must give back.
+1. Read the tests: they say what the function must give back.
 2. Change the code.
 3. Run `una check .`. When it refutes a cut or a division, read the counterexample: it is the input your code does not handle yet.
-4. Run `una test .` until every example passes, then `una run .` to see the labels.
+4. Run `una test .` until every test passes, then `una run .` to see the labels.
 
 ### Exercise 1: food or not
 
 ::::exercise
 The store keeps food on its own shelves. Write `is_food(sku)`, which is `true` when the SKU starts with `COFFEE-` or with `TEA-`. The start package ends with:
 
-```una include="exercises/1/start/src/labels.una#L115-L128" title="exercises/1/start/src/labels.una"
+```una include="exercises/1/start/src/labels.una#L125-L138" title="exercises/1/start/src/labels.una"
 --- Whether a SKU is one of the store's foods: its SKU starts with "COFFEE-" or "TEA-".
 pub is_food(sku: Text) -> Bool = false
 
-example "coffee is a food"
+test "coffee is a food"
   do is_food("COFFEE-05")
   expect result
 
-example "tea is a food"
+test "tea is a food"
   do is_food("TEA-02")
   expect result
 
-example "a lamp is not"
+test "a lamp is not"
   do is_food("LAMP-01")
   expect not result
 ```
@@ -1782,15 +1809,15 @@ example "a lamp is not"
 Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L15-L23"
-example labels "coffee is a food" ... FAILED
-  src/labels.una:120: expect result
+test labels "coffee is a food" ... FAILED
+  src/labels.una:130: expect result
   it is false, with `result` = `false`
-example labels "tea is a food" ... FAILED
-  src/labels.una:124: expect result
+test labels "tea is a food" ... FAILED
+  src/labels.una:134: expect result
   it is false, with `result` = `false`
-example labels "a lamp is not" ... ok
+test labels "a lamp is not" ... ok
 
-16 examples: 14 passed, 2 failed
+16 tests: 14 passed, 2 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/1/answer`).
@@ -1799,24 +1826,24 @@ Give `is_food` its condition:
 ```diff include="exercises/1/start..exercises/1/answer:src/labels.una" context="1" title="src/labels.una"
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -115,3 +115,3 @@
+@@ -125,3 +125,3 @@
  --- Whether a SKU is one of the store's foods: its SKU starts with "COFFEE-" or "TEA-".
 -pub is_food(sku: Text) -> Bool = false
 +pub is_food(sku: Text) -> Bool = sku.starts_with(prefix: "COFFEE-") or sku.starts_with(prefix: "TEA-")
  
 ```
 
-The placeholder `false` passes the example for the lamp, but not the two for coffee and tea. With `or`, a SKU that starts with either prefix is a food.
+The placeholder `false` passes the test for the lamp, but not the two for coffee and tea. With `or`, a SKU that starts with either prefix is a food.
 :::
 ::::
 
 ### Exercise 2: the last unit
 
 ::::exercise
-When one unit is left on a shelf, the label should say `last one`, not `only 1 left`. Change `stock_note`, then print the label of a brass bookend in `main`, after the mug: SKU `book-11`, 2400 cents, no discount, no weight, one unit. The start package has a new example after the one for an empty shelf:
+When one unit is left on a shelf, the label should say `last one`, not `only 1 left`. Change `stock_note`, then print the label of a brass bookend in `main`, after the mug: SKU `book-11`, 2400 cents, no discount, no weight, one unit. The start package has a new test after the one for an empty shelf:
 
-```una include="exercises/2/start/src/labels.una#L111-L113" title="exercises/2/start/src/labels.una"
-example "a shelf with one unit left says so"
+```una include="exercises/2/start/src/labels.una#L121-L123" title="exercises/2/start/src/labels.una"
+test "a shelf with one unit left says so"
   do stock_note(1)
   expect result == "last one"
 ```
@@ -1838,10 +1865,12 @@ Add the case to `stock_note`, and the label to `main`:
 -pub stock_note(units: Int) -> Text = if units <= 0 then "sold out" else "only {units} left"
 +pub stock_note(units: Int) -> Text = if units <= 0 then "sold out" else if units == 1 then "last one" else "only {units} left"
  
-@@ -61,2 +61,3 @@
-   @console.print(shelf_label("mug 4", name: "Tea mug, blue", cents: 650, percent: 0, grams: 0, units: 8))
-+  @console.print(shelf_label("book-11", name: "Brass bookend", cents: 2400, percent: 0, grams: 0, units: 1))
- 
+@@ -70,2 +70,5 @@
+       units: 8
++    ))
++  @console.print(shelf_label("book-11", name: "Brass bookend", cents: 2400, percent: 0, grams: 0,
++      units: 1
+     ))
 ```
 
 The new label ends with `last one`. The conditions are tried in order, so an empty shelf is still sold out, and two units or more still say how many are left.
@@ -1851,14 +1880,14 @@ The new label ends with `last one`. The conditions are tried in order, so an emp
 ### Exercise 3: three dots for a cut name
 
 ::::exercise
-A cut name should show that it was cut. When a name is longer than 24 characters, keep its first 21 characters, remove the spaces at their end, and add `...`, so that the label never grows past 24. The start package has two new examples in place of the one for long names:
+A cut name should show that it was cut. When a name is longer than 24 characters, keep its first 21 characters, remove the spaces at their end, and add `...`, so that the label never grows past 24. The start package has two new tests in place of the one for long names:
 
-```una include="exercises/3/start/src/labels.una#L79-L85" title="exercises/3/start/src/labels.una"
-example "a long name ends with three dots"
+```una include="exercises/3/start/src/labels.una#L89-L95" title="exercises/3/start/src/labels.una"
+test "a long name ends with three dots"
   do fit_name("Wool rug, 120 by 180 cm, natural")
   expect result == "Wool rug, 120 by 180..."
 
-example "a cut name still fits the label"
+test "a cut name still fits the label"
   do fit_name("Coffee beans, dark roast, whole")
   expect result.len <= 24
 ```
@@ -1909,7 +1938,7 @@ The first 21 characters of the rug's name end with a space, `Wool rug, 120 by 18
 ### Reference
 
 :::reference
-- Construct pages: [literals and operators](/docs/language/lexical-structure/), [built-in types](/docs/language/types/), [`let` and `if`](/docs/language/control-flow/), [`example`](/docs/language/examples/example/)
+- Construct pages: [literals and operators](/docs/language/lexical-structure/), [built-in types](/docs/language/types/), [`const` and `if`](/docs/language/control-flow/), [`test`](/docs/language/examples/test/)
 - Guides: [work with text](/docs/guides/text/)
 - Standard library: [the prelude](/docs/std/) (`Text`, `Bool`, `trim`, `starts_with`, `is_digits`), [text](/docs/std/text/) (`slice`, `replace`, `contains_text`, `ends_with`, `to_upper`, `to_lower`, `trim_start`, `trim_end`), [the built-in methods](/docs/std/builtin/) (`.len`)
 - Diagnostics: [U0004](/docs/errors/U0004/), [U0005](/docs/errors/U0005/), [U0006](/docs/errors/U0006/), [U0007](/docs/errors/U0007/), [U0101](/docs/errors/U0101/), [U2001](/docs/errors/U2001/), [U5001](/docs/errors/U5001/)

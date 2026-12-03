@@ -4,7 +4,7 @@
    @console.print("{lamps}")
    @console.print("{lamps} x {sku}")
    @console.print("{lamps * lamp_cents} cents for {lamps} lamps")
--  let total = lamps * lamp_cents
+-  const total = lamps * lamp_cents
 -  @console.print("Total: {total} cents")
-+  let lamps = lamps * lamp_cents
++  const lamps = lamps * lamp_cents
 +  @console.print("Total: {lamps} cents")

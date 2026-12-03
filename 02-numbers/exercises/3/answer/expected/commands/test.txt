@@ -1,17 +1,17 @@
 $ una test .
-example slip "the title names the order" ... ok
-example slip "the address line holds the customer number and the email" ... ok
-example slip "an item line is indented and starts with the quantity" ... ok
-example slip "a line costs its quantity times the unit price" ... ok
-example slip "a line of zero units costs nothing" ... ok
-example slip "an odd number of units needs one box more than half of them" ... ok
-example slip "an even number of units fills every box" ... ok
-example slip "no units need no box" ... ok
-example slip "the count line gives units and lines" ... ok
-example slip "the box line gives the number of boxes" ... ok
-example slip "the total is an amount" ... ok
-example slip "an amount has two decimals" ... ok
-example slip "cents under ten keep their zero" ... ok
-example slip "less than one unit starts with 0" ... ok
+test slip "the title names the order" ... ok
+test slip "the address line holds the customer number and the email" ... ok
+test slip "an item line is indented and starts with the quantity" ... ok
+test slip "a line costs its quantity times the unit price" ... ok
+test slip "a line of zero units costs nothing" ... ok
+test slip "an odd number of units needs one box more than half of them" ... ok
+test slip "an even number of units fills every box" ... ok
+test slip "no units need no box" ... ok
+test slip "the count line gives units and lines" ... ok
+test slip "the box line gives the number of boxes" ... ok
+test slip "the total is an amount" ... ok
+test slip "an amount has two decimals" ... ok
+test slip "cents under ten keep their zero" ... ok
+test slip "less than one unit starts with 0" ... ok
 
-14 examples: 14 passed, 0 failed
+14 tests: 14 passed, 0 failed

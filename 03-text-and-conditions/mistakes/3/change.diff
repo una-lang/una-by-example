@@ -1,9 +1,9 @@
 --- a/src/labels.una
 +++ b/src/labels.una
 @@ -36,7 +36,7 @@
-   let regular = money(cents)
-   let sale = "{regular}, now {money(sale_cents(cents, percent: percent))} ({percent}% off)"
-   let weighed = "{regular} ({money(per_kilo(cents, grams: grams))} per kg)"
+   const regular = money(cents)
+   const sale = "{regular}, now {money(sale_cents(cents, percent: percent))} ({percent}% off)"
+   const weighed = "{regular} ({money(per_kilo(cents, grams: grams))} per kg)"
 -  if on_sale(percent) then sale else if grams > 0 then weighed else regular
 +  if percent then sale else if grams > 0 then weighed else regular
  

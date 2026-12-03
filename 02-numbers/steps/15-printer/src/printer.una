@@ -11,12 +11,12 @@ pub copies(facings: U8) -> U8
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamps: U8 = 4
-  let mugs: U8 = 12
-  let lamp_labels = copies(lamps)
-  let mug_labels = copies(mugs)
+  const lamps: U8 = 4
+  const mugs: U8 = 12
+  const lamp_labels = copies(lamps)
+  const mug_labels = copies(mugs)
   @console.print("{lamp_labels} and {mug_labels} labels")
-  let labels = lamp_labels.to_int() + mug_labels.to_int()
+  const labels = lamp_labels.to_int() + mug_labels.to_int()
   @console.print("{labels} labels in all")
-  let roll: U16 = 1_000
+  const roll: U16 = 1_000
   @console.print("{roll.saturating_sub(by: 1_200)} left on a roll of {roll} after 1200")

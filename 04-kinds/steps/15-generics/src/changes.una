@@ -19,11 +19,11 @@ larger[T: Ord](change: Change[T]) -> T = if change.after > change.before then ch
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let price = Change(before: 1990, after: 1790)
-  let name = Change(before: "Desk lamp", after: "Desk lamp")
-  let zone = Change(before: Local, after: Abroad)
+  const price = Change(before: 1990, after: 1790)
+  const name = Change(before: "Desk lamp", after: "Desk lamp")
+  const zone = Change(before: Local, after: Abroad)
   @console.print("{undo(price)}")
   @console.print("price changed: {changed(price)}, name changed: {changed(name)}")
   @console.print("larger price {larger(price)}, farther zone {larger(zone)}")
-  let label = Change(before: "desk lamp", after: "Desk lamp")
+  const label = Change(before: "desk lamp", after: "Desk lamp")
   @console.print("{changed(label)} {larger(label)}")

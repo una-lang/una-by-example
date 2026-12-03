@@ -4,8 +4,8 @@
  pub main() -> Unit
    uses @console: Console[print]
  =
--  let order: U32 = 1042
-+  let order = 1042
-   let lamps = 2
-   let rugs = 1
-   let units = lamps + rugs
+-  const order: U32 = 1042
++  const order = 1042
+   const lamps = 2
+   const rugs = 1
+   const units = lamps + rugs

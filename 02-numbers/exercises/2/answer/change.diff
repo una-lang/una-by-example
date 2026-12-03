@@ -5,15 +5,15 @@
    @console.print(count_line(units, lines: 2))
    @console.print(box_line(boxes(units)))
 -  @console.print(total_line(lamp_cents + rug_cents))
-+  let goods = lamp_cents + rug_cents
++  const goods = lamp_cents + rug_cents
 +  @console.print(total_line(goods))
 +  @console.print("Shipping: 450 cents")
 +  @console.print(pay_line(to_pay(goods, shipping: 450)))
    @console.print(closing())
  
- example "the title names the order"
+ test "the title names the order"
 @@ -93,3 +96,17 @@
- example "the total is in cents"
+ test "the total is in cents"
    do total_line(8480)
    expect result == "Total paid: 8480 cents"
 +
@@ -23,10 +23,10 @@
 +--- The line with the amount to pay.
 +pub pay_line(cents: Int) -> Text = "To pay: {cents} cents"
 +
-+example "shipping is added to the goods"
++test "shipping is added to the goods"
 +  do to_pay(8480, shipping: 450)
 +  expect result == 8930
 +
-+example "the pay line is in cents"
++test "the pay line is in cents"
 +  do pay_line(8930)
 +  expect result == "To pay: 8930 cents"
