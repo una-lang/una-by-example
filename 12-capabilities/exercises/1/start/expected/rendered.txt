@@ -1,7 +1,7 @@
 [U1001] Error: cannot find handler `only` in this module, its imports or the prelude
      ╭─[ src/notices.una:149:22 ]
      │
- 149 │   given @customers = only(Customer(id: "C-17", name: "Rosa", email: "rosa@example.invalid", wants_notices: true))
+ 149 │   given @customers = only(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true))
      │                      ──┬─
      │                        ╰─── cannot find handler `only` in this module, its imports or the prelude
      │
@@ -10,7 +10,7 @@
 [U1001] Error: cannot find handler `only` in this module, its imports or the prelude
      ╭─[ src/notices.una:155:22 ]
      │
- 155 │   given @customers = only(Customer(id: "C-17", name: "Rosa", email: "rosa@example.invalid", wants_notices: true))
+ 155 │   given @customers = only(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true))
      │                      ──┬─
      │                        ╰─── cannot find handler `only` in this module, its imports or the prelude
      │

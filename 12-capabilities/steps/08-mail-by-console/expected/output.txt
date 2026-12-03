@@ -1,1 +1,1 @@
-to rosa@example.invalid: Receipt for order A-1001
+to customer17@example.invalid: Receipt for order A-1001

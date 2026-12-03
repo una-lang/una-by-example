@@ -33,7 +33,7 @@ handler directory(customers: Map[Text, Customer]) for Customers
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let customers = empty_map().with(key: "C-17", value: Customer(id: "C-17", name: "Rosa"))
+  let customers = empty_map().with(key: "C-17", value: Customer(id: "C-17", name: "customer C-17"))
   let page = greeting("C-17") with @customers = directory(customers)
   @console.print(page)
   let unknown = greeting("C-99") with @customers = directory(customers)
