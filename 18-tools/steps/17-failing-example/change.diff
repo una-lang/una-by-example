@@ -1,0 +1,11 @@
+--- a/src/discount.una
++++ b/src/discount.una
+@@ -44,7 +44,7 @@
+ 
+ example "30 percent off a lamp"
+   do sale_price(1990, cost: 1200, off: 30)
+-  expect result == 1393
++  expect result == 1390
+ 
+ example "a typed percent above 90 is OutOfRange"
+   do parse_percent("95")

@@ -1,0 +1,11 @@
+--- a/src/scales.una
++++ b/src/scales.una
+@@ -24,7 +24,7 @@
+ 
+ --- A scale on a developer's machine: it weighs every item at the same weight.
+ handler fixed(grams: Int) for Scale
+-  op weigh(sku) = if grams < 1 then fail NotOnScale else grams
++  op weigh(sku) = grams
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

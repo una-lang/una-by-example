@@ -1,0 +1,29 @@
+--- a/src/billing.una
++++ b/src/billing.una
+@@ -79,6 +79,14 @@
+ =
+   asked
+ 
++--- What shipping costs for an invoice of `total` cents: 4.95, and nothing from 50.00.
++--- Exercise 1: make the body keep the contract.
++pub shipping(total: Cents) -> Cents
++  ensures result <= 495
++  ensures total >= 5000 implies result == 0
++=
++  495
++
+ --- An amount for a person to read, such as 19.90.
+ pub money(cents: Cents) -> Text
+ =
+@@ -146,3 +154,11 @@
+ example "an amount below 10 cents keeps its zero"
+   do money(1905)
+   expect result == "19.05"
++
++example "an invoice from 50.00 ships free"
++  do shipping(5000)
++  expect result == 0
++
++example "a smaller invoice pays 4.95"
++  do shipping(4999)
++  expect result == 495

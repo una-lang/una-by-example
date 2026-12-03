@@ -1,0 +1,11 @@
+--- a/src/postage.una
++++ b/src/postage.una
+@@ -1,7 +1,7 @@
+ module postage
+ 
+ --- How far a parcel travels, nearest first.
+-kind Zone = Local | National | Abroad
++kind Zone = Local | National | Abroad | Island
+ 
+ --- Where a customer collects a parcel.
+ kind Delivery = AtDoor | AtLocker(locker: Text) | AtStore(store: Text, opens: Int)

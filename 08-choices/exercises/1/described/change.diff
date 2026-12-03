@@ -1,0 +1,31 @@
+--- a/src/tracking.una
++++ b/src/tracking.una
+@@ -19,7 +19,7 @@
+ pub kind ReturnReason = Damaged | WrongItem | Refused
+ 
+ --- Where a shipment is. Each state carries what is known in that state, and nothing else.
+-pub kind Status = Packed | InTransit(carrier: Carrier, tracking: Text) | Delivered(day: Int) | Returned(reason: ReturnReason, day: Int)
++pub kind Status = Packed | InTransit(carrier: Carrier, tracking: Text) | Delivered(day: Int) | Returned(reason: ReturnReason, day: Int) | Lost(day: Int)
+ 
+ --- What a carrier or the warehouse reports about a shipment.
+ pub kind Event = PickedUp(carrier: Carrier, tracking: Text) | DeliveredOn(day: Int) | CameBack(reason: ReturnReason, day: Int)
+@@ -85,6 +85,7 @@
+     is InTransit(carrier, tracking) -> "with {carrier_name(carrier)}, tracking {tracking}"
+     is Delivered(day) -> "delivered on day {day}"
+     is Returned(reason, day) -> "returned on day {day}, {reason_text(reason)}"
++    is Lost(day) -> "lost since day {day}"
+ 
+ carrier_name(carrier: Carrier) -> Text
+ =
+@@ -165,3 +166,11 @@
+ example "a delivered parcel is not refunded"
+   do refund(Delivered(day: 3), paid: 4500)
+   expect result == 0
++
++example "a lost parcel says since when"
++  do describe(Lost(day: 20))
++  expect result == "lost since day 20"
++
++example "a lost parcel is refunded in full"
++  do refund(Lost(day: 20), paid: 4500)
++  expect result == 4500

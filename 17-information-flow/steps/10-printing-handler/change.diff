@@ -1,0 +1,15 @@
+--- a/src/reorder.una
++++ b/src/reorder.una
+@@ -11,9 +11,10 @@
+ =
+   @supplier.submit(list)
+ 
+---- A supplier that accepts every order, for this run.
++--- A supplier that accepts every order, and says so on the console.
+ handler accepting() for Supplier
+-  op submit(order) = unit
++  uses @console: Console[print]
++  op submit(order) = @console.print("order received")
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

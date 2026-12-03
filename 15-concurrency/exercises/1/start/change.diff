@@ -1,0 +1,20 @@
+--- a/src/availability.una
++++ b/src/availability.una
+@@ -57,6 +57,9 @@
+   together for line in lines
+     availability(line)
+       if error pass
++
++--- The SKU of each line of an order, in the order of the lines.
++pub skus_of(lines: List[OrderLine]) -> List[Text] = []
+ 
+ --- The units of the line's SKU in the three warehouses together.
+ pub held(found: Availability) -> Int = found.north + found.south + found.east
+@@ -175,3 +178,7 @@
+ example "the reason names the warehouse"
+   do reason(Offline("east"))
+   expect result == "the east warehouse did not answer; check again later"
++
++example "the SKUs come in the order of the lines"
++  do skus_of([OrderLine(sku: "LAMP-01", quantity: 5), OrderLine(sku: "DESK-02", quantity: 2)])
++  expect result == ["LAMP-01", "DESK-02"]

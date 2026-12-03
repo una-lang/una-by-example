@@ -1,0 +1,12 @@
+--- a/una.toml
++++ b/una.toml
+@@ -3,9 +3,6 @@
+ version = "0.1.0"
+ edition = "0.2"
+ 
+-[labels]
+-categories = ["PII"]
+-
+ [run]
+ entry = "courier"
+ grants = ["console"]

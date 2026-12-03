@@ -1,0 +1,10 @@
+--- a/src/pricing.una
++++ b/src/pricing.una
+@@ -6,7 +6,6 @@
+ --- The total of a cart of two SKUs, each priced by `price`. It fails when, and only when,
+ --- `price` fails, and with the same error kind.
+ pub total_of_two(first: Text, second: Text, price: fn(Text) -> Int) -> Int
+-  fails of price
+ =
+   let first_cents = price(first)
+     if error pass

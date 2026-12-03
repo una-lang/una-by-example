@@ -1,0 +1,11 @@
+--- a/src/store/app.una
++++ b/src/store/app.una
+@@ -1,7 +1,7 @@
+ module store.app
+ 
+ import store.catalog (Product, find)
+-import store.money (format)
++import store.money (digits, format)
+ 
+ --- Why a price could not be shown.
+ kind PriceError = | NotListed(sku: Text)

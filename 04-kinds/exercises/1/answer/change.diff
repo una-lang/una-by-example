@@ -1,0 +1,29 @@
+--- a/src/pricing.una
++++ b/src/pricing.una
+@@ -49,12 +49,12 @@
+     is Standard -> Charge(item: speed, cents: 0)
+     is Express -> Charge(item: speed, cents: if zone is Abroad then 900 else 500)
+ 
+---- The charge for the last step: only the door costs extra.
++--- The charge for the last step: the door costs the most, and a locker a little.
+ delivery_charge(delivery: Delivery) -> Charge[Text]
+ =
+   when delivery
+     is AtDoor -> Charge(item: "to the door", cents: 250)
+-    is AtLocker(locker) -> Charge(item: "locker {locker}", cents: 0)
++    is AtLocker(locker) -> Charge(item: "locker {locker}", cents: 100)
+     is AtStore(store) -> Charge(item: "store {store}", cents: 0)
+ 
+ --- The price of a parcel, in cents: the four charges added up.
+@@ -139,9 +139,9 @@
+   do delivery_charge(AtDoor)
+   expect result == Charge(item: "to the door", cents: 250)
+ 
+-example "a locker is free, and named"
++example "a locker costs 100 cents, and is named"
+   do delivery_charge(AtLocker("Station 14"))
+-  expect result == Charge(item: "locker Station 14", cents: 0)
++  expect result == Charge(item: "locker Station 14", cents: 100)
+ 
+ example "a store is free, and named"
+   do delivery_charge(AtStore("Harbour Road"))

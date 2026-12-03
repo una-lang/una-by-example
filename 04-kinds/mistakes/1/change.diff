@@ -1,0 +1,11 @@
+--- a/src/pricing.una
++++ b/src/pricing.una
+@@ -88,7 +88,7 @@
+   uses @console: Console[print]
+ =
+   let lamp = Parcel(order: "A-1001", grams: 1200, zone: National, speed: Standard, delivery: AtLocker("Station 14"))
+-  let rug = Parcel(order: "A-1002", grams: 3500, zone: Local, speed: Express, delivery: AtDoor)
++  let rug = Parcel(order: "A-1002", grams: 3500, zone: Local, delivery: AtDoor)
+   let gift = Parcel(order: "A-1003", grams: 400, zone: Abroad, speed: Express, delivery: AtStore("Harbour Road"))
+   quote(lamp)
+   quote(rug)

@@ -1,0 +1,11 @@
+--- a/src/orders.una
++++ b/src/orders.una
+@@ -76,7 +76,7 @@
+   let outcome = attempt accept(line)
+   when outcome
+     is Ok(order) -> "ok      {order.quantity} x {order.sku}"
+-    is Err(failure) -> "reject  {reason(failure)}"
++    is Err(failure) -> fail failure
+ 
+ --- Prints the report of the day's order lines.
+ pub main() -> Unit

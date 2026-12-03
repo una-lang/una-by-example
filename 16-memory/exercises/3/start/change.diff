@@ -1,0 +1,48 @@
+--- a/src/stockcount.una
++++ b/src/stockcount.una
+@@ -130,3 +130,45 @@
+ example "closing every day at once gives the reports in site order"
+   do close_all([north_day(), south_day()])
+   expect result == [close_day(north_day()), close_day(south_day())]
++
++--- Why a strict close failed: the first site, in list order, with a movement that did not apply.
++pub kind CloseError = | Short(site: Text, cause: CountError)
++
++--- Replays one site's day, and fails at the first movement that does not apply.
++pub strict_day(day: Day) -> Report
++  fails CountError
++=
++  let edit ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
++  let edit lines: List[Text] = []
++  for movement in day.movements
++    let line = apply(edit ledger, movement: movement)
++      if error pass
++    lines = lines.append(item: line)
++  close(take ledger, lines: lines)
++
++--- Closes every day at once, strictly. Exercise 3: use `strict_day`, one task per day.
++pub close_strict(days: List[Day]) -> List[Report]
++  fails CloseError
++=
++  close_all(days)
++
++--- The site that `close_strict` blames, or "none".
++blamed(days: List[Day]) -> Text
++=
++  let outcome = attempt close_strict(days)
++  when outcome
++    is Ok -> "none"
++    is Err(failure) -> site_of(failure)
++
++site_of(failure: CloseError) -> Text
++=
++  when failure
++    is Short(site, cause) -> site
++
++example "a strict close blames the first short site in list order"
++  do blamed([Day(site: "east", opening: empty_map(), movements: []), south_day(), north_day()])
++  expect result == "south"
++
++example "a strict close of days that all apply blames no site"
++  do blamed([Day(site: "east", opening: empty_map().with(key: "LAMP-01", value: 1), movements: [sale("LAMP-01", units: 1)])])
++  expect result == "none"

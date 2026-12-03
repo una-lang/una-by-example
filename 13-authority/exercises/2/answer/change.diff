@@ -1,0 +1,35 @@
+--- a/una.toml
++++ b/una.toml
+@@ -10,6 +10,7 @@
+ # What the sale may do with the price list, and when.
+ [contracts]
+ "store.sale.apply_sale" = ["@prices: PriceList[set_price where not dry_run]"]
++"store.sale.end_sale" = ["@prices: PriceList[set_price where not dry_run]"]
+ "store.sale.run_sale" = ["@prices: PriceList[set_price where not dry_run]", "@console: Console[print]"]
+ 
+ # Code from the maker of the tag printer: the most the store may ever grant it.
+--- a/src/store/sale.una
++++ b/src/store/sale.una
+@@ -80,3 +80,22 @@
+ test "the line of a dry run names the old and the new price"
+   do planned_line(Item(sku: "RUG-07", name: "Wool rug", cents: 4500), sale: 3600)
+   expect result == "  RUG-07 would go from 4500 to 3600"
++
++--- Puts back the price an item had before the sale, and gives back that price. A dry run changes
++--- no price.
++pub end_sale(item: Item, dry_run: Bool) -> Int
++  uses @prices: PriceList[set_price where not dry_run]
++=
++  if not dry_run
++    @prices.set_price(item.sku, cents: item.cents)
++  item.cents
++
++test "a dry run of the end of a sale gives the old price"
++  given @prices = ignored()
++  do end_sale(Item(sku: "RUG-07", name: "Wool rug", cents: 4500), dry_run: true)
++  expect result == 4500
++
++test "the end of a sale gives the old price back"
++  given @prices = ignored()
++  do end_sale(Item(sku: "RUG-07", name: "Wool rug", cents: 4500), dry_run: false)
++  expect result == 4500

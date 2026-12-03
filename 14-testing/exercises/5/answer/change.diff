@@ -1,0 +1,39 @@
+--- a/src/orders.una
++++ b/src/orders.una
+@@ -130,3 +130,36 @@
+   do accept("LAMP-01, two")
+   expect fails BadQuantity
+   expect not performed @inventory.on_hand
++
++--- The units of `sku` on hand: asks the inventory, and asks the backup copy once when the
++--- inventory does not answer.
++pub on_hand_or_backup(sku: Text) -> Option[Int]
++  uses @inventory: Inventory[on_hand]
++  uses @backup: Inventory[on_hand]
++  fails StoreError
++=
++  let first = attempt @inventory.on_hand(sku)
++  when first
++    is Ok(value) -> value
++    is Err ->
++      @backup.on_hand(sku)
++        if error pass
++
++example "when the inventory does not answer, the backup does"
++  given @inventory = offline()
++  given @backup = warehouse(empty_map().with(key: "LAMP-01", value: 4))
++  do on_hand_or_backup("LAMP-01")
++  expect result == Some(4)
++
++example "the backup is not asked when the inventory answers"
++  given @inventory = warehouse(empty_map().with(key: "LAMP-01", value: 4))
++  given @backup = offline()
++  do on_hand_or_backup("LAMP-01")
++  expect result == Some(4)
++  expect not performed @backup.on_hand
++
++example "when neither answers, the failure is Timeout"
++  given @inventory = offline()
++  given @backup = offline()
++  do on_hand_or_backup("LAMP-01")
++  expect fails Timeout

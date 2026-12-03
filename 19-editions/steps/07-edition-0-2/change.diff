@@ -1,0 +1,33 @@
+--- a/una.toml
++++ b/una.toml
+@@ -1,7 +1,7 @@
+ [package]
+ name = "shelf"
+ version = "0.1.0"
+-edition = "0.1"
++edition = "0.2"
+ 
+ [run]
+ entry = "shelf"
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -5,11 +5,17 @@
+   sku: Text
+   units: Int
+ 
+---- The units of every line, added up.
+-total(lines: List[Line]) -> Int = lines.fold(initial: 0, step: fn(sum, line) -> sum + line.units)
++--- The units of every line, added up by a loop.
++total(lines: List[Line]) -> Int
++=
++  let edit sum = 0
++  for line in lines
++    sum = sum + line.units
++  sum
+ 
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+   let lines = [Line(sku: "LAMP-01", units: 4), Line(sku: "DESK-02", units: 1)]
+   @console.print("{lines.len} lines, {total(lines)} units")
++  @console.print("{lines}")

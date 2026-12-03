@@ -1,0 +1,18 @@
+--- a/src/shipping.una
++++ b/src/shipping.una
+@@ -120,3 +120,15 @@
+ example "a free order says so"
+   do report_line(Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home)), charge: 0)
+   expect result == "order 1043: ships free"
++
++--- What shipping costs for two orders packed together, in cents: the charge of each.
++pub pair_quote(first: Order, second: Order) -> Int
++  requires first.parcel.grams > 0
++  requires second.parcel.grams > 0
++  ensures result >= 0
++=
++  first.quote + second.quote
++
++example "two orders pay the charge of each"
++  do pair_quote(Order(number: 1, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home)), second: Order(number: 2, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor)))
++  expect result == 2_180

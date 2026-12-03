@@ -1,0 +1,11 @@
+--- a/src/guards.una
++++ b/src/guards.una
+@@ -20,7 +20,7 @@
+ per_unit_counted(pack_cents: Int, units: Int) -> Int
+ =
+   let count = if units > 0 then units else 1
+-  pack_cents / count
++  pack_cents / units
+ 
+ --- The same price for a pack of 1 to 12 units. Inside the range arm, `units` is never 0.
+ per_unit_boxed(pack_cents: Int, units: Int) -> Int

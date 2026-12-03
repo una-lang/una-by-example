@@ -1,0 +1,11 @@
+--- a/src/store/invoice.una
++++ b/src/store/invoice.una
+@@ -1,7 +1,7 @@
+ module store.invoice
+ 
++import store.money (format)
+ import store.catalog (Product, find)
+-import store.money (format)
+ import store.pricing (line_cents, member_price)
+ 
+ --- Why a line could not be invoiced.

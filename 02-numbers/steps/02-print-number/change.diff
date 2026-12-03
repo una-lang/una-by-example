@@ -1,0 +1,8 @@
+--- a/src/closing.una
++++ b/src/closing.una
+@@ -4,4 +4,4 @@
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+-  @console.print("The store closes at 18:00")
++  @console.print(18)

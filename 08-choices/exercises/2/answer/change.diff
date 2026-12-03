@@ -1,0 +1,28 @@
+--- a/src/tracking.una
++++ b/src/tracking.una
+@@ -73,6 +73,13 @@
+     is After(event, earlier) ->
+       let before = status_of(earlier)
+       Change(before, after: apply(before, event))
++
++--- How many events a history holds.
++pub scans(history: History) -> Int
++=
++  when history
++    is Start -> 0
++    is After(earlier) -> 1 + scans(earlier)
+ 
+ --- Whether something changed. Any type whose values can be compared will do.
+ pub changed[T: Eq](change: Change[T]) -> Bool = change.before != change.after
+@@ -165,3 +172,11 @@
+ example "a delivered parcel is not refunded"
+   do refund(Delivered(day: 3), paid: 4500)
+   expect result == 0
++
++example "a new shipment has no events"
++  do scans(Start)
++  expect result == 0
++
++example "every event counts, a repeated scan too"
++  do scans(After(event: DeliveredOn(day: 3), earlier: After(event: PickedUp(carrier: Post, tracking: "PO-1"), earlier: After(event: PickedUp(carrier: Post, tracking: "PO-1"), earlier: Start))))
++  expect result == 3

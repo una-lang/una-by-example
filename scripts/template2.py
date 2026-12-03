@@ -19,7 +19,7 @@ Each of them is either a package (`una.toml`, `verification.lock`, `src/`, or fr
 `src/`) or an overlay: a `base.txt` naming a package of the chapter (such as `day-to-day`), and
 the files that replace that package's, as full copies, and `change.diff`, their change as a
 unified diff over the base (overlay.py): each copy must be its base's file with the diff applied
-(required in patterns/, and checked in a chapter when present). Each has its own `expected/`, checked as check.py checks a page's, with one
+(una-by-example#124). Each has its own `expected/`, checked as check.py checks a page's, with one
 more file: `expected/rendered.txt`, what `una --color never check .` prints on stderr, after
 `normalize`. An overlay with no files of its own is the package it names, and has no
 `expected/`. A package holds only the files of PACKAGE_FILE, and no symbolic link.
@@ -116,8 +116,8 @@ NOT_DECLARATIONS = {"module", "import", "example"}
 # package holds ita.una and ita.lock, and its path dependencies under deps/<name>/, each with
 # its own ita.una and src/ (spec/30 §12).
 # Where every overlay with files of its own must record its change in change.diff
-# (una-by-example#124): the entries of patterns/ first, then the chapters.
-DIFF_REQUIRED = ("entry",)
+# (una-by-example#124): the entries of patterns/ and the chapters.
+DIFF_REQUIRED = ("entry", "chapter")
 PACKAGE_FILE = re.compile(
     r"^(una\.toml|verification\.lock|ita\.una|ita\.lock|base\.txt|change\.diff"
     r"|(deps/[a-z][a-z0-9_]*/)?(ita\.una|src/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.una)"

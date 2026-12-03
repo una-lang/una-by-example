@@ -1,0 +1,10 @@
+--- a/src/values.una
++++ b/src/values.una
+@@ -13,5 +13,5 @@
+   @console.print("{lamps}")
+   @console.print("{lamps} x {sku}")
+   @console.print("{lamps * lamp_cents} cents for {lamps} lamps")
+-  let total = lamps * lamp_cents
+-  @console.print("Total: {total} cents")
++  let lamps = lamps * lamp_cents
++  @console.print("Total: {lamps} cents")

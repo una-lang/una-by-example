@@ -1,0 +1,14 @@
+--- a/src/orders.una
++++ b/src/orders.una
+@@ -130,3 +130,11 @@
+   do accept("LAMP-01, two")
+   expect fails BadQuantity
+   expect not performed @inventory.on_hand
++
++--- How many units a batch ships in all. Exercise 4: replace the 0.
++pub shipped(results: List[Result[Order, OrderError]]) -> Int = 0
++
++example "a batch ships only its accepted units"
++  given @inventory = warehouse(empty_map().with(key: "LAMP-01", value: 4))
++  do shipped(process(["LAMP-01, 2", "LAMP-01, 9", "LAMP-01, 1"]))
++  expect result == 3

@@ -1,0 +1,11 @@
+--- a/src/opening.una
++++ b/src/opening.una
+@@ -10,7 +10,7 @@
+   @console.print("The store opens at 9:00")
+ 
+ --- Prints when the store closes.
+-pub closing() -> Unit
++pub main() -> Unit
+   uses @console: Console[print]
+ =
+   @console.print("The store closes at 18:00")

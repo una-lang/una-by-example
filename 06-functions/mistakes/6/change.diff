@@ -1,0 +1,13 @@
+--- a/src/shipping.una
++++ b/src/shipping.una
+@@ -42,7 +42,9 @@
+   base_rate(parcel.grams) + parcel.zone.surcharge
+ 
+ --- Whether an order ships free: 10000 cents of goods or more, within the country.
+-pub ships_free(order: Order) -> Bool = order.goods >= 10_000 and order.parcel.zone is Home
++pub ships_free(order: Order) -> Bool
++=
++  order.goods >= 10_000 and order.parcel.zone is Home
+ 
+ --- What shipping costs for an order, in cents.
+ pub quote(order: Order) -> Int

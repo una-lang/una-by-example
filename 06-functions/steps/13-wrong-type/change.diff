@@ -1,0 +1,11 @@
+--- a/src/fees.una
++++ b/src/fees.una
+@@ -9,7 +9,7 @@
+ pub half(cents: Int) -> Int = cents / 2
+ 
+ --- Whether an order of `goods` cents ships free. The result is a `Bool`.
+-pub ships_free(goods: Int) -> Bool = goods >= 10_000
++pub ships_free(goods: Int) -> Bool = if goods >= 10_000 then "yes" else "no"
+ 
+ --- The rate of a parcel of `grams` grams: 450 cents for the first kilogram, and 250 more for
+ --- each kilogram or part of one after it. A body of several lines, in the long form.

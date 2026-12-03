@@ -1,0 +1,24 @@
+--- a/src/restock.una
++++ b/src/restock.una
+@@ -1,8 +1,11 @@
+ module restock
+ 
+---- How many units to order so that the shelf holds `target` again, and none when it already
+---- does.
+-pub to_order(on_hand: Int, target: Int) -> Int = if on_hand >= target then 0 else target - on_hand
++-- How many units to order so that the shelf holds `target` again, and none when it already
++-- does.
++to_order(on_hand: Int, target: Int) -> Int = if on_hand >= target then 0 else target - on_hand
++
++-- Prints the heading of the list.
++heading() -> Unit = @console.print("Restock list")
+ 
+ -- Prints one line of the restock list. It is private and has no `uses` line: the checker
+ -- infers it from the body.
+@@ -12,5 +15,6 @@
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
++  heading()
+   show("LAMP-01", units: to_order(3, target: 10))
+   show("RUG-07", units: to_order(12, target: 10))

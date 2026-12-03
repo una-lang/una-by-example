@@ -1,0 +1,11 @@
+--- a/src/packing.una
++++ b/src/packing.una
+@@ -11,6 +11,6 @@
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+-  let first = pack("LAMP-01")
+   let second = pack("RUG-07")
+-  @console.print("{first}, then {second}")
++  @console.print(pack("LAMP-01"))
++  @console.print(second)

@@ -1,0 +1,11 @@
+--- a/src/carriers.una
++++ b/src/carriers.una
+@@ -7,7 +7,7 @@
+ kind Delivery = AtDoor | AtLocker(locker: Text) | AtStore(store: Text, opens: Int)
+ 
+ --- A sum with one variant starts with a bar.
+-kind QuoteError = | NoCarrier
++kind QuoteError = NoCarrier
+ 
+ --- Whether a customer needs a code to collect the parcel.
+ needs_code(delivery: Delivery) -> Bool = delivery is AtLocker

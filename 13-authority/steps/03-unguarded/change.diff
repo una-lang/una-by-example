@@ -1,0 +1,11 @@
+--- a/src/restock.una
++++ b/src/restock.una
+@@ -11,8 +11,6 @@
+ =
+   if left >= 5
+     unit
+-  else if dry_run
+-    @console.print("would order 20 x {sku}")
+   else
+     @supplier.order(sku, units: 20)
+ 

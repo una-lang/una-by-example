@@ -1,0 +1,45 @@
+--- a/src/labels.una
++++ b/src/labels.una
+@@ -8,9 +8,10 @@
+ --- Why a line of a stock export was rejected.
+ pub kind LineError = Malformed(text: Text) | BadUnits(text: Text)
+ 
+---- The shelf-label printer.
++--- The shelf-label printer. `print_summary` prints a line at the end of a run, on paper.
+ pub capability Printer
+   op print_label(sku: Text, units: Int) -> Unit
++  op print_summary(labels: Int) -> Unit
+ 
+ --- Reads `"SKU, units"`.
+ pub parse_line(text: Text) -> Line
+@@ -37,6 +38,7 @@
+   lines
+ 
+ --- Prints a label for every line with stock, and gives how many. A dry run prints nothing.
++--- Exercise 3: print the summary at the end of every run, a dry run included.
+ pub print_labels(lines: List[Line], dry_run: Bool) -> Int
+   uses @printer: Printer[print_label where not dry_run]
+ =
+@@ -52,10 +54,12 @@
+ handler on_console() for Printer
+   uses @console: Console[print]
+   op print_label(sku, units) = @console.print("[{sku} | {units} on hand]")
++  op print_summary(labels) = @console.print("{labels} labels")
+ 
+ --- A printer that prints nothing, for the tests.
+ handler silent() for Printer
+   op print_label(sku, units) = unit
++  op print_summary(labels) = unit
+ 
+ --- The stock export of this run: one line has no stock, and one does not parse.
+ export() -> List[Text] = ["LAMP-01, 4", "DESK-02, 0", "CHAIR-09, two", "SHELF-03, 12"]
+@@ -84,3 +88,9 @@
+   do print_labels(read_lines(export()), dry_run: false)
+   expect result == 2
+   expect performed @printer.print_label
++
++test "a dry run prints the summary, and no label"
++  given @printer = silent()
++  do print_labels(read_lines(export()), dry_run: true)
++  expect performed @printer.print_summary
++  expect not performed @printer.print_label

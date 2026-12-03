@@ -1,0 +1,11 @@
+--- a/src/checkout.una
++++ b/src/checkout.una
+@@ -136,7 +136,7 @@
+   given @mailer = outbox()
+   do checkout([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)], email: "buyer@example.invalid")
+   expect result == "PAY-4470"
+-  expect performed @mailer.send
++  expect performed @mailer.sent
+ 
+ example "an empty cart asks nobody anything"
+   given @inventory = shelf(empty_map())

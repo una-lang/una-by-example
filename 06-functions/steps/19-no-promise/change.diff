@@ -1,0 +1,14 @@
+--- a/src/rates.una
++++ b/src/rates.una
+@@ -1,10 +1,7 @@
+ module rates
+ 
+ --- The rate of a parcel of `grams` grams, in cents: 790 up to 2 kg, and 1290 above.
+-pub base_rate(grams: Int) -> Int
+-  ensures result >= 790
+-=
+-  if grams <= 2_000 then 790 else 1_290
++pub base_rate(grams: Int) -> Int = if grams <= 2_000 then 790 else 1_290
+ 
+ --- Half of an amount, rounded down. The amount must not be negative.
+ pub half(cents: Int) -> Int

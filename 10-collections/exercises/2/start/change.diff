@@ -1,0 +1,13 @@
+--- a/src/report.una
++++ b/src/report.una
+@@ -174,3 +174,10 @@
+ example "amounts keep two digits of cents"
+   do money(1205)
+   expect result == "12.05"
++
++--- The numbers of the lines that could not be read, counting from 1.
++pub skipped_lines(export: List[Text]) -> List[Int] = []
++
++example "the skipped lines are numbered from 1"
++  do skipped_lines(["LAMP-01", "\{\"sku\": \"RUG-07\", \"quantity\": 1, \"cents\": 4500\}", "\{\}"])
++  expect result == [1, 3]

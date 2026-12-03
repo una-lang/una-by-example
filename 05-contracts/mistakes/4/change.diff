@@ -1,0 +1,17 @@
+--- a/src/billing.una
++++ b/src/billing.una
+@@ -35,12 +35,11 @@
+   credit: Cents
+   card: Cents
+ 
+---- What one line costs: at least one unit. The guard cannot fire, but the solver needs it.
++--- What one line costs: at least one unit.
+ pub line_total(line: Line) -> Cents
+   ensures result >= line.unit_cents
+ =
+-  let total = line.unit_cents * line.quantity
+-  if total < line.unit_cents then line.unit_cents else total
++  line.unit_cents * line.quantity
+ 
+ --- The sum of an invoice of two lines.
+ pub subtotal(first: Line, second: Line) -> Cents = line_total(first) + line_total(second)

@@ -1,0 +1,32 @@
+--- a/src/availability.una
++++ b/src/availability.una
+@@ -57,6 +57,18 @@
+   together for line in lines
+     availability(line)
+       if error pass
++
++--- For each order of the day, whether it ships whole: every order checked at the same time.
++pub check_day(orders: List[List[OrderLine]]) -> List[Bool]
++  uses @north: Warehouse[on_hand]
++  uses @south: Warehouse[on_hand]
++  uses @east: Warehouse[on_hand]
++  fails StockError
++=
++  together for order in orders
++    let found = check_order(order)
++      if error pass
++    ships_whole(found)
+ 
+ --- The units of the line's SKU in the three warehouses together.
+ pub held(found: Availability) -> Int = found.north + found.south + found.east
+@@ -175,3 +187,10 @@
+ example "the reason names the warehouse"
+   do reason(Offline("east"))
+   expect result == "the east warehouse did not answer; check again later"
++
++example "each order of the day gets its own answer, in order"
++  given @north = shelves(north_stock())
++  given @south = shelves(south_stock())
++  given @east = shelves(east_stock())
++  do check_day([[OrderLine(sku: "LAMP-01", quantity: 5)], [OrderLine(sku: "LAMP-01", quantity: 9)]])
++  expect result == [true, false]

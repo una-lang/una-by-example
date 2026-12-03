@@ -1,0 +1,23 @@
+--- a/una.toml
++++ b/una.toml
+@@ -6,3 +6,6 @@
+ [run]
+ entry = "discount"
+ grants = ["console"]
++
++[escape_budget]
++checked_per_module = 1
+--- a/src/discount.una
++++ b/src/discount.una
+@@ -28,10 +28,7 @@
+ =
+   let n = raw.trim.to_int()
+     if none fail NotANumber(raw)
+-  if n < 0 or n > 90
+-    fail OutOfRange(value: n)
+-  else
+-    n
++  checked(n, it in 0..90) else fail OutOfRange(value: n)
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

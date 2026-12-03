@@ -1,0 +1,10 @@
+--- a/src/billing.una
++++ b/src/billing.una
+@@ -38,6 +38,7 @@
+ --- What one line costs: at least one unit. The guard cannot fire, but the solver needs it.
+ pub line_total(line: Line) -> Cents
+   ensures result >= line.unit_cents
++  ensures result == line.unit_cents * line.quantity
+ =
+   let total = line.unit_cents * line.quantity
+   if total < line.unit_cents then line.unit_cents else total

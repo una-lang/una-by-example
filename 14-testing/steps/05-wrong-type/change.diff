@@ -1,0 +1,11 @@
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -29,7 +29,7 @@
+ 
+ example "three lamps cost 59.70"
+   do price_of(Product(sku: "LAMP-01", cents: 1990, units: 4), quantity: 3)
+-  expect result == 5970
++  expect result == "59.70"
+ 
+ example "a price is never below the price of one unit"
+   do price_of(Product(sku: "LAMP-01", cents: 1990, units: 4), quantity: 3)

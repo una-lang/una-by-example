@@ -1,0 +1,35 @@
+--- a/una.toml
++++ b/una.toml
+@@ -5,7 +5,7 @@
+ 
+ [run]
+ entry = "store.app"
+-grants = ["console"]
++grants = ["console", "clock"]
+ 
+ # Code from the label printer's supplier: the most the store may ever grant it.
+ [boundaries]
+--- a/src/store/app.una
++++ b/src/store/app.una
+@@ -4,5 +4,6 @@
+ 
+ pub main() -> Unit
+   uses @console: Console[print]
++  uses @clock: Clock[now]
+ =
+-  print_label("LAMP-01", price: "19.90") with @console = @console
++  print_label("LAMP-01", price: "19.90") with @console = @console, @clock = @clock
+--- a/src/vendor/labels.una
++++ b/src/vendor/labels.una
+@@ -1,7 +1,9 @@
+ module vendor.labels
+ 
+---- Prints a shelf label for a product.
++--- Prints a shelf label for a product, with the time it was printed.
+ pub print_label(sku: Text, price: Text) -> Unit
+   uses @console: Console[print]
++  uses @clock: Clock[now]
+ =
+-  @console.print("[{sku} | {price}]")
++  let printed_at = @clock.now()
++  @console.print("[{sku} | {price} | {printed_at}]")

@@ -1,0 +1,28 @@
+--- a/src/store/pricing.una
++++ b/src/store/pricing.una
+@@ -1,6 +1,6 @@
+ module store.pricing
+ 
+-import store.money (Cents)
++import store.money (Cents, format)
+ 
+ --- The price of `quantity` units at `cents` each.
+ pub line_cents(cents: Cents, quantity: Int) -> Int = cents * quantity
+@@ -17,6 +17,9 @@
+ =
+   cents / 10
+ 
++--- What a member pays, as a person reads it.
++pub format_member(cents: Cents) -> Text = format(member_price(cents))
++
+ example "members pay 10 percent less"
+   do member_price(24900)
+   expect result == 22410
+@@ -24,3 +27,7 @@
+ example "the discount rounds down"
+   do discount(1999)
+   expect result == 199
++
++example "a member's price, as a person reads it"
++  do format_member(1990)
++  expect result == "17.91"

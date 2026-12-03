@@ -1,0 +1,15 @@
+--- a/src/restock.una
++++ b/src/restock.una
+@@ -53,9 +53,11 @@
+ pub stock_after(product: Product, weeks: Int) -> Units
+ =
+   let edit stock: Units = product.on_hand
+-  for week in 1..weeks
++  let edit week = 1
++  while week <= weeks
+     stock = sell_week(stock, sales: product.weekly_sales)
+     stock = stock + order_for(product, stock: stock)
++    week = week + 1
+   stock
+ 
+ --- The units ordered over `weeks` weeks.

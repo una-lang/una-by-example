@@ -1,0 +1,12 @@
+--- a/src/hello.una
++++ b/src/hello.una
+@@ -1,7 +1,7 @@
+ module hello
+ 
+---- Greets the world.
++--- Greets the language you are learning.
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+-  @console.print("Hello, world")
++  @console.print("Hello, Una")

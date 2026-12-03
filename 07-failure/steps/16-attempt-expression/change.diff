@@ -1,0 +1,11 @@
+--- a/src/batch.una
++++ b/src/batch.una
+@@ -22,7 +22,7 @@
+ --- The report line of a typed quantity: `attempt` keeps the outcome, and `describe` reads it.
+ report(raw: Text) -> Text
+ =
+-  let outcome = attempt raw.parse_int()
++  let outcome = attempt raw.parse_int().is_ok()
+   describe(raw, outcome: outcome)
+ 
+ --- 1 for a typed quantity that is a number, 0 for one that is not: `is_ok` in a condition.

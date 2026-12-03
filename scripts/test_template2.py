@@ -21,6 +21,7 @@ from contextlib import redirect_stderr, redirect_stdout  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import check  # noqa: E402
+import overlay  # noqa: E402
 import template2  # noqa: E402
 
 # A stub `una`. `--json check .` reports U3007 at each line holding `BAD`; `--color never check .`
@@ -366,6 +367,7 @@ def chapter(root, mistakes=4, exercises=3):
         write(os.path.join(exercise, "answer", "src", "orders.una"),
               ORDERS + f"\n--- How many units ship.\npub shipped(n: Int) -> Int = {n}\n" + wanted)
         write(os.path.join(exercise, "answer", "expected", "output.txt"), OUTPUT)
+    overlay.main(["record", directory])  # each overlay records its change (una-by-example#124)
     page = PAGE.format(lead=LOREM, mistakes="".join(MISTAKE.format(n=n) for n in range(1, mistakes + 1)),
                        exercises="".join(EXERCISE.format(n=n) for n in range(1, exercises + 1)))
     write(os.path.join(directory, "README.md"), page)
@@ -1068,6 +1070,7 @@ class Chapters(Base):
     def test_a_run_that_writes_does_not_change_the_tests(self):
         # The answer's `una run` writes a failing file into src/; `una test` runs on its own copy.
         edit(os.path.join(self.chapter, "exercises", "1", "answer", "src", "orders.una"), "--- How many units ship.", "-- WRITESRC\n\n--- How many units ship.")
+        overlay.main(["record", os.path.join(self.chapter, "exercises", "1", "answer")])  # the edit is deliberate
         self.assertPasses()
 
     # Cards and counts (M6, L5).

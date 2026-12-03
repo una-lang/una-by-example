@@ -1,0 +1,11 @@
+--- a/src/billing.una
++++ b/src/billing.una
+@@ -106,7 +106,7 @@
+   @console.print(line_text(lamp))
+   @console.print(line_text(desk))
+   let gross = subtotal(lamp, second: desk)
+-  let off = discount(gross, coupon: PercentOff(rate: 10))
++  let off = discount(gross, coupon: PercentOff(rate: 110))
+   let total: Cents = gross - off
+   let payment = pay(total, credit: 5000)
+   @console.print("subtotal {money(gross)}, coupon -{money(off)}, total {money(total)}")

@@ -1,0 +1,11 @@
+--- a/src/courier.una
++++ b/src/courier.una
+@@ -10,7 +10,7 @@
+ --- the customer at the door.
+ capability Courier
+   op book(order: Text, phone: Text) -> Unit
+-    accepts secret[PII]
++    accepts restricted
+ 
+ --- Books every stop of a route with the courier.
+ book_route(stops: List[Stop]) -> Unit

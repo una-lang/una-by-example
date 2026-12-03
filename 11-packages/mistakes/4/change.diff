@@ -1,0 +1,18 @@
+--- a/src/store/money.una
++++ b/src/store/money.una
+@@ -1,10 +1,15 @@
+ module store.money
++
++import store.pricing (member_price)
+ 
+ --- An amount of money in cents, never below zero.
+ pub kind Cents = Int where it >= 0
+ 
+ --- An amount in cents as a person reads it: 1990 is "19.90", and -150 is "-1.50".
+ pub format(cents: Int) -> Text = if cents < 0 then "-{digits(0 - cents)}" else digits(cents)
++
++--- What a member pays, as a person reads it.
++pub format_member(cents: Cents) -> Text = format(member_price(cents))
+ 
+ --- The digits of an amount of 0 or more, with two after the point.
+ digits(cents: Int) -> Text

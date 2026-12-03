@@ -1,0 +1,8 @@
+--- a/src/store/tax/rates.una
++++ b/src/store/tax/rates.una
+@@ -1,4 +1,4 @@
+-module store.tax.rates
++module tax.rates
+ 
+ --- The store's sales tax, in percent.
+ pub rate() -> Int = 8

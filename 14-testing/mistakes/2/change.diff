@@ -1,0 +1,10 @@
+--- a/src/checkout.una
++++ b/src/checkout.una
+@@ -132,7 +132,6 @@
+ 
+ example "a cart of two lamps is charged and mailed"
+   given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
+-  given @payments = card(limit: 10000)
+   given @mailer = outbox()
+   do checkout([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)], email: "buyer@example.invalid")
+   expect result == "PAY-4470"

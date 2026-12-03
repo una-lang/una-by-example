@@ -1,0 +1,18 @@
+--- a/src/labels.una
++++ b/src/labels.una
+@@ -1,13 +1,7 @@
+ module labels
+ 
+---- The shelf labels SKU-1 to SKU-`count`. A loop builds them: its iterations are not calls,
+---- so the call depth stays the same however many labels there are.
+-labels(count: Int) -> List[Text]
+-=
+-  let edit made: List[Text] = []
+-  for n in 1..count
+-    made = made.append(item: "SKU-{n}")
+-  made
++--- The shelf labels SKU-1 to SKU-`count`, built by recursion: one call in progress per label.
++labels(count: Int) -> List[Text] = if count == 0 then [] else labels(count - 1).append(item: "SKU-{count}")
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

@@ -1,0 +1,14 @@
+--- a/src/signs.una
++++ b/src/signs.una
+@@ -1,10 +1,7 @@
+ module signs
+ 
+ --- Prints a line of dashes, to separate the parts of a sign.
+-pub rule() -> Unit
+-  uses @console: Console[print]
+-=
+-  @console.print("--------------------")
++pub rule() -> Unit = @console.print("--------------------")
+ 
+ --- Prints the sign of the café, between two rules.
+ pub main() -> Unit

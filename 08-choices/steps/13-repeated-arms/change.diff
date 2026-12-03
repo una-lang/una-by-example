@@ -1,0 +1,19 @@
+--- a/src/aisles.una
++++ b/src/aisles.una
+@@ -20,6 +20,7 @@
+   when sku
+     is "LAMP-01" -> "lamps"
+     is "RUG-07" -> "rugs"
++    is "LAMP-01" -> "lighting"
+     else -> "other"
+ 
+ --- Literal arms over a `Bool`: `true` and `false` are all its values, so no `else` is needed.
+@@ -64,6 +65,8 @@
+         in 0..500 -> 450
+         else -> 600
+     is Abroad -> 1200
++    is Local -> 350
++    else -> 0
+ 
+ --- Where to collect a parcel, seen from the store `store`. The arm binds the field `store`
+ --- under another name, `other`, since `store` is already the parameter's name.

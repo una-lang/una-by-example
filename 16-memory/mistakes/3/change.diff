@@ -1,0 +1,12 @@
+--- a/src/stockcount.una
++++ b/src/stockcount.una
+@@ -63,7 +63,8 @@
+     let line = apply(edit ledger, movement: movement)
+       if error use "rejected: {reason(error)}"
+     lines = lines.append(item: line)
+-  close(take ledger, lines: lines)
++  let report = close(take ledger, lines: lines)
++  Report(summary: report.summary, lines: report.lines, closing: ledger.counts)
+ 
+ --- Closes every site's day at once, one task per site. The reports come back in site order.
+ pub close_all(days: List[Day]) -> List[Report]

@@ -1,0 +1,10 @@
+--- a/src/shipping.una
++++ b/src/shipping.una
+@@ -47,7 +47,6 @@
+ --- What shipping costs for an order, in cents.
+ pub quote(order: Order) -> Int
+   requires order.parcel.grams > 0
+-  ensures result >= 0
+ =
+   if order.ships_free then 0 else order.parcel.rate
+ 

@@ -1,0 +1,11 @@
+--- a/src/slip.una
++++ b/src/slip.una
+@@ -39,7 +39,7 @@
+   let lamps = 2
+   let rugs = 1
+   let units = lamps + rugs
+-  let lamp_cents = line_cents(lamps, cents: 1990)
++  let lamp_cents = line_cents(lamps, cents: 19.90)
+   let rug_cents = line_cents(rugs, cents: 4500)
+   @console.print(title(order))
+   @console.print(ship_to(318, email: "customer318@example.invalid"))

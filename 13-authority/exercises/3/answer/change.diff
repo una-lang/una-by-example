@@ -1,0 +1,34 @@
+--- a/src/store/sale.una
++++ b/src/store/sale.una
+@@ -80,3 +80,31 @@
+ test "the line of a dry run names the old and the new price"
+   do planned_line(Item(sku: "RUG-07", name: "Wool rug", cents: 4500), sale: 3600)
+   expect result == "  RUG-07 would go from 4500 to 3600"
++
++--- Sets one item back to its price before the sale.
++pub put_back(item: Item) -> Unit
++  uses @prices: PriceList[set_price]
++=
++  @prices.set_price(item.sku, cents: item.cents)
++
++--- Ends the sale for every item, and gives back how many prices it puts back. A dry run only
++--- counts them.
++pub end_all(items: List[Item], dry_run: Bool) -> Int
++  uses @prices: PriceList[set_price where not dry_run]
++=
++  let edit count = 0
++  for item in items
++    if not dry_run
++      put_back(item)
++    count = count + 1
++  count
++
++test "a dry run counts the prices"
++  given @prices = ignored()
++  do end_all([Item(sku: "RUG-07", name: "Wool rug", cents: 4500), Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990)], dry_run: true)
++  expect result == 2
++
++test "the end of the sale counts every price it puts back"
++  given @prices = ignored()
++  do end_all([Item(sku: "RUG-07", name: "Wool rug", cents: 4500), Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990)], dry_run: false)
++  expect result == 2

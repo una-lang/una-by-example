@@ -1,0 +1,11 @@
+--- a/src/pricing.una
++++ b/src/pricing.una
+@@ -54,7 +54,7 @@
+ =
+   when delivery
+     is AtDoor -> Charge(item: "to the door", cents: 250)
+-    is AtLocker(locker) -> Charge(item: "locker {locker}", cents: 0)
++    is AtLocker -> Charge(item: "locker {delivery.locker}", cents: 0)
+     is AtStore(store) -> Charge(item: "store {store}", cents: 0)
+ 
+ --- The price of a parcel, in cents: the four charges added up.

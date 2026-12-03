@@ -1,0 +1,11 @@
+--- a/src/choices.una
++++ b/src/choices.una
+@@ -14,6 +14,8 @@
+   @console.print("{units} units")
+   if units > 10
+     @console.print("  bulk: use a pallet")
++  else
++    @console.print("  standard: use a box")
+   if fragile
+     @console.print("  fragile: wrap each unit")
+ 

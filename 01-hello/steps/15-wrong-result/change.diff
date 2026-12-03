@@ -1,0 +1,11 @@
+--- a/src/notices.una
++++ b/src/notices.una
+@@ -4,7 +4,7 @@
+ pub opening_hours() -> Text = "Open today from 9:00 to 18:00"
+ 
+ -- A private function: no `pub`, so only this module can call it.
+-cafe_hours() -> Text = "The café opens at 10:00"
++cafe_hours() -> Text = 10
+ 
+ --- Prints a heading and the notice under it: a function with two parameters, in the long
+ --- form, since its body has two steps.

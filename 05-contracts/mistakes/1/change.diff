@@ -1,0 +1,11 @@
+--- a/src/billing.una
++++ b/src/billing.una
+@@ -61,7 +61,7 @@
+   when coupon
+     is NoCoupon -> 0
+     is PercentOff(rate) -> percent_of(amount, rate)
+-    is CentsOff(off) -> if off > amount then amount else off
++    is CentsOff(off) -> off
+ 
+ --- Splits `total` between store credit and card, credit first.
+ pub pay(total: Cents, credit: Cents) -> Payment

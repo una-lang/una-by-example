@@ -1,0 +1,10 @@
+--- a/src/billing.una
++++ b/src/billing.una
+@@ -55,7 +55,6 @@
+ 
+ --- What a coupon takes off `amount`: never more than `amount`.
+ pub discount(amount: Cents, coupon: Coupon) -> Cents
+-  ensures result <= amount
+   derived from BILLING_1
+ =
+   when coupon

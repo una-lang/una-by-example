@@ -1,0 +1,14 @@
+--- a/src/notices.una
++++ b/src/notices.una
+@@ -30,7 +30,10 @@
+     fails ServiceError
+ 
+ --- The text of a shipping notice. Pure: it has no `uses`, so it cannot reach any service.
+-pub notice(customer: Customer, shipment: Shipment) -> Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
++pub notice(customer: Customer, shipment: Shipment) -> Text
++=
++  @log.print("writing the notice for {shipment.order}")
++  "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
+ 
+ --- Finds the customer of a shipment and emails them the notice. Returns the address it wrote to.
+ pub notify(shipment: Shipment) -> Text

@@ -1,0 +1,16 @@
+--- a/src/sku.una
++++ b/src/sku.una
+@@ -17,12 +17,7 @@
+ --- The label printed on a shelf. It takes a `Sku`, so it never sees unchecked text.
+ shelf_label(sku: Sku) -> Text = "sku {sku}"
+ 
+-show(raw: Text) -> Text
+-=
+-  let outcome = attempt parse_sku(raw)
+-  when outcome
+-    is Ok(value) -> shelf_label(value)
+-    is Err -> "not a sku: {raw}"
++show(raw: Text) -> Text = shelf_label(raw)
+ 
+ --- Shows four typed SKUs.
+ pub main() -> Unit

@@ -1,0 +1,11 @@
+--- a/src/labels.una
++++ b/src/labels.una
+@@ -46,7 +46,7 @@
+ pub shelf_label(raw: Text, name: Text, cents: Int, percent: Int, grams: Int, units: Int) -> Text
+ =
+   let sku = clean_sku(raw)
+-  let line = "{sku} | {fit_name(name)} | {price_text(cents, percent: percent, grams: grams)}"
++  let line = sku + " | " + fit_name(name)
+   let noted = if units < 5 then "{line} | {stock_note(units)}" else line
+   if valid_sku(sku) then noted else "{name}: check the SKU \"{raw}\""
+ 

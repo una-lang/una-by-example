@@ -1,0 +1,17 @@
+--- a/src/invoice.una
++++ b/src/invoice.una
+@@ -16,12 +16,11 @@
+ =
+   total / 100
+ 
+---- What one line costs: at least one unit. The guard cannot fire, but the solver needs it.
++--- What one line costs: at least one unit.
+ line_total(line: Line) -> Cents
+   ensures result >= line.unit_cents
+ =
+-  let total = line.unit_cents * line.quantity
+-  if total < line.unit_cents then line.unit_cents else total
++  line.unit_cents * line.quantity
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

@@ -1,0 +1,10 @@
+--- a/src/orders.una
++++ b/src/orders.una
+@@ -56,7 +56,6 @@
+   fails OrderError
+ =
+   let order = parse_order(line)
+-    if error pass
+   check_stock(order)
+     if error pass
+ 

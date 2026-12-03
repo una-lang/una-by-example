@@ -1,0 +1,14 @@
+--- a/src/printer.una
++++ b/src/printer.una
+@@ -2,10 +2,7 @@
+ 
+ --- How many copies of a label to print: one per facing on the shelf, and one spare.
+ --- The label printer reads the count as one byte, so it is a `U8`.
+-pub copies(facings: U8) -> U8
+-  requires facings < 255
+-=
+-  facings + 1
++pub copies(facings: U8) -> U8 = facings + 1
+ 
+ --- Prints how many labels two shelves need.
+ pub main() -> Unit

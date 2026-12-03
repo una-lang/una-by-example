@@ -1,0 +1,11 @@
+--- a/src/orders.una
++++ b/src/orders.una
+@@ -44,7 +44,7 @@
+   fails OrderError
+ =
+   let left = on_hand(order.sku)
+-    if error fail Unavailable(sku: order.sku)
++    if error fail BeingCounted(sku: order.sku)
+     if none fail UnknownSku(sku: order.sku)
+   if order.quantity > left
+     fail OutOfStock(sku: order.sku, wanted: order.quantity, left: left)

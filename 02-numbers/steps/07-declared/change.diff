@@ -1,0 +1,11 @@
+--- a/src/values.una
++++ b/src/values.una
+@@ -7,7 +7,7 @@
+   let sku = "LAMP-01"
+   let name: Text = "Desk lamp, brass"
+   let lamps = 2
+-  let lamp_cents: Int = 1_990
++  let lamp_cents: Int = "1990"
+   @console.print(sku)
+   @console.print(name)
+   @console.print("{lamps}")

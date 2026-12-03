@@ -1,0 +1,8 @@
+--- a/src/opening.una
++++ b/src/opening.una
+@@ -1,4 +1,4 @@
+-module opening
++module Opening
+ 
+ -- The notices of the store's front door.
+ 

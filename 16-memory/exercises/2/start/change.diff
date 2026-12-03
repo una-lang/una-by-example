@@ -1,0 +1,31 @@
+--- a/src/stockcount.una
++++ b/src/stockcount.una
+@@ -130,3 +130,28 @@
+ example "closing every day at once gives the reports in site order"
+   do close_all([north_day(), south_day()])
+   expect result == [close_day(north_day()), close_day(south_day())]
++
++--- Applies a delivery note, every movement or none, and gives one line per movement.
++--- Exercise 2: write the body.
++pub apply_note(edit ledger: Ledger, movements: List[Movement]) -> List[Text]
++  fails CountError
++=
++  []
++
++--- `apply_note` through a copy, for the examples: the ledger after the note, or before it.
++after_note(ledger: Ledger, movements: List[Movement]) -> Ledger
++=
++  let edit copy = ledger
++  let lines = apply_note(edit copy, movements: movements)
++    if error use []
++  copy
++
++example "a note whose movements all apply applies all of them"
++  do after_note(lamps(4), movements: [delivery("LAMP-01", units: 6), sale("LAMP-01", units: 2)])
++  expect result.counts.get(key: "LAMP-01") == Some(8)
++  expect result.applied == 2
++
++example "a note with one bad movement applies none of them"
++  do after_note(lamps(4), movements: [delivery("LAMP-01", units: 6), sale("DESK-02", units: 1)])
++  expect result.counts.get(key: "LAMP-01") == Some(4)
++  expect result.applied == 0

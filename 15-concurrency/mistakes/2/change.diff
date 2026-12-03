@@ -1,0 +1,11 @@
+--- a/src/availability.una
++++ b/src/availability.una
+@@ -45,7 +45,7 @@
+       if error pass
+     let east = @east.on_hand(line.sku)
+       if error pass
+-  Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
++    Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
+ 
+ --- Every line of an order, all the lines checked at the same time.
+ pub check_order(lines: List[OrderLine]) -> List[Availability]

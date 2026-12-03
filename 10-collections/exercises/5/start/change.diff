@@ -1,0 +1,17 @@
+--- a/src/shipping.una
++++ b/src/shipping.una
+@@ -110,3 +110,14 @@
+ example "a free order says so"
+   do report_line(1043, charge: 0)
+   expect result == "order 1043: ships free"
++
++--- A promotion made of two: `first`, then `second` on what `first` gives.
++pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
++
++example "half off twice is a quarter, rounded up each time"
++  do promoted(3_090, promotion: both(half_off, second: half_off))
++  expect result == 773
++
++example "the second promotion applies to what the first gives"
++  do both(half_off, second: fn(cents) -> cents - 300)(3_090)
++  expect result == 1_245

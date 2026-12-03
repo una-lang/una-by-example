@@ -1,0 +1,16 @@
+--- a/src/checkout.una
++++ b/src/checkout.una
+@@ -46,11 +46,11 @@
+     is National -> 795 + grams / 1000 * 100
+     is Abroad -> 2500 + grams / 1000 * 300
+ 
+---- The price on a product page after the weekly coupon of 5.00. A price below 5.00 becomes 0.
++--- The price on a product page after the weekly coupon of 5.00.
+ weekly_price(price: Int) -> Int
+   requires price >= 0
+ =
+-  if price < 500 then 0 else after_coupon(price, off: 500)
++  after_coupon(price, off: 500)
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

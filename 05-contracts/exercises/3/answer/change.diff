@@ -1,0 +1,30 @@
+--- a/src/billing.una
++++ b/src/billing.una
+@@ -79,6 +79,15 @@
+ =
+   asked
+ 
++--- A further refund, after `already` was paid back: the refunds together never pay back more
++--- than the customer paid, and a refund that would go above `paid` pays back nothing.
++pub refund_again(paid: Cents, already: Cents, asked: Cents) -> Cents
++  requires already <= paid
++  ensures already + result <= paid
++  derived from BILLING_2
++=
++  if already + asked > paid then 0 else asked
++
+ --- An amount for a person to read, such as 19.90.
+ pub money(cents: Cents) -> Text
+ =
+@@ -146,3 +155,11 @@
+ example "an amount below 10 cents keeps its zero"
+   do money(1905)
+   expect result == "19.05"
++
++example "a second refund cannot pass what is left"
++  do refund_again(16992, already: 10000, asked: 8000)
++  expect result == 0
++
++example "a second refund within what is left is paid back"
++  do refund_again(16992, already: 10000, asked: 6992)
++  expect result == 6992

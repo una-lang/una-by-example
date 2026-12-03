@@ -1,0 +1,38 @@
+--- a/src/restock.una
++++ b/src/restock.una
+@@ -82,6 +82,19 @@
+     stock = stock + order_for(product, stock: stock)
+   short
+ 
++--- The fewest units the shelf holds after a week's sales, over `weeks` weeks: the stock
++--- today when there are no weeks.
++pub lowest_stock(product: Product, weeks: Int) -> Units
++=
++  let edit stock: Units = product.on_hand
++  let edit lowest: Units = product.on_hand
++  for week in 1..weeks
++    stock = sell_week(stock, sales: product.weekly_sales)
++    if stock < lowest
++      lowest = stock
++    stock = stock + order_for(product, stock: stock)
++  lowest
++
+ --- One line of the plan: the week, the units left after its sales, and its order, if any.
+ pub plan_line(week: Int, left: Units, order: Units) -> Text
+ =
+@@ -162,3 +175,15 @@
+ example "a week with an order says how many units"
+   do plan_line(2, left: 4, order: 10)
+   expect result == "  week 2: 4 left, order 10"
++
++example "the lamp's shelf gets down to 4 units"
++  do lowest_stock(lamp(), weeks: 4)
++  expect result == 4
++
++example "the desk's shelf runs empty"
++  do lowest_stock(desk(), weeks: 4)
++  expect result == 0
++
++example "with no weeks, the lowest stock is the stock today"
++  do lowest_stock(rug(), weeks: 0)
++  expect result == 3

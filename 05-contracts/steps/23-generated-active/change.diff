@@ -1,0 +1,11 @@
+--- a/src/refunds.una
++++ b/src/refunds.una
+@@ -22,7 +22,7 @@
+   text "A refund is never negative"
+   source generated "billing review"
+   owner billing
+-  status proposed
++  status active
+ 
+ --- An amount of money in cents. It is never negative.
+ kind Cents = Int where it >= 0

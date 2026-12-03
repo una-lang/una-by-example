@@ -1,0 +1,10 @@
+--- a/src/transfer.una
++++ b/src/transfer.una
+@@ -57,6 +57,7 @@
+   move(edit back, target: edit front, units: 3)
+   @console.print("front {front.units}, back {back.units}")
+   let edit spot = Spot(front: front, back: back)
++  move(edit spot.back, target: edit spot.front, units: 2)
+   let back_before = receive(edit spot.back, units: 5)
+   @console.print("the stockroom had {back_before}, now {spot.back.units}")
+   @console.print("rugs left: {after_picks([2, 4, 3])}")

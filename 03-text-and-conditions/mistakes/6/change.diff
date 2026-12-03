@@ -1,0 +1,11 @@
+--- a/src/labels.una
++++ b/src/labels.una
+@@ -39,7 +39,7 @@
+   if on_sale(percent) then sale else if grams > 0 then weighed else regular
+ 
+ --- A note on the stock left, for a shelf with fewer than five units.
+-pub stock_note(units: Int) -> Text = if units <= 0 then "sold out" else "only {units} left"
++pub stock_note(units: Int) -> Text = if units <= 0 then "sold out"
+ 
+ --- The label of one product. A SKU that does not look right gives a line that asks for a check,
+ --- and a shelf with fewer than five units gets a note on its stock.

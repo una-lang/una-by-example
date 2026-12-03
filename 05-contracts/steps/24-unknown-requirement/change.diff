@@ -1,0 +1,11 @@
+--- a/src/refunds.una
++++ b/src/refunds.una
+@@ -38,7 +38,7 @@
+ --- Whether a refund needs a second look by a person.
+ needs_review(asked: Cents) -> Bool
+   ensures result == (asked > 50000)
+-  derived from REFUND_2
++  derived from REFUND_4
+ =
+   asked > 50000
+ 

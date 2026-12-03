@@ -1,0 +1,40 @@
+--- a/src/store/invoice.una
++++ b/src/store/invoice.una
+@@ -2,7 +2,7 @@
+ 
+ import store.catalog (Product, find)
+ import store.money (format)
+-import store.pricing (line_cents, member_price)
++import store.pricing (discount, line_cents, member_price)
+ 
+ --- Why a line could not be invoiced.
+ pub kind InvoiceError = | UnknownSku(sku: Text)
+@@ -26,6 +26,9 @@
+   let member = member_price(product.cents)
+   "{line.quantity} x {product.name} at {format(product.cents)} (members {format(member)}): {format(total)}"
+ 
++--- What a member saves on one unit.
++pub saving_note(product: Product) -> Text = "members save {format(discount(product.cents))}"
++
+ example "a known SKU is found"
+   do product_of(OrderLine(sku: "LAMP-01", quantity: 2), catalog: [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)])
+   expect result.name == "Desk lamp"
+@@ -37,3 +40,7 @@
+ example "an unknown SKU is UnknownSku"
+   do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: [])
+   expect fails UnknownSku
++
++example "a note says what a member saves on one unit"
++  do saving_note(Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990))
++  expect result == "members save 1.99"
+--- a/src/store/pricing.una
++++ b/src/store/pricing.una
+@@ -12,7 +12,7 @@
+   cents - discount(cents)
+ 
+ --- The members' discount, rounded down to a whole cent.
+-discount(cents: Cents) -> Int
++pub discount(cents: Cents) -> Int
+   ensures result >= 0 and result <= cents
+ =
+   cents / 10

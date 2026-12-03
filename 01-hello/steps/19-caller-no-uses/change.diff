@@ -1,0 +1,15 @@
+--- a/src/signs.una
++++ b/src/signs.una
+@@ -6,6 +6,12 @@
+ =
+   @console.print("--------------------")
+ 
++--- Prints a rule, twice.
++pub frame() -> Unit
++=
++  rule()
++  rule()
++
+ --- Prints the sign of the café, between two rules.
+ pub main() -> Unit
+   uses @console: Console[print]

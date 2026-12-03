@@ -1,0 +1,12 @@
+--- a/src/bundles.una
++++ b/src/bundles.una
+@@ -2,6 +2,9 @@
+ 
+ --- A product the store sells: one item, or a kit of two products, each of which may be a kit.
+ kind Bundle = Item(sku: Text, cents: Int) | Kit(first: Bundle, second: Bundle)
++
++--- A crate that always holds another crate: no value of it can ever be built.
++kind Crate = | Holds(inner: Crate)
+ 
+ --- The price of a bundle: an item's price, or the prices of a kit's two parts added up.
+ price(bundle: Bundle) -> Int

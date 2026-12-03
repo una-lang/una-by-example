@@ -1,0 +1,16 @@
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -6,7 +6,12 @@
+   units: Int
+ 
+ --- The units of every line, added up.
+-total(lines: List[Line]) -> Int = lines.fold(initial: 0, step: fn(sum, line) -> sum + line.units)
++total(lines: List[Line]) -> Int
++=
++  let edit sum = 0
++  for line in lines
++    sum = sum + line.units
++  sum
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

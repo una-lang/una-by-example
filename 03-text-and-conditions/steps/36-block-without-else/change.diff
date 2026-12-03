@@ -1,0 +1,11 @@
+--- a/src/choices.una
++++ b/src/choices.una
+@@ -17,8 +17,6 @@
+   else if grams <= 5_000
+     let kilos = (grams + 999) / 1_000
+     "medium box for {kilos} kg"
+-  else
+-    "large box"
+ 
+ --- Prints one line for each place an `if` can stand.
+ pub main() -> Unit

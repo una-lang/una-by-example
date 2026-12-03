@@ -1,0 +1,11 @@
+--- a/src/availability.una
++++ b/src/availability.una
+@@ -96,7 +96,7 @@
+   @console.print("Order {order}")
+   when outcome
+     is Ok(found) ->
+-      for line in found
++      together for line in found
+         @console.print("  {report_line(line)}")
+       let whole = if ships_whole(found) then "the whole order ships" else "the order waits for stock"
+       @console.print("  {whole}")

@@ -1,0 +1,14 @@
+--- a/src/report.una
++++ b/src/report.una
+@@ -174,3 +174,11 @@
+ example "amounts keep two digits of cents"
+   do money(1205)
+   expect result == "12.05"
++
++--- The categories, the highest revenue first. On a tie they keep the order of `summaries`,
++--- which is name order when they come from `by_category`.
++pub ranked(summaries: List[Summary]) -> List[Text] = []
++
++example "categories with the same revenue keep the order of the summaries"
++  do ranked([Summary(category: "lighting", units: 1, cents: 500), Summary(category: "garden", units: 2, cents: 900), Summary(category: "textiles", units: 5, cents: 500)])
++  expect result == ["garden", "lighting", "textiles"]

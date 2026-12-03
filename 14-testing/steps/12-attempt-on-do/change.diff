@@ -1,0 +1,10 @@
+--- a/src/coupons.una
++++ b/src/coupons.una
+@@ -42,3 +42,7 @@
+ example "the code is checked before the amount"
+   do apply_coupon("WINTER5", cents: 1500)
+   expect fails Unknown
++
++example "an unknown code, kept as a value"
++  do attempt apply_coupon("WINTER5", cents: 5000)
++  expect result is Err

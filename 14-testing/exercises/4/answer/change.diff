@@ -1,0 +1,21 @@
+--- a/src/orders.una
++++ b/src/orders.una
+@@ -130,3 +130,18 @@
+   do accept("LAMP-01, two")
+   expect fails BadQuantity
+   expect not performed @inventory.on_hand
++
++--- The units an outcome ships: its quantity when accepted, 0 when rejected.
++units(outcome: Result[Order, OrderError]) -> Int
++=
++  when outcome
++    is Ok(value) -> value.quantity
++    is Err -> 0
++
++--- How many units a batch ships in all.
++pub shipped(results: List[Result[Order, OrderError]]) -> Int = results.map(each: units).sum()
++
++example "a batch ships only its accepted units"
++  given @inventory = warehouse(empty_map().with(key: "LAMP-01", value: 4))
++  do shipped(process(["LAMP-01, 2", "LAMP-01, 9", "LAMP-01, 1"]))
++  expect result == 3

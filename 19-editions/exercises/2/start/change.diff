@@ -1,0 +1,25 @@
+--- a/src/labels.una
++++ b/src/labels.una
+@@ -84,3 +84,22 @@
+   do print_labels(read_lines(export()), dry_run: false)
+   expect result == 2
+   expect performed @printer.print_label
++
++--- Prints a label for every line with fewer than `limit` units, and gives how many, for a
++--- restock run. A dry run prints nothing. Exercise 2: write the body.
++pub print_low(lines: List[Line], limit: Int, dry_run: Bool) -> Int
++  uses @printer: Printer[print_label where not dry_run]
++=
++  0
++
++test "a restock run prints the lines below the limit"
++  given @printer = silent()
++  do print_low(read_lines(export()), limit: 5, dry_run: false)
++  expect result == 2
++  expect performed @printer.print_label
++
++test "a restock dry run prints nothing"
++  given @printer = silent()
++  do print_low(read_lines(export()), limit: 5, dry_run: true)
++  expect result == 2
++  expect not performed @printer.print_label

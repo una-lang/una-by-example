@@ -1,0 +1,8 @@
+--- a/src/hello.una
++++ b/src/hello.una
+@@ -4,4 +4,4 @@
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+-  @console.print("The store is open")
++  @console.print( "The store is open" )

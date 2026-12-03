@@ -1,0 +1,11 @@
+--- a/src/choices.una
++++ b/src/choices.una
+@@ -12,7 +12,7 @@
+ --- The box a parcel needs: an `if` over several lines, with a block in each branch.
+ box_for(grams: Int) -> Text
+ =
+-  if grams <= 1_000
++  if grams <= 1_000 then
+     "small box"
+   else if grams <= 5_000
+     let kilos = (grams + 999) / 1_000

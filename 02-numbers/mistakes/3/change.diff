@@ -1,0 +1,11 @@
+--- a/src/slip.una
++++ b/src/slip.una
+@@ -35,7 +35,7 @@
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+-  let order: U32 = 1042
++  let order: U32 = 01042
+   let lamps = 2
+   let rugs = 1
+   let units = lamps + rugs

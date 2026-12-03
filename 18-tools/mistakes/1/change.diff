@@ -1,0 +1,12 @@
+--- a/src/pricetags.una
++++ b/src/pricetags.una
+@@ -48,7 +48,8 @@
+ 
+ --- A catalog held in memory, for this run and for tests.
+ handler listed(products: Map[Text, Product]) for Catalog
+-  op product(sku) = products.get(key: sku)
++  op product(sku) =
++    products.get(key: sku)
+ 
+ --- The products of this example run.
+ sample() -> Map[Text, Product]
