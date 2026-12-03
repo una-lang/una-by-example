@@ -1,0 +1,12 @@
+--- a/src/editor.una
++++ b/src/editor.una
+@@ -33,9 +33,6 @@
+ =
+   var kept = history
+   edit kept.push(item: draft)
+-  if kept.len > depth
+-    const oldest = edit kept.pop()
+-    unit
+   kept
+ 
+ --- The draft after one change. The text is the originator's own business: the history never

@@ -1,0 +1,10 @@
+--- a/src/orders.una
++++ b/src/orders.una
+@@ -6,7 +6,6 @@
+ --- Places an order and charges for it. It names the two services it needs, and neither provider.
+ pub place(item: Text, cents: Nat) -> Nat
+   ensures result == cents
+-  uses @log: Log[info]
+   uses @gateway: Gateway[pay]
+ =
+   @log.info("order: {item}")

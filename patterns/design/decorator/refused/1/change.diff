@@ -1,0 +1,16 @@
+--- a/src/storage.una
++++ b/src/storage.una
+@@ -34,6 +34,13 @@
+       0
+     else
+       @store.save(name, body)
++
++--- Adds a line break at the end of each body it hands on, and counts it as kept.
++handler terminated() for Store
++  uses @store: Store[save]
++  op save(name, body) =
++    const kept = @store.save(name, body)
++    kept + 1
+ 
+ --- The store, with a log in front of it.
+ pub archive_logged(month: Text) -> Int

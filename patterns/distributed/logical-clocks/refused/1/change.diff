@@ -1,0 +1,11 @@
+--- a/src/clocks.una
++++ b/src/clocks.una
+@@ -14,7 +14,7 @@
+   ensures result > local
+   ensures result > remote
+ =
+-  max(local, b: remote) + 1
++  max(local, b: remote)
+ 
+ --- The three replicas of a shared shopping list.
+ pub kind Replica = North | South | East

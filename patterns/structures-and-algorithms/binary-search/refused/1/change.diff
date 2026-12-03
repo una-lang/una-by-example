@@ -1,0 +1,11 @@
+--- a/src/search.una
++++ b/src/search.una
+@@ -23,7 +23,7 @@
+ pub position(xs: List[Int], target: Int) -> Int
+   ensures -1 <= result and result < xs.len
+ =
+-  find(xs, target, low: 0, high: xs.len - 1)
++  find(xs, target, low: 0, high: xs.len)
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

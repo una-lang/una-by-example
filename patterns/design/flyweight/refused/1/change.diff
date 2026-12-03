@@ -1,0 +1,12 @@
+--- a/src/sheet.una
++++ b/src/sheet.una
+@@ -34,8 +34,8 @@
+   if 0 <= known and known < pool.texts.len
+     known
+   else
++    pool.texts = pool.texts.append(item: text)
+     const id = pool.texts.len
+-    pool.texts = pool.texts.append(item: text)
+     edit pool.index.set(key: text, value: id)
+     id
+ 

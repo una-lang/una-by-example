@@ -1,0 +1,16 @@
+--- a/src/leader.una
++++ b/src/leader.una
+@@ -21,11 +21,8 @@
+   ensures result implies lease.expires == now + term
+   ensures not result implies lease == old(lease)
+ =
+-  if now < lease.expires
+-    false
+-  else
+-    lease = Lease(holder: holder, token: lease.token + 1, expires: now + term)
+-    true
++  lease = Lease(holder: holder, token: lease.token + 1, expires: now + term)
++  true
+ 
+ --- Extends the lease of `holder` at time `now`, only while it is still in force. A renewal
+ --- keeps the token.

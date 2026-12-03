@@ -1,0 +1,11 @@
+--- a/src/booking.una
++++ b/src/booking.una
+@@ -99,7 +99,7 @@
+   uses @console: Console[print]
+ =
+   const ready = planning()
+-  @console.print(outcome(ready))
++  @console.print(line(ready))
+   var crowded = planning()
+   invite(edit crowded)
+   invite(edit crowded)

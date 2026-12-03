@@ -1,0 +1,11 @@
+--- a/src/calendar.una
++++ b/src/calendar.una
+@@ -31,7 +31,7 @@
+ 
+ --- Weeks from Sunday, and dates as month/day/year.
+ handler united_states() for Locale
+-  op first_weekday() = 0
++  op first_weekday() = 7
+   op weekday_name(weekday) = english_days.at(index: weekday).or_else(default: "??")
+   op date(year, month, day) = "{month}/{day}/{year}"
+ 

@@ -1,0 +1,11 @@
+--- a/src/orders.una
++++ b/src/orders.una
+@@ -18,7 +18,7 @@
+         is Ship -> Shipped(cents)
+         is Cancel -> Cancelled(refund: cents)
+         else -> order
+-    is Shipped -> order
++    is Shipped(cents) -> if action == Cancel then Cancelled(refund: cents) else order
+     is Cancelled -> order
+ 
+ in_cart(items: Nat, action: Action) -> Order

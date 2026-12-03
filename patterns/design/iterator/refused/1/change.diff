@@ -1,0 +1,11 @@
+--- a/src/backfill.una
++++ b/src/backfill.una
+@@ -49,7 +49,7 @@
+   ensures result.at == cursor.at + cursor.width or result.at == cursor.stop
+   ensures result.stop == cursor.stop and result.width == cursor.width
+ =
+-  Walk(at: min(cursor.at + cursor.width, b: cursor.stop), stop: cursor.stop, width: cursor.width)
++  Walk(at: cursor.at + cursor.width, stop: cursor.stop, width: cursor.width)
+ 
+ --- The hours between the end of the current window and the start of the next: none. The two
+ --- contracts above pin both to the same number, and this one makes the verifier say so.

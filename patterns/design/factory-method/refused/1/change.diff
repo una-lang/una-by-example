@@ -1,0 +1,24 @@
+--- a/src/invoices.una
++++ b/src/invoices.una
+@@ -8,6 +8,9 @@
+ 
+ --- The standard rate of tax where the shop is, 21%.
+ const standard_rate: Nat = 2100
++
++--- The net amount and its tax at the standard rate, 121%.
++const with_tax: Nat = 12100
+ 
+ --- One line of an order: what was bought, and what it costs in cents.
+ pub kind Line
+@@ -40,8 +43,9 @@
+ --- A customer in the same country: tax at the standard rate, rounded to the nearest cent.
+ handler domestic() for Invoicing
+   op issue(net) =
+-    const tax = (net * standard_rate + half) / basis
+-    Invoice(net, tax, gross: net + tax, basis_of_tax: "21% standard rate")
++    const tax = net * standard_rate / basis
++    const gross = (net * with_tax + half) / basis
++    Invoice(net, tax, gross, basis_of_tax: "21% standard rate")
+ 
+ --- A business in another country of the same customs union: it accounts for the tax itself.
+ handler reverse_charge() for Invoicing

@@ -1,0 +1,11 @@
+--- a/src/rates.una
++++ b/src/rates.una
+@@ -21,7 +21,7 @@
+   uses @rates: Rates[rate]
+   fails QuoteError
+ =
+-  const cents = @rates.rate(currency) within 250 * millisecond
++  const cents = @rates.rate(currency) within 250
+     if error pass
+   amount * cents
+ 

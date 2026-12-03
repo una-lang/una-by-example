@@ -17,7 +17,9 @@ A chapter on template 2 holds its page, README.md, and its packages:
 Each of them is either a package (`una.toml`, `verification.lock`, `src/`, or from edition 0.4
 `ita.una`, `ita.lock`, `src/` and its path dependencies `deps/<name>/`, each with `ita.una` and
 `src/`) or an overlay: a `base.txt` naming a package of the chapter (such as `day-to-day`), and
-the files that replace that package's. Each has its own `expected/`, checked as check.py checks a page's, with one
+the files that replace that package's, as full copies, and `change.diff`, their change as a
+unified diff over the base (overlay.py): each copy must be its base's file with the diff applied
+(required in patterns/, and checked in a chapter when present). Each has its own `expected/`, checked as check.py checks a page's, with one
 more file: `expected/rendered.txt`, what `una --color never check .` prints on stderr, after
 `normalize`. An overlay with no files of its own is the package it names, and has no
 `expected/`. A package holds only the files of PACKAGE_FILE, and no symbolic link.
@@ -47,6 +49,7 @@ import subprocess  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import overlay  # noqa: E402
 import check as base  # noqa: E402
 
 INCLUDES = """
@@ -112,8 +115,11 @@ NOT_DECLARATIONS = {"module", "import", "example"}
 # The files a package or an overlay may hold, and the ones a block may include. An edition 0.4
 # package holds ita.una and ita.lock, and its path dependencies under deps/<name>/, each with
 # its own ita.una and src/ (spec/30 §12).
+# Where every overlay with files of its own must record its change in change.diff
+# (una-by-example#124): the entries of patterns/ first, then the chapters.
+DIFF_REQUIRED = ("entry",)
 PACKAGE_FILE = re.compile(
-    r"^(una\.toml|verification\.lock|ita\.una|ita\.lock|base\.txt"
+    r"^(una\.toml|verification\.lock|ita\.una|ita\.lock|base\.txt|change\.diff"
     r"|(deps/[a-z][a-z0-9_]*/)?(ita\.una|src/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.una)"
     r"|expected/(output|diagnostics|rendered)\.txt|expected/commands/[a-z0-9-]+\.txt)$"
 )
@@ -525,8 +531,8 @@ class Package:
         return out
 
     def own_files(self):
-        """An overlay's files, without base.txt and expected/."""
-        return [f for f in self.files() if f != "base.txt" and not f.startswith("expected/")]
+        """An overlay's files, without base.txt, change.diff and expected/."""
+        return [f for f in self.files() if f not in ("base.txt", "change.diff") and not f.startswith("expected/")]
 
     @property
     def reference_only(self):
@@ -541,7 +547,7 @@ class Package:
         own = os.path.join(self.directory, *relative.split("/"))
         if relative.startswith("expected/"):
             return own if os.path.isfile(own) else None
-        if os.path.isfile(own) and relative != "base.txt":
+        if os.path.isfile(own) and relative not in ("base.txt", "change.diff"):
             return own
         if self.overlay and self.base is not None:
             return self.base.file(relative)
@@ -612,6 +618,10 @@ def package_rules(found, where, failures, home="chapter"):
             if package.base is None or package.base.overlay:
                 failures.add(here, f"base.txt names {target!r}, which is not a package of this {home} (an overlay's base is a package, not another overlay)")
                 package.base = None
+            elif package.own_files() and (home in DIFF_REQUIRED or os.path.isfile(os.path.join(package.directory, overlay.DIFF))):
+                # Each copy is its base's file with change.diff applied (una-by-example#124).
+                for problem in overlay.problems(package.directory, package.base.directory):
+                    failures.add(here, problem)
         else:
             # Exactly one manifest, with its own lock: una.toml or, from edition 0.4, ita.una.
             found_manifest, why = base.manifest_name(package.directory)

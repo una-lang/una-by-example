@@ -1,0 +1,11 @@
+--- a/src/network.una
++++ b/src/network.una
+@@ -21,7 +21,7 @@
+ =
+   when parent.at(index: site)
+     is Some(above) ->
+-      if 0 <= above and above < parent.len
++      if above >= 0
+         root_of(parent, site: above)
+       else
+         site

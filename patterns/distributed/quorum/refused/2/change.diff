@@ -1,0 +1,11 @@
+--- a/src/replicas.una
++++ b/src/replicas.una
+@@ -23,7 +23,7 @@
+   ensures result >= 0
+   ensures result + q.r <= q.n and result + q.w <= q.n
+ =
+-  q.n - max(q.r, b: q.w)
++  q.n - min(q.r, b: q.w)
+ 
+ --- The cluster of this page: five replicas, three for a write and three for a read.
+ pub five() -> Quorum = Sizes(n: 5, w: 3, r: 3)

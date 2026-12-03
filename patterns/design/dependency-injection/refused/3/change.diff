@@ -1,0 +1,10 @@
+--- a/src/payments.una
++++ b/src/payments.una
+@@ -13,3 +13,7 @@
+   op pay(cents) =
+     @log.info("sandbox: paid {cents}")
+     cents
++
++--- A provider that adds its fee to the price.
++pub handler with_fee(fee: Nat) for Gateway
++  op pay(cents) = cents + fee

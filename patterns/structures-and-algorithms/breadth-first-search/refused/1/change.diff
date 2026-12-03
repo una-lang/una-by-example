@@ -1,0 +1,10 @@
+--- a/src/routes.una
++++ b/src/routes.una
+@@ -5,7 +5,6 @@
+ --- The number of hops from `start` to each stop of `graph`, or -1 for a stop it cannot reach.
+ --- `graph` lists, for each stop, the stops one hop away.
+ pub hops(graph: List[List[Int]], start: Int) -> List[Int]
+-  requires 0 <= start and start < graph.len
+   ensures result.len == graph.len
+ =
+   var dist = graph.map(each: fn(edges) -> -1)

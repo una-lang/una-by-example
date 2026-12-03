@@ -1,0 +1,14 @@
+--- a/src/shipping.una
++++ b/src/shipping.una
+@@ -29,10 +29,7 @@
+   uses @carrier: CarrierRates[rate]
+   op cost(grams) =
+     const pounds = (grams + 453) / 454
+-    if pounds < 1
+-      @carrier.rate(1)
+-    else
+-      @carrier.rate(pounds)
++    @carrier.rate(pounds)
+ 
+ --- The shop's prices, through the carrier.
+ pub priced(value: Nat, grams: Nat) -> Int

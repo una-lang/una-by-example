@@ -1,0 +1,11 @@
+--- a/src/prices.una
++++ b/src/prices.una
+@@ -104,7 +104,7 @@
+   uses @catalog: Catalog[price]
+   uses @pause: Pause[wait]
+ =
+-  const room = requests_per_hedge * (spend.hedges + 1) <= spend.requests + 1
++  const room = true
+   const found = if room
+     attempt hedged(sku, delay: delay)
+   else

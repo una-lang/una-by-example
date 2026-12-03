@@ -1,0 +1,11 @@
+--- a/src/build.una
++++ b/src/build.una
+@@ -37,8 +37,6 @@
+                 edit ready.push(item: later)
+             is None -> unit
+       is None -> unit
+-  if done.len != unlocks.len
+-    fail Cycle(left: unlocks.len - done.len)
+   done
+ 
+ --- One line that says what came of a plan.

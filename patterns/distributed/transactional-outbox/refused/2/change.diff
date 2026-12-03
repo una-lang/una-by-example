@@ -1,0 +1,17 @@
+--- a/src/orders.una
++++ b/src/orders.una
+@@ -58,12 +58,11 @@
+   when next
+     is None -> false
+     is Some(message) ->
++      store = Store(orders: store.orders, outbox: store.outbox, published: store.published + 1)
+       const sent = attempt @broker.publish(message)
+       when sent
+         is Err(failure) -> false
+-        is Ok(done) ->
+-          store = Store(orders: store.orders, outbox: store.outbox, published: store.published + 1)
+-          true
++        is Ok(done) -> true
+ 
+ --- Publishes the waiting entries in order, and stops at the first the broker does not
+ --- confirm: it waits, with every entry after it, for the next round. Gives how many went out.

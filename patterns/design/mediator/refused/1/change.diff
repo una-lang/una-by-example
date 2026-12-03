@@ -1,0 +1,11 @@
+--- a/src/tower.una
++++ b/src/tower.una
+@@ -43,7 +43,7 @@
+   ensures result.minute >= runway.free
+   ensures result.after.free >= result.minute + takeoff_gap
+ =
+-  const minute = max(request.earliest, b: runway.free)
++  const minute = request.earliest
+   Slot(minute, after: Runway(free: minute + occupancy(request.movement)))
+ 
+ --- An aircraft's call to land. A call is data: aircraft know nothing of each other, and cannot

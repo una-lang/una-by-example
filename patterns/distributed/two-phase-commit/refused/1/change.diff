@@ -1,0 +1,11 @@
+--- a/src/coordinator.una
++++ b/src/coordinator.una
+@@ -38,7 +38,7 @@
+   ensures result is Commit implies vote is Yes
+   ensures result is Commit implies decision is Commit
+ =
+-  if vote is Yes then decision else Abort
++  if vote is No then Abort else decision
+ 
+ --- Runs transaction `txn` over the participants `names`. Phase 1 asks each to prepare,
+ --- and stops at the first vote that is not a yes. The decision is written to the log, and

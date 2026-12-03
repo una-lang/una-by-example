@@ -1,0 +1,18 @@
+--- a/src/styles.una
++++ b/src/styles.una
+@@ -40,11 +40,10 @@
+ --- space above it as tall as its size.
+ pub heading(base: Style, level: Int in 1..4) -> Style
+ =
+-  var style = base
+-  style.size = scaled(base.size, steps: 5 - level)
+-  style.weight = bold
+-  style.space_before = style.size
+-  style
++  base.size = scaled(base.size, steps: 5 - level)
++  base.weight = bold
++  base.space_before = base.size
++  base
+ 
+ --- A block quotation: the style it is given, in italics and indented.
+ pub quotation(base: Style) -> Style

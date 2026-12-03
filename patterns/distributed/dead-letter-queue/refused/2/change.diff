@@ -1,0 +1,11 @@
+--- a/src/reservations.una
++++ b/src/reservations.una
+@@ -52,7 +52,7 @@
+       when failure
+         is Malformed -> DeadLettered(reason: Malformed, tries: round)
+         is Transient ->
+-          if round == max_tries
++          if round > max_tries
+             DeadLettered(reason: Transient, tries: round)
+           else
+             fate_of(order, round: round + 1)

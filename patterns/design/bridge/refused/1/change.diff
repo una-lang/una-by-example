@@ -1,0 +1,10 @@
+--- a/src/metrics.una
++++ b/src/metrics.una
+@@ -37,6 +37,7 @@
+       failed = failed + 1
+   @sink.count("{system}.requests", events: statuses.len)
+   @sink.count("{system}.errors", events: failed)
++  @sink.gauge("{system}.errors_per_thousand", value: failed * 1000 / max(statuses.len, b: 1))
+ 
+ --- The StatsD line protocol: `name:value|g` for a gauge and `name:value|c` for a count.
+ handler statsd() for Sink

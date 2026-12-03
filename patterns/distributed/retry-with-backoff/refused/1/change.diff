@@ -1,0 +1,11 @@
+--- a/src/stock.una
++++ b/src/stock.una
+@@ -28,7 +28,7 @@
+   if round == 1
+     100 * millisecond
+   else
+-    min(2 * backoff(round - 1), b: 800 * millisecond)
++    2 * backoff(round - 1)
+ 
+ --- The units of `sku`, from try `round` to try `last`, waiting after each failure that may pass.
+ try_from(sku: Text, round: Int, last: Int) -> Int

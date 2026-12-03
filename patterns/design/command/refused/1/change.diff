@@ -1,0 +1,14 @@
+--- a/src/home.una
++++ b/src/home.una
+@@ -9,6 +9,11 @@
+ pub kind Command
+   room: Text
+   act: Act
++
++--- A command that carries its own action, as an object with an execute method would.
++pub kind Task
++  name: Text
++  run: fn() -> Unit uses @lights: Lights[switch, dim]
+ 
+ --- The lights of a house, as the program sees them.
+ pub capability Lights

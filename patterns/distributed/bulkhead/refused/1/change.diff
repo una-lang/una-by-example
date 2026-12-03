@@ -1,0 +1,16 @@
+--- a/src/gateway.una
++++ b/src/gateway.una
+@@ -27,11 +27,8 @@
+   ensures not result implies old(pool).in_use == old(pool).limit
+   ensures pool.limit == old(pool).limit
+ =
+-  if pool.in_use < pool.limit
+-    pool = Slots(limit: pool.limit, in_use: pool.in_use + 1)
+-    true
+-  else
+-    false
++  pool = Slots(limit: pool.limit, in_use: pool.in_use + 1)
++  true
+ 
+ --- Gives a slot back when a call ends. With no call in flight, there is nothing to give back.
+ pub release(edit pool: Pool) -> Bool

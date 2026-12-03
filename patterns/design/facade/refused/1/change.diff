@@ -1,0 +1,8 @@
+--- a/src/shop/orders.una
++++ b/src/shop/orders.una
+@@ -47,4 +47,5 @@
+     is Ok(payment) -> payment
+     is Err(problem) ->
+       @stock.release(order.sku, units: order.units)
++      @payments.refund("PAY-{order.cents}")
+       fail CardRefused

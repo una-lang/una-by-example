@@ -1,0 +1,16 @@
+--- a/src/telemetry.una
++++ b/src/telemetry.una
+@@ -19,11 +19,8 @@
+   ensures result is SlowDown implies buffer == old(buffer)
+   ensures result is SlowDown implies old(buffer).len == capacity
+ =
+-  if buffer.len < capacity
+-    edit buffer.push(item: reading)
+-    Accepted
+-  else
+-    SlowDown
++  edit buffer.push(item: reading)
++  Accepted
+ 
+ --- The most readings the sensor offers in one tick.
+ const ceiling: Nat = 8

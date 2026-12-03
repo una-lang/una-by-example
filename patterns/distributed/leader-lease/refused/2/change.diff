@@ -1,0 +1,16 @@
+--- a/src/leader.una
++++ b/src/leader.una
+@@ -53,11 +53,8 @@
+   ensures result implies store.fence == token and store.value == value
+   ensures not result implies store == old(store)
+ =
+-  if token < store.fence
+-    false
+-  else
+-    store = Store(value: value, fence: token)
+-    true
++  store = Store(value: value, fence: token)
++  true
+ 
+ --- What a node does at one step: asks for the lease, renews it, or writes a value.
+ pub kind Action = Acquire | Renew | Write(value: Text)

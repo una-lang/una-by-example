@@ -1,0 +1,11 @@
+--- a/src/approvals.una
++++ b/src/approvals.una
+@@ -30,7 +30,7 @@
+   when chain
+     is End -> fail TooLarge(amount)
+     is Next(approver, rest) ->
+-      if amount <= approver.limit
++      if amount <= approver.limit + 500
+         approver
+       else
+         walk(rest, amount)
