@@ -1,0 +1,10 @@
+--- a/src/optout.una
++++ b/src/optout.una
+@@ -30,4 +30,6 @@
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+-  @console.print("the do-not-mail list keeps hashes, not addresses")
++  let found = opted_out("opted-out@example.invalid", list: []) with @keys = fake_keys()
++    if error use false
++  @console.print("checked")

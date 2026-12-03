@@ -1,0 +1,10 @@
+--- a/src/store/app.una
++++ b/src/store/app.una
+@@ -2,6 +2,7 @@
+ 
+ import store.catalog (Product, find)
+ import store.money (format)
++import vendor.tax (rate)
+ 
+ --- Why a price could not be shown.
+ kind PriceError = | NotListed(sku: Text)

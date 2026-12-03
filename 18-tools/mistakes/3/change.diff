@@ -1,0 +1,11 @@
+--- a/src/pricetags.una
++++ b/src/pricetags.una
+@@ -28,7 +28,7 @@
+   derived from PRICING_1
+ =
+   let discounted = product.price - product.price * off / 100
+-  if discounted < product.cost then product.cost else discounted
++  if discounted < product.cost then product.price else discounted
+ 
+ --- Cents as a person reads them, such as 19.90.
+ pub shown(amount: Cents) -> Text

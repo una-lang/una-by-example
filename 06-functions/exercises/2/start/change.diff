@@ -1,0 +1,13 @@
+--- a/src/shipping.una
++++ b/src/shipping.una
+@@ -120,3 +120,10 @@
+ example "a free order says so"
+   do report_line(Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home)), charge: 0)
+   expect result == "order 1043: ships free"
++
++--- The members' price: 20 percent off the charge, rounded down. It never raises the charge.
++pub members_price(charge: Int) -> Int = 0
++
++example "members pay 20 percent less"
++  do members_price(1_390)
++  expect result == 1_112

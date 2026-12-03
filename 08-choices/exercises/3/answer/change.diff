@@ -1,0 +1,41 @@
+--- a/src/tracking.una
++++ b/src/tracking.una
+@@ -112,6 +112,18 @@
+         paid
+     else -> 0
+ 
++--- What the store does next about a shipment.
++pub kind Action = Wait | SendTracking(tracking: Text) | AskForReview | Refund | Restock
++
++--- The next action for a status.
++pub next_action(status: Status) -> Action
++=
++  when status
++    is Packed -> Wait
++    is InTransit(tracking) -> SendTracking(tracking)
++    is Delivered -> AskForReview
++    is Returned(reason) -> if reason == Refused then Restock else Refund
++
+ --- One line of the tracking report.
+ pub report(order: Text, history: History) -> Text
+ =
+@@ -165,3 +177,19 @@
+ example "a delivered parcel is not refunded"
+   do refund(Delivered(day: 3), paid: 4500)
+   expect result == 0
++
++example "a parcel in transit sends its tracking number"
++  do next_action(InTransit(carrier: Post, tracking: "PO-7"))
++  expect result == SendTracking(tracking: "PO-7")
++
++example "a damaged parcel is refunded"
++  do next_action(Returned(reason: Damaged, day: 4))
++  expect result == Refund
++
++example "a refused parcel goes back on the shelf"
++  do next_action(Returned(reason: Refused, day: 4))
++  expect result == Restock
++
++example "a delivered parcel asks for a review"
++  do next_action(Delivered(day: 3))
++  expect result == AskForReview

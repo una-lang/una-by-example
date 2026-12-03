@@ -1,0 +1,13 @@
+--- a/src/lookup.una
++++ b/src/lookup.una
+@@ -19,9 +19,7 @@
+ price_of(sku: Text) -> Option[Int]
+ =
+   let found = find_product(sku)
+-  when found
+-    is Some(product) -> Some(product.cents)
+-    is None -> None
++  Some(found.cents)
+ 
+ --- What a product page shows for `sku`.
+ label(sku: Text) -> Text

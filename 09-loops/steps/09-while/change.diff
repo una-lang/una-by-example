@@ -1,0 +1,11 @@
+--- a/src/stock.una
++++ b/src/stock.una
+@@ -11,5 +11,6 @@
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+-  @console.print("10 units at 3 a week last {weeks_of_stock(10, per_week: 3)} weeks")
+-  @console.print("2 units at 3 a week last {weeks_of_stock(2, per_week: 3)} weeks")
++  let stock = 10
++  while stock >= 3
++    @console.print("one more week")

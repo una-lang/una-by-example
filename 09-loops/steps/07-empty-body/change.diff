@@ -1,0 +1,11 @@
+--- a/src/plan.una
++++ b/src/plan.una
+@@ -5,7 +5,7 @@
+   uses @console: Console[print]
+ =
+   for week in 1..weeks
+-    @console.print("week {week}: count the lamp shelf")
++  @console.print("week {week}: count the lamp shelf")
+ 
+ --- Prints a restock plan of four weeks.
+ pub main() -> Unit

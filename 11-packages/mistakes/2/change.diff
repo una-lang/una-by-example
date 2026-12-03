@@ -1,0 +1,11 @@
+--- a/src/store/invoice.una
++++ b/src/store/invoice.una
+@@ -2,7 +2,7 @@
+ 
+ import store.catalog (Product, find)
+ import store.money (format)
+-import store.pricing (line_cents, member_price)
++import store.pricing (line_cents)
+ 
+ --- Why a line could not be invoiced.
+ pub kind InvoiceError = | UnknownSku(sku: Text)

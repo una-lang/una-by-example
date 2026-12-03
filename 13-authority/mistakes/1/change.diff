@@ -1,0 +1,12 @@
+--- a/src/store/sale.una
++++ b/src/store/sale.una
+@@ -24,8 +24,7 @@
+   uses @prices: PriceList[set_price where not dry_run]
+ =
+   let sale = sale_price(item.cents, percent)
+-  if not dry_run
+-    @prices.set_price(item.sku, cents: sale)
++  @prices.set_price(item.sku, cents: sale)
+   sale
+ 
+ --- The line a dry run prints for one item.

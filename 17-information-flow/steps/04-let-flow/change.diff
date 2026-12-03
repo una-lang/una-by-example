@@ -1,0 +1,11 @@
+--- a/src/pricing.una
++++ b/src/pricing.una
+@@ -12,7 +12,7 @@
+ --- A label on an annotated `let`: what a batch of units costs the store.
+ batch(item: UnitCost, quantity: Int) -> confidential Int
+ =
+-  let total: confidential Int = item.cents * quantity
++  let total: Int = item.cents * quantity
+   total
+ 
+ --- A label inside a type: the list is public, and each element is confidential.

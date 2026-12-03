@@ -1,0 +1,11 @@
+--- a/src/availability.una
++++ b/src/availability.una
+@@ -38,7 +38,7 @@
+   uses @east: Warehouse[on_hand]
+   fails StockError
+ =
+-  together
++  let counts = together
+     let north = @north.on_hand(line.sku)
+       if error pass
+     let south = @south.on_hand(line.sku)

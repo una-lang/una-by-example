@@ -1,0 +1,11 @@
+--- a/src/quotes.una
++++ b/src/quotes.una
+@@ -74,3 +74,8 @@
+   given @console = quiet()
+   do main()
+   expect performed @console.print
++
++example "a catalog that does not answer was asked"
++  given @catalog = catalog_down()
++  do quote("LAMP-01", quantity: 1)
++  expect performed @catalog.price

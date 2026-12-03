@@ -1,0 +1,11 @@
+--- a/src/notices.una
++++ b/src/notices.una
+@@ -27,6 +27,8 @@
+ --- The mail service, a service on the network.
+ pub capability Mailer
+   op send(to: Text, subject: Text, body: Text) -> Unit
++    fails ServiceError
++  op delivered(to: Text) -> Bool
+     fails ServiceError
+ 
+ --- The text of a shipping notice. Pure: it has no `uses`, so it cannot reach any service.

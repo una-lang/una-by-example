@@ -1,0 +1,20 @@
+--- a/src/shipping.una
++++ b/src/shipping.una
+@@ -8,6 +8,17 @@
+ --- The shipping fee, in cents. Loyal customers ship for free. Which branch runs depends on
+ --- what the customer spent, so the fee is confidential, even though 0 and 790 are not.
+ shipping_fee(spent: confidential Int) -> confidential Int = if spent >= 50000 then 0 else 790
++
++kind FeeError = | NotEligible
++
++--- The free-shipping code of a loyal customer.
++free_shipping_code(spent: confidential Int) -> confidential Text
++  fails FeeError
++=
++  if spent < 50000
++    fail NotEligible
++  else
++    "FREESHIP"
+ 
+ --- Charges an order's shipping fee.
+ charge_shipping(order: Text, spent: confidential Int) -> Unit

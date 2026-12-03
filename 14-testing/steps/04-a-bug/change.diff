@@ -1,0 +1,11 @@
+--- a/src/cart.una
++++ b/src/cart.una
+@@ -17,7 +17,7 @@
+   let edit units = 0
+   let edit cents = 0
+   for line in lines
+-    units = units + line.quantity
++    units = units + 1
+     cents = cents + line.quantity * line.unit_cents
+   Summary(units: units, cents: cents)
+ 

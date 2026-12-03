@@ -1,0 +1,11 @@
+--- a/src/stockcount.una
++++ b/src/stockcount.una
+@@ -60,7 +60,7 @@
+   let edit ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
+   let edit lines: List[Text] = []
+   for movement in day.movements
+-    let line = apply(edit ledger, movement: movement)
++    let line = apply(ledger, movement: movement)
+       if error use "rejected: {reason(error)}"
+     lines = lines.append(item: line)
+   close(take ledger, lines: lines)

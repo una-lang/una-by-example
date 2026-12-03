@@ -1,0 +1,14 @@
+--- a/src/pricing.una
++++ b/src/pricing.una
+@@ -139,9 +139,9 @@
+   do delivery_charge(AtDoor)
+   expect result == Charge(item: "to the door", cents: 250)
+ 
+-example "a locker is free, and named"
++example "a locker costs 100 cents, and is named"
+   do delivery_charge(AtLocker("Station 14"))
+-  expect result == Charge(item: "locker Station 14", cents: 0)
++  expect result == Charge(item: "locker Station 14", cents: 100)
+ 
+ example "a store is free, and named"
+   do delivery_charge(AtStore("Harbour Road"))

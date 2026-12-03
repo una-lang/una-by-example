@@ -1,0 +1,10 @@
+--- a/src/report.una
++++ b/src/report.una
+@@ -34,7 +34,6 @@
+ pub read_line(text: Text) -> Option[Line]
+ =
+   let json = text.parse_json()
+-    if error use Null
+   when json
+     is Object(fields) ->
+       let category = text_field(fields, name: "category").or_else(default: "other")

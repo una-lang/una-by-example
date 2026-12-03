@@ -1,0 +1,17 @@
+--- a/src/pricing.una
++++ b/src/pricing.una
+@@ -154,3 +154,14 @@
+ example "express changes the speed and nothing else"
+   do express(Parcel(order: "A-1001", grams: 1200, zone: National, speed: Standard, delivery: AtDoor))
+   expect result == Parcel(order: "A-1001", grams: 1200, zone: National, speed: Express, delivery: AtDoor)
++
++--- The cheaper of two charges, and the first one when they cost the same.
++cheaper[T](first: Charge[T], second: Charge[T]) -> Charge[T] = first
++
++example "a locker is cheaper than the door"
++  do cheaper(delivery_charge(AtDoor), second: delivery_charge(AtLocker("Station 14")))
++  expect result == Charge(item: "locker Station 14", cents: 0)
++
++example "on a tie, the first charge"
++  do cheaper(delivery_charge(AtLocker("Station 14")), second: delivery_charge(AtStore("Harbour Road")))
++  expect result == Charge(item: "locker Station 14", cents: 0)

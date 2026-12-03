@@ -1,0 +1,18 @@
+--- a/src/pricetags.una
++++ b/src/pricetags.una
+@@ -80,3 +80,15 @@
+   given @catalog = listed(sample())
+   do tag("CHAIR-09", off: 30)
+   expect result == "CHAIR-09  not in the catalog"
++
++--- The price of a product on clearance: 5.00 off, never below cost. Exercise 1: make the
++--- verifier accept it.
++pub clearance_price(product: Product) -> Cents
++  ensures result >= product.cost
++  derived from PRICING_1
++=
++  if product.price > product.cost then product.price - 500 else product.cost
++
++example "a clearance takes 5.00 off, but stops at cost"
++  do clearance_price(Product(sku: "LAMP-01", price: 1500, cost: 1200))
++  expect result == 1200

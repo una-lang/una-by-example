@@ -1,0 +1,10 @@
+--- a/src/pricing.una
++++ b/src/pricing.una
+@@ -17,6 +17,6 @@
+ =
+   let catalog = [Product(sku: "LAMP-01", price: 4990, cost: 2100), Product(sku: "DESK-02", price: 18900, cost: 12600)]
+   for product in catalog
+-    @console.print(price_tag(product))
++    @console.print("on the shelf: {product}")
+   let margins = catalog.map(each: margin)
+   @console.print("{margins.len} margins computed")

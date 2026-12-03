@@ -1,0 +1,31 @@
+--- a/src/billing.una
++++ b/src/billing.una
+@@ -28,7 +28,7 @@
+   quantity: Int in 1..99
+ 
+ --- A coupon on the whole invoice.
+-pub kind Coupon = NoCoupon | PercentOff(rate: Percent) | CentsOff(amount: Cents)
++pub kind Coupon = NoCoupon | PercentOff(rate: Percent) | CentsOff(amount: Cents) | FixedPrice(cents: Cents)
+ 
+ --- How an invoice is paid: from store credit first, and the rest by card.
+ pub kind Payment
+@@ -62,6 +62,7 @@
+     is NoCoupon -> 0
+     is PercentOff(rate) -> percent_of(amount, rate)
+     is CentsOff(off) -> if off > amount then amount else off
++    is FixedPrice(cents) -> if cents < amount then amount - cents else 0
+ 
+ --- Splits `total` between store credit and card, credit first.
+ pub pay(total: Cents, credit: Cents) -> Payment
+@@ -146,3 +147,11 @@
+ example "an amount below 10 cents keeps its zero"
+   do money(1905)
+   expect result == "19.05"
++
++example "a fixed price below the subtotal takes off the difference"
++  do discount(18880, coupon: FixedPrice(cents: 15000))
++  expect result == 3880
++
++example "a fixed price above the subtotal takes off nothing"
++  do discount(1000, coupon: FixedPrice(cents: 1500))
++  expect result == 0

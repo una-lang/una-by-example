@@ -1,0 +1,10 @@
+--- a/src/fees.una
++++ b/src/fees.una
+@@ -9,7 +9,6 @@
+ --- The rate of a parcel of `grams` grams: 450 cents for the first kilogram, and 250 more
+ --- for each kilogram or part of one after it. The clause states a lower bound.
+ pub parcel_rate(grams: Int) -> Int
+-  requires grams > 0
+   ensures result >= 450
+ =
+   let kilos = (grams + 999) / 1_000

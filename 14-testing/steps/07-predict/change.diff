@@ -1,0 +1,11 @@
+--- a/src/cart.una
++++ b/src/cart.una
+@@ -36,3 +36,8 @@
+ example "an empty cart holds nothing"
+   do summarize([])
+   expect result == Summary(units: 0, cents: 0)
++
++example "three mugs on one line"
++  do summarize([Line(sku: "MUG-03", quantity: 3, unit_cents: 890)])
++  expect result.units == 1
++  expect result.cents == 2670

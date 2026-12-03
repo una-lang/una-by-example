@@ -1,0 +1,51 @@
+--- a/src/loyalty.una
++++ b/src/loyalty.una
+@@ -4,7 +4,7 @@
+ kind Tier = Gold | Silver | Standard
+ 
+ --- `if … then … else` on a labeled condition: the badge printed on a loyalty card.
+-badge(spent: confidential Int) -> confidential Text = if spent >= 50000 then "gold" else "standard"
++badge(spent: confidential Int) -> Text = if spent >= 50000 then "gold" else "standard"
+ 
+ --- An `if` block on a labeled condition: the points a purchase of `cents` earns.
+ points(spent: confidential Int, cents: Int) -> confidential Int
+@@ -30,26 +30,10 @@
+     if none use 0
+   spent
+ 
+---- A `for` loop over a labeled list: what a customer spent over several purchases.
+-total_spent(purchases: confidential List[Int]) -> confidential Int
+-=
+-  let edit total: confidential Int = 0
+-  for cents in purchases
+-    total = total + cents
+-  total
+-
+---- A `for` loop over a labeled range: the stamps on a card, 10 for each visit.
+-stamps(visits: confidential Int) -> confidential Int
+-=
+-  let edit earned: confidential Int = 0
+-  for visit in 1..visits
+-    earned = earned + 10
+-  earned
+-
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+-  @console.print("loyalty rules: 6")
++  @console.print("loyalty rules: 4")
+ 
+ example "a customer who spent 720.00 gets the gold badge"
+   do badge(72000)
+@@ -66,11 +50,3 @@
+ example "a new customer has spent nothing"
+   do spending(None)
+   expect result == 0
+-
+-example "three purchases add up"
+-  do total_spent([2100, 4990, 12600])
+-  expect result == 19690
+-
+-example "a customer with 3 visits has 30 stamps"
+-  do stamps(3)
+-  expect result == 30

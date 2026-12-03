@@ -1,0 +1,11 @@
+--- a/src/labels.una
++++ b/src/labels.una
+@@ -1,7 +1,7 @@
+ module labels
+ 
+ --- A product name cut to the 24 characters a label has room for.
+-pub fit_name(name: Text) -> Text = name.slice(start: 0, end: 24)
++pub fit_name(name: Text) -> Text = if name.len > 24 then name.slice(start: 0, end: 24) else name
+ 
+ --- Prints two names as a label shows them.
+ pub main() -> Unit

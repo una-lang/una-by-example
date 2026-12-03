@@ -1,0 +1,10 @@
+--- a/src/morning.una
++++ b/src/morning.una
+@@ -1,6 +1,6 @@
+ module morning
+ 
+--- The notices that the console of the store prints each morning, when the store opens.
++// The notices that the console of the store prints each morning, when the store opens.
+ 
+ --- The name of the store, the first line of the notices.
+ pub store_name() -> Text = "Harbor Street store"

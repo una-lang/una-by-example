@@ -1,0 +1,14 @@
+--- a/src/restock.una
++++ b/src/restock.una
+@@ -4,9 +4,8 @@
+ --- does.
+ pub to_order(on_hand: Int, target: Int) -> Int = if on_hand >= target then 0 else target - on_hand
+ 
+--- Prints one line of the restock list. It is private and has no `uses` line: the checker
+--- infers it from the body.
+-show(sku: Text, units: Int) -> Unit = @console.print("{sku}: order {units}")
++--- Prints one line of the restock list.
++pub show(sku: Text, units: Int) -> Unit = @console.print("{sku}: order {units}")
+ 
+ --- Prints the restock list of two SKUs.
+ pub main() -> Unit

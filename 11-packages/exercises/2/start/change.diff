@@ -1,0 +1,20 @@
+--- a/src/store/invoice.una
++++ b/src/store/invoice.una
+@@ -26,6 +26,9 @@
+   let member = member_price(product.cents)
+   "{line.quantity} x {product.name} at {format(product.cents)} (members {format(member)}): {format(total)}"
+ 
++--- What a member saves on one unit. Exercise 2: replace the empty text.
++pub saving_note(product: Product) -> Text = ""
++
+ example "a known SKU is found"
+   do product_of(OrderLine(sku: "LAMP-01", quantity: 2), catalog: [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)])
+   expect result.name == "Desk lamp"
+@@ -37,3 +40,7 @@
+ example "an unknown SKU is UnknownSku"
+   do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: [])
+   expect fails UnknownSku
++
++example "a note says what a member saves on one unit"
++  do saving_note(Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990))
++  expect result == "members save 1.99"

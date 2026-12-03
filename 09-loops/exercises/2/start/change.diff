@@ -1,0 +1,24 @@
+--- a/src/restock.una
++++ b/src/restock.una
+@@ -82,6 +82,9 @@
+     stock = stock + order_for(product, stock: stock)
+   short
+ 
++--- How many of the `weeks` weeks end with an order.
++pub orders_placed(product: Product, weeks: Int) -> Int = 0
++
+ --- One line of the plan: the week, the units left after its sales, and its order, if any.
+ pub plan_line(week: Int, left: Units, order: Units) -> Text
+ =
+@@ -162,3 +165,11 @@
+ example "a week with an order says how many units"
+   do plan_line(2, left: 4, order: 10)
+   expect result == "  week 2: 4 left, order 10"
++
++example "the lamp orders in two of four weeks"
++  do orders_placed(lamp(), weeks: 4)
++  expect result == 2
++
++example "the desk orders every week"
++  do orders_placed(desk(), weeks: 4)
++  expect result == 4

@@ -1,0 +1,11 @@
+--- a/src/shipping.una
++++ b/src/shipping.una
+@@ -75,7 +75,7 @@
+   uses @console: Console[print]
+ =
+   let lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))
+-  show(lamp, charge: lamp.quote)
++  show(lamp, lamp.quote)
+   let desk = Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home))
+   show(desk, charge: desk.quote)
+   let rug = Order(number: 1044, goods: 4_500, parcel: Parcel(grams: 3_200, zone: World))

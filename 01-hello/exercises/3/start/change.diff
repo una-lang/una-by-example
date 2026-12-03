@@ -1,0 +1,13 @@
+--- a/src/morning.una
++++ b/src/morning.una
+@@ -85,3 +85,10 @@
+ example "the help desk says where to go"
+   do help_desk()
+   expect result == "Questions? Ask at the help desk by the main door"
++
++--- When the store is open on Sundays: the same hours as every other day.
++pub sunday_hours() -> Text = ""
++
++example "Sundays keep the hours of every other day"
++  do sunday_hours()
++  expect result == opening_hours()

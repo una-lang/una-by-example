@@ -1,0 +1,11 @@
+--- a/src/morning.una
++++ b/src/morning.una
+@@ -36,7 +36,7 @@
+ section(heading: Text, notice: Text) -> Unit
+   uses @console: Console[print]
+ =
+-  @console.print(heading)
++    @console.print(heading)
+   @console.print(notice)
+   rule()
+ 

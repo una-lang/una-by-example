@@ -1,0 +1,11 @@
+--- a/src/shipping.una
++++ b/src/shipping.una
+@@ -7,7 +7,7 @@
+ 
+ --- The shipping fee, in cents. Loyal customers ship for free. Which branch runs depends on
+ --- what the customer spent, so the fee is confidential, even though 0 and 790 are not.
+-shipping_fee(spent: confidential Int) -> confidential Int = if spent >= 50000 then 0 else 790
++shipping_fee(spent: confidential Int) -> Int = if spent >= 50000 then 0 else 790
+ 
+ --- Charges an order's shipping fee.
+ charge_shipping(order: Text, spent: confidential Int) -> Unit

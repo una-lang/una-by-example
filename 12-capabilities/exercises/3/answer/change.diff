@@ -1,0 +1,39 @@
+--- a/src/notices.una
++++ b/src/notices.una
+@@ -63,6 +63,17 @@
+   when outcome
+     is Ok(address) -> "sent     {shipment.order} to {address}"
+     is Err(failure) -> "skipped  {shipment.order}: {reason(failure)}"
++
++--- The line a packer writes on a parcel: the customer's name and address, or a note when the
++--- directory does not know the customer or does not answer. It never fails.
++pub contact(id: Text) -> Text
++  uses @customers: Customers[find]
++=
++  let found = @customers.find(id)
++    if error use None
++  when found
++    is Some(customer) -> "{customer.name} <{customer.email}>"
++    is None -> "{id}: no address on file"
+ 
+ --- Sends a notice for every shipment and logs each outcome. One failure does not stop the batch.
+ pub dispatch(shipments: List[Shipment]) -> Unit
+@@ -144,3 +155,18 @@
+ example "a skipped shipment says why in the log"
+   do log_line(Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida"), outcome: Err(MailDown))
+   expect result == "skipped  A-1005: the mail service did not answer; retry later"
++
++example "a known customer gives a name and an address"
++  given @customers = directory(sample_customers())
++  do contact("C-17")
++  expect result == "customer C-17 <customer17@example.invalid>"
++
++example "an unknown customer gives a note"
++  given @customers = directory(sample_customers())
++  do contact("C-99")
++  expect result == "C-99: no address on file"
++
++example "a directory that does not answer gives a note, and no failure"
++  given @customers = directory_down()
++  do contact("C-17")
++  expect result == "C-17: no address on file"

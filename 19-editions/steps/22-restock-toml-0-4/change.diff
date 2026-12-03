@@ -1,0 +1,42 @@
+--- a/una.toml
++++ b/una.toml
+@@ -1,7 +1,7 @@
+ [package]
+ name = "restock"
+ version = "0.1.0"
+-edition = "0.2"
++edition = "0.4"
+ 
+ [run]
+ entry = "restock"
+--- a/src/restock.una
++++ b/src/restock.una
+@@ -12,7 +12,6 @@
+ order_text(line: Line) -> Text
+ =
+   let wanted = order_quantity(line)
+-    if error use 0
+   if wanted == 0 then "{line.sku}: enough" else "{line.sku}: order {wanted}"
+ 
+ --- The total of every order quantity.
+@@ -20,16 +19,15 @@
+ =
+   let edit sum = 0
+   for line in lines
+-    let outcome = attempt order_quantity(line)
+-    sum = when outcome
+-      is Ok(wanted) -> sum + wanted
+-      is Err -> sum
++    sum = sum + order_quantity(line)
+   sum
+ 
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+-  let lines = [Line(sku: "LAMP-01", units: 4), Line(sku: "SHELF-03", units: 12), Line(sku: "DESK-02", units: 9)]
++  let lines = [Line(sku: "LAMP-01", units: 4), Line(sku: "SHELF-03", units: 12),
++    Line(sku: "DESK-02", units: 9)
++  ]
+   for line in lines
+     @console.print(order_text(line))
+   @console.print("{total(lines)} units to order")

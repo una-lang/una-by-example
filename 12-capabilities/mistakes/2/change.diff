@@ -1,0 +1,11 @@
+--- a/src/accounts.una
++++ b/src/accounts.una
+@@ -19,7 +19,7 @@
+ 
+ --- Erases a customer at their request, and writes the request to the audit trail.
+ erase(id: Text) -> Unit
+-  uses @customers: Customers[forget]
++  uses @customers: Customers[find]
+   uses @audit: Console[print]
+ =
+   @customers.forget(id)

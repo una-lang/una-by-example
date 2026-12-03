@@ -1,0 +1,11 @@
+--- a/src/store/app.una
++++ b/src/store/app.una
+@@ -15,7 +15,7 @@
+   uses @console: Console[print]
+ =
+   @prices.set_price(sku, cents)
+-  print_price_tag(sku) with @console = @console, @prices = @prices
++  print_price_tag(sku) with @console = @console, @prices = @prices[price]
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

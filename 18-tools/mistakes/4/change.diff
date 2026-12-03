@@ -1,0 +1,11 @@
+--- a/src/pricetags.una
++++ b/src/pricetags.una
+@@ -25,7 +25,7 @@
+ --- The price after `off` percent, never below cost.
+ pub sale_price(product: Product, off: Percent) -> Cents
+   ensures result >= product.cost
+-  derived from PRICING_1
++  derived from PRICING_2
+ =
+   let discounted = product.price - product.price * off / 100
+   if discounted < product.cost then product.cost else discounted

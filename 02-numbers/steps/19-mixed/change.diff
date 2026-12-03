@@ -1,0 +1,10 @@
+--- a/src/widths.una
++++ b/src/widths.una
+@@ -11,6 +11,6 @@
+   @console.print("{copies.to_int() + 100} as an Int")
+   @console.print("{copies.wrapping_add(by: 100)} wrapped, {copies.saturating_add(by: 100)} saturated")
+   let count = 42
+-  @console.print("{count.to_u8()} as a U8")
++  @console.print("{copies + count} in all")
+   let roll: U16 = 500
+   @console.print("{roll.saturating_sub(by: 600)} and {roll.wrapping_sub(by: 600)}")

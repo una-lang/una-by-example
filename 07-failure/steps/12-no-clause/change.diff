@@ -1,0 +1,10 @@
+--- a/src/shelves.una
++++ b/src/shelves.una
+@@ -18,7 +18,6 @@
+ count_or_zero(raw: Text) -> Int
+ =
+   let units = read_count(raw)
+-    if error use 0
+   units
+ 
+ --- `if error pass`: the same kind, `CountError`, so the failure goes to the caller as it is.

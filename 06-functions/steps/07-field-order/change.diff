@@ -1,0 +1,11 @@
+--- a/src/parcels.una
++++ b/src/parcels.una
+@@ -21,7 +21,7 @@
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+-  let lamp = Parcel(sku: "LAMP-01", grams: 1_200)
++  let lamp = Parcel(grams: 1_200, sku: "LAMP-01")
+   @console.print("a call: {rate(lamp)}, the same as a method: {lamp.rate()}")
+   @console.print("without parentheses: {lamp.rate}")
+   @console.print("more arguments: {lamp.with_fee(fee: 50)}")

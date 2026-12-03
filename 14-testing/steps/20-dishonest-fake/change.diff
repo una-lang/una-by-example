@@ -1,0 +1,11 @@
+--- a/src/restock.una
++++ b/src/restock.una
+@@ -25,7 +25,7 @@
+     false
+ 
+ --- A fake warehouse that holds `units` of every SKU.
+-handler flat_stock(units: Units) for Stock
++handler flat_stock(units: Int) for Stock
+   op left(sku) = units
+ 
+ --- A fake mail service: it accepts every message and delivers none.

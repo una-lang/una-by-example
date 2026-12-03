@@ -1,0 +1,10 @@
+--- a/src/stock.una
++++ b/src/stock.una
+@@ -35,6 +35,7 @@
+     let units = total(sku)
+       if error pass
+     "{sku}: {units} units"
++  ["no SKUs asked"]
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

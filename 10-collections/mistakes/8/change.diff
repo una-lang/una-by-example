@@ -1,0 +1,12 @@
+--- a/src/shipping.una
++++ b/src/shipping.una
+@@ -72,7 +72,8 @@
+   show(1044, charge)
+   let weekend = promoted(charge, promotion: half_off)
+   show(1045, charge: weekend)
+-  let members = promoted(lamps, promotion: fn(cents) -> cents * 80 / 100)
++  let members_rule = fn(cents) -> cents * 80 / 100
++  let members = promoted(lamps, promotion: members_rule)
+   show(1046, charge: members)
+ 
+ example "a parcel up to 500 g ships at the lowest rate"

@@ -1,0 +1,10 @@
+--- a/src/fees.una
++++ b/src/fees.una
+@@ -37,6 +37,7 @@
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
++  half(1_990)
+   @console.print("half of 1990: {half(1_990)}")
+   @console.print("500 g: {parcel_rate(500)}, 2300 g: {parcel_rate(2_300)}")
+   print_quote(quote(4_500, grams: 2_300))

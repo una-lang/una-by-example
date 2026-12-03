@@ -1,0 +1,7 @@
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -13,3 +13,4 @@
+ =
+   let lines = [Line(sku: "LAMP-01", units: 4), Line(sku: "DESK-02", units: 1)]
+   @console.print("{lines.len} lines, {total(lines)} units")
++  @console.print("{lines}")

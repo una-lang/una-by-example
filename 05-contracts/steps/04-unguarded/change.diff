@@ -1,0 +1,11 @@
+--- a/src/installments.una
++++ b/src/installments.una
+@@ -8,7 +8,7 @@
+ 
+ --- What the customer pays each month. The checkout form allows 0 months, which means
+ --- paying everything now.
+-monthly(total: Int, months: Int) -> Int = if months < 1 then total else installment(total, count: months)
++monthly(total: Int, months: Int) -> Int = installment(total, count: months)
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

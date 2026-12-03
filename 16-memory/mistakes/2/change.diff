@@ -1,0 +1,11 @@
+--- a/src/stockcount.una
++++ b/src/stockcount.una
+@@ -57,7 +57,7 @@
+ --- Replays one site's day, movement by movement.
+ pub close_day(day: Day) -> Report
+ =
+-  let edit ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
++  let ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
+   let edit lines: List[Text] = []
+   for movement in day.movements
+     let line = apply(edit ledger, movement: movement)

@@ -1,0 +1,13 @@
+--- a/src/reorder.una
++++ b/src/reorder.una
+@@ -1,9 +1,8 @@
+ module reorder
+ 
+---- The supplier's ordering service. It may receive the store's internal data, and no more.
++--- The supplier's ordering service, declared as in chapter 12.
+ capability Supplier
+   op submit(order: Text) -> Unit
+-    accepts internal
+ 
+ --- Sends the reorder list to the supplier.
+ send_list(list: internal Text) -> Unit

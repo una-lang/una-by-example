@@ -1,0 +1,10 @@
+--- a/src/counts.una
++++ b/src/counts.una
+@@ -5,7 +5,6 @@
+ =
+   when count
+     is Some(units) -> "{units} on the shelf"
+-    is None -> "not counted yet"
+ 
+ --- Whether a shelf holds more than 10 units: `when` with an `else` arm.
+ well_stocked(count: Option[Int]) -> Bool

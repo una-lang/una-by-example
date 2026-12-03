@@ -1,0 +1,11 @@
+--- a/src/billing.una
++++ b/src/billing.una
+@@ -91,7 +91,7 @@
+ --- One line of the refund report: the refund, or why it is refused.
+ pub refund_line(paid: Cents, asked: Cents) -> Text
+ =
+-  if asked > paid
++  if paid > asked
+     "refund {money(asked)}: refused, only {money(paid)} was paid"
+   else
+     let back = refund(paid, asked: asked)

@@ -1,0 +1,27 @@
+--- a/src/pricing.una
++++ b/src/pricing.una
+@@ -6,7 +6,7 @@
+ kind Zone = Local | National | Abroad
+ 
+ --- How fast a parcel travels.
+-kind Speed = Standard | Express
++kind Speed = Standard | Express | Overnight
+ 
+ --- Where the customer collects a parcel. Each variant carries what that place needs.
+ kind Delivery = AtDoor | AtLocker(locker: Text) | AtStore(store: Text)
+@@ -48,6 +48,7 @@
+   when speed
+     is Standard -> Charge(item: speed, cents: 0)
+     is Express -> Charge(item: speed, cents: if zone is Abroad then 900 else 500)
++    is Overnight -> Charge(item: speed, cents: 1500)
+ 
+ --- The charge for the last step: only the door costs extra.
+ delivery_charge(delivery: Delivery) -> Charge[Text]
+@@ -154,3 +155,7 @@
+ example "express changes the speed and nothing else"
+   do express(Parcel(order: "A-1001", grams: 1200, zone: National, speed: Standard, delivery: AtDoor))
+   expect result == Parcel(order: "A-1001", grams: 1200, zone: National, speed: Express, delivery: AtDoor)
++
++example "overnight costs 1500 in every zone"
++  do speed_charge(Overnight, zone: Local)
++  expect result == Charge(item: Overnight, cents: 1500)

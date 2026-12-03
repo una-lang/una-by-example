@@ -1,0 +1,25 @@
+--- a/src/checkout.una
++++ b/src/checkout.una
+@@ -106,6 +106,10 @@
+ handler card(limit: Int) for Payments
+   op charge(cents) = if cents <= limit then "PAY-{cents}" else fail Refused
+ 
++--- A fake card processor that refuses every charge.
++handler refusing() for Payments
++  op charge(cents) = fail Refused
++
+ --- A fake card processor that never answers.
+ handler processor_down() for Payments
+   op charge(cents) = fail Unreachable
+@@ -172,3 +176,11 @@
+   do checkout([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)], email: "buyer@example.invalid")
+   expect fails PaymentDown
+   expect performed @inventory.release
++
++example "a card that refuses every charge is Declined"
++  given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
++  given @payments = refusing()
++  given @mailer = outbox()
++  do checkout([Line(sku: "LAMP-01", quantity: 1, unit_cents: 1990)], email: "buyer@example.invalid")
++  expect fails Declined
++  expect performed @inventory.release

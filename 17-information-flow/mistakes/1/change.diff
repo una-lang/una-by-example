@@ -1,0 +1,11 @@
+--- a/src/pricing.una
++++ b/src/pricing.una
+@@ -7,7 +7,7 @@
+   cost: confidential Int
+ 
+ --- The margin of a product, in cents. It is computed from the cost, so it is confidential too.
+-margin(product: Product) -> confidential Int = product.price - product.cost
++margin(product: Product) -> Int = product.price - product.cost
+ 
+ --- The tag on the shelf. It reads only public fields, so it is public.
+ price_tag(product: Product) -> Text = "{product.sku}: {product.price} cents"

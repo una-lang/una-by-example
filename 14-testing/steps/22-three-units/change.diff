@@ -1,0 +1,12 @@
+--- a/src/restock.una
++++ b/src/restock.una
+@@ -52,3 +52,9 @@
+   do warn_if_low("LAMP-01")
+   expect not result
+   expect not performed @mailer.send
++
++example "three units left mails the buyer"
++  given @stock = flat_stock(3)
++  given @mailer = outbox()
++  do warn_if_low("LAMP-01")
++  expect performed @mailer.send

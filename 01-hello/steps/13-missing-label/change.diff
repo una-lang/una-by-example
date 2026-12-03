@@ -1,0 +1,9 @@
+--- a/src/notices.una
++++ b/src/notices.una
+@@ -18,5 +18,5 @@
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+-  section("Hours", notice: opening_hours())
++  section("Hours", opening_hours())
+   section("Café", notice: cafe_hours())

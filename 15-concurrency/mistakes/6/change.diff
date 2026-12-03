@@ -1,0 +1,11 @@
+--- a/src/availability.una
++++ b/src/availability.una
+@@ -39,7 +39,7 @@
+   fails StockError
+ =
+   together
+-    let north = @north.on_hand(line.sku)
++    let north = await @north.on_hand(line.sku)
+       if error pass
+     let south = @south.on_hand(line.sku)
+       if error pass

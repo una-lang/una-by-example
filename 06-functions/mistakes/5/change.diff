@@ -1,0 +1,14 @@
+--- a/src/shipping.una
++++ b/src/shipping.una
+@@ -65,10 +65,7 @@
+ pub report_line(order: Order, charge: Int) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
+ 
+ --- Prints one line of the report.
+-show(order: Order, charge: Int) -> Unit
+-  uses @console: Console[print]
+-=
+-  @console.print(report_line(order, charge))
++pub show(order: Order, charge: Int) -> Unit = @console.print(report_line(order, charge))
+ 
+ --- Prints the shipping report of the orders of the day.
+ pub main() -> Unit

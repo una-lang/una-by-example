@@ -1,0 +1,45 @@
+--- a/src/notices.una
++++ b/src/notices.una
+@@ -1,6 +1,6 @@
+ module notices
+ 
+-import privacy (masked_email)
++import privacy (email_domain, masked_email)
+ 
+ --- A customer, as the customer directory knows them. Name and address are personal data.
+ pub kind Customer
+@@ -156,3 +156,11 @@
+ example "an address the mask cannot read is hidden"
+   do masked_email("no address")
+   expect result == "(hidden)"
++
++example "the domain of an address"
++  do email_domain("customer17@example.invalid")
++  expect result == "example.invalid"
++
++example "an address with no domain has none"
++  do email_domain("no address")
++  expect result == "(none)"
+--- a/src/privacy.una
++++ b/src/privacy.una
+@@ -17,3 +17,20 @@
+     let domain = parts.at(index: 1)
+       if none use ""
+     "{address.slice(start: 0, end: 1)}***@{domain}"
++
++--- Releases the domain of an email address, and nothing of the mailbox.
++pub policy email_domain
++  from secret[PII] Text
++  to public Text
++  via domain_of
++  purpose "count notices by mail provider"
++  owner support
++
++domain_of(address: secret[PII] Text) -> public Text
++=
++  let parts = address.split(on: "@")
++  if parts.len != 2
++    "(none)"
++  else
++    parts.at(index: 1)
++      if none use "(none)"

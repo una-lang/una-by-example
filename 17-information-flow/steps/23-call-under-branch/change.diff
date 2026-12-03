@@ -1,0 +1,22 @@
+--- a/src/shipping.una
++++ b/src/shipping.una
+@@ -19,6 +19,19 @@
+ handler accepting() for Payments
+   op charge(order, cents) = unit
+ 
++--- Thanks a customer on the console.
++thank() -> Unit
++  uses @console: Console[print]
++=
++  @console.print("thank you for shopping with us again")
++
++--- Greets a loyal customer at the checkout, through `thank`.
++greet(spent: confidential Int) -> Unit
++  uses @console: Console[print]
++=
++  if spent >= 50000
++    thank()
++
+ pub main() -> Unit
+   uses @console: Console[print]
+ =

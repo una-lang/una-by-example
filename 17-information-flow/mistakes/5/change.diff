@@ -1,0 +1,12 @@
+--- a/una.toml
++++ b/una.toml
+@@ -6,9 +6,6 @@
+ [labels]
+ categories = ["PII"]
+ 
+-[trusted]
+-modules = ["privacy"]
+-
+ [run]
+ entry = "notices"
+ grants = ["console"]

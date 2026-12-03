@@ -1,0 +1,10 @@
+--- a/src/report.una
++++ b/src/report.una
+@@ -135,6 +135,7 @@
+ =
+   let export = sample_export()
+   let lines = read_all(export)
++  let first = export[0]
+   let skipped = export.len - lines.len
+   @console.print("{export.len} lines, {skipped} skipped")
+   let summaries = by_category(lines).values()

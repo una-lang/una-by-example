@@ -1,0 +1,14 @@
+--- a/src/supply.una
++++ b/src/supply.una
+@@ -5,9 +5,9 @@
+   op quote(sku: Text, units: Int) -> Int
+   op order(sku: Text, units: Int) -> Unit
+ 
+---- One operation with a condition: an order only where `dry_run` is false.
++--- Orders only where `dry_run` is false, but its header no longer says so.
+ reorder(sku: Text, units: Int, dry_run: Bool) -> Unit
+-  uses @supplier: Supplier[order where not dry_run]
++  uses @supplier: Supplier[order]
+ =
+   if not dry_run
+     @supplier.order(sku, units)

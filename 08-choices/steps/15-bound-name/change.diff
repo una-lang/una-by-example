@@ -1,0 +1,11 @@
+--- a/src/aisles.una
++++ b/src/aisles.una
+@@ -71,7 +71,7 @@
+ =
+   when delivery
+     is AtDoor -> "at the door"
+-    is AtStore(store: other) -> if other == store then "here" else "at {other}"
++    is AtStore(store) -> if store == store then "here" else "at {store}"
+ 
+ --- The shelf for a number of units. Check yourself: what does `main` print for 0, 5 and 12?
+ shelf(units: Int) -> Text

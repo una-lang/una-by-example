@@ -1,0 +1,10 @@
+--- a/src/pricing.una
++++ b/src/pricing.una
+@@ -30,7 +30,6 @@
+   when zone
+     is Local -> Charge(item: zone, cents: 300)
+     is National -> Charge(item: zone, cents: 450)
+-    is Abroad -> Charge(item: zone, cents: 1200)
+ 
+ --- The charge for the weight, by bands.
+ weight_charge(grams: Int) -> Charge[Text]

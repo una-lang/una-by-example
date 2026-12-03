@@ -1,0 +1,20 @@
+--- a/src/carriers.una
++++ b/src/carriers.una
+@@ -5,6 +5,9 @@
+ 
+ --- Where a customer collects a parcel. Each variant carries what that place needs.
+ kind Delivery = AtDoor | AtLocker(locker: Text) | AtStore(store: Text, opens: Int)
++
++--- How a parcel is packed. `AtDoor` is a variant of `Delivery` already.
++kind Packing = Box | AtDoor
+ 
+ --- A sum with one variant starts with a bar.
+ kind QuoteError = | NoCarrier
+@@ -21,5 +24,7 @@
+   @console.print("code needed: {needs_code(locker)} {needs_code(AtDoor)}")
+   @console.print("Local before Abroad: {Local < Abroad}; same zone: {National == National}")
+   @console.print("{NoCarrier}")
++  let pending = AtLocker
++  let first = locker < store
+   let later = AtStore(store: "Harbour Road", opens: 10)
+   @console.print("{Abroad > National} {store == later} {needs_code(store)}")

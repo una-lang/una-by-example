@@ -1,0 +1,23 @@
+--- a/una.toml
++++ b/una.toml
+@@ -1,7 +1,7 @@
+ [package]
+ name = "restock"
+ version = "0.1.0"
+-edition = "0.1"
++edition = "0.2"
+ 
+ [run]
+ entry = "restock"
+--- a/src/restock.una
++++ b/src/restock.una
+@@ -1,7 +1,7 @@
+ module restock
+ 
+---- How many units arrived: the count `new` on the shelf now, less the count `old` from before.
+-arrived(old: Int, new: Int) -> Int = new - old
++--- How many units arrived: the count `new` on the shelf now, less the count `before`.
++arrived(before: Int, new: Int) -> Int = new - before
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

@@ -1,0 +1,18 @@
+--- a/src/pricetags.una
++++ b/src/pricetags.una
+@@ -80,3 +80,15 @@
+   given @catalog = listed(sample())
+   do tag("CHAIR-09", off: 30)
+   expect result == "CHAIR-09  not in the catalog"
++
++--- The total of a basket during a sale of `off` percent. A SKU the catalog does not list
++--- adds nothing. Exercise 2: write the body.
++pub basket_total(skus: List[Text], off: Percent) -> Cents
++  uses @catalog: Catalog[product]
++=
++  0
++
++example "a basket adds the sale prices of the products it lists"
++  given @catalog = listed(sample())
++  do basket_total(["LAMP-01", "DESK-02", "CHAIR-09"], off: 30)
++  expect result == 12393

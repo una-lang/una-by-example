@@ -1,0 +1,12 @@
+--- a/src/aisles.una
++++ b/src/aisles.una
+@@ -58,7 +58,8 @@
+ postage(zone: Zone, grams: Int) -> Int
+ =
+   when zone
+-    is Local -> if grams > 1_000 then 400 else 300
++    is Local if grams > 1_000 -> 400
++    is Local -> 300
+     is National ->
+       when grams
+         in 0..500 -> 450

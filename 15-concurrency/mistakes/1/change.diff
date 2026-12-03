@@ -1,0 +1,16 @@
+--- a/src/availability.una
++++ b/src/availability.una
+@@ -54,9 +54,12 @@
+   uses @east: Warehouse[on_hand]
+   fails StockError
+ =
+-  together for line in lines
++  let edit asked = 0
++  let found = together for line in lines
++    asked = asked + 1
+     availability(line)
+       if error pass
++  found
+ 
+ --- The units of the line's SKU in the three warehouses together.
+ pub held(found: Availability) -> Int = found.north + found.south + found.east

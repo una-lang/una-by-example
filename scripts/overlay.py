@@ -57,10 +57,17 @@ def lines_of(text, name="a file"):
 
 def changed_files(overlay_dir):
     """The overlay's own source files, relative to it, in path order: not base.txt, change.diff
-    or expected/."""
+    or expected/. A symbolic link anywhere in the overlay, its root included, is refused, as
+    the check refuses one in a package."""
+    if os.path.islink(overlay_dir):
+        raise DiffError("the overlay is a symbolic link")
     out = []
     for root, dirs, files in os.walk(overlay_dir):
         dirs.sort()
+        for name in dirs + files:
+            if os.path.islink(os.path.join(root, name)):
+                rel = os.path.relpath(os.path.join(root, name), overlay_dir).replace(os.sep, "/")
+                raise DiffError(f"{rel} is a symbolic link; an overlay holds plain files")
         for name in sorted(files):
             rel = os.path.relpath(os.path.join(root, name), overlay_dir).replace(os.sep, "/")
             if rel in (BASE, DIFF) or rel.startswith("expected/"):
@@ -86,6 +93,8 @@ def base_dir_of(overlay_dir):
     while True:
         candidate = os.path.join(home, *ref.split("/"))
         if os.path.isdir(candidate):
+            if os.path.realpath(candidate) != os.path.join(os.path.realpath(home), *ref.split("/")):
+                raise DiffError(f"base.txt names {ref!r}, which is reached through a symbolic link")
             if os.path.isfile(os.path.join(candidate, BASE)):
                 raise DiffError(f"base.txt names {ref!r}, an overlay; an overlay's base is a package")
             return candidate
@@ -201,8 +210,11 @@ def problems(overlay_dir, base_dir=None):
     """What is wrong with the overlay's change.diff and copies, as text; none when each copy is
     its base file with change.diff applied, change.diff names exactly the files that differ,
     and change.diff is in the form `record` writes."""
-    base_dir = base_dir or base_dir_of(overlay_dir)
-    files = changed_files(overlay_dir)
+    try:
+        base_dir = base_dir or base_dir_of(overlay_dir)
+        files = changed_files(overlay_dir)
+    except DiffError as e:
+        return [str(e)]
     if not files:
         return []
     diff_path = os.path.join(overlay_dir, DIFF)
@@ -215,7 +227,11 @@ def problems(overlay_dir, base_dir=None):
         return [f"{DIFF} does not apply to its base: {e}"]
     out = []
     for rel in files:
-        mine = read(os.path.join(overlay_dir, *rel.split("/")))
+        try:
+            mine = read(os.path.join(overlay_dir, *rel.split("/")))
+        except DiffError as e:
+            out.append(f"{rel}: {e}")
+            continue
         if mine and not mine.endswith("\n"):
             out.append(f"{rel} does not end with a newline; an overlay's files end with one")
             continue
@@ -277,8 +293,11 @@ def main(argv):
                     strays = [rel for rel in result if rel not in files]
                     if strays:
                         raise DiffError(f"{DIFF} names {', '.join(strays)}, which the overlay does not hold; nothing was written")
+                    # Every target is resolved and checked before the first write, so a refusal
+                    # leaves the overlay as it was.
+                    targets = {rel: own_path(overlay_dir, rel) for rel in result}
                     for rel, text in result.items():
-                        with open(own_path(overlay_dir, rel), "w", encoding="utf-8", newline="") as handle:
+                        with open(targets[rel], "w", encoding="utf-8", newline="") as handle:
                             handle.write(text)
                 else:
                     for problem in problems(overlay_dir, base_dir):

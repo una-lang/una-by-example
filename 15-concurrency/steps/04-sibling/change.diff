@@ -1,0 +1,12 @@
+--- a/src/forms.una
++++ b/src/forms.una
+@@ -27,7 +27,8 @@
+       if error pass
+     let in_south = @south.on_hand(sku)
+       if error pass
+-  in_north + in_south
++    let both = in_north + in_south
++  both
+ 
+ --- Three branches: the units of `sku` in three warehouses, as a text.
+ three_sites(sku: Text) -> Text

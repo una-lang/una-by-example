@@ -1,0 +1,20 @@
+--- a/src/refunds.una
++++ b/src/refunds.una
+@@ -6,7 +6,7 @@
+   owner billing
+   status active
+ 
+-requirement REFUND_2
++requirement REFUND_REVIEW
+   text "A refund above 500.00 needs a second look"
+   source human
+   owner support
+@@ -38,7 +38,7 @@
+ --- Whether a refund needs a second look by a person.
+ needs_review(asked: Cents) -> Bool
+   ensures result == (asked > 50000)
+-  derived from REFUND_2
++  derived from REFUND_REVIEW
+ =
+   asked > 50000
+ 

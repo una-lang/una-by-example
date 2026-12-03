@@ -1,0 +1,16 @@
+--- a/src/tracking.una
++++ b/src/tracking.una
+@@ -105,12 +105,12 @@
+ pub refund(status: Status, paid: Cents) -> Cents
+ =
+   when status
++    else -> 0
+     is Returned(reason) ->
+       if reason == Refused
+         if paid > 600 then paid - 600 else 0
+       else
+         paid
+-    else -> 0
+ 
+ --- One line of the tracking report.
+ pub report(order: Text, history: History) -> Text

@@ -1,0 +1,14 @@
+--- a/src/restock.una
++++ b/src/restock.una
+@@ -40,11 +40,8 @@
+   @console.print("LAMP-01 warned: {low}, DESK-02 warned: {plenty}")
+ 
+ example "two units left mails the buyer"
+-  given @stock = flat_stock(2)
+-  given @mailer = outbox()
+   do warn_if_low("LAMP-01")
+   expect result
+-  expect performed @mailer.send
+ 
+ example "forty units left mails nobody"
+   given @stock = flat_stock(40)

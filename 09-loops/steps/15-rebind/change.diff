@@ -1,0 +1,10 @@
+--- a/src/till.una
++++ b/src/till.una
+@@ -5,6 +5,7 @@
+   uses @console: Console[print]
+ =
+   let lamp = 1_990
++  let lamp = 2_490
+   let edit total = 0
+   let edit items = 0
+   total = total + lamp

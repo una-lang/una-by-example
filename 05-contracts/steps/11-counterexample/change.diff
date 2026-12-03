@@ -1,0 +1,11 @@
+--- a/src/coupons.una
++++ b/src/coupons.una
+@@ -9,7 +9,7 @@
+   ensures result <= price
+   ensures off <= price implies result == price - off
+ =
+-  if off > price then 0 else price - off
++  price - off
+ 
+ --- What is left of a gift card after it pays for an order.
+ left_on_card(card: Int, price: Int) -> Int

@@ -1,0 +1,8 @@
+--- a/src/morning.una
++++ b/src/morning.una
+@@ -84,4 +84,4 @@
+ 
+ example "the help desk says where to go"
+   do help_desk()
+-  expect result == "Questions? Ask at the help desk by the main door"
++  expect result == "Questions? Ask at the help desk by the café"

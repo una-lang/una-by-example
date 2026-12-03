@@ -157,6 +157,42 @@ class Overlay(unittest.TestCase):
         with self.assertRaisesRegex(overlay.DiffError, "an overlay's base is a package"):
             overlay.base_dir_of(second)
 
+    def test_refresh_writes_nothing_when_any_target_is_refused(self):
+        # A stale copy that refresh would rewrite, and a link beside it: nothing is written.
+        write(os.path.join(self.base, "src", "a.una"), BASE.replace("line 18\n", "line eighteen\n"))
+        outside = os.path.join(self.root, "outside.una")
+        write(outside, "outside\n")
+        os.symlink(outside, os.path.join(self.over, "src", "z.una"))
+        before = overlay.read(os.path.join(self.over, "src", "a.una"))
+        self.assertEqual(overlay.main(["refresh", self.over]), 1)
+        self.assertEqual(overlay.read(os.path.join(self.over, "src", "a.una")), before)
+        self.assertEqual(overlay.read(outside), "outside\n")
+
+    def test_a_copy_that_is_not_utf8_is_reported_against_the_overlay(self):
+        with open(os.path.join(self.over, "src", "a.una"), "wb") as handle:
+            handle.write(b"\xff\xfe\n")
+        self.assertTrue(any(p.startswith("src/a.una: ") and "not UTF-8" in p for p in self.problems()), self.problems())
+
+    def test_links_are_refused(self):
+        # A linked src/ would check as empty; a linked overlay root would be written through.
+        real_src = os.path.join(self.root, "elsewhere")
+        shutil.move(os.path.join(self.over, "src"), real_src)
+        os.symlink(real_src, os.path.join(self.over, "src"))
+        self.assertTrue(any("symbolic link" in p for p in self.problems()), self.problems())
+        os.remove(os.path.join(self.over, "src"))
+        shutil.move(real_src, os.path.join(self.over, "src"))
+        linked = os.path.join(self.root, "refused", "9")
+        os.symlink(self.over, linked)
+        self.assertEqual(overlay.main(["refresh", linked]), 1)
+        self.assertTrue(any("symbolic link" in p for p in overlay.problems(linked, self.base)))
+
+    def test_a_base_reached_through_a_link_is_refused(self):
+        os.makedirs(os.path.join(self.root, ".git"))
+        os.symlink(self.base, os.path.join(self.root, "linked"))
+        write(os.path.join(self.over, "base.txt"), "linked\n")
+        with self.assertRaisesRegex(overlay.DiffError, "symbolic link"):
+            overlay.base_dir_of(self.over)
+
     def test_an_overlay_on_an_overlay_is_refused(self):
         found = {"program": template2.Package("program", self.base), "refused/1": template2.Package("refused/1", self.over)}
         second = os.path.join(self.root, "refused", "2")

@@ -1,0 +1,8 @@
+--- a/src/morning.una
++++ b/src/morning.una
+@@ -1,4 +1,4 @@
+-module morning
++module notices
+ 
+ -- The notices that the console of the store prints each morning, when the store opens.
+ 

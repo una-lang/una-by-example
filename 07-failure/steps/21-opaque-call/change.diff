@@ -1,0 +1,16 @@
+--- a/src/barcodes.una
++++ b/src/barcodes.una
+@@ -20,12 +20,7 @@
+ price_tag(code: Barcode, cents: Int) -> Text = "{code}: {cents} cents"
+ 
+ --- What the till shows for a scan.
+-describe(raw: Text) -> Text
+-=
+-  let outcome = attempt read_barcode(raw)
+-  when outcome
+-    is Ok(code) -> price_tag(code, cents: 1990)
+-    is Err -> "not a barcode: {raw}"
++describe(raw: Text) -> Text = if is_barcode(raw) then "a barcode: {raw}" else "not a barcode: {raw}"
+ 
+ --- Shows two scans.
+ pub main() -> Unit

@@ -1,0 +1,17 @@
+--- a/src/coupons.una
++++ b/src/coupons.una
+@@ -1,13 +1,9 @@
+ module coupons
+ 
+---- The price after a coupon worth `off` cents. A coupon never makes a price negative, and
+---- never raises it.
++--- The price after a coupon worth `off` cents.
+ after_coupon(price: Int, off: Int) -> Int
+   requires price >= 0
+   requires off >= 0
+-  ensures result >= 0
+-  ensures result <= price
+-  ensures off <= price implies result == price - off
+ =
+   if off > price then 0 else price - off
+ 

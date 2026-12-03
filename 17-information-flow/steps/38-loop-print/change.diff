@@ -1,0 +1,16 @@
+--- a/src/loyalty.una
++++ b/src/loyalty.una
+@@ -46,6 +46,13 @@
+     earned = earned + 10
+   earned
+ 
++--- Prints a line for each purchase on the receipt.
++print_purchases(purchases: confidential List[Int]) -> Unit
++  uses @console: Console[print]
++=
++  for cents in purchases
++    @console.print("one more purchase")
++
+ pub main() -> Unit
+   uses @console: Console[print]
+ =

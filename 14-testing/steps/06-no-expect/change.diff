@@ -1,0 +1,7 @@
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -63,4 +63,3 @@
+ 
+ example "the shelf edge shows the SKU and the price"
+   do edge_label(Product(sku: "LAMP-01", cents: 1990, units: 4))
+-  expect result == "LAMP-01 1990"

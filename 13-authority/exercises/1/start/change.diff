@@ -1,0 +1,31 @@
+--- a/src/store/sale.una
++++ b/src/store/sale.una
+@@ -80,3 +80,28 @@
+ test "the line of a dry run names the old and the new price"
+   do planned_line(Item(sku: "RUG-07", name: "Wool rug", cents: 4500), sale: 3600)
+   expect result == "  RUG-07 would go from 4500 to 3600"
++
++--- Halves the price of an item at the end of a season, and gives back its new price. An item of
++--- 1000 cents or less is cheap already, and keeps its price. A dry run changes no price. Exercise 1:
++--- make the body keep its header.
++pub clearance(item: Item, dry_run: Bool) -> Int
++  uses @prices: PriceList[set_price where not dry_run and item.cents > 1000]
++=
++  let half = item.cents / 2
++  @prices.set_price(item.sku, cents: half)
++  half
++
++test "a dry run of a clearance gives the new price"
++  given @prices = ignored()
++  do clearance(Item(sku: "RUG-07", name: "Wool rug", cents: 4500), dry_run: true)
++  expect result == 2250
++
++test "a clearance halves the price"
++  given @prices = ignored()
++  do clearance(Item(sku: "RUG-07", name: "Wool rug", cents: 4500), dry_run: false)
++  expect result == 2250
++
++test "a cheap item keeps its price"
++  given @prices = ignored()
++  do clearance(Item(sku: "SOAP-03", name: "Hand soap", cents: 800), dry_run: false)
++  expect result == 800

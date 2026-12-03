@@ -1,0 +1,11 @@
+--- a/src/widths.una
++++ b/src/widths.una
+@@ -4,7 +4,7 @@
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+-  let copies: U8 = 200
++  let copies: U8 = 200 + 100
+   let offset: I8 = -128
+   let largest: U64 = 18_446_744_073_709_551_615
+   @console.print("{copies}, {offset} and {largest}")

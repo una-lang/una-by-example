@@ -1,0 +1,19 @@
+--- a/src/parcel.una
++++ b/src/parcel.una
+@@ -2,6 +2,9 @@
+ 
+ --- A unit of weight.
+ measure Gram
++
++--- A thousand grams.
++measure Kilogram = 1000 * Gram
+ 
+ --- What one lamp weighs.
+ lamp_weight() -> Int of Gram = 1200
+@@ -13,5 +16,5 @@
+   uses @console: Console[print]
+ =
+   let weight = parcel_weight(3)
+-  let limit: Int of Gram = 5000
++  let limit: Int of Kilogram = 5
+   @console.print("{weight} grams, within the limit: {weight <= limit}")

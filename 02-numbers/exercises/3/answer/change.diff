@@ -1,0 +1,35 @@
+--- a/src/slip.una
++++ b/src/slip.una
+@@ -26,7 +26,7 @@
+ pub box_line(count: Int) -> Text = "Boxes in this shipment: {count}"
+ 
+ --- What the customer paid for the goods, in cents.
+-pub total_line(cents: Int) -> Text = "Total paid: {cents} cents"
++pub total_line(cents: Int) -> Text = "Total paid: {amount(cents)}"
+ 
+ --- The last line, the same on every slip.
+ pub closing() -> Text = "Questions? Write to orders@example.invalid and quote the order number."
+@@ -90,6 +90,21 @@
+   do box_line(2)
+   expect result == "Boxes in this shipment: 2"
+ 
+-example "the total is in cents"
++example "the total is an amount"
+   do total_line(8480)
+-  expect result == "Total paid: 8480 cents"
++  expect result == "Total paid: 84.80"
++
++--- An amount of cents with two decimals: 8480 is "84.80", and 1205 is "12.05".
++pub amount(cents: Int) -> Text = "{cents / 100}.{cents mod 100 / 10}{cents mod 10}"
++
++example "an amount has two decimals"
++  do amount(8480)
++  expect result == "84.80"
++
++example "cents under ten keep their zero"
++  do amount(1205)
++  expect result == "12.05"
++
++example "less than one unit starts with 0"
++  do amount(7)
++  expect result == "0.07"

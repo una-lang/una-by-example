@@ -1,0 +1,13 @@
+--- a/src/aisles.una
++++ b/src/aisles.una
+@@ -10,9 +10,9 @@
+ aisle_name(aisle: Int) -> Text
+ =
+   when aisle
++    else -> "aisle {aisle}"
+     is 1 -> "lighting"
+     is 2 -> "rugs"
+-    else -> "aisle {aisle}"
+ 
+ --- Literal arms over a text.
+ family(sku: Text) -> Text

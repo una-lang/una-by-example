@@ -1,0 +1,11 @@
+--- a/src/signs.una
++++ b/src/signs.una
+@@ -5,7 +5,7 @@
+ pub spaced(sku: Text) -> Text
+ =
+   let edit sign = ""
+-  for position in 0..<sku.len
++  for position in 0..sku.len
+     sign = "{sign}{sku.slice(start: position, end: position + 1)} "
+   sign.trim
+ 

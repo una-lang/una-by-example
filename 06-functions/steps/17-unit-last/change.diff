@@ -1,0 +1,10 @@
+--- a/src/fees.una
++++ b/src/fees.una
+@@ -32,6 +32,7 @@
+ =
+   @console.print("charge: {quote.cents} cents")
+   @console.print("ships free: {quote.free}")
++  quote.cents
+ 
+ --- Prints a few results.
+ pub main() -> Unit

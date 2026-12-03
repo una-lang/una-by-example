@@ -1,0 +1,16 @@
+--- a/src/choices.una
++++ b/src/choices.una
+@@ -4,7 +4,12 @@
+ kind QuantityError = TooFew(units: Int) | TooMany(units: Int)
+ 
+ --- Whether a parcel counts as heavy: an `if` on one line, as section 3.4 wrote it.
+-weight_class(grams: Int) -> Text = if grams > 2_000 then "heavy" else "light"
++weight_class(grams: Int) -> Text
++=
++  if grams > 2_000 then
++    "heavy"
++  else
++    "light"
+ 
+ --- The packing notes for an order: each `if` without `else` prints its line only when its
+ --- condition holds.

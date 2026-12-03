@@ -1,0 +1,26 @@
+--- a/src/shipping.una
++++ b/src/shipping.una
+@@ -84,6 +84,8 @@
+   show(chair, charge: weekend_price(chair.quote))
+   let mugs = Order(number: 1046, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor))
+   show(mugs, charge: mugs.quote)
++  let member = Order(number: 1047, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor))
++  show(member, charge: members_price(member.quote))
+ 
+ example "a parcel up to 2 kg ships at the lowest rate"
+   do base_rate(2_000)
+@@ -120,3 +122,14 @@
+ example "a free order says so"
+   do report_line(Order(number: 1043, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home)), charge: 0)
+   expect result == "order 1043: ships free"
++
++--- The members' price: 20 percent off the charge, rounded down. It never raises the charge.
++pub members_price(charge: Int) -> Int
++  requires charge >= 0
++  ensures result >= 0 and result <= charge
++=
++  charge * 80 / 100
++
++example "members pay 20 percent less"
++  do members_price(1_390)
++  expect result == 1_112

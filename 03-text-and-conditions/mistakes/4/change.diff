@@ -1,0 +1,11 @@
+--- a/src/labels.una
++++ b/src/labels.una
+@@ -20,7 +20,7 @@
+ pub money(cents: Int) -> Text = "{cents / 100}.{cents mod 100 / 10}{cents mod 10}"
+ 
+ --- Whether a discount is one the store runs: from 1 to 90 percent off.
+-pub on_sale(percent: Int) -> Bool = percent >= 1 and percent <= 90
++pub on_sale(percent: Int) -> Bool = 1 <= percent <= 90
+ 
+ --- The price after `percent` off, rounded down to a whole cent.
+ pub sale_cents(cents: Int, percent: Int) -> Int = cents * (100 - percent) / 100

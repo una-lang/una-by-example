@@ -1,0 +1,21 @@
+--- a/src/labels.una
++++ b/src/labels.una
+@@ -111,3 +111,18 @@
+ example "a SKU that does not look right asks for a check"
+   do shelf_label("mug 4", name: "Tea mug", cents: 650, percent: 0, grams: 0, units: 8)
+   expect result == "Tea mug: check the SKU \"mug 4\""
++
++--- Whether a SKU is one of the store's foods: its SKU starts with "COFFEE-" or "TEA-".
++pub is_food(sku: Text) -> Bool = sku.starts_with(prefix: "COFFEE-") or sku.starts_with(prefix: "TEA-")
++
++example "coffee is a food"
++  do is_food("COFFEE-05")
++  expect result
++
++example "tea is a food"
++  do is_food("TEA-02")
++  expect result
++
++example "a lamp is not"
++  do is_food("LAMP-01")
++  expect not result

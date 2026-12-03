@@ -1,0 +1,14 @@
+--- a/src/checkout.una
++++ b/src/checkout.una
+@@ -172,3 +172,11 @@
+   do checkout([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)], email: "buyer@example.invalid")
+   expect fails PaymentDown
+   expect performed @inventory.release
++
++example "a card that refuses every charge is Declined"
++  given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
++  given @payments = refusing()
++  given @mailer = outbox()
++  do checkout([Line(sku: "LAMP-01", quantity: 1, unit_cents: 1990)], email: "buyer@example.invalid")
++  expect fails Declined
++  expect performed @inventory.release

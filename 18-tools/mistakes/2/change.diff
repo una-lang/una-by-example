@@ -1,0 +1,11 @@
+--- a/src/pricetags.una
++++ b/src/pricetags.una
+@@ -65,7 +65,7 @@
+     @console.print(line)
+ 
+ example "a sale takes the percent off the price"
+-  do sale_price(Product(sku: "LAMP-01", price: 1990, cost: 1200), off: 30)
++  do sale_price(Product(sku: "LAMP-01", price: 1990, cost: 1200), 30)
+   expect result == 1393
+ 
+ example "a sale price stops at cost"

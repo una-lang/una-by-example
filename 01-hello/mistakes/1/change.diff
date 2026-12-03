@@ -1,0 +1,11 @@
+--- a/src/morning.una
++++ b/src/morning.una
+@@ -48,7 +48,7 @@
+   @console.print(store_address())
+   @console.print(greeting())
+   rule()
+-  section("Hours", notice: opening_hours())
++  section('Hours', notice: opening_hours())
+   section("Shipping", notice: shipping_cutoff())
+   section("Offer", notice: special())
+   section("Café", notice: cafe_hours())

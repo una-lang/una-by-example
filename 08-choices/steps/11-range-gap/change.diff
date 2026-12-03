@@ -1,0 +1,11 @@
+--- a/src/aisles.una
++++ b/src/aisles.una
+@@ -35,7 +35,7 @@
+   when units
+     in 1..<10 -> "small box"
+     in 10..49 -> "large box"
+-    else -> "pallet"
++    in 50..1000 -> "pallet"
+ 
+ --- How full a shelf of up to 999 units is. A literal arm and two range arms cover every value
+ --- of the parameter's range, with no `else`.

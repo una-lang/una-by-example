@@ -1,0 +1,11 @@
+--- a/src/packs.una
++++ b/src/packs.una
+@@ -2,7 +2,7 @@
+ 
+ --- Whether each unit of a pack costs less than 500 cents. An empty pack has no unit, and is
+ --- not cheap.
+-pub cheap_each(cents: Int, units: Int) -> Bool = units > 0 and cents / units < 500
++pub cheap_each(cents: Int, units: Int) -> Bool = cents / units < 500 and units > 0
+ 
+ --- Prints the answer for three packs.
+ pub main() -> Unit

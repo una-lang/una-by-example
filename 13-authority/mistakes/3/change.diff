@@ -1,0 +1,11 @@
+--- a/src/store/sale.una
++++ b/src/store/sale.una
+@@ -44,7 +44,7 @@
+     if dry_run
+       @console.print(planned_line(item, sale))
+     else
+-      print_tag(item.name, cents: sale) with @console = @console
++      print_tag(item.name, cents: sale)
+   saved
+ 
+ --- A price list that keeps nothing, for the tests.

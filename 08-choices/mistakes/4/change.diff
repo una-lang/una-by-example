@@ -1,0 +1,11 @@
+--- a/src/tracking.una
++++ b/src/tracking.una
+@@ -107,7 +107,7 @@
+   when status
+     is Returned(reason) ->
+       if reason == Refused
+-        if paid > 600 then paid - 600 else 0
++        if paid > 600 then paid - 600
+       else
+         paid
+     else -> 0

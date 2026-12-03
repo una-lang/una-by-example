@@ -1,0 +1,11 @@
+--- a/src/shipping.una
++++ b/src/shipping.una
+@@ -12,7 +12,7 @@
+   ensures subtotal >= 5000 implies result == 0
+   derived from SHIPPING_1
+ =
+-  if subtotal >= 5000 then 0 else 490
++  if subtotal >= 5000 then 0 else 49
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

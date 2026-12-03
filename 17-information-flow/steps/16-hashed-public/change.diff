@@ -1,0 +1,11 @@
+--- a/src/optout.una
++++ b/src/optout.una
+@@ -4,7 +4,7 @@
+ 
+ --- Whether an address is on the do-not-mail list. The list keeps no addresses, only their
+ --- keyed hashes, made with the key `optout`, so a copy of the list reveals no one.
+-opted_out(address: secret Text, list: List[internal Hashed]) -> secret Bool
++opted_out(address: secret Text, list: List[internal Hashed]) -> Bool
+   uses @keys: Keys[hmac]
+   fails KeyError
+ =

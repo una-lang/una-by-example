@@ -1,0 +1,15 @@
+--- a/src/stock.una
++++ b/src/stock.una
+@@ -31,10 +31,11 @@
+   uses @south: Warehouse[on_hand]
+   fails StockError
+ =
+-  together for sku in skus
++  let lines = together for sku in skus
+     let units = total(sku)
+       if error pass
+     "{sku}: {units} units"
++  lines.append(item: "{lines.len} SKUs asked")
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

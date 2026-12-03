@@ -1,0 +1,11 @@
+--- a/src/privacy.una
++++ b/src/privacy.una
+@@ -8,7 +8,7 @@
+   purpose "show in the dispatch log which address a notice went to"
+   owner support
+ 
+-mask_email(address: secret[PII] Text) -> public Text
++pub mask_email(address: secret[PII] Text) -> public Text
+ =
+   let parts = address.split(on: "@")
+   if parts.len != 2 or address.len < 3

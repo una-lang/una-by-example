@@ -1,0 +1,11 @@
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -16,7 +16,7 @@
+   uses @console: Console[print]
+ =
+   let empty: List[Text] = []
+-  let counts = [4, 0, 7]
++  let counts = [4, "zero", 7]
+   let sizes = [Large, Small, Medium]
+   let aisles = [[1, 2], [3]]
+   @console.print("{empty.len} {counts.len} {sizes.len} {aisles.len}")
