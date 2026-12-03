@@ -21,8 +21,8 @@ The shipping-notice service of [chapter 12](/learn/capabilities/) prints custome
 The dispatch step of [chapter 12](/learn/capabilities/#s12-5), with the customers' names and addresses labeled as personal data. The mail service may receive them. The log may not, so it shows each address masked, through a policy that a reviewer can find in one place:
 
 ```text include="day-to-day/expected/output.txt"
-sent     A-1001 to r***@example.invalid
-sent     A-1002 to t***@example.invalid
+sent     A-1001 to c***@example.invalid
+sent     A-1002 to c***@example.invalid
 skipped  A-1003: no customer has the id C-99
 skipped  A-1004: customer C-21 asked for no notices
 skipped  A-1005: the mail service did not answer; retry later
@@ -729,16 +729,16 @@ To run `hmac`, `una run` needs the grant `keys:<file>`, which names the file of 
 --- A stand-in for the key service, for the examples: one address hashes to the seed 1, and
 --- every other address to the seed 2.
 handler fake_keys() for Keys
-  op hmac(key_name, data) = if data == "rita@example.invalid" then fake_hash(1) else fake_hash(2)
+  op hmac(key_name, data) = if data == "opted-out@example.invalid" then fake_hash(1) else fake_hash(2)
 
 example "an address on the list is found"
   given @keys = fake_keys()
-  do opted_out("rita@example.invalid", list: [fake_hash(1)])
+  do opted_out("opted-out@example.invalid", list: [fake_hash(1)])
   expect result == true
 
 example "an address that is not on the list is not found"
   given @keys = fake_keys()
-  do opted_out("tom@example.invalid", list: [fake_hash(1)])
+  do opted_out("subscribed@example.invalid", list: [fake_hash(1)])
   expect result == false
 ```
 
@@ -751,7 +751,7 @@ example "an address that is not on the list is not found"
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let found = opted_out("rita@example.invalid", list: []) with @keys = fake_keys()
+  let found = opted_out("opted-out@example.invalid", list: []) with @keys = fake_keys()
     if error use false
   @console.print("checked")
 ```
@@ -2071,10 +2071,10 @@ handler directory_down() for Customers
 --- The customers of this run and of the examples. Every address is fictional.
 pub sample_customers() -> Map[Text, Customer]
 =
-  let rosa = Customer(id: "C-17", name: "Rosa", email: "rosa@example.invalid", wants_notices: true)
-  let tomas = Customer(id: "C-20", name: "Tomas", email: "tomas@example.invalid", wants_notices: true)
-  let ines = Customer(id: "C-21", name: "Ines", email: "ines@example.invalid", wants_notices: false)
-  empty_map().with(key: rosa.id, value: rosa).with(key: tomas.id, value: tomas).with(key: ines.id, value: ines)
+  let c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true)
+  let c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid", wants_notices: true)
+  let c21 = Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid", wants_notices: false)
+  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id, value: c21)
 
 pub main() -> Unit
   uses @console: Console[print]
@@ -2089,7 +2089,7 @@ example "a customer who wants notices gets one"
   given @customers = directory(sample_customers())
   given @mailer = outbox()
   do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
-  expect result == "r***@example.invalid"
+  expect result == "c***@example.invalid"
 
 example "an unknown customer is rejected before any mail is sent"
   given @customers = directory(sample_customers())
@@ -2116,16 +2116,16 @@ example "a mail service that does not answer is MailDown"
   expect fails MailDown
 
 example "the notice names the customer, the order and the carrier"
-  do notice(Customer(id: "C-17", name: "Rosa", email: "rosa@example.invalid", wants_notices: true), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
-  expect result == "Hello Rosa, your order A-1001 is on its way with Parcelo."
+  do notice(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
+  expect result == "Hello customer C-17, your order A-1001 is on its way with Parcelo."
 
 example "a skipped shipment says why in the log"
   do log_line(Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida"), outcome: Err(MailDown))
   expect result == "skipped  A-1005: the mail service did not answer; retry later"
 
 example "the log shows the first letter and the domain of an address"
-  do masked_email("tomas@example.invalid")
-  expect result == "t***@example.invalid"
+  do masked_email("customer20@example.invalid")
+  expect result == "c***@example.invalid"
 
 example "an address the mask cannot read is hidden"
   do masked_email("no address")
@@ -2136,12 +2136,12 @@ example "an address the mask cannot read is hidden"
 
 ### Examples of the policy
 
-The examples are those of [section 12.6](/learn/capabilities/#s12-6), with one change: the first one expects the masked address, `r***@example.invalid`, which is what `notify` now returns. Two more examples, at the end of the file, test the policy itself:
+The examples are those of [section 12.6](/learn/capabilities/#s12-6), with one change: the first one expects the masked address, `c***@example.invalid`, which is what `notify` now returns. Two more examples, at the end of the file, test the policy itself:
 
 ```una include="day-to-day/src/notices.una#L152-L158" title="day-to-day/src/notices.una" caption="the policy's examples"
 example "the log shows the first letter and the domain of an address"
-  do masked_email("tomas@example.invalid")
-  expect result == "t***@example.invalid"
+  do masked_email("customer20@example.invalid")
+  expect result == "c***@example.invalid"
 
 example "an address the mask cannot read is hidden"
   do masked_email("no address")
@@ -2339,7 +2339,7 @@ The operations team counts notices by mail provider, so it needs the domain of e
 
 ```una include="exercises/1/start/src/notices.una#L160-L166" title="exercises/1/start/src/notices.una"
 example "the domain of an address"
-  do email_domain("rosa@example.invalid")
+  do email_domain("customer17@example.invalid")
   expect result == "example.invalid"
 
 example "an address with no domain has none"
@@ -2398,11 +2398,11 @@ and these examples:
 
 ```una include="exercises/2/start/src/notices.una#L164-L170" title="exercises/2/start/src/notices.una"
 example "a priority customer's subject says so"
-  do subject(Customer(id: "C-17", name: "Rosa", email: "rosa@example.invalid", wants_notices: true, vip: true), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
+  do subject(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true, vip: true), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
   expect result == "Priority: order A-1001 has shipped"
 
 example "another customer's subject is plain"
-  do subject(Customer(id: "C-20", name: "Tomas", email: "tomas@example.invalid", wants_notices: true, vip: false), shipment: Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"))
+  do subject(Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid", wants_notices: true, vip: false), shipment: Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"))
   expect result == "Order A-1002 has shipped"
 ```
 

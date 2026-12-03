@@ -15,16 +15,16 @@ opted_out(address: secret Text, list: List[internal Hashed]) -> Bool
 --- A stand-in for the key service, for the examples: one address hashes to the seed 1, and
 --- every other address to the seed 2.
 handler fake_keys() for Keys
-  op hmac(key_name, data) = if data == "rita@example.invalid" then fake_hash(1) else fake_hash(2)
+  op hmac(key_name, data) = if data == "opted-out@example.invalid" then fake_hash(1) else fake_hash(2)
 
 example "an address on the list is found"
   given @keys = fake_keys()
-  do opted_out("rita@example.invalid", list: [fake_hash(1)])
+  do opted_out("opted-out@example.invalid", list: [fake_hash(1)])
   expect result == true
 
 example "an address that is not on the list is not found"
   given @keys = fake_keys()
-  do opted_out("tom@example.invalid", list: [fake_hash(1)])
+  do opted_out("subscribed@example.invalid", list: [fake_hash(1)])
   expect result == false
 
 pub main() -> Unit
