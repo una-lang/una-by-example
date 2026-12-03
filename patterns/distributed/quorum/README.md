@@ -14,6 +14,41 @@ Sizes of quorums whose rule, R + W > N, is the refinement of a kind, so a cluste
 
 A shop keeps its prices on five replicas, so that it keeps working when a machine fails. A write cannot wait for all five, since one may be down; a read cannot ask all five either. So a write waits for some of them to acknowledge, and a read asks some of them and keeps the newest answer. The two numbers must be chosen so that every read asks at least one replica that has the latest write. Chosen wrong, say two for a write and three for a read, a read can ask only the three that missed the write, and return an old price while every replica is up.
 
+## How it works
+
+Quorum reads and writes keep a value on N replicas and ask only some of them each time. A write must be acknowledged by W replicas and a read must be answered by R, and the read keeps the copy with the highest version. When R + W is more than N, every read quorum shares at least one replica with every write quorum, so a read sees the latest write that passed, while up to N minus the larger of R and W replicas are down. Reach for it when a store must keep working through the loss of a few machines without a single leader on the path of every read. When every write can go through one leader, a lease on that role gives a simpler order ([Leader lease with fencing tokens](/patterns/distributed/leader-lease/)), and concurrent writers need versions that are ordered, as in [Logical clocks](/patterns/distributed/logical-clocks/).
+
+The run of this entry, on five replicas with a write and a read of three each, writes version 2 with replicas 3 and 4 down, then reads with replicas 0 and 1 down:
+
+```mermaid
+sequenceDiagram
+    accTitle: A write of version 2 reaches replicas 0, 1 and 2 and passes with 3 of 3 needed, then a read cannot reach 0 or 1, asks 2, 3 and 4, and keeps version 2 from replica 2
+    participant C as client
+    participant R0 as replica 0
+    participant R1 as replica 1
+    participant R2 as replica 2
+    participant R3 as replica 3
+    participant R4 as replica 4
+    Note over C,R4: after the first write, every replica holds price=10, version 1
+    C->>R0: write price=12, version 2
+    C->>R1: write price=12, version 2
+    C->>R2: write price=12, version 2
+    C-xR3: write, unreachable
+    C-xR4: write, unreachable
+    Note right of C: 3 acknowledged, at least 3 needed, the write passes
+    C-xR0: read, unreachable
+    C-xR1: read, unreachable
+    C->>R2: read
+    R2-->>C: price=12, version 2
+    C->>R3: read
+    R3-->>C: price=10, version 1
+    C->>R4: read
+    R4-->>C: price=10, version 1
+    Note right of C: 3 answered, the read keeps version 2, the newest
+```
+
+The replicas here are one list that the client owns, and the network only decides which of them a call reaches, so a write and a read are loops over that list, not messages between machines.
+
 ## Una's form
 
 The sizes are a record, and the sizes that work are a refined kind of it ([Kinds](/learn/kinds/), [Contracts](/learn/contracts/)). Every value of `Quorum` carries the rule, as an obligation where it is built:

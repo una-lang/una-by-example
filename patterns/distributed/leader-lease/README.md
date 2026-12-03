@@ -14,6 +14,42 @@ A lease that ends at a set time, a token that grows with every grant, and a stor
 
 Two nodes of a service can both write an account's balance, and only one at a time should. A lock service hands out a lease: the node that holds it leads for three seconds, renews it while it works, and loses it if it stops renewing. Then a node stalls, for a long pause or a slow disk. Its lease ends, the other node takes over and writes, and the first one wakes up still sure that it leads. Its next write would undo the new leader's. The lease alone cannot stop it, since the stalled node cannot know how long it was gone. The storage has to tell the two writes apart.
 
+## How it works
+
+A leader lease lets one node at a time act as leader: a lock service grants the role for a set time, and the holder renews it while it works. A node that stops renewing loses the lease when the time is up, and another node may take it. A lease alone is not enough, since a node that stalls cannot tell that its lease ended while it was gone. So each grant carries a fencing token, a number one above the last, and the storage refuses any write whose token is lower than one it has already seen. Reach for it when a single writer must own a resource and nodes can pause or lose contact; when the storage can check a version on every write by itself, a conditional write on that version may be enough without a leader.
+
+The schedule of this entry plays two nodes, the lock service's lease and the storage in order of time:
+
+```mermaid
+sequenceDiagram
+    accTitle: Node a takes the lease with token 1 and writes, stalls past the end of its lease, node b takes the lease with token 2 and writes, and the storage refuses the late write of a with token 1
+    participant A as node a
+    participant L as lease
+    participant B as node b
+    participant S as storage
+    A->>L: acquire at 0 ms
+    L-->>A: granted, token 1, until 3000 ms
+    B->>L: acquire at 500 ms
+    L-->>B: refused, a holds it until 3000 ms
+    A->>S: write balance=100 with token 1 at 1000 ms
+    S-->>A: stored, fence is now 1
+    A->>L: renew at 2000 ms
+    L-->>A: renewed, token 1, until 5000 ms
+    Note over A: stalls past 5000 ms
+    B->>L: acquire at 5500 ms
+    L-->>B: granted, token 2, until 8500 ms
+    B->>S: write balance=80 with token 2 at 6000 ms
+    S-->>B: stored, fence is now 2
+    A->>S: write balance=120 with token 1 at 6500 ms
+    S-->>A: refused, token 1 is below fence 2
+    A->>L: renew at 7000 ms
+    L-->>A: refused, b holds it with token 2
+    B->>L: renew at 7500 ms
+    L-->>B: renewed, token 2, until 10500 ms
+```
+
+Here the lease, the storage and both nodes are steps of one loop with one clock, where a real lock service and storage are separate machines reached over a network.
+
 ## Una's form
 
 A lease is a value of a kind of its own: its holder, its token and the time it ends ([Kinds](/learn/kinds/)). Granting it and renewing it are functions that take it as an `edit` parameter, and their contracts say what a grant gives: only after the last lease has ended, with a token one above the last ([Contracts](/learn/contracts/), [Memory](/learn/memory/)):

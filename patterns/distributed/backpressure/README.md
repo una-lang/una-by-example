@@ -14,6 +14,29 @@ A bounded queue whose refinement type keeps its length at or below its capacity,
 
 A sensor gateway reads a meter and uploads the readings to a remote service over a link that is sometimes slow. Between the two sits a buffer. When the link stalls, the gateway keeps reading, and the buffer grows. An unbounded buffer grows until the gateway runs out of memory. A bounded one that drops the oldest reading to make room loses data without saying so. The gateway wants a buffer of 4 readings that never grows past 4 and never drops one. When it is full, it tells the sensor to slow down. The sensor keeps the reading, offers it again later, and halves its rate until the link catches up.
 
+## How it works
+
+Backpressure is a signal that travels against the flow of data: a consumer that cannot keep up tells the producer to slow down, instead of letting the work pile up between them. The buffer between the two has a fixed size, and when it is full the producer waits, holds its data, or lowers its rate. The pace of the whole chain then follows its slowest part, and memory stays bounded. Reach for it when the producer can slow down or keep its data for a while, such as a sensor, a batch job or a stage of a pipeline. When the producer cannot slow down, because its work comes from users or from the world, the system has to refuse or shed the excess instead, as a [rate limiter](/patterns/distributed/rate-limiter/) does.
+
+One tick of this entry's gateway, in which the sensor offers readings, the uplink drains the buffer, and the sensor sets its next rate:
+
+```mermaid
+flowchart TD
+    accTitle: One tick of the gateway: the sensor offers readings up to its rate until the buffer of 4 is full, the uplink sends what it has room for, and the next rate grows by one or halves
+    S["The tick starts: the sensor may offer up to its rate, and no more than the readings it has left"] --> M{"Readings left to offer in this tick?"}
+    M -->|yes| F{"Fewer than 4 readings in the buffer?"}
+    F -->|"yes, Accepted"| P["The reading joins the back of the buffer"]
+    P --> M
+    F -->|"no, SlowDown"| K["The sensor keeps the reading and offers no more in this tick"]
+    M -->|no| U["The uplink takes readings from the front of the buffer, as many as it has room for in this tick, and sends them"]
+    K --> U
+    U --> Q{"Was the sensor told to slow down in this tick?"}
+    Q -->|yes| H["Next rate: half, rounded down, and at least 1"]
+    Q -->|no| G["Next rate: one more, and at most 8"]
+```
+
+Here one loop runs the sensor and the uplink in turn, and the signal is the answer to each offer; in many systems the producer and the consumer run side by side, and the producer blocks on a full buffer or waits for the consumer to grant it credit.
+
 ## Una's form
 
 The buffer is a `Queue` from `std.collections` with a refinement on its length ([Collections](/learn/collections/), [Contracts](/learn/contracts/)). Every place that changes a buffer is an obligation that it still holds at most `capacity` readings:

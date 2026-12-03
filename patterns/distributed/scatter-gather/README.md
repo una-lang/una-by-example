@@ -14,6 +14,27 @@ One task per service with `together for`, a deadline inside each task, and repli
 
 A shop buys desk lamps from several suppliers, and each supplier has a remote service that quotes a price. To choose, the shop asks all of them and takes the cheapest. Asking one after another adds up their delays, so the shop asks them side by side. One supplier is often down, and another is sometimes slow; the shop wants a reply from each that answers in time, and a verdict from what came, without waiting for the slowest. Gathering the replies is where such code often goes wrong: several workers write to one list or one counter at once.
 
+## How it works
+
+Scatter-gather sends one request to several services at once and combines their replies into one answer. Since the requests run side by side, the whole takes about as long as the slowest reply that is waited for, not the sum of all. Each reply has its own deadline, so a slow or failed service costs its own reply and nothing else. Reach for it when several independent sources each hold part of the answer, or each give a candidate to choose from, as quotes do. When the first reply is enough, [Hedged requests](/patterns/distributed/hedged-requests/) is the simpler form, and when a majority must agree, see [Quorum](/patterns/distributed/quorum/).
+
+The gather of this entry starts one task per supplier, and each task gives an offer, with a price or with none:
+
+```mermaid
+flowchart LR
+    accTitle: gather starts one task per supplier, each asks for a price within 200 ms and gives an offer, and the offers come back as one list in the order of the suppliers, from which the cheapest is chosen
+    G["gather: together for, one task per supplier"] --> N["task: ask north, within 200 ms"]
+    G --> S["task: ask south, within 200 ms"]
+    G --> E["task: ask east, within 200 ms"]
+    N -->|offer| L["List of offers, one per supplier, in the order asked"]
+    S -->|offer| L
+    E -->|offer| L
+    L --> C["cheapest: the lowest price among the offers that have one"]
+    C --> V["Summary: supplier and price, or no offer"]
+```
+
+An offer has no price when its supplier failed or did not answer within 200 ms. The gather waits for every task to end; many scatter-gathers stop once they have enough replies, which this one does not.
+
 ## Una's form
 
 `together for` runs its body once per element, each as a task, and gives the list of the tasks' values, in the order of the elements ([Concurrency](/learn/concurrency/)). A task cannot change a binding declared outside it, so the only way a reply comes back is as the task's value:

@@ -14,6 +14,35 @@ The change and its message are written in one assignment of one value, and a rel
 
 A shop saves each order in its database and tells the warehouse and the mail service about it through a message broker. Saving and sending are two calls to two systems. If the order is saved and the process stops before the message goes out, the warehouse never hears of the order. If the message goes out first and the save fails, the warehouse ships an order that does not exist. The fix is to save the message with the order, in the same write, in an outbox kept beside the orders. A relay then reads the outbox and publishes what waits. It must never count a message as sent before the broker confirmed it, and it must never skip one.
 
+## How it works
+
+A transactional outbox saves a change and the message that announces it in the same write, to the same store. A separate relay then reads the messages that wait and publishes them to a broker, and marks each one sent only after the broker confirms it. A crash can then lose neither the change without its message nor the message without its change, at the price of sending a message twice when a confirmation is lost. Reach for it when a service must both update its own data and tell other services, and the store and the broker share no transaction. The receivers must then drop a copy they have seen ([Idempotent receiver](/patterns/distributed/idempotent-receiver/)); when the parties can wait for each other and must agree at once, [Two-phase commit](/patterns/distributed/two-phase-commit/) is the alternative.
+
+The store of this entry holds the orders, the outbox and a count of the messages out, and the relay moves that count only on a confirmation:
+
+```mermaid
+sequenceDiagram
+    accTitle: place writes the order and its message to the store in one assignment, and the relay publishes the waiting messages in order, counting one out only when the broker confirms it
+    participant P as place
+    participant S as Store
+    participant R as relay
+    participant B as Broker
+    P->>S: one assignment, the order added to orders and its message to the outbox
+    loop until the count of messages out reaches the end of the outbox
+        R->>S: take the message at the count
+        R->>B: publish(message)
+        alt confirmed
+            B-->>R: Ok
+            R->>S: count plus 1
+        else broker down, or confirmation lost
+            B-->>R: NoAnswer
+            Note over R: stop, the message and those after it wait for the next round
+        end
+    end
+```
+
+Here the store is a value in memory and the one write is one assignment; a real outbox is a table written in the same database transaction as the orders.
+
 ## Una's form
 
 The store is a value, a record of the orders, the outbox and a count of the messages out. `place` takes it as an `edit` parameter and writes the order and its message in one assignment ([Memory](/learn/memory/)). Its contract says both lists grow by one ([Contracts](/learn/contracts/)):

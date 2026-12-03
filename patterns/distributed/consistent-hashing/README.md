@@ -14,6 +14,26 @@ Keys and nodes placed on a ring of positions by one hash, each key owned by the 
 
 A shop keeps its shopping carts in a cache spread over three nodes. Each cart lives on one node, and every server of the shop must find that node from the cart's key alone, without asking anyone. The plain way is the key's hash modulo the number of nodes. On a busy evening the shop adds a fourth node, and the modulus changes from 3 to 4: most carts now map to another node, and every one of them is a miss until it is copied over. The shop wants a fourth node to take over only its share of the carts, and leave every other cart where it is.
 
+## How it works
+
+Consistent hashing places both the nodes and the keys on a ring of positions with one hash function, and gives each key to the first node met going clockwise from it. Any client that knows the nodes finds a key's owner by itself, with no directory to ask. When a node joins, it takes only the keys between it and the node before it; when one leaves, only its own keys move, to the next node. Plain hashing modulo the number of nodes moves most keys on every change. Reach for it when the set of nodes changes while the keys should stay put, as in a cache cluster or a sharded store. When the set of nodes is fixed, the modulo is simpler, and a central directory that records where each key lives can balance the load more evenly than any hash.
+
+What the join of this entry does with each cart key when cache-d joins the three nodes:
+
+```mermaid
+flowchart TD
+    accTitle: For each cart key, the join hashes the key to a position, finds its owner on the ring before and after cache-d joins, and moves the key only when the owner changed
+    K["A cart key, such as cart:ana"] --> P["Its position: a Horner hash of its bytes, times 633, mod 1024"]
+    P --> B["Owner before: walk clockwise from the position to the first of cache-a, cache-b and cache-c, past 1023 back to 0"]
+    P --> A["Owner after: the same walk on the ring with cache-d added at 145"]
+    B --> Q{"Same owner?"}
+    A --> Q
+    Q -->|"yes, also on a tie"| S["The key stays on its node"]
+    Q -->|"no, cache-d is reached strictly first"| M["Move the key from its old owner to cache-d, and count it"]
+```
+
+Each node sits at one position, and the owner is found by trying every node; real rings give each node many positions, its virtual nodes, and find the owner by a binary search over the sorted positions.
+
 ## Una's form
 
 The ring has 1024 positions, and its size is a module constant that the types use ([Kinds](/learn/kinds/), [Contracts](/learn/contracts/)). A position has a refinement type, so every place that computes one must prove it lands on the ring. The hash is a recurrence over the bytes of a name, Horner's rule for a polynomial. Its step is a function of its own, with the remainder taken at each step, and a loop runs it over the bytes ([Loops](/learn/loops/)):

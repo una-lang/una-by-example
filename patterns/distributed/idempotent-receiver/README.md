@@ -14,6 +14,26 @@ A ledger of keys that the receiver owns as a value, passed with `edit`, and a co
 
 A payment service receives requests to charge orders. A shop sends "charge order 17, 19.90", waits, hears nothing in time, and sends it again. Both copies arrive. The first was not lost: it was slow. If the service charges both, the customer pays twice. So each request carries a key, the same for every copy, and the service must charge a key once, whatever number of copies arrive. The record of the keys it has charged must be updated with the charge, never forgotten, and someone reading the code should be able to see where that record lives.
 
+## How it works
+
+An idempotent receiver does a request's work once, however many copies of the request arrive. Each request carries a key that every copy shares, and the receiver keeps a record of the keys it has handled. A copy whose key is in the record is answered without doing the work again; a new key is handled and added to the record. Reach for it when senders retry after a timeout, so that delivery is at least once, and the work is not safe to repeat, such as a charge or a transfer. When the work is safe to repeat by nature, such as setting a price rather than adding to a balance, no record is needed.
+
+The receiver of this entry checks each request of the inbox against its ledger of keys:
+
+```mermaid
+flowchart TD
+    accTitle: Each request of the inbox is checked against the ledger of keys, a new key is debited and added to the ledger, and a key already in the ledger is answered with false and nothing is debited
+    I[next request of the inbox] --> Q{key already in the ledger}
+    Q -->|no| D[the bank debits the cents]
+    D --> A[the key is appended to the ledger]
+    A --> T[receive answers true]
+    Q -->|yes| F[receive answers false, nothing is debited]
+    T --> I
+    F --> I
+```
+
+The ledger here is a list in memory that grows without end, where a real receiver keeps its keys in a durable store and forgets them after an agreed time.
+
 ## Una's form
 
 A handler in Una keeps no state between calls, and a capability is never a value that a field can hold ([Capabilities](/learn/capabilities/)). So the ledger of keys cannot hide inside the bank's client. It is a value, a `List[Text]`, that the receiver takes as an `edit` parameter: the caller passes its ledger in, and gets the updated one back ([Memory](/learn/memory/)). The contract of `receive` says how the ledger changes ([Contracts](/learn/contracts/)):

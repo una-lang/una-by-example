@@ -14,6 +14,45 @@ Each remote step is an operation that may fail, each undo is an operation that m
 
 Placing an order in a shop takes three remote services: the warehouse holds the units, the payment service charges the card, and the carrier picks the parcel up. No transaction spans the three. When the carrier cannot take the parcel, the card has already been charged and the units are held, so the shop must refund the charge and release the hold, in that order, the latest step first. Undoing must not itself fail halfway, and someone reading the code should be able to tell, for each step, how it is undone.
 
+## How it works
+
+A saga runs a change that spans several services as a series of local steps, each with an undo, called a compensation. When a step fails, the saga runs the compensations of the steps already done, the latest first, so the services end as if the change had not begun. Nothing is locked across the services, and other work may see the steps in between. Reach for it when no transaction spans the services and each step can be undone by another request, such as a refund for a charge. When the services must agree before anything is visible, and can wait for each other, [Two-phase commit](/patterns/distributed/two-phase-commit/) is the stricter choice.
+
+The saga of this entry is one function that calls the three services in turn, and each refused step undoes the ones before it:
+
+```mermaid
+sequenceDiagram
+    accTitle: place reserves the units, charges the card and ships, and a refused step undoes the steps before it, the refund before the release
+    participant P as place
+    participant W as Warehouse
+    participant M as Payments
+    participant C as Carrier
+    P->>W: reserve(sku, units)
+    alt refused
+        W-->>P: Refused
+        Note over P: no stock, nothing to undo
+    else held
+        W-->>P: hold
+        P->>M: charge(key, cents)
+        alt refused
+            M-->>P: Refused
+            P->>W: release(hold)
+        else charged
+            M-->>P: receipt
+            P->>C: ship(key)
+            alt refused
+                C-->>P: Refused
+                P->>M: refund(receipt)
+                P->>W: release(hold)
+            else shipped
+                C-->>P: tracking number
+            end
+        end
+    end
+```
+
+Many sagas write their progress to a durable log, so that a coordinator can finish the undo after a crash; this one keeps its progress in the frames of one call.
+
 ## Una's form
 
 Each service is a capability ([Capabilities](/learn/capabilities/)). A step that may fail declares it with `fails`; the step that undoes it declares no failure ([Results and failures](/learn/failure/)):
