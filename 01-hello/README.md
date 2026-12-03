@@ -1479,7 +1479,7 @@ The hours are still written once, in `opening_hours`. When they change, the Sund
 :::recap
 - A package is `ita.una`, `ita.lock` and modules under `src/`; `una ita lock` writes the lock, `una check .` checks, and `una run .` runs.
 - The file `src/morning.una` holds the module `morning`, and its first line says `module morning`.
-- A run starts at `pub main() -> Unit` of the `entry` module.
+- A run starts at `pub main() -> Unit` of the `entry` module, and runs its steps in order.
 - A function is a header, `=`, and a body: one line in the short form, several steps in the long form.
 - Every argument after the first carries its label, or is a name equal to its parameter's: `section("Hours", notice: opening_hours())`.
 - A public function that prints says so, `uses @console: Console[print]`, and so does every public function that calls it; the run grants `console` in `ita.una`.
