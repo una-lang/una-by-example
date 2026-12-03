@@ -14,6 +14,29 @@ A snapshot is the state itself, since a value never changes, and the history of 
 
 A person types a message, erases a word, types another, and wants to go back two steps, then forward one. The editor must keep the states it can return to, exactly as they were, and must not let any other code change one while it waits in the history. It must also stop somewhere: a history that keeps every state of a long session grows until it is a problem, so only the newest few are kept, and the oldest is dropped.
 
+## How it works
+
+A memento is a saved state of one part of a program, kept so that the state can be restored later by code that never looks inside it. Editors use it for undo and redo, and it fits whenever the state is small enough to keep whole a few times over. A bound on how many states are kept is part of the design, or the history grows with the session. When the state is large and each change is small, keeping the changes and their inverses costs less, which is the [Command](/patterns/design/command/) form.
+
+The editor of this entry moves whole drafts between two bounded queues, shown as they stand after the fifth action of the run:
+
+```mermaid
+flowchart LR
+    accTitle: After the fifth action the past holds revisions 2, 3 and 4, the screen shows revision 5 and the future is empty. make, undo and redo move drafts between them, and remember dropped revisions 0 and 1 when the past would hold 4
+    P["past, at most 3, oldest first: r2, r3, r4"]
+    D["on screen: r5"]
+    F["future, at most 3: empty"]
+    X["dropped by remember: r0, r1"]
+    D -->|"make: the screen draft goes in at the back, and the future is emptied"| P
+    P -->|"undo: pop_back, or nothing changes if it is empty"| D
+    D -->|"undo: the screen draft goes in at the back"| F
+    F -->|"redo: pop_back, or nothing changes if it is empty"| D
+    D -->|"redo: the screen draft goes in at the back"| P
+    P -->|"remember: pop at the front when 4 are held"| X
+```
+
+The usual form copies the originator's fields into a separate memento object hidden from a caretaker; here the snapshot is the draft value itself, since no value changes in place.
+
 ## Una's form
 
 The state of the document is a value of a record, `Draft`. In Una a value never changes: a function that "changes" a draft answers a new one, and every other holder of the old one still has it as it was. So the snapshot needs no copy and no protection. It is the draft itself.

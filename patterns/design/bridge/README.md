@@ -14,6 +14,26 @@ What is reported is plain functions, and where it goes is the handlers of one ca
 
 A service reports metrics: the percentiles of its latency, and how many requests it served and how many failed. Today they go to a StatsD agent; another team reads them from Prometheus; tomorrow there will be a third backend, and more kinds of report. Writing each report once per backend makes the code grow as reports times backends. Each report should be written once, against what every backend can do, and each backend once, without knowing the reports.
 
+## How it works
+
+A bridge splits something that varies in two ways into two sides, and lets one side use the other only through a small interface. Each side then grows on its own: a new item on one side works with every item on the other, and the code grows as the sum of the two sides, not their product. Reach for it when two things change independently, such as what is reported and where it is sent. When only one side varies, it is [Strategy](/patterns/design/strategy/) or [Dependency injection](/patterns/design/dependency-injection/), and a bridge adds nothing.
+
+The program sends the same two reports to two backends, with one `Sink` handler in force each time:
+
+```mermaid
+flowchart LR
+    accTitle: main runs report twice, once with the statsd handler and once with the prometheus handler. report calls report_latency, which sends three gauges, and report_errors, which sends two counts, and the handler in force prints each one in its own format
+    M["main"] -->|"with @sink = statsd(), then prometheus()"| R["report(checkout, millis, statuses)"]
+    R --> L["report_latency: p50, p95, p99"]
+    R --> E["report_errors: requests and errors"]
+    L -->|"@sink.gauge, 3 times"| S{"Sink handler in force"}
+    E -->|"@sink.count, 2 times"| S
+    S -->|"statsd()"| SD["checkout.latency.p95:240 with g, checkout.errors:2 with c"]
+    S -->|"prometheus()"| P["checkout_latency_p95 240, checkout_errors_total 2"]
+```
+
+The textbook form keeps a reference to the implementation object inside the abstraction object; here the reports are plain functions, and the backend is the handler installed by `with` for the duration of the call.
+
 ## Una's form
 
 The side that varies by backend is a capability, with the few operations every backend offers:

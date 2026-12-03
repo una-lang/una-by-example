@@ -14,6 +14,30 @@ Each distinct value is kept once in a table, and each item holds its index, whic
 
 A spreadsheet holds a column of a thousand orders, and each row names the region it was sold in. There are five regions, and the longest name has 22 characters. Stored in every cell, the names take thirteen kilobytes for a few dozen bytes of information. Spreadsheet files solve this with a table of shared strings: each distinct text once, and in each cell only its position in the table. The code that fills the table must never hand out a position the table does not have, and must not add a text it already holds.
 
+## How it works
+
+Flyweight keeps a value that many items repeat in one place, and lets each item hold a small reference to it instead of a copy. It pays when the values are large, few and repeated often, as region names, styles or fonts are in a document or a sheet. The reference must always lead to a value the table holds, and a value already in the table must not be added twice. When most values are distinct, or are as small as the reference that would replace them, the table costs more than it saves, and plain copies are simpler.
+
+The program fills its table one cell at a time, and `intern` either finds the text or adds it at the end:
+
+```mermaid
+flowchart TD
+    accTitle: store asks intern for the position of each of the 1000 sampled regions. intern answers the position the map already holds, or appends the text, records its position in the map and answers it. The column ends with 5 texts and 1000 cells
+    S["store(values) starts with an empty pool and no cells"] --> E{"Is there a value left?"}
+    E -->|"no"| C["Column(strings: pool, cells): 5 texts, 1000 cells"]
+    E -->|"yes"| G["intern(edit pool, text: value) reads known from pool.index, or -1 if it is not there"]
+    G --> K{"Is known at least 0 and less than pool.texts.len?"}
+    K -->|"yes, a text seen before"| R1["Answer known"]
+    K -->|"no, a new text"| N["id = pool.texts.len"]
+    N --> A["Append the text to pool.texts, and set pool.index at the text to id"]
+    A --> R2["Answer id"]
+    R1 --> P["Append the answer to cells"]
+    R2 --> P
+    P --> E
+```
+
+The common form is a factory that hands out the same shared object to many references; this one hands out positions in a list, since a Una value has no identity to share.
+
 ## Una's form
 
 Una has no objects with identity, so there is no instance to share and no factory that hands out the same reference twice. Values are immutable, and whether the backend shares the memory of two equal values is not something a program can see. What a program can do is what the file format does: keep the distinct values in a list, and an index from each value to its position.

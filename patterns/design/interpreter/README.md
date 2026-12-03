@@ -14,6 +14,35 @@ The grammar of the language is a sum kind, and running a sentence is one functio
 
 A shop lets its sales team write the formulas that price an order: "the units times the price, plus a fifth of that as tax", or "the units divided by the packs". The formulas change every month, and nobody wants a release of the program for each one. So the program holds a formula as data and runs it against the values of an order. Some formulas have no value: one names a value the order does not have, another divides by a count that is zero. Those must come back as a clear answer to the person who wrote the formula, and must never stop the program.
 
+## How it works
+
+An interpreter runs the sentences of a small language. Each sentence is a tree of the rules of the grammar, and running it walks the tree, giving each node its meaning from the meanings of its branches. Reach for it when the rules of the language are few and stable, and the sentences change often, as formulas, filters and policy rules do. When the same sentences run millions of times, or the language grows large, compiling the tree once into a lower form is the usual next step. When there are only a few fixed sentences, each can be a plain function, chosen as in [Strategy](/patterns/design/strategy/).
+
+The first formula the run prices is this tree, each node with the value `eval` gives it, and the scopes its names are read from:
+
+```mermaid
+flowchart TD
+    accTitle: The tree of the first formula, let net be units times price in net plus net times 20 over 100, with the value of each node, and the scope chain the bound part and the body read, the body with net bound in front of the order
+    L["Let net: 18000"] -->|bound| T1["Op Times: 15000"]
+    T1 -->|a| U1["Ref units: 12"]
+    T1 -->|b| P1["Ref price: 1250"]
+    L -->|body| PL["Op Plus: 18000"]
+    PL -->|a| N1["Ref net: 15000"]
+    PL -->|b| OV["Op Over: 3000"]
+    OV -->|a| T2["Op Times: 300000"]
+    OV -->|b| C100["Num 100"]
+    T2 -->|a| N2["Ref net: 15000"]
+    T2 -->|b| C20["Num 20"]
+    PL -.->|"names from"| S1["Bind net 15000"]
+    T1 -.->|"names from"| S2["Bind units 12"]
+    S1 -->|outer| S2
+    S2 -->|outer| S3["Bind price 1250"]
+    S3 -->|outer| S4["Bind packs 0"]
+    S4 -->|outer| E["Empty"]
+```
+
+The usual form gives each rule of the grammar its own class with an interpret method; here the rules are the variants of one kind, and `eval` is one function that decides by `when`.
+
 ## Una's form
 
 Each rule of the grammar is a variant of one sum kind, and a sentence is a tree of them. `Let` names a value for the formula under it, and `Scope` is the list of names in force, newest first. Both kinds refer to themselves, which [Kinds](/learn/kinds/) teaches:

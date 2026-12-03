@@ -14,6 +14,29 @@ The chain is data, a list of approvers built as a value, and one function walks 
 
 A shop approves purchases. A clerk may approve up to 100.00, a manager up to 1,000.00, the director up to 10,000.00. A purchase goes to the clerk first and moves up until someone's limit covers it. When the clerk is away, the chain starts at the manager. When nobody's limit is high enough, the purchase must be refused, not lost. The code that asks for an approval should not know who is in the chain today.
 
+## How it works
+
+A chain of responsibility passes a request along a series of handlers, and each one either takes it or hands it to the next. The sender knows only the start of the chain, so handlers can be added, removed or reordered without touching the code that sends. A request that reaches the end with no taker needs a planned outcome, or it is silently lost. Reach for it when several handlers might take a request, the order of asking matters, and the series changes over time. When exactly one handler is chosen up front and the request never moves on, [Strategy](/patterns/design/strategy/) is simpler.
+
+The chain of this entry is the value `shop()` builds, and one function walks it, stopping at the first limit that covers the amount:
+
+```mermaid
+flowchart TD
+    accTitle: decide calls approver_for, which fails with NoApprovers on an empty chain and otherwise walks the shop's chain from the clerk to the manager to the director, stopping at the first limit that covers the amount, and failing with TooLarge at the end
+    D["decide(chain, amount)"] --> A["approver_for(chain, amount)"]
+    A -->|"chain is End"| NA["fail NoApprovers, printed as the chain is empty"]
+    A -->|"otherwise, walk(chain, amount)"| C{"clerk, limit 10000"}
+    C -->|"amount at most 10000, such as 2500"| CY["approved by the clerk"]
+    C -->|"above it, walk(rest, amount)"| M{"manager, limit 100000"}
+    M -->|"amount at most 100000, such as 45000"| MY["approved by the manager"]
+    M -->|"above it, walk(rest, amount)"| R{"director, limit 1000000"}
+    R -->|"amount at most 1000000, such as 300000"| RY["approved by the director"]
+    R -->|"above it, walk(rest, amount)"| E["End: fail TooLarge(amount), such as 5000000"]
+    E --> NO["printed as nobody may approve it"]
+```
+
+The textbook form makes each handler an object with a link to the next and its own code to decide; here the approvers are data, a title and a limit, and the one function `walk` decides for all of them.
+
 ## Una's form
 
 An approver is a record, and the chain is a sum kind that refers to itself: the end, or an approver followed by the rest. Because a chain is a value, it can be built from a table, changed for a day, or passed to a test.
