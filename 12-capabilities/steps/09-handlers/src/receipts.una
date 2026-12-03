@@ -28,7 +28,7 @@ handler bouncing() for Mailer
 pub main() -> Unit
   uses @console: Console[print]
 =
-  send_receipt("rosa@example.invalid", order: "A-1001") with @mailer = printed("[mail]")
+  send_receipt("customer17@example.invalid", order: "A-1001") with @mailer = printed("[mail]")
     if error use unit
-  let outcome = attempt send_receipt("tomas@example.invalid", order: "A-1002") with @mailer = bouncing()
+  let outcome = attempt send_receipt("customer20@example.invalid", order: "A-1002") with @mailer = bouncing()
   @console.print("second receipt: {outcome}")

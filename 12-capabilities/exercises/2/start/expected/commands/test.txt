@@ -9,6 +9,6 @@ example notices "a skipped shipment says why in the log" ... ok
 example notices "a notice that is sent and archived gives the address" ... ok
 example notices "a notice whose copy cannot be archived is MailDown" ... FAILED
   src/notices.una:171: expect fails MailDown
-  the `do` line completed with `"rosa@example.invalid"`
+  the `do` line completed with `"customer17@example.invalid"`
 
 9 examples: 8 passed, 1 failed

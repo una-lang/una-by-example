@@ -10,4 +10,4 @@ send_receipt(to: Text, order: Text) -> Unit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  send_receipt("rosa@example.invalid", order: "A-1001")
+  send_receipt("customer17@example.invalid", order: "A-1001")

@@ -20,8 +20,8 @@ A service that sends shipping notices talks to a customer directory, a mail serv
 A dispatch step for a small store. For each order that has left the warehouse, it looks the customer up in a directory service, emails them a shipping notice through a mail service, and writes one line to a log. A customer who is unknown, who asked for no notices, or whose mail cannot be sent is skipped with a reason:
 
 ```text include="day-to-day/expected/output.txt"
-sent     A-1001 to rosa@example.invalid
-sent     A-1002 to tomas@example.invalid
+sent     A-1001 to customer17@example.invalid
+sent     A-1002 to customer20@example.invalid
 skipped  A-1003: no customer has the id C-99
 skipped  A-1004: customer C-21 asked for no notices
 skipped  A-1005: the mail service did not answer; retry later
@@ -620,11 +620,11 @@ send_receipt(to: Text, order: Text) -> Unit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  send_receipt("rosa@example.invalid", order: "A-1001")
+  send_receipt("customer17@example.invalid", order: "A-1001")
 ```
 
 ```text include="steps/08-mail-by-console/expected/output.txt"
-to rosa@example.invalid: Receipt for order A-1001
+to customer17@example.invalid: Receipt for order A-1001
 ```
 
 It runs, but it is fragile in three ways:
@@ -786,9 +786,9 @@ handler bouncing() for Mailer
 pub main() -> Unit
   uses @console: Console[print]
 =
-  send_receipt("rosa@example.invalid", order: "A-1001") with @mailer = printed("[mail]")
+  send_receipt("customer17@example.invalid", order: "A-1001") with @mailer = printed("[mail]")
     if error use unit
-  let outcome = attempt send_receipt("tomas@example.invalid", order: "A-1002") with @mailer = bouncing()
+  let outcome = attempt send_receipt("customer20@example.invalid", order: "A-1002") with @mailer = bouncing()
   @console.print("second receipt: {outcome}")
 ```
 
@@ -804,8 +804,8 @@ pub main() -> Unit
 `una run .` prints:
 
 ```text include="steps/09-handlers/expected/output.txt"
-[mail] to rosa@example.invalid: Receipt for order A-1001
-second receipt: Err(Bounced("tomas@example.invalid"))
+[mail] to customer17@example.invalid: Receipt for order A-1001
+second receipt: Err(Bounced("customer20@example.invalid"))
 ```
 
 The second line comes from `attempt` with the `bouncing` handler: the receipt was not sent, and the outcome says why.
@@ -1129,7 +1129,7 @@ handler directory(customers: Map[Text, Customer]) for Customers
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let customers = empty_map().with(key: "C-17", value: Customer(id: "C-17", name: "Rosa"))
+  let customers = empty_map().with(key: "C-17", value: Customer(id: "C-17", name: "customer C-17"))
   let page = greeting("C-17") with @customers = directory(customers)
   @console.print(page)
   let unknown = greeting("C-99") with @customers = directory(customers)
@@ -1148,7 +1148,7 @@ pub main() -> Unit
 `una run .` prints:
 
 ```text include="steps/15-with/expected/output.txt"
-Welcome back, Rosa
+Welcome back, customer C-17
 Welcome back, guest
 audit: erased customer C-20
 ```
@@ -1453,10 +1453,10 @@ handler directory_down() for Customers
 --- The customers of this run and of the examples. Every address is fictional.
 pub sample_customers() -> Map[Text, Customer]
 =
-  let rosa = Customer(id: "C-17", name: "Rosa", email: "rosa@example.invalid", wants_notices: true)
-  let tomas = Customer(id: "C-20", name: "Tomas", email: "tomas@example.invalid", wants_notices: true)
-  let ines = Customer(id: "C-21", name: "Ines", email: "ines@example.invalid", wants_notices: false)
-  empty_map().with(key: rosa.id, value: rosa).with(key: tomas.id, value: tomas).with(key: ines.id, value: ines)
+  let c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true)
+  let c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid", wants_notices: true)
+  let c21 = Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid", wants_notices: false)
+  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id, value: c21)
 
 pub main() -> Unit
   uses @console: Console[print]
@@ -1575,10 +1575,10 @@ handler directory_down() for Customers
 --- The customers of this run and of the examples. Every address is fictional.
 pub sample_customers() -> Map[Text, Customer]
 =
-  let rosa = Customer(id: "C-17", name: "Rosa", email: "rosa@example.invalid", wants_notices: true)
-  let tomas = Customer(id: "C-20", name: "Tomas", email: "tomas@example.invalid", wants_notices: true)
-  let ines = Customer(id: "C-21", name: "Ines", email: "ines@example.invalid", wants_notices: false)
-  empty_map().with(key: rosa.id, value: rosa).with(key: tomas.id, value: tomas).with(key: ines.id, value: ines)
+  let c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true)
+  let c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid", wants_notices: true)
+  let c21 = Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid", wants_notices: false)
+  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id, value: c21)
 
 pub main() -> Unit
   uses @console: Console[print]
@@ -1593,7 +1593,7 @@ example "a customer who wants notices gets one"
   given @customers = directory(sample_customers())
   given @mailer = outbox()
   do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
-  expect result == "rosa@example.invalid"
+  expect result == "customer17@example.invalid"
 
 example "an unknown customer is rejected before any mail is sent"
   given @customers = directory(sample_customers())
@@ -1620,8 +1620,8 @@ example "a mail service that does not answer is MailDown"
   expect fails MailDown
 
 example "the notice names the customer, the order and the carrier"
-  do notice(Customer(id: "C-17", name: "Rosa", email: "rosa@example.invalid", wants_notices: true), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
-  expect result == "Hello Rosa, your order A-1001 is on its way with Parcelo."
+  do notice(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
+  expect result == "Hello customer C-17, your order A-1001 is on its way with Parcelo."
 
 example "a skipped shipment says why in the log"
   do log_line(Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida"), outcome: Err(MailDown))
@@ -1639,7 +1639,7 @@ example "a customer who wants notices gets one"
   given @customers = directory(sample_customers())
   given @mailer = outbox()
   do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
-  expect result == "rosa@example.invalid"
+  expect result == "customer17@example.invalid"
 
 example "an unknown customer is rejected before any mail is sent"
   given @customers = directory(sample_customers())
@@ -1678,8 +1678,8 @@ Three examples install `mail_down()` on purpose. Had `notify` sent any mail befo
 
 ```una include="day-to-day/src/notices.una#L140-L146" title="day-to-day/src/notices.una" caption="the examples of the pure functions"
 example "the notice names the customer, the order and the carrier"
-  do notice(Customer(id: "C-17", name: "Rosa", email: "rosa@example.invalid", wants_notices: true), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
-  expect result == "Hello Rosa, your order A-1001 is on its way with Parcelo."
+  do notice(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
+  expect result == "Hello customer C-17, your order A-1001 is on its way with Parcelo."
 
 example "a skipped shipment says why in the log"
   do log_line(Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida"), outcome: Err(MailDown))
@@ -1869,13 +1869,13 @@ Small examples often need a directory with exactly one customer. Write a handler
 
 ```una include="exercises/1/start/src/notices.una#L148-L158" title="exercises/1/start/src/notices.una"
 example "a directory of one customer finds that customer"
-  given @customers = only(Customer(id: "C-17", name: "Rosa", email: "rosa@example.invalid", wants_notices: true))
+  given @customers = only(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true))
   given @mailer = outbox()
   do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
-  expect result == "rosa@example.invalid"
+  expect result == "customer17@example.invalid"
 
 example "a directory of one customer knows no one else"
-  given @customers = only(Customer(id: "C-17", name: "Rosa", email: "rosa@example.invalid", wants_notices: true))
+  given @customers = only(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true))
   given @mailer = outbox()
   do notify(Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"))
   expect fails UnknownCustomer
@@ -1932,7 +1932,7 @@ example "a notice that is sent and archived gives the address"
   given @mailer = outbox()
   given @archive = outbox()
   do notify_and_archive(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
-  expect result == "rosa@example.invalid"
+  expect result == "customer17@example.invalid"
 
 example "a notice whose copy cannot be archived is MailDown"
   given @customers = directory(sample_customers())
@@ -1951,7 +1951,7 @@ Check your answer with `una test .`. On the start package it reports:
 ```text include="exercises/2/start/expected/commands/test.txt#L10-L12,L14"
 example notices "a notice whose copy cannot be archived is MailDown" ... FAILED
   src/notices.una:171: expect fails MailDown
-  the `do` line completed with `"rosa@example.invalid"`
+  the `do` line completed with `"customer17@example.invalid"`
 9 examples: 8 passed, 1 failed
 ```
 
@@ -1984,7 +1984,7 @@ The two bindings have the same capability and different names, so an example ins
 ### Exercise 3: a contact line that never fails
 
 ::::exercise
-A packer writes the customer's name and address on each parcel. Write `contact(id: Text) -> Text`, which gives `"Rosa <rosa@example.invalid>"` for a known customer, and `"<id>: no address on file"` for an unknown one or when the directory does not answer. Its header has no `fails`, so no failure may leave it. The start package has the header with a stub body, and three examples:
+A packer writes the customer's name and address on each parcel. Write `contact(id: Text) -> Text`, which gives `"customer C-17 <customer17@example.invalid>"` for a known customer, and `"<id>: no address on file"` for an unknown one or when the directory does not answer. Its header has no `fails`, so no failure may leave it. The start package has the header with a stub body, and three examples:
 
 ```una include="exercises/3/start/src/notices.una#contact" title="exercises/3/start/src/notices.una"
 --- The line a packer writes on a parcel: the customer's name and address, or a note when the
@@ -1999,7 +1999,7 @@ pub contact(id: Text) -> Text
 example "a known customer gives a name and an address"
   given @customers = directory(sample_customers())
   do contact("C-17")
-  expect result == "Rosa <rosa@example.invalid>"
+  expect result == "customer C-17 <customer17@example.invalid>"
 
 example "an unknown customer gives a note"
   given @customers = directory(sample_customers())
@@ -2020,7 +2020,7 @@ Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/3/start/expected/commands/test.txt#L9-L11,L19"
 example notices "a known customer gives a name and an address" ... FAILED
-  src/notices.una:158: expect result == "Rosa <rosa@example.invalid>"
+  src/notices.una:158: expect result == "customer C-17 <customer17@example.invalid>"
   it is false, with `result` = `""`
 10 examples: 7 passed, 3 failed
 ```
