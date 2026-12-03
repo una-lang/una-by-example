@@ -14,6 +14,39 @@ A rule you can swap, with a promise it must keep.
 
 A shop adds the price of delivery to the value of a parcel. How delivery is priced is not one rule: a flat price today, a price by weight for another carrier, free above some value during a campaign. The code that makes the total should not change each time a rule is added, and it should not have to trust that a new rule behaves.
 
+## How it works
+
+Strategy puts one decision behind a single interface, so the code that needs the decision does not know which rule makes it. The caller picks the rule, and the same code runs under any of them. Reach for it when the rule changes from one caller, customer or season to the next, and new rules keep arriving. A rule that never changes needs no interface, and a pure calculation can be passed as a function value. When the rule changes with the state of one thing over time, rather than with the caller, [State](/patterns/design/state/) fits better.
+
+In this entry, `main` asks for a total three times, each time with another handler answering `cost`:
+
+```mermaid
+sequenceDiagram
+    accTitle: main calls total three times, each with another Shipping handler installed, and free_above prices a parcel above its limit at 0 without asking the rule installed as otherwise
+    participant M as main
+    participant S as seasonal_total
+    participant T as total
+    participant F as flat
+    participant W as by_weight
+    participant A as free_above
+    M->>T: total(parcel) with @shipping = flat(price: 900)
+    T->>F: cost(parcel)
+    F-->>T: 900
+    T-->>M: 5400
+    M->>T: total(parcel) with @shipping = by_weight(light: 600, heavy: 1400)
+    T->>W: cost(parcel)
+    W-->>T: 1400, the parcel weighs more than 1000 g
+    T-->>M: 5900
+    M->>S: seasonal_total(parcel) with @otherwise = flat(price: 900)
+    S->>T: total(parcel) with @shipping = free_above(limit: 4000)
+    T->>A: cost(parcel)
+    A-->>T: 0, the value 4500 is at least 4000
+    T-->>S: 4500
+    S-->>M: 4500
+```
+
+Most strategies are objects stored in a field of the code that uses them; here a rule is installed for one call with `with`, and is never a value.
+
 ## Una's form
 
 The rule is a capability, and each way of pricing is a handler of it. The function that needs the rule says so in its header with `uses`, and the caller chooses the rule at the call with `with`.

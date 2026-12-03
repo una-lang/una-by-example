@@ -14,6 +14,35 @@ A request is a value of a kind, made by code that cannot act, and carried out la
 
 A home app has scenes. The evening scene turns the hall light on, dims the lounge to 30%, and turns the kitchen light off. The scene is made when the user saves it, and carried out when the evening comes. The app also shows the scene as a list before it runs, and it offers an undo for the last step. So a request must be something the app can keep, show, compare and reverse, not just a call that has already happened.
 
+## How it works
+
+A command turns a request into a value: what to do and to what, kept until something carries it out. Because it is a value, it can be put in a list, shown, compared, replayed, or turned into its opposite for an undo. Reach for it when requests are made at one time and carried out at another, or must be kept in a history or a queue. When a request is carried out at once and never kept, a direct call is simpler, and when the caller chooses how something is done rather than what is done, [Strategy](/patterns/design/strategy/) fits.
+
+In this entry's program, the commands are made with no authority, and one function carries them out against the `Lights` capability:
+
+```mermaid
+flowchart TD
+    accTitle: evening builds three commands as plain data with no uses clause, main describes them, perform_all hands each one to perform, the only function that uses the lights, and undo makes the opposite of a dimming, which perform then carries out
+    E["evening, with no uses: hall On, lounge Dim(level: 30, was: 100), kitchen Off"] --> L["a List of Command, plain data"]
+    L --> D["main: describe each, a recorded line"]
+    L --> PA["perform_all, with @lights = printed()"]
+    PA -->|"each command, in order"| P{"perform: when command.act"}
+    P -->|On| S1["@lights.switch(room, on: true)"]
+    P -->|Off| S2["@lights.switch(room, on: false)"]
+    P -->|"Dim(level)"| S3["@lights.dim(room, level)"]
+    S1 --> H["handler printed: prints a lights line"]
+    S2 --> H
+    S3 --> H
+    C["main: lounge Dim(level: 30, was: 100)"] --> U{"undo: when command.act"}
+    U -->|On| U1["same room, Off"]
+    U -->|Off| U2["same room, On"]
+    U -->|"Dim(level, was)"| U3["same room, Dim(level: was, was: level)"]
+    U3 --> D2["main: describe, the undo line"]
+    U3 -->|"perform(last), with @lights = printed()"| P
+```
+
+A usual command object carries its own `execute` method; here a command has no action inside it, and `perform` is the one function that can act.
+
 ## Una's form
 
 A command is data: a record kind that names the room and a sum kind that names the act. A dimming keeps the level it started from, so the data is enough to undo it.

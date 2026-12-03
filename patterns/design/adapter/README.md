@@ -14,6 +14,39 @@ A handler of the capability the code needs, that uses the capability the provide
 
 A shop prices delivery by weight in grams. A new carrier prices by whole pounds, from one pound up, and refuses a request for zero pounds. The shop's checkout should not learn about pounds, and the carrier's rates cannot be changed. Something must sit in between: turn grams into pounds, round the right way, never ask for zero, and still give the checkout a price it can rely on.
 
+## How it works
+
+An adapter sits between code written against one interface and a provider that offers another. It translates each call: the arguments into the provider's terms, and the answer back into the caller's. Reach for it when neither side can change, such as a third party's service and code that should not learn its units. When the caller needs one simple front over several services, a [Facade](/patterns/design/facade/) fits better, and when the interface stays the same and only a step is added, a [Decorator](/patterns/design/decorator/) does.
+
+In this entry's program, `main` prices one order for each of five weights, and each delivery price goes through the adapter to the carrier's table:
+
+```mermaid
+sequenceDiagram
+    accTitle: total asks the shop's Shipping capability for the cost of a weight in grams, and the by_carrier handler turns the grams into whole pounds, never fewer than one, and asks the carrier's table for its rate
+    participant M as main
+    participant P as priced
+    participant T as total
+    participant B as by_carrier
+    participant K as carrier_table
+    loop each of the five weights, 0, 300, 454, 455 and 2000 grams
+        M->>P: priced(1000, grams), with carrier_table as the carrier
+        P->>T: total(value, grams), with by_carrier as the shipping
+        T->>B: cost(grams)
+        Note over B: pounds = (grams + 453) / 454, rounded up
+        alt pounds below 1, for 0 grams
+            B->>K: rate(1)
+        else 1 pound or more
+            B->>K: rate(pounds)
+        end
+        K-->>B: 500 + (pounds - 1) * 200 cents
+        B-->>T: that rate, the delivery in cents
+        T-->>P: value + delivery
+        P-->>M: the total, which main prints
+    end
+```
+
+A usual adapter holds the provider in a field; here `by_carrier` holds nothing, and the carrier is whichever handler of `CarrierRates` is in force, installed by `main`.
+
 ## Una's form
 
 Each side is a capability with its own contract. The shop's says a price is never negative. The carrier's says what it needs, at least one pound, and what it gives, at least 1.00:

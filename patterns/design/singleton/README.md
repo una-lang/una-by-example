@@ -14,6 +14,27 @@ One thing for the whole program, installed once where it starts, and named by ev
 
 A store has one currency and one tax rate. The function that prints a price tag needs them, and so does the one that totals an invoice, and neither should take them as two more arguments on every call. The usual answer is one object that any code can reach. It works until a test needs other settings, or a second store joins the same program, or someone asks which code depends on the tax rate.
 
+## How it works
+
+A singleton gives the whole program one shared instance of something, such as its settings, that any part can read without having it passed along. Every reader sees the same values, and nobody builds a second copy by mistake. Reach for it when one thing is fixed for a run and many functions far apart need it. It is a poor fit for state that changes during the run, such as a counter, which is better owned by one function and passed on. When each part needs a service of its own kind rather than one shared value, see [Dependency injection](/patterns/design/dependency-injection/).
+
+In this entry, `main` installs one `Settings` handler around each call of `show`, and the functions below read from it:
+
+```mermaid
+flowchart TD
+    accTitle: main installs a fixed Settings handler around each call of show, and tag and with_vat read the currency and the rate from it without passing them along
+    M[main] -->|"with @settings = fixed(currency: EUR, vat: 23)"| S[show]
+    M -->|"then with @settings = fixed(currency: USD, vat: 0)"| S
+    S --> W[window]
+    W -->|"Desk lamp, then Oak desk"| T["tag(name, cents)"]
+    T --> V["with_vat(cents)"]
+    T -->|"currency()"| H["the fixed handler main installed"]
+    V -->|"vat()"| H
+    S -->|"print, one line per tag"| C[Console]
+```
+
+A singleton usually lives in a static field that any code can reach; here the instance is whatever handler `main` installed, and `main` installs a second one for the export order.
+
 ## Una's form
 
 Una has no global mutable state to put the object in, so the form is different. The settings are a capability. A function that reads them says so in its header, and the program installs one handler at the top, with `with`, for everything below.

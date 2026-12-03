@@ -14,6 +14,43 @@ One function in front of three services, with a header that lists everything it 
 
 Placing an order takes a warehouse, a payment provider and a mail service, in that order, with one rule that is easy to get wrong: when the card is refused, the units go back to the shelf. Every screen and every job that places an order should make one call. A facade usually pays for that with a blind spot: whoever calls it can no longer tell what it does behind the wall.
 
+## How it works
+
+A facade puts one call in front of several services that must be used together, in a set order. Callers make that one call, and the order, the error handling and the undo live in one place. Reach for it when many callers repeat the same recipe over the same services, and a mistake in the recipe is costly. When callers need the services in different orders, or one at a time, a facade hides too much: let them use the services directly. When the trouble is one service with the wrong interface, not several to combine, see [Adapter](/patterns/design/adapter/).
+
+In this entry, `place` is the facade, and the three services are the handlers installed for `@stock`, `@payments` and `@mailer`:
+
+```mermaid
+sequenceDiagram
+    accTitle: place holds the units, charges the card and writes to the customer, gives the units back when the card is refused, and keeps the order when the mail is not sent
+    participant A as main
+    participant P as place
+    participant S as Stock
+    participant M as Payments
+    participant L as Mailer
+    A->>P: place(order) with @stock, @payments, @mailer
+    P->>S: reserve(sku, units)
+    alt refused
+        S-->>P: Refused
+        P-->>A: fails OutOfStock(sku)
+    else held
+        S-->>P: unit
+        P->>M: charge(card, cents), in charge_or_release
+        alt refused
+            M-->>P: Refused
+            P->>S: release(sku, units)
+            P-->>A: fails CardRefused
+        else charged
+            M-->>P: payment
+            P->>L: send(email, body)
+            L-->>P: unit, or Refused
+            P-->>A: Receipt(payment, cents, notified)
+        end
+    end
+```
+
+A facade usually hides which services it touches; the header of `place` lists them, down to the operations: `restock` and `refund` exist on the services, and `place` cannot call them.
+
 ## Una's form
 
 The facade is a function, `place`, in a module of its own. Each service is a capability, and the function's header names the ones it needs and, in brackets, the operations of each it may call.
