@@ -14,6 +14,31 @@ The cheapest offers first, a union-find table that groups the sites, and a proof
 
 A rural network must join a depot, a school, a clinic, a farm and a mill. Contractors offer cables between pairs of sites, each at a price. The planner wants the set of cables that joins every site that can be joined, at the least total cost. Kruskal's method takes the offers from the cheapest up and keeps each cable that joins two sites not yet joined. To know whether two sites are already joined, it keeps the sites in groups, in a union-find table: each site points to a site above it, and the site at the top names the group.
 
+## How it works
+
+A minimum spanning tree is the set of edges that joins every node of a weighted graph at the least total weight, with no loop. This method takes the edges from the cheapest up, keeps an edge only when its two ends are in different groups, and then merges the two groups into one. A union-find table answers the question "same group?" by following each node up to the top of its group. Reach for it when the possible links come as a list of offers with prices, and the question is which of them to build. It does not say how to travel from one site to another along the cheapest route: that is a different question, answered by [shortest paths](/patterns/structures-and-algorithms/dijkstra/).
+
+The run of this entry has five sites and seven offers, taken in the order of their cost:
+
+```mermaid
+flowchart LR
+    accTitle: The five sites and seven offered cables of the run, with each cable's cost, the four cables kept at costs 1, 2, 3 and 5, and the three left out because their sites were already joined
+    depot[depot]
+    school[school]
+    clinic[clinic]
+    farm[farm]
+    mill[mill]
+    depot ---|"1, kept"| clinic
+    school ---|"2, kept"| clinic
+    farm ---|"3, kept"| mill
+    depot -.-|"4, already joined"| school
+    school ---|"5, kept"| farm
+    clinic -.-|"8, already joined"| farm
+    clinic -.-|"9, already joined"| mill
+```
+
+The table here links the top of one group under the top of the other and never shortens the paths it follows, where most versions add union by rank and path compression to keep the paths short.
+
 ## Una's form
 
 The table is a list with one entry per site: the site above, or -1 for the top of a group. Finding the top is a recursive function, and its header says it reads and returns only positions of the table:

@@ -14,6 +14,25 @@ A recursive kind for the tree you write yourself, and the ordered `Set` whose me
 
 A shop keeps the prices on its shelf in order, adds new ones as stock arrives, and asks many times a day whether a price is on the shelf, or which prices lie in a range. A sorted list answers fast but is slow to add to. A binary search tree keeps each key with smaller keys to its left and larger keys to its right, so an insert and a lookup each walk one path from the top.
 
+## How it works
+
+A binary search tree keeps each key in a node, with the smaller keys in the subtree to its left and the larger keys in the subtree to its right. An insert and a lookup each walk one path from the top, comparing at each node, and reading the tree from left to right gives the keys in order. Reach for it when keys arrive one by one and must stay in order, for lookups and for ranges. A plain tree has no balance: keys that arrive in order make one long path, so a balanced ordered set from a library, such as the `Set` of `std.collections`, is the usual choice. A list that is sorted once and never changes needs no tree ([Binary search](/patterns/structures-and-algorithms/binary-search/)).
+
+The tree that `main` builds from its seven prices, with the empty subtrees, `Leaf`, left out, and the path that `holds` walks to find 399:
+
+```mermaid
+flowchart TD
+    accTitle: The tree built from 400, 120, 875, 250, 1200, 399 and 250 again. The lookup of 399 goes left from 400, right from 120 and right from 250. The second 250 meets an equal key and leaves the tree as it was
+    N400["400, added 1st"] -->|"left, 399 is less than 400"| N120["120, added 2nd"]
+    N400 -->|right| N875["875, added 3rd"]
+    N120 -->|"right, 399 is more than 120"| N250["250, added 4th"]
+    N875 -->|right| N1200["1200, added 5th"]
+    N250 -->|"right, 399 is more than 250"| N399["399, added 6th, equal, so holds gives true"]
+    D["250 again, added 7th"] -.->|"walks 400 and 120, meets an equal key, tree unchanged"| N250
+```
+
+The tree is a value: `insert` returns a new tree instead of changing a node in place, and no step rebalances it.
+
 ## Una's form
 
 A tree you write yourself is a sum kind that contains itself, and its operations are recursive functions with `when`:

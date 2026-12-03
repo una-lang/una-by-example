@@ -14,6 +14,30 @@ A queue of stops to visit, a table of hops that keeps its size, and a loop whose
 
 A bus network has numbered stops, and each stop lists the stops one ride away. A journey planner wants, for one starting stop, the fewest rides to every other stop, and a clear mark for the stops the network does not connect. The usual method visits the stops in waves: the start, then every stop one ride away, then every stop two rides away. Its mistakes are an index outside the table of stops, a stop visited twice, and a loop that never ends on a network with a cycle.
 
+## How it works
+
+Breadth-first search visits a graph in waves from one start: first the start, then every node one edge away, then every node two edges away. A queue holds the nodes found but not yet visited, so they leave it in the order of their distance, and each node is first reached by the fewest edges. Reach for it when every edge counts the same, as one ride or one hop. When edges have lengths, the fewest edges is not the shortest way, and [Dijkstra's shortest paths](/patterns/structures-and-algorithms/dijkstra/) is the tool. When only reachability matters and not the distance, a depth-first walk works as well.
+
+The loop of this entry takes one turn per stop, and visits at most one stop in each turn:
+
+```mermaid
+flowchart TD
+    accTitle: hops sets every stop to -1 and the start to 0, then takes graph.len turns. Each turn pops a stop, if one is waiting, gives each neighbor still at -1 one hop more and pushes it. After the last turn it returns the table
+    A["dist holds -1 for every stop and 0 for start, the queue holds start"] --> B{"Is a turn left, of graph.len in all?"}
+    B -->|no| Z["Return dist"]
+    B -->|yes| C{"Pop the queue. Is a stop waiting?"}
+    C -->|"no, the turn does nothing"| B
+    C -->|"yes, stop"| D["here = dist of stop"]
+    D --> E{"Is there another stop, other, one hop from stop?"}
+    E -->|"no, next turn"| B
+    E -->|yes| G{"Does dist hold -1 for other?"}
+    G -->|"no, reached already or no such stop"| E
+    G -->|yes| H["Set dist of other to here + 1, push other"]
+    H --> E
+```
+
+The common form loops while the queue is not empty; this one takes `graph.len` turns, fixed before it starts, and a turn that finds the queue empty does nothing.
+
 ## Una's form
 
 The waves are a `Queue` from `std.collections`, and the table of hops is a list with one entry per stop. The header promises the table's size, and asks for a start that is a stop:

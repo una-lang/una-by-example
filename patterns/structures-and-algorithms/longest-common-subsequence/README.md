@@ -14,6 +14,30 @@ Dynamic programming over two rows of a table, with every write proven inside its
 
 A tool that compares two versions of a file, or two strands of DNA, wants to know how much they share: the most characters that appear in both, in the same order, with gaps allowed. "kitten" and "sitting" share four, "ittn". Trying every subsequence takes exponential time. Dynamic programming fills a table instead: the entry for the first `i` characters of one text and the first `j` of the other comes from three entries next to it. Its classic bugs are the off-by-one indexes between the table, which has an extra row and column, and the texts, which do not.
 
+## How it works
+
+A longest common subsequence is the longest sequence of characters that two texts hold in the same order, with gaps allowed in both. Dynamic programming finds its length by filling a table: the entry for the first characters of each text comes from the entry on its diagonal when the last two characters match, and from the larger of the entries above and to the left when they do not. Each row reads only the row before it, so two rows are enough when only the length is wanted. Reach for it to measure how much two sequences share, in order, as a diff or a comparison of strands of DNA does. When the question is how many characters must change to turn one text into the other, an edit distance is the better measure, and a diff of long files usually compares whole lines, with a faster method than a full table.
+
+The function keeps two rows, `previous` and `current`, of one entry more than the length of `b`:
+
+```mermaid
+flowchart TD
+    accTitle: The loop of common, which fills one row per character of a from the row before it, and returns the last entry of the last row
+    start["previous: zeros, one more than the length of b"] --> outer{"another character x of a?"}
+    outer -- yes --> fresh["current: zeros, one more than the length of b"]
+    fresh --> inner{"another j, from 1 up to the length of b?"}
+    inner -- yes --> same{"character j - 1 of b equals x?"}
+    same -- yes --> diag["current at j: previous at j - 1, plus 1"]
+    same -- no --> best["current at j: the larger of previous at j and current at j - 1"]
+    diag --> inner
+    best --> inner
+    inner -- no --> swap["previous becomes current"]
+    swap --> outer
+    outer -- no --> answer["result: previous at the length of b"]
+```
+
+The textbook version keeps the whole table, which can also give the subsequence itself; this one keeps two rows and gives only the length.
+
 ## Una's form
 
 The table is kept as two lists, the previous row and the current one, each one longer than the second text. A row is built at that length, with `map` and `append`, whose contracts give the verifier its length, and then changes only through `set`, which keeps the length:
