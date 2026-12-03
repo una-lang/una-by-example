@@ -56,7 +56,7 @@ A status in the table is one of `proven` (a discharged obligation, or a rule of 
 
 ## Blocks and links
 
-The one exception to the rule below is the diagram of `## How it works`: one ```` ```mermaid ```` block, written by hand, which GitHub draws on the page and the site draws from a picture rendered ahead of time. It opens with `flowchart LR`, `flowchart TD`, `sequenceDiagram`, `stateDiagram-v2` or `classDiagram`; its second line is `accTitle: <what it shows>`, the text a reader without the picture gets; it has at most 40 lines; and it holds no directive (`%%{`), link or callback (`click`, `href`, `call`), style (`style`, `classDef`, `linkStyle`) or HTML. It shows what the entry's program does, not the pattern in general: a state, a message or an arrow the program does not have is not drawn.
+The one exception to the rule below is the diagram of `## How it works`: one ```` ```mermaid ```` block, written by hand, which GitHub draws on the page and the site draws from a picture rendered ahead of time. It opens with `flowchart LR`, `flowchart TD`, `sequenceDiagram`, `stateDiagram-v2` or `classDiagram`; its second line is `accTitle: <what it shows>`, the text a reader without the picture gets; it has at most 40 lines; and it holds no `;` (which ends a statement in every kind of diagram), no `#` (which starts an entity code), no directive (`%%{`), link or callback (`click`, `href`, `call`), style (`style`, `classDef`, `linkStyle`) or HTML. It shows what the entry's program does, not the pattern in general: a state, a message or an arrow the program does not have is not drawn.
 
 Every other fenced block is an include of a file of the entry's packages, written and filled as on a template 2 page:
 

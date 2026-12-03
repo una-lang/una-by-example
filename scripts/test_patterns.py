@@ -237,7 +237,8 @@ class Patterns(shared.Base):
     def test_a_diagram_is_plain(self):
         for row, wants in (("    click A href", "no directive, link, callback, HTML or style"),
                            ("    A[<b>x</b>] --> B", "no directive, link, callback, HTML or style"),
-                           ("    style A fill:#f00", "no directive, link, callback, HTML or style")):
+                           ("    style A fill:#f00", "no directive, link, callback, HTML or style"),
+                           ("    A --> B: one; two", "no directive, link, callback, HTML or style")):
             text = check.read(self.page)
             how = f"## How it works\n\nA rule.\n\n```mermaid\nflowchart LR\n    accTitle: Two steps\n    A --> B\n{row}\n```\n\n"
             write(self.page, text.replace("## Una's form", how + "## Una's form", 1))

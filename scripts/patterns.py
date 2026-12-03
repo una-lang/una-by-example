@@ -39,10 +39,10 @@ PARTS = ["## The problem", "## Una's form", "## The program", "## What is proven
 HOW = "## How it works"
 # A diagram is one fenced `mermaid` block in that part, written by hand. It opens with one of
 # these kinds, and holds no directive (`%%{...}%%`), no link or callback (`click`, `href`,
-# `call`), its second line `accTitle: ...` (the picture's text alternative), no HTML (`<`, `>` outside an arrow) and no style of its own: the site draws every
+# `call`), no `;` (a statement separator in every kind) or `#` (an entity code), its second line `accTitle: ...` (the picture's text alternative), no HTML (`<`, `>` outside an arrow) and no style of its own: the site draws every
 # diagram in its own colors, from a picture rendered ahead (website, scripts/diagrams.mjs).
 DIAGRAM_KINDS = ("flowchart LR", "flowchart TD", "sequenceDiagram", "stateDiagram-v2", "classDiagram")
-DIAGRAM_REFUSED = re.compile(r"%%\{|^\s*(?:click|call|style|classDef|linkStyle|class)\b|\bhref\b|https?:|<(?![-.=|]|>)|(?<![-.=>|ox])>(?!>)")
+DIAGRAM_REFUSED = re.compile(r";|#|%%\{|^\s*(?:click|call|style|classDef|linkStyle|class)\b|\bhref\b|https?:|<(?![-.=|]|>)|(?<![-.=>|ox])>(?!>)")
 DIAGRAM_LINES = 40
 ENTRIES = {"README.md", "program", "refused"}
 PROGRAM = "program"
