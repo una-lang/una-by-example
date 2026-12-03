@@ -15,7 +15,7 @@ capability Inventory
 orderable(sku: Text) -> Int
   uses @inventory: Inventory[on_hand]
 =
-  let units = @inventory.on_hand(sku)
+  const units = @inventory.on_hand(sku)
     if error use None
     if none use 0
   units
@@ -33,9 +33,9 @@ handler offline() for Inventory
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let stock = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
+  const stock = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
   for sku in ["LAMP-01", "DESK-02", "CHAIR-09"]
-    let units = orderable(sku) with @inventory = warehouse(stock)
+    const units = orderable(sku) with @inventory = warehouse(stock)
     @console.print("{sku}: up to {units}")
-  let later = orderable("LAMP-01") with @inventory = offline()
+  const later = orderable("LAMP-01") with @inventory = offline()
   @console.print("LAMP-01, inventory offline: up to {later}")

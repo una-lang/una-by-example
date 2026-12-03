@@ -9,4 +9,6 @@ pub kind Product
   cents: Cents
 
 --- The product with a SKU in a catalog, or `None` for a SKU the catalog does not list.
-pub find(catalog: List[Product], sku: Text) -> Option[Product] = catalog.first_where(keep: fn(product) -> product.sku == sku)
+pub find(catalog: List[Product],
+  sku: Text
+) -> Option[Product] = catalog.first_where(keep: fn(product) -> product.sku == sku)

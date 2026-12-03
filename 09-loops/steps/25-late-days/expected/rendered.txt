@@ -1,9 +1,9 @@
 [U5002] Error: refinement `(count + 1) in 0..7` could not be proven (the loop forgets every fact about `count` but the refinements of its type, so the counterexample sets `count` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
     ╭─[ src/hours.una:10:15 ]
     │
-  7 │   let edit count: Int in 0..7 = 0
-    │                          ──┬─
-    │                            ╰─── range
+  7 │   var count: Int in 0..7 = 0
+    │                     ──┬─
+    │                       ╰─── range
     │
  10 │       count = count + 1
     │               ────┬────

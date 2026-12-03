@@ -1,2 +1,2 @@
 $ una fix --dry-run .
-skipped src/notices.una:102:32 U3001 declare `uses @log: Console[print]` in the header: widens authority
+fixed src/notices.una:122:79 U3001 add `with @log = @console` to this statement, since `@console` permits `print`

@@ -6,6 +6,6 @@
  =
 -  @console.print("10 units at 3 a week last {weeks_of_stock(10, per_week: 3)} weeks")
 -  @console.print("2 units at 3 a week last {weeks_of_stock(2, per_week: 3)} weeks")
-+  let stock = 10
++  const stock = 10
 +  while stock >= 3
 +    @console.print("one more week")

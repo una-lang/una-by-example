@@ -10,15 +10,15 @@ kind PriceError = | NotListed(sku: Text)
 price_tag(sku: Text, catalog: List[Product]) -> Text
   fails PriceError
 =
-  let product = find(catalog, sku)
+  const product = find(catalog, sku)
     if none fail NotListed(sku)
   "{product.name}: {format(product.cents)}"
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let catalog = [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)]
-  let lamp = attempt price_tag("LAMP-01", catalog)
-  let chair = attempt price_tag("CHAIR-09", catalog)
+  const catalog = [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)]
+  const lamp = attempt price_tag("LAMP-01", catalog)
+  const chair = attempt price_tag("CHAIR-09", catalog)
   @console.print("{lamp}")
   @console.print("{chair}")

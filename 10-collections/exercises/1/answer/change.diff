@@ -1,20 +1,20 @@
 --- a/src/report.una
 +++ b/src/report.una
-@@ -174,3 +174,17 @@
- example "amounts keep two digits of cents"
+@@ -180,3 +180,17 @@
+ test "amounts keep two digits of cents"
    do money(1205)
    expect result == "12.05"
 +
 +--- The SKUs sold in `category`, each once, in SKU order.
 +pub skus_in(lines: List[Line], category: Text) -> List[Text]
 +=
-+  let matching = lines.filter(keep: fn(line) -> line.category == category)
++  const matching = lines.filter(keep: fn(line) -> line.category == category)
 +  units_by_sku(matching).keys()
 +
-+example "each SKU of a category appears once"
++test "each SKU of a category appears once"
 +  do skus_in(read_all(sample_export()), category: "lighting")
 +  expect result == ["LAMP-01", "SHADE-05"]
 +
-+example "a category that sold nothing has no SKUs"
++test "a category that sold nothing has no SKUs"
 +  do skus_in(read_all(sample_export()), category: "garden")
 +  expect result == []

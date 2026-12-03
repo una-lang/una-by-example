@@ -1,11 +1,11 @@
 --- a/src/report.una
 +++ b/src/report.una
-@@ -81,7 +81,7 @@
+@@ -85,7 +85,7 @@
  =
-   let edit units: Map[Text, Int] = empty_map()
+   var units: Map[Text, Int] = empty_map()
    for line in lines
--    let before = units.get(key: line.sku).or_else(default: 0)
-+    let before = units.get(key: line.sku)
+-    const before = units.get(key: line.sku).or_else(default: 0)
++    const before = units.get(key: line.sku)
      edit units.set(key: line.sku, value: before + line.quantity)
    units
  

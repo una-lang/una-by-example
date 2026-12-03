@@ -1,11 +1,11 @@
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -103,7 +103,7 @@
- =
-   let customers = sample_customers()
-   let morning = [Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"), Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"), Shipment(order: "A-1003", customer: "C-99", carrier: "Parcelo"), Shipment(order: "A-1004", customer: "C-21", carrier: "Parcelo")]
+@@ -119,7 +119,7 @@
+     Shipment(order: "A-1003", customer: "C-99", carrier: "Parcelo"),
+     Shipment(order: "A-1004", customer: "C-21", carrier: "Parcelo")
+   ]
 -  dispatch(morning) with @customers = directory(customers), @mailer = outbox(), @log = @console
 +  dispatch(morning) with @customers = directory(customers), @mailer = outbox()
-   let late = [Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida")]
+   const late = [Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida")]
    dispatch(late) with @customers = directory(customers), @mailer = mail_down(), @log = @console
  

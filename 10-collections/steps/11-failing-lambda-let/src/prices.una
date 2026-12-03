@@ -19,9 +19,9 @@ listed(sku: Text) -> Int
 pub total_with(skus: List[Text], price: fn(Text) -> Int) -> Int
   fails of price
 =
-  let edit total = 0
+  var total = 0
   for sku in skus
-    let cents = price(sku)
+    const cents = price(sku)
       if error pass
     total = total + cents
   total
@@ -30,9 +30,9 @@ pub total_with(skus: List[Text], price: fn(Text) -> Int) -> Int
 pub strict_total(skus: List[Text], price: fn(Text) -> Int fails PriceError) -> Int
   fails PriceError
 =
-  let edit total = 0
+  var total = 0
   for sku in skus
-    let cents = price(sku)
+    const cents = price(sku)
       if error pass
     total = total + cents
   total
@@ -41,19 +41,19 @@ pub strict_total(skus: List[Text], price: fn(Text) -> Int fails PriceError) -> I
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let cart = ["LAMP-01", "GIFT-50"]
-  let flat = total_with(cart, price: fn(sku) -> 500)
-  let no_gifts_rule = fn(sku: Text) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
-  let no_gifts = total_with(cart, price: no_gifts_rule)
+  const cart = ["LAMP-01", "GIFT-50"]
+  const flat = total_with(cart, price: fn(sku) -> 500)
+  const no_gifts_rule = fn(sku: Text) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
+  const no_gifts = total_with(cart, price: no_gifts_rule)
     if error use -1
-  let known = total_with(["LAMP-01", "DESK-02"], price: listed)
+  const known = total_with(["LAMP-01", "DESK-02"], price: listed)
     if error use -1
   @console.print("{flat} {no_gifts} {known}")
-  let strict = strict_total(["LAMP-01"], price: fn(sku) -> 500)
+  const strict = strict_total(["LAMP-01"], price: fn(sku) -> 500)
     if error use -1
   @console.print("strict: {strict}")
-  let found = ["LAMP-01", "DESK-02"].map(each: listed)
+  const found = ["LAMP-01", "DESK-02"].map(each: listed)
     if error use []
-  let unknown = ["LAMP-01", "VASE-03"].map(each: listed)
+  const unknown = ["LAMP-01", "VASE-03"].map(each: listed)
     if error use []
   @console.print("map: {found} {unknown}")

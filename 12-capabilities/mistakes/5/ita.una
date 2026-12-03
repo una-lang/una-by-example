@@ -1,0 +1,9 @@
+ita export
+  version 0.1.0
+  edition 0.5
+
+run
+  entry export
+  grants
+    console
+    files "src" write

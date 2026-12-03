@@ -1,0 +1,9 @@
+ita backroom
+  version 0.1.0
+  edition 0.5
+
+run
+  entry backroom
+  grants
+    console
+    files "src" read, write

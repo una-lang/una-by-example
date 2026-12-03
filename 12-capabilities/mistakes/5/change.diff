@@ -1,8 +1,8 @@
---- a/una.toml
-+++ b/una.toml
-@@ -5,4 +5,4 @@
- 
- [run]
- entry = "export"
--grants = ["console", "clock", "files:src:write"]
-+grants = ["console", "files:src:write"]
+--- a/ita.una
++++ b/ita.una
+@@ -6,5 +6,4 @@
+   entry export
+   grants
+     console
+-    clock
+     files "src" write

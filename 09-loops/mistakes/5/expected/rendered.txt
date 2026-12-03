@@ -1,11 +1,11 @@
 [U5001] Error: refinement `(stock - product.weekly_sales) >= 0` is refuted
-    ╭─[ src/restock.una:57:13 ]
+    ╭─[ src/restock.una:61:13 ]
     │
   7 │ kind Units = Int where it >= 0
     │                        ───┬───
     │                           ╰───── where clause
     │
- 57 │     stock = stock - product.weekly_sales
+ 61 │     stock = stock - product.weekly_sales
     │             ──────────────┬─────────────
     │                           ╰─────────────── refinement `(stock - product.weekly_sales) >= 0` is refuted
     │

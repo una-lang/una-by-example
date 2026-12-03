@@ -1,1 +1,1 @@
-error U7002 at una.toml:4:11: `version` must be a string, not an integer
+error U7008 at ita.una:3:11: expected a version after `version`, found `2`

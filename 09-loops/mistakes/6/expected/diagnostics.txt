@@ -1,1 +1,1 @@
-error U0103 at src/restock.una:57:3: `while` is not a keyword in Una; use `for` or recursion
+error U0103 at src/restock.una:61:3: `while` is not a keyword in Una; use `for` or recursion

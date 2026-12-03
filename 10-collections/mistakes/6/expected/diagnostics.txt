@@ -1,1 +1,1 @@
-error U3007 at src/report.una:36:14: `parse_json` can fail with `JsonError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
+error U3007 at src/report.una:36:16: `parse_json` can fail with `JsonError`; handle the failure with an `if error` clause, or wrap the call in `attempt`

@@ -1,18 +1,22 @@
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -144,3 +144,15 @@
- example "a skipped shipment says why in the log"
-   do log_line(Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida"), outcome: Err(MailDown))
+@@ -164,3 +164,19 @@
+     outcome: Err(MailDown)
+   )
    expect result == "skipped  A-1005: the mail service did not answer; retry later"
 +
-+example "a directory of one customer finds that customer"
-+  given @customers = only(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true))
++test "a directory of one customer finds that customer"
++  given @customers = only(Customer(id: "C-17", name: "customer C-17",
++      email: "customer17@example.invalid", wants_notices: true
++    ))
 +  given @mailer = outbox()
 +  do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
 +  expect result == "customer17@example.invalid"
 +
-+example "a directory of one customer knows no one else"
-+  given @customers = only(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true))
++test "a directory of one customer knows no one else"
++  given @customers = only(Customer(id: "C-17", name: "customer C-17",
++      email: "customer17@example.invalid", wants_notices: true
++    ))
 +  given @mailer = outbox()
 +  do notify(Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"))
 +  expect fails UnknownCustomer

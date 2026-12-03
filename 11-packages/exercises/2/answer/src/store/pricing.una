@@ -17,10 +17,10 @@ pub discount(cents: Cents) -> Int
 =
   cents / 10
 
-example "members pay 10 percent less"
+test "members pay 10 percent less"
   do member_price(24900)
   expect result == 22410
 
-example "the discount rounds down"
+test "the discount rounds down"
   do discount(1999)
   expect result == 199

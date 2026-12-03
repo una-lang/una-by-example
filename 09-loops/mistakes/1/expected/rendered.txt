@@ -1,18 +1,18 @@
-[U2019] Error: `stock` is not editable; declare it `let edit stock`, or the parameter `edit stock`
-    ╭─[ src/restock.una:57:5 ]
+[U2019] Error: `stock` is not editable; declare it `var stock`, or the parameter `edit stock`
+    ╭─[ src/restock.una:61:5 ]
     │
- 57 │     stock = sell_week(stock, sales: product.weekly_sales)
+ 61 │     stock = sell_week(stock, sales: product.weekly_sales)
     │     ──┬──
-    │       ╰──── `stock` is not editable; declare it `let edit stock`, or the parameter `edit stock`
+    │       ╰──── `stock` is not editable; declare it `var stock`, or the parameter `edit stock`
     │
     │ Note: run `una explain U2019` for an explanation
 ────╯
-[U2019] Error: `stock` is not editable; declare it `let edit stock`, or the parameter `edit stock`
-    ╭─[ src/restock.una:58:5 ]
+[U2019] Error: `stock` is not editable; declare it `var stock`, or the parameter `edit stock`
+    ╭─[ src/restock.una:62:5 ]
     │
- 58 │     stock = stock + order_for(product, stock: stock)
+ 62 │     stock = stock + order_for(product, stock: stock)
     │     ──┬──
-    │       ╰──── `stock` is not editable; declare it `let edit stock`, or the parameter `edit stock`
+    │       ╰──── `stock` is not editable; declare it `var stock`, or the parameter `edit stock`
     │
     │ Note: run `una explain U2019` for an explanation
 ────╯

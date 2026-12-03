@@ -1,9 +1,9 @@
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -30,7 +30,7 @@
+@@ -34,7 +34,7 @@
  =
-   let edit code = ""
-   let edit past_dash = false
+   var code = ""
+   var past_dash = false
 -  for character in sku.chars()
 +  for character in sku
      if character == "-"

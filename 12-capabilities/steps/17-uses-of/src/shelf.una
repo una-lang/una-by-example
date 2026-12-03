@@ -23,5 +23,5 @@ pub main() -> Unit
   uses @files: Files[write]
 =
   each_sku(["LAMP-01", "DESK-02"], action: fn(sku) -> @console.print("label {sku}"))
-  let saved = attempt each_sku(["LAMP-01", "DESK-02"], action: save_label)
+  const saved = attempt each_sku(["LAMP-01", "DESK-02"], action: save_label)
   @console.print("saved: {saved}")

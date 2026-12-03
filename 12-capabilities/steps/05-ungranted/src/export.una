@@ -5,5 +5,5 @@ pub main() -> Unit
   uses @console: Console[print]
   uses @files: Files[write]
 =
-  let outcome = attempt @files.write("stock-export.csv", content: "LAMP-01,4\n")
+  const outcome = attempt @files.write("stock-export.csv", content: "LAMP-01,4\n")
   @console.print("export: {outcome}")

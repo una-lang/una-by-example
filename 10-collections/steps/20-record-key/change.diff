@@ -3,8 +3,8 @@
 @@ -10,6 +10,7 @@
    uses @console: Console[print]
  =
-   let edit stock: Map[Text, Int] = empty_map()
-+  let edit by_sale: Map[Sale, Int] = empty_map()
+   var stock: Map[Text, Int] = empty_map()
++  var by_sale: Map[Sale, Int] = empty_map()
    edit stock.set(key: "LAMP-01", value: 4)
    edit stock.set(key: "DESK-02", value: 1)
-   let restocked = stock.with(key: "RUG-07", value: 9)
+   const restocked = stock.with(key: "RUG-07", value: 9)

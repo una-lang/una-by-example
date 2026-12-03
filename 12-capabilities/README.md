@@ -1,7 +1,7 @@
 ---
 learn: "12"
 title: Capabilities
-editions: ["0.2"]
+editions: ["0.5"]
 codes: [U1001, U3001, U3002, U3004, U3005, U3010, U3011, U3012, U5001]
 time: 50
 builds: A shipping-notice service that looks customers up and emails them, through services it declares
@@ -30,7 +30,7 @@ skipped  A-1005: the mail service did not answer; retry later
 You will learn to:
 
 - read a header's `uses` clauses as the complete list of what a function may do;
-- grant the host's capabilities to a program in `una.toml`, and nothing more;
+- grant the host's capabilities to a program in `ita.una`, and nothing more;
 - declare a capability with `capability` and `op`, and give it code with `handler`;
 - pass, rebind and narrow authority with `with`;
 - run the same code against another service by installing another handler.
@@ -48,10 +48,10 @@ Una has no ambient authority. Three rules replace it:
 3. **Authority moves only downward, by name.** A caller hands its bindings to a callee, under the callee's names, with `with`. A capability reference is not a value: it cannot be stored, returned or passed as an ordinary argument.
 :::
 
-The cost is a line in the header for each capability. In return, a reviewer reads what a function may do from its header, the checker holds every body to it, and the same code runs against another service by installing another handler.
+The cost is one header line per capability. In return, a reviewer reads what a function may do from its header, the checker holds every body to it, and the same code runs against another service by installing another handler.
 
 > [!KEY]
-> A function's `uses`, written or inferred, are the complete list of what it may do outside the program. A `pub` function writes them all, and one with no `uses` is pure: it can only compute its result. The host's capabilities reach `main` only as `una run` grants them: in `[run] grants` of `una.toml`, or with a `--grant` flag.
+> A function's `uses`, written or inferred, are the complete list of what it may do outside the program. A `pub` function writes them all, and one with no `uses` is pure: it can only compute its result. The host's capabilities reach `main` only as `una run` grants them: in the `grants` of the section `run` of `ita.una`, or with a `--grant` flag.
 
 ## 12.1 Declaring what a function may do: `uses` in full
 
@@ -124,15 +124,16 @@ A function written in the long form ([section 6.2](/learn/functions/#s6-2)) has 
 
 The step of this part shows every form. It is a small back room of a store: it announces restocked items, and it saves a count to a file. Its manifest grants the console and the files of `src/`, which [section 12.2](#s12-2) explains:
 
-```toml include="steps/02-uses-forms/una.toml" title="steps/02-uses-forms/una.toml"
-[package]
-name = "backroom"
-version = "0.1.0"
-edition = "0.2"
+```una include="steps/02-uses-forms/ita.una" title="steps/02-uses-forms/ita.una"
+ita backroom
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "backroom"
-grants = ["console", "files:src:read,write"]
+run
+  entry backroom
+  grants
+    console
+    files "src" read, write
 ```
 
 #### No `uses`: a pure function
@@ -168,7 +169,7 @@ copy_count(source: Text, to: Text) -> Unit
   uses @files: Files[read, write]
   fails FileError
 =
-  let count = @files.read(source)
+  const count = @files.read(source)
     if error pass
   @files.write(to, content: count)
     if error pass
@@ -363,7 +364,7 @@ The **host** is what runs your program: the una runtime on your computer or a se
 | `Env` | `get(name: Text)` | reads an environment variable of the process |
 | `Files` | `read(path: Text)`, `write(path: Text, content: Text)` | reads and writes files, and can fail with `FileError` |
 | `Keys` | `hmac(key_name: Text, data: Text)` | computes a keyed hash with a secret key that never enters the program |
-| `Http` | requests over the network (edition `0.2`) | talks to web services |
+| `Http` | requests over the network | talks to web services |
 
 They are in scope in every module, with no `import`. But a function can hold one only if its caller hands it over, and the first caller of all is `main`. `main` gets its host capabilities from `una run`, and only those that the run **grants**.
 
@@ -371,15 +372,15 @@ They are in scope in every module, with no `import`. But a function can hold one
 
 A grant is the permission, written down, for the program to use a host capability when it runs. You have written one since chapter 1. The program that says the store is open has this manifest:
 
-```toml include="steps/04-hello/una.toml" title="steps/04-hello/una.toml"
-[package]
-name = "hello"
-version = "0.1.0"
-edition = "0.2"
+```una include="steps/04-hello/ita.una" title="steps/04-hello/ita.una"
+ita hello
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "hello"
-grants = ["console"]
+run
+  entry hello
+  grants
+    console
 ```
 
 `una run .` prints:
@@ -388,7 +389,7 @@ grants = ["console"]
 The store is open
 ```
 
-The two halves work together. The `uses @console: Console[print]` line of `main` is a promise to callers and reviewers: this function prints, and does nothing else outside the program. The line `grants = ["console"]` is the package's decision, in its manifest, about what a run may do: this run may print. A store's keycard works the same way: the card lists the doors, and the building still decides which doors are open tonight.
+The two halves work together. The `uses @console: Console[print]` line of `main` is a promise to callers and reviewers: this function prints, and does nothing else outside the program. The line `console` under `grants` is the package's decision, in its manifest, about what a run may do: this run may print. A store's keycard works the same way: the card lists the doors, and the building still decides which doors are open tonight.
 
 ### Why a program needs grants
 
@@ -396,15 +397,15 @@ You run programs you did not write: a tool from a colleague, a package from the 
 
 Here is a stock export whose `main` writes a file. Its manifest grants only the console:
 
-```toml include="steps/05-ungranted/una.toml" title="steps/05-ungranted/una.toml"
-[package]
-name = "export"
-version = "0.1.0"
-edition = "0.2"
+```una include="steps/05-ungranted/ita.una" title="steps/05-ungranted/ita.una"
+ita export
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "export"
-grants = ["console"]
+run
+  entry export
+  grants
+    console
 ```
 
 ```una include="steps/05-ungranted/src/export.una" title="steps/05-ungranted/src/export.una"
@@ -415,64 +416,66 @@ pub main() -> Unit
   uses @console: Console[print]
   uses @files: Files[write]
 =
-  let outcome = attempt @files.write("stock-export.csv", content: "LAMP-01,4\n")
+  const outcome = attempt @files.write("stock-export.csv", content: "LAMP-01,4\n")
   @console.print("export: {outcome}")
 ```
 
 `una check .` refuses it before anything runs:
 
 ```text include="steps/05-ungranted/expected/rendered.txt"
-[U3012] Error: `main` uses `write` of `Files`, which `[run] grants` does not grant
+[U3012] Error: `main` uses `write` of `Files`, which `run grants` does not grant
    ╭─[ src/export.una:6:3 ]
    │
  6 │   uses @files: Files[write]
    │   ────────────┬────────────
-   │               ╰────────────── `main` uses `write` of `Files`, which `[run] grants` does not grant
+   │               ╰────────────── `main` uses `write` of `Files`, which `run grants` does not grant
    │
-   │ Help: repair 1 (widens grant: the program then gets this host authority when it runs): grant `write` of `Files` in `[run] grants` of `una.toml`, or with `--grant`
+   │ Help: repair 1 (widens grant: the program then gets this host authority when it runs): grant `write` of `Files` in `run grants` of `ita.una`, or with `--grant`
    │
    │ Note: run `una explain U3012` for an explanation
 ───╯
 ```
 
-The message is U3012: `main` uses `write` of `Files`, "which `[run] grants` does not grant". The mark points at the `uses` line of `main`. The help line offers a repair that "widens grant": add the grant to `una.toml`. The people who maintain the package decide whether to, and the decision shows in review, as a changed line of the manifest.
+The message is U3012: `main` uses `write` of `Files`, "which `run grants` does not grant". The mark points at the `uses` line of `main`. The help line offers a repair that "widens grant": add the grant to `ita.una`. The people who maintain the package decide whether to, and the decision shows in review, as a changed line of the manifest.
 
 ### How to write grants
 
-#### `[run] grants` in `una.toml`
+#### `grants` in `ita.una`
 
-The grants are a list of texts under `[run]`, next to `entry`, which names the module whose `main` runs:
+The grants are lines indented under `grants`, in the section `run`, next to `entry`, which names the module whose `main` runs:
 
-```toml include="steps/06-host/una.toml" title="steps/06-host/una.toml"
-[package]
-name = "export"
-version = "0.1.0"
-edition = "0.2"
+```una include="steps/06-host/ita.una" title="steps/06-host/ita.una"
+ita export
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "export"
-grants = ["console", "clock", "files:src:write"]
+run
+  entry export
+  grants
+    console
+    clock
+    files "src" write
 ```
 
-Each text grants one host capability:
+Each line grants one host capability:
 
 | Grant | What `main` may use |
 | --- | --- |
-| `"console"` | `Console` |
-| `"clock"` | `Clock` |
-| `"files:src:read"` | `Files[read]`, inside the directory `src` |
-| `"files:src:write"` | `Files[write]`, inside `src` |
-| `"files:src:read,write"` | both operations, inside `src` |
-| `"files:src/exports:write"` | `Files[write]`, inside `src/exports` only |
-| `"env"` | `Env` |
-| `"keys:<keyfile>"` | `Keys`, with the secret keys read from that file |
-| `"http:<origin>"` or `"http:<origin>:<methods>"` | `Http`, toward that origin only, such as `https://api.example.invalid`, and only those methods when they are listed (edition `0.2`) |
+| `console` | `Console` |
+| `clock` | `Clock` |
+| `files "src" read` | `Files[read]`, inside the directory `src` |
+| `files "src" write` | `Files[write]`, inside `src` |
+| `files "src" read, write` | both operations, inside `src` |
+| `files "src/exports" write` | `Files[write]`, inside `src/exports` only |
+| `env` | `Env` |
+| `keys "<keyfile>"` | `Keys`, with the secret keys read from that file |
+| `http "<origin>"` or `http "<origin>" get, post` | `Http`, toward that origin only, such as `https://api.example.invalid`, and only those methods when they are listed |
 
-A `Files` grant always carries a directory and a mode, so it says where the program may read or write, and which of the two.
+A `Files` grant always carries a directory, in double quotes, and a mode, so it says where the program may read or write, and which of the two.
 
 #### `--grant` on the command line
 
-`una run` also takes grants as flags, one per capability, such as `--grant clock` after `una run .`. They count for that run only, and nothing records them. Prefer the manifest: it is reviewed with the code.
+`una run` also takes grants as flags, one per capability, such as `--grant clock` after `una run .`. A flag writes the grant as one short text, such as `--grant files:src:write` for the line `files "src" write`. Flags count for that run only, and nothing records them. Prefer the manifest: it is reviewed with the code.
 
 #### The host capabilities in `main`
 
@@ -495,10 +498,10 @@ pub main() -> Unit
   uses @clock: Clock[now]
   uses @files: Files[write]
 =
-  let taken = @clock.now()
-  let body = stock_lines().join(separator: "\n")
-  let content = "taken at {taken}\n{body}\n"
-  let outcome = attempt @files.write("stock-export.csv", content: content)
+  const taken = @clock.now()
+  const body = stock_lines().join(separator: "\n")
+  const content = "taken at {taken}\n{body}\n"
+  const outcome = attempt @files.write("stock-export.csv", content: content)
   when outcome
     is Ok -> @console.print("export written: {stock_lines().len} lines")
     is Err(failure) -> @console.print("export failed: {failure}")
@@ -507,7 +510,7 @@ pub main() -> Unit
 1. **Three `uses` lines on `main`.** Each names one host capability and the operations it needs. `main` may write files, but not read them.
 2. **`@clock.now()`.** `Clock.now` gives the milliseconds since the Unix epoch, as an `Int`. Each call is an effect, so it goes on its own line.
 3. **`attempt @files.write("stock-export.csv", content: content)`.** `Files.write` can fail with `FileError` (`NotFound`, `Denied` or `Io`). `attempt` keeps the outcome, as in [section 7.4](/learn/failure/#s7-4), and the `when` reports either case.
-4. **`"stock-export.csv"`.** The path resolves inside `src/`, the directory of the grant `"files:src:write"` in `una.toml`.
+4. **`"stock-export.csv"`.** The path resolves inside `src/`, the directory of the grant `files "src" write` in `ita.una`.
 :::
 
 `una run .` prints:
@@ -522,9 +525,9 @@ and leaves the export in `src/stock-export.csv`. The time in it changes on every
 
 #### What `una check` and `una run` compare
 
-When `una.toml` lists grants under `[run]`, `una check` compares them with the `uses` of `main`: a host operation that the grants do not cover is U3012, as [Why a program needs grants](#why-a-program-needs-grants) showed.
+When `ita.una` lists grants under `run`, `una check` compares them with the `uses` of `main`: a host operation that the grants do not cover is U3012, as [Why a program needs grants](#why-a-program-needs-grants) showed.
 
-`una run` grants the union of `[run] grants` and its `--grant` flags, for that run only, and it checks the `uses` of `main` against that union before anything runs: a host operation that neither grants is U3012 there too, and the program does not start. `una check` takes no `--grant` flag, so it reads only the manifest. A package whose manifest has no `grants` line gives `una check` no list to compare with, so its check passes. Whatever the manifest says, `una run .` stops with U3012 before anything runs when a host operation of `main` is not granted, until a grant is added in `una.toml` or with `--grant`. A package whose `grants` list lacks `"clock"`, as in [Using a host capability that is not granted](#using-a-host-capability-that-is-not-granted-u3012), fails `una check`, yet `una run . --grant clock` runs it. What a run may do is the manifest plus the command line, so read both.
+`una run` grants the union of the manifest's `grants` and its `--grant` flags, for that run only, and it checks the `uses` of `main` against that union before anything runs: a host operation that neither grants is U3012 there too, and the program does not start. `una check` takes no `--grant` flag, so it reads only the manifest. A package whose manifest has no `grants` line gives `una check` no list to compare with, so its check passes. Whatever the manifest says, `una run .` stops with U3012 before anything runs when a host operation of `main` is not granted, until a grant is added in `ita.una` or with `--grant`. A package whose `grants` lack `clock`, as in [Using a host capability that is not granted](#using-a-host-capability-that-is-not-granted-u3012), fails `una check`, yet `una run . --grant clock` runs it. What a run may do is the manifest plus the command line, so read both.
 
 #### Paths stay inside the grant
 
@@ -535,7 +538,7 @@ A `Files` grant fixes a directory when the program starts, and every path the pr
 try_write(path: Text) -> Text
   uses @files: Files[write]
 =
-  let outcome = attempt @files.write(path, content: "LAMP-01,4\n")
+  const outcome = attempt @files.write(path, content: "LAMP-01,4\n")
   when outcome
     is Ok -> "{path}: written"
     is Err(failure) -> "{path}: {failure}"
@@ -565,10 +568,10 @@ stock-export.csv: written
 
 | The program… | Grant |
 | --- | --- |
-| Prints | `"console"` |
-| Reads the time | `"clock"` |
-| Reads its input files | `"files:<dir>:read"`, on the directory that holds them |
-| Writes its output | `"files:<dir>:write"`, on a directory of its own |
+| Prints | `console` |
+| Reads the time | `clock` |
+| Reads its input files | `files "<dir>" read`, on the directory that holds them |
+| Writes its output | `files "<dir>" write`, on a directory of its own |
 | Needs a capability for one run only, such as a trial of a new feature | `--grant` on that run |
 :::
 
@@ -586,10 +589,10 @@ reports/../stock-export.csv: written
 The path goes into `reports` and back out, so it ends inside `src/`: it names the same file as `stock-export.csv`, and the write is allowed. Only a `..` that leaves the granted directory is `Denied`.
 :::
 
-A package grants `["console", "files:src:read"]`. Its `main` declares `uses @console: Console[print]` and `uses @files: Files[write]`. Does `una check .` pass?
+A package grants `console` and `files "src" read`. Its `main` declares `uses @console: Console[print]` and `uses @files: Files[write]`. Does `una check .` pass?
 
 :::answer Show the answer
-No. The grant covers reading files, not writing them, so `una check .` reports U3012 at the `uses @files` line of `main`, as in [Why a program needs grants](#why-a-program-needs-grants). Either grant `"files:src:write"` or `"files:src:read,write"`, or remove the write from `main`.
+No. The grant covers reading files, not writing them, so `una check .` reports U3012 at the `uses @files` line of `main`, as in [Why a program needs grants](#why-a-program-needs-grants). Either grant `files "src" write` or `files "src" read, write`, or remove the write from `main`.
 :::
 
 ## 12.3 Your own capabilities and handlers
@@ -725,7 +728,7 @@ parcel_grams(sku: Text) -> Int
   uses @scale: Scale[weigh]
   fails ScaleError
 =
-  let grams = @scale.weigh(sku)
+  const grams = @scale.weigh(sku)
     if error pass
   grams + 150
 
@@ -736,9 +739,9 @@ handler fixed(grams: Int) for Scale
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let weighed = attempt parcel_grams("LAMP-01") with @scale = fixed(850)
+  const weighed = attempt parcel_grams("LAMP-01") with @scale = fixed(850)
   @console.print("{weighed}")
-  let empty = attempt parcel_grams("LAMP-01") with @scale = fixed(0)
+  const empty = attempt parcel_grams("LAMP-01") with @scale = fixed(0)
   @console.print("{empty}")
 ```
 
@@ -788,7 +791,9 @@ pub main() -> Unit
 =
   send_receipt("customer17@example.invalid", order: "A-1001") with @mailer = printed("[mail]")
     if error use unit
-  let outcome = attempt send_receipt("customer20@example.invalid", order: "A-1002") with @mailer = bouncing()
+  const outcome = attempt send_receipt("customer20@example.invalid",
+    order: "A-1002"
+  ) with @mailer = bouncing()
   @console.print("second receipt: {outcome}")
 ```
 
@@ -833,7 +838,7 @@ capability Inventory
 orderable(sku: Text) -> Int
   uses @inventory: Inventory[on_hand]
 =
-  let units = @inventory.on_hand(sku)
+  const units = @inventory.on_hand(sku)
     if error use None
     if none use 0
   units
@@ -851,11 +856,11 @@ handler offline() for Inventory
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let stock = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
+  const stock = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
   for sku in ["LAMP-01", "DESK-02", "CHAIR-09"]
-    let units = orderable(sku) with @inventory = warehouse(stock)
+    const units = orderable(sku) with @inventory = warehouse(stock)
     @console.print("{sku}: up to {units}")
-  let later = orderable("LAMP-01") with @inventory = offline()
+  const later = orderable("LAMP-01") with @inventory = offline()
   @console.print("LAMP-01, inventory offline: up to {later}")
 ```
 
@@ -954,7 +959,7 @@ The diagnostic is U5001, the refuted postcondition of [section 5.2](/learn/contr
 > [!TIP]
 > A handler is not a value. It cannot be stored in a variable, passed as an ordinary argument or returned. It exists only where `with` installs it, and its parameters are fixed there.
 
-An example installs one too, with a `given` line, as [section 12.6](#s12-6) shows.
+A test installs one too, with a `given` line, as [section 12.6](#s12-6) shows.
 
 #### Every capability is in the report
 
@@ -994,9 +999,9 @@ A capability of your own costs a declaration and a handler. It pays back as soon
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let weighed = attempt parcel_grams("LAMP-01") with @scale = fixed(850)
+  const weighed = attempt parcel_grams("LAMP-01") with @scale = fixed(850)
   @console.print("{weighed}")
-  let empty = attempt parcel_grams("LAMP-01") with @scale = fixed(0)
+  const empty = attempt parcel_grams("LAMP-01") with @scale = fixed(0)
   @console.print("{empty}")
 ```
 
@@ -1030,7 +1035,7 @@ Three things can happen at a call:
 
 And whatever the callee receives, it may use only the operations its own header lists: authority narrows on its way down.
 
-A capability can also travel inside a function that is passed as an argument, such as a lambda that prints. Edition `0.2` lets a header say so, with `uses of`, as [Authority inside a function argument](#authority-inside-a-function-argument-uses-of) shows.
+A capability can also travel inside a function that is passed as an argument, such as a lambda that prints. A header says so with `uses of`, as [Authority inside a function argument](#authority-inside-a-function-argument-uses-of) shows.
 
 ### Why authority moves only downward
 
@@ -1042,17 +1047,17 @@ module slips
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let saved = @console
+  const saved = @console
   saved.print("Packing slip for order A-1001")
 ```
 
 ```text include="steps/14-stored-capability/expected/rendered.txt"
 [U3005] Error: capability `@console` is used as a value; capabilities pass by name, through `uses` and `with`
-   ╭─[ src/slips.una:6:15 ]
+   ╭─[ src/slips.una:6:17 ]
    │
- 6 │   let saved = @console
-   │               ────┬───
-   │                   ╰───── capability `@console` is used as a value; capabilities pass by name, through `uses` and `with`
+ 6 │   const saved = @console
+   │                 ────┬───
+   │                     ╰───── capability `@console` is used as a value; capabilities pass by name, through `uses` and `with`
    │
    │ Note: run `una explain U3005` for an explanation
 ───╯
@@ -1080,7 +1085,7 @@ One `with` takes several bindings, separated by commas: `with @customers = direc
 
 #### How far `with` reaches
 
-A `with` belongs to the statement it ends, or to the `let` it ends, and to nothing after it. The next statement gets its bindings by name again, or from its own `with`.
+A `with` belongs to the statement it ends, or to the `const` it ends, and to nothing after it. The next statement gets its bindings by name again, or from its own `with`.
 
 | Write | The callee's `@x` is |
 | --- | --- |
@@ -1109,7 +1114,7 @@ capability Customers
 greeting(id: Text) -> Text
   uses @customers: Customers[find]
 =
-  let customer = @customers.find(id)
+  const customer = @customers.find(id)
     if none use Customer(id: id, name: "guest")
   "Welcome back, {customer.name}"
 
@@ -1129,10 +1134,12 @@ handler directory(customers: Map[Text, Customer]) for Customers
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let customers = empty_map().with(key: "C-17", value: Customer(id: "C-17", name: "customer C-17"))
-  let page = greeting("C-17") with @customers = directory(customers)
+  const customers = empty_map().with(key: "C-17",
+    value: Customer(id: "C-17", name: "customer C-17")
+  )
+  const page = greeting("C-17") with @customers = directory(customers)
   @console.print(page)
-  let unknown = greeting("C-99") with @customers = directory(customers)
+  const unknown = greeting("C-99") with @customers = directory(customers)
   @console.print(unknown)
   erase("C-20") with @customers = directory(customers), @audit = @console
 ```
@@ -1141,7 +1148,7 @@ pub main() -> Unit
 2. **`uses @customers: Customers[find]` on `greeting`.** The `directory` handler implements both operations, but `greeting` holds only `find`. An `@customers.forget(id)` in its body would not check.
 3. **`if none use Customer(id: id, name: "guest")`.** `find` returns an `Option`, so the handling clauses of [section 7.3](/learn/failure/#s7-3) apply to an operation as to any call.
 4. **`uses @audit: Console[print]` on `erase`.** The audit trail is a console here, under the name `@audit`, so the header says what the console is for.
-5. **`let page = greeting("C-17") with @customers = directory(customers)`.** A `with` at the end of a `let`: it installs the handler for that call. The line above it, `empty_map().with(key: …, value: …)`, is something else: the map method of [section 10.4](/learn/collections/#s10-4) that adds an entry, not the `with` clause.
+5. **`const page = greeting("C-17") with @customers = directory(customers)`.** A `with` at the end of a `const`: it installs the handler for that call. The line above it, `empty_map().with(key: …, value: …)`, is something else: the map method of [section 10.4](/learn/collections/#s10-4) that adds an entry, not the `with` clause.
 6. **`with @customers = directory(customers), @audit = @console`.** Two bindings. The first installs a handler. The second is a rebinding: the callee's `@audit` is the caller's `@console`. `main` holds no `@audit` of its own, so without the rebinding the call would not check.
 :::
 
@@ -1218,7 +1225,7 @@ U3004 marks `@console` inside the lambda: the lambda's type comes from the param
 
 #### How to write `uses of`
 
-`uses of action` means "this function may do whatever `action` does". It is the twin of `fails of action`, which [section 7.2](/learn/failure/#s7-2) taught: "this function fails as `action` fails". `uses of` goes among the `uses` lines, and `fails of` goes where `fails` goes. Both exist from edition `0.2` on. The parameter's type is written without `uses` or `fails` of its own:
+`uses of action` means "this function may do whatever `action` does". It is the twin of `fails of action`, which [section 7.2](/learn/failure/#s7-2) taught: "this function fails as `action` fails". `uses of` goes among the `uses` lines, and `fails of` goes where `fails` goes. The parameter's type is written without `uses` or `fails` of its own:
 
 ```una include="steps/17-uses-of/src/shelf.una" title="steps/17-uses-of/src/shelf.una" verified="check, run"
 module shelf
@@ -1246,7 +1253,7 @@ pub main() -> Unit
   uses @files: Files[write]
 =
   each_sku(["LAMP-01", "DESK-02"], action: fn(sku) -> @console.print("label {sku}"))
-  let saved = attempt each_sku(["LAMP-01", "DESK-02"], action: save_label)
+  const saved = attempt each_sku(["LAMP-01", "DESK-02"], action: save_label)
   @console.print("saved: {saved}")
 ```
 
@@ -1277,12 +1284,12 @@ saved: Ok(unit)
 | The caller holds it under another name | `with @callee_name = @caller_name` |
 | The caller must choose a provider, or holds none | `with @x = handler(args)` |
 | The caller wants the callee to use fewer operations | Nothing: the callee's header already limits it |
-| The callee runs a function it is given, which may have effects | `uses of p` and `fails of p` on the callee (edition `0.2`) |
+| The callee runs a function it is given, which may have effects | `uses of p` and `fails of p` on the callee |
 :::
 
 Name bindings after what they are for, as `@audit` and `@log` are. A rebinding at the call then reads as a decision: "the audit trail is the console, here".
 
-Edition `0.3` adds limits on top of these rules: a condition on an operation, such as "never in a dry run" ([section 13.1](/learn/authority/#s13-1)); a ceiling on what a module may receive ([section 13.2](/learn/authority/#s13-2)); a narrower rebinding at the call, `with @x = @y[ops]` ([Granting less at the call](/learn/authority/#granting-less-at-the-call-with-x-yops)); and a lock in `una.toml` on the `uses` of a public function, so that its header may never grant more ([section 13.3](/learn/authority/#s13-3)). [Chapter 13](/learn/authority/) teaches them.
+[Chapter 13](/learn/authority/) adds limits on top of these rules: a condition on an operation, such as "never in a dry run" ([section 13.1](/learn/authority/#s13-1)); a ceiling on what a module may receive ([section 13.2](/learn/authority/#s13-2)); a narrower rebinding at the call, `with @x = @y[ops]` ([Granting less at the call](/learn/authority/#granting-less-at-the-call-with-x-yops)); and a lock in the manifest on the `uses` of a public function, so that its header may never grant more ([section 13.3](/learn/authority/#s13-3)).
 
 ### Check yourself: `with`
 
@@ -1311,7 +1318,7 @@ Now the program from the start of the chapter. When orders leave the warehouse, 
 | Send one notice, and nothing else | a header with exactly two operations |
 | Run a batch and log each outcome | a header with a third binding, `@log`, which `main` rebinds to the console ([section 12.4](#s12-4)) |
 | Run with stand-in services | handlers, installed with `with` |
-| Print at all | the one grant of `una.toml`, `"console"` ([section 12.2](#s12-2)) |
+| Print at all | the one grant of `ita.una`, `console` ([section 12.2](#s12-2)) |
 
 ### The kinds and the services
 
@@ -1352,11 +1359,12 @@ pub capability Mailer
 
 ### The notice text, pure
 
-`notice` has no `uses`, and it is `pub`, so it cannot reach any service. An example can test it with values alone.
+`notice` has no `uses`, and it is `pub`, so it cannot reach any service. A test can check it with values alone.
 
 ```una include="day-to-day/src/notices.una#notice" title="day-to-day/src/notices.una"
 --- The text of a shipping notice. Pure: it has no `uses`, so it cannot reach any service.
-pub notice(customer: Customer, shipment: Shipment) -> Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
+pub notice(customer: Customer,
+  shipment: Shipment
 ```
 
 ### One notice
@@ -1370,13 +1378,15 @@ pub notify(shipment: Shipment) -> Text
   uses @mailer: Mailer[send]
   fails NoticeError
 =
-  let customer = @customers.find(shipment.customer)
+  const customer = @customers.find(shipment.customer)
     if error fail DirectoryDown
     if none fail UnknownCustomer(id: shipment.customer)
   if not customer.wants_notices
     fail OptedOut(id: customer.id)
   else
-    @mailer.send(customer.email, subject: "Order {shipment.order} has shipped", body: notice(customer, shipment: shipment))
+    @mailer.send(customer.email, subject: "Order {shipment.order} has shipped",
+      body: notice(customer, shipment: shipment)
+    )
       if error fail MailDown
     customer.email
 ```
@@ -1417,7 +1427,7 @@ pub dispatch(shipments: List[Shipment]) -> Unit
   uses @log: Console[print]
 =
   for shipment in shipments
-    let outcome = attempt notify(shipment)
+    const outcome = attempt notify(shipment)
     @log.print(log_line(shipment, outcome: outcome))
 ```
 
@@ -1425,7 +1435,7 @@ pub dispatch(shipments: List[Shipment]) -> Unit
 
 ### The handlers
 
-In production, `Customers` and `Mailer` would have handlers that call the real services over the network. Such a handler declares its own `uses`, such as the host's `Http`, and the code that installs it must hold them. The network would then appear in the header of `main` and in the grants of `una.toml`, and nowhere in `notify` or `dispatch`, which do not change. Here, `directory` holds the customers in a map, `outbox` accepts every message and delivers none, and `mail_down` and `directory_down` never answer.
+In production, `Customers` and `Mailer` would have handlers that call the real services over the network. Such a handler declares its own `uses`, such as the host's `Http`, and the code that installs it must hold them. The network would then appear in the header of `main` and in the grants of `ita.una`, and nowhere in `notify` or `dispatch`, which do not change. Here, `directory` holds the customers in a map, `outbox` accepts every message and delivers none, and `mail_down` and `directory_down` never answer.
 
 ```una include="day-to-day/src/notices.una#directory..directory_down" title="day-to-day/src/notices.una"
 --- A directory held in memory, for this run and for tests.
@@ -1447,24 +1457,36 @@ handler directory_down() for Customers
 
 ### Running it
 
-`main` holds only `@console`, which `una.toml` grants. It installs the handlers with `with`, and hands its console to `dispatch` as `@log`. The second batch runs with `mail_down`, to show the last line of the log.
+`main` holds only `@console`, which `ita.una` grants. It installs the handlers with `with`, and hands its console to `dispatch` as `@log`. The second batch runs with `mail_down`, to show the last line of the log.
 
 ```una include="day-to-day/src/notices.una#sample_customers..main" title="day-to-day/src/notices.una"
---- The customers of this run and of the examples. Every address is fictional.
+--- The customers of this run and of the tests. Every address is fictional.
 pub sample_customers() -> Map[Text, Customer]
 =
-  let c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true)
-  let c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid", wants_notices: true)
-  let c21 = Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid", wants_notices: false)
-  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id, value: c21)
+  const c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
+    wants_notices: true
+  )
+  const c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid",
+    wants_notices: true
+  )
+  const c21 = Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid",
+    wants_notices: false
+  )
+  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id,
+    value: c21
+  )
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let customers = sample_customers()
-  let morning = [Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"), Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"), Shipment(order: "A-1003", customer: "C-99", carrier: "Parcelo"), Shipment(order: "A-1004", customer: "C-21", carrier: "Parcelo")]
+  const customers = sample_customers()
+  const morning = [Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"),
+    Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"),
+    Shipment(order: "A-1003", customer: "C-99", carrier: "Parcelo"),
+    Shipment(order: "A-1004", customer: "C-21", carrier: "Parcelo")
+  ]
   dispatch(morning) with @customers = directory(customers), @mailer = outbox(), @log = @console
-  let late = [Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida")]
+  const late = [Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida")]
   dispatch(late) with @customers = directory(customers), @mailer = mail_down(), @log = @console
 ```
 
@@ -1512,7 +1534,9 @@ pub capability Mailer
     fails ServiceError
 
 --- The text of a shipping notice. Pure: it has no `uses`, so it cannot reach any service.
-pub notice(customer: Customer, shipment: Shipment) -> Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
+pub notice(customer: Customer,
+  shipment: Shipment
+) -> Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
 
 --- Finds the customer of a shipment and emails them the notice. Returns the address it wrote to.
 pub notify(shipment: Shipment) -> Text
@@ -1520,13 +1544,15 @@ pub notify(shipment: Shipment) -> Text
   uses @mailer: Mailer[send]
   fails NoticeError
 =
-  let customer = @customers.find(shipment.customer)
+  const customer = @customers.find(shipment.customer)
     if error fail DirectoryDown
     if none fail UnknownCustomer(id: shipment.customer)
   if not customer.wants_notices
     fail OptedOut(id: customer.id)
   else
-    @mailer.send(customer.email, subject: "Order {shipment.order} has shipped", body: notice(customer, shipment: shipment))
+    @mailer.send(customer.email, subject: "Order {shipment.order} has shipped",
+      body: notice(customer, shipment: shipment)
+    )
       if error fail MailDown
     customer.email
 
@@ -1553,7 +1579,7 @@ pub dispatch(shipments: List[Shipment]) -> Unit
   uses @log: Console[print]
 =
   for shipment in shipments
-    let outcome = attempt notify(shipment)
+    const outcome = attempt notify(shipment)
     @log.print(log_line(shipment, outcome: outcome))
 
 --- A directory held in memory, for this run and for tests.
@@ -1572,59 +1598,75 @@ handler mail_down() for Mailer
 handler directory_down() for Customers
   op find(id) = fail Timeout
 
---- The customers of this run and of the examples. Every address is fictional.
+--- The customers of this run and of the tests. Every address is fictional.
 pub sample_customers() -> Map[Text, Customer]
 =
-  let c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true)
-  let c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid", wants_notices: true)
-  let c21 = Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid", wants_notices: false)
-  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id, value: c21)
+  const c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
+    wants_notices: true
+  )
+  const c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid",
+    wants_notices: true
+  )
+  const c21 = Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid",
+    wants_notices: false
+  )
+  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id,
+    value: c21
+  )
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let customers = sample_customers()
-  let morning = [Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"), Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"), Shipment(order: "A-1003", customer: "C-99", carrier: "Parcelo"), Shipment(order: "A-1004", customer: "C-21", carrier: "Parcelo")]
+  const customers = sample_customers()
+  const morning = [Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"),
+    Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"),
+    Shipment(order: "A-1003", customer: "C-99", carrier: "Parcelo"),
+    Shipment(order: "A-1004", customer: "C-21", carrier: "Parcelo")
+  ]
   dispatch(morning) with @customers = directory(customers), @mailer = outbox(), @log = @console
-  let late = [Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida")]
+  const late = [Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida")]
   dispatch(late) with @customers = directory(customers), @mailer = mail_down(), @log = @console
 
-example "a customer who wants notices gets one"
+test "a customer who wants notices gets one"
   given @customers = directory(sample_customers())
   given @mailer = outbox()
   do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
   expect result == "customer17@example.invalid"
 
-example "an unknown customer is rejected before any mail is sent"
+test "an unknown customer is rejected before any mail is sent"
   given @customers = directory(sample_customers())
   given @mailer = mail_down()
   do notify(Shipment(order: "A-1003", customer: "C-99", carrier: "Parcelo"))
   expect fails UnknownCustomer
 
-example "a customer who asked for no notices is rejected before any mail is sent"
+test "a customer who asked for no notices is rejected before any mail is sent"
   given @customers = directory(sample_customers())
   given @mailer = mail_down()
   do notify(Shipment(order: "A-1004", customer: "C-21", carrier: "Parcelo"))
   expect fails OptedOut
 
-example "a directory that does not answer is DirectoryDown, before any mail is sent"
+test "a directory that does not answer is DirectoryDown, before any mail is sent"
   given @customers = directory_down()
   given @mailer = mail_down()
   do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
   expect fails DirectoryDown
 
-example "a mail service that does not answer is MailDown"
+test "a mail service that does not answer is MailDown"
   given @customers = directory(sample_customers())
   given @mailer = mail_down()
   do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
   expect fails MailDown
 
-example "the notice names the customer, the order and the carrier"
-  do notice(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
+test "the notice names the customer, the order and the carrier"
+  do notice(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
+      wants_notices: true
+    ), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
   expect result == "Hello customer C-17, your order A-1001 is on its way with Parcelo."
 
-example "a skipped shipment says why in the log"
-  do log_line(Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida"), outcome: Err(MailDown))
+test "a skipped shipment says why in the log"
+  do log_line(Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida"),
+    outcome: Err(MailDown)
+  )
   expect result == "skipped  A-1005: the mail service did not answer; retry later"
 ```
 
@@ -1632,34 +1674,34 @@ example "a skipped shipment says why in the log"
 
 ### Stand-in services for every path
 
-An example cannot write `with`, since its `do` line is a single call. The direct way for it to install each handler its `do` line needs is a `given` line, such as `given @mailer = outbox()`, which [section 14.3](/learn/testing/#s14-3) covers in full. With the handlers of this chapter, every path of `notify` can be tested on demand: a customer who wants notices, an unknown customer, a customer who opted out, a directory that does not answer, and a mail service that does not answer.
+A test cannot write `with`, since its `do` line is a single call. The direct way for it to install each handler its `do` line needs is a `given` line, such as `given @mailer = outbox()`, which [section 14.3](/learn/testing/#s14-3) covers in full. With the handlers of this chapter, every path of `notify` can be tested on demand: a customer who wants notices, an unknown customer, a customer who opted out, a directory that does not answer, and a mail service that does not answer.
 
-```una include="day-to-day/src/notices.una#L110-L138" title="day-to-day/src/notices.una" caption="the examples of notify"
-example "a customer who wants notices gets one"
+```una include="day-to-day/src/notices.una#L126-L154" title="day-to-day/src/notices.una" caption="the tests of notify"
+test "a customer who wants notices gets one"
   given @customers = directory(sample_customers())
   given @mailer = outbox()
   do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
   expect result == "customer17@example.invalid"
 
-example "an unknown customer is rejected before any mail is sent"
+test "an unknown customer is rejected before any mail is sent"
   given @customers = directory(sample_customers())
   given @mailer = mail_down()
   do notify(Shipment(order: "A-1003", customer: "C-99", carrier: "Parcelo"))
   expect fails UnknownCustomer
 
-example "a customer who asked for no notices is rejected before any mail is sent"
+test "a customer who asked for no notices is rejected before any mail is sent"
   given @customers = directory(sample_customers())
   given @mailer = mail_down()
   do notify(Shipment(order: "A-1004", customer: "C-21", carrier: "Parcelo"))
   expect fails OptedOut
 
-example "a directory that does not answer is DirectoryDown, before any mail is sent"
+test "a directory that does not answer is DirectoryDown, before any mail is sent"
   given @customers = directory_down()
   given @mailer = mail_down()
   do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
   expect fails DirectoryDown
 
-example "a mail service that does not answer is MailDown"
+test "a mail service that does not answer is MailDown"
   given @customers = directory(sample_customers())
   given @mailer = mail_down()
   do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
@@ -1670,38 +1712,42 @@ The happy path expects the address with `expect result`, and each failure path n
 
 ### A failure that comes first
 
-Three examples install `mail_down()` on purpose. Had `notify` sent any mail before it failed, the mail service would have failed first, and the example would see `MailDown` instead of the variant it expects. So each of them also shows that the directory's answer is checked before any mail goes out.
+Three tests install `mail_down()` on purpose. Had `notify` sent any mail before it failed, the mail service would have failed first, and the test would see `MailDown` instead of the variant it expects. So each of them also shows that the directory's answer is checked before any mail goes out.
 
 ### The pure parts, with values alone
 
-`notice` and `log_line` hold no binding, so their examples need no handler at all: values in, a text out.
+`notice` and `log_line` hold no binding, so their tests need no handler at all: values in, a text out.
 
-```una include="day-to-day/src/notices.una#L140-L146" title="day-to-day/src/notices.una" caption="the examples of the pure functions"
-example "the notice names the customer, the order and the carrier"
-  do notice(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
+```una include="day-to-day/src/notices.una#L156-L166" title="day-to-day/src/notices.una" caption="the tests of the pure functions"
+test "the notice names the customer, the order and the carrier"
+  do notice(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
+      wants_notices: true
+    ), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
   expect result == "Hello customer C-17, your order A-1001 is on its way with Parcelo."
 
-example "a skipped shipment says why in the log"
-  do log_line(Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida"), outcome: Err(MailDown))
+test "a skipped shipment says why in the log"
+  do log_line(Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida"),
+    outcome: Err(MailDown)
+  )
   expect result == "skipped  A-1005: the mail service did not answer; retry later"
 ```
 
-`dispatch` prints through `@log`, and it is not tested here: an example cannot use the host's console, and checking which operations a call performed is a tool of [chapter 14](/learn/testing/).
+`dispatch` prints through `@log`, and it is not tested here: a test cannot use the host's console, and checking which operations a call performed is a tool of [chapter 14](/learn/testing/).
 
-### Running the examples
+### Running the tests
 
 `una test .` prints:
 
 ```text include="day-to-day/expected/commands/test.txt#L2-L10"
-example notices "a customer who wants notices gets one" ... ok
-example notices "an unknown customer is rejected before any mail is sent" ... ok
-example notices "a customer who asked for no notices is rejected before any mail is sent" ... ok
-example notices "a directory that does not answer is DirectoryDown, before any mail is sent" ... ok
-example notices "a mail service that does not answer is MailDown" ... ok
-example notices "the notice names the customer, the order and the carrier" ... ok
-example notices "a skipped shipment says why in the log" ... ok
+test notices "a customer who wants notices gets one" ... ok
+test notices "an unknown customer is rejected before any mail is sent" ... ok
+test notices "a customer who asked for no notices is rejected before any mail is sent" ... ok
+test notices "a directory that does not answer is DirectoryDown, before any mail is sent" ... ok
+test notices "a mail service that does not answer is MailDown" ... ok
+test notices "the notice names the customer, the order and the carrier" ... ok
+test notices "a skipped shipment says why in the log" ... ok
 
-7 examples: 7 passed, 0 failed
+7 tests: 7 passed, 0 failed
 ```
 
 ## 12.7 Common mistakes
@@ -1716,11 +1762,11 @@ Leave `@log = @console` out of the first `with` in `main`:
 ```diff include="day-to-day..mistakes/1:src/notices.una" context="1" title="src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -105,3 +105,3 @@
-   let morning = [Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"), Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"), Shipment(order: "A-1003", customer: "C-99", carrier: "Parcelo"), Shipment(order: "A-1004", customer: "C-21", carrier: "Parcelo")]
+@@ -121,3 +121,3 @@
+   ]
 -  dispatch(morning) with @customers = directory(customers), @mailer = outbox(), @log = @console
 +  dispatch(morning) with @customers = directory(customers), @mailer = outbox()
-   let late = [Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida")]
+   const late = [Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida")]
 ```
 
 ```text include="mistakes/1/expected/rendered.txt#L1"
@@ -1729,7 +1775,7 @@ Leave `@log = @console` out of the first `with` in `main`:
 
 *Why:* the console is right there in `main`, so it seems `dispatch` should find it. But `dispatch` needs `@log`, and `main` holds only `@console`. Bindings are found by name, never by type. The message names the callee, the binding with its capability, and "not in scope here"; the mark is on the call.
 
-*Fix:* add `@log = @console` to the `with`. The repair una offers, a `uses @log` line on `main`, would widen `main`'s header instead, so `una fix` skips it, and `una fix --dry-run .` says so ([For agents](#for-agents)). See [U3001](/docs/errors/U3001/).
+*Fix:* add `@log = @console` to the `with`. That is una's first repair, and `una fix` makes it: `main` already holds the console. Its second repair, a `uses @log` line on `main`, would widen `main`'s header, so `una fix` never makes that one ([For agents](#for-agents)). See [U3001](/docs/errors/U3001/).
 :::
 
 ### Using an operation the header does not list (U3002)
@@ -1764,9 +1810,11 @@ Add a log line to `notice`:
 ```diff include="day-to-day..mistakes/3:src/notices.una" context="1" title="src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -32,3 +32,6 @@
+@@ -32,5 +32,6 @@
  --- The text of a shipping notice. Pure: it has no `uses`, so it cannot reach any service.
--pub notice(customer: Customer, shipment: Shipment) -> Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
+-pub notice(customer: Customer,
+-  shipment: Shipment
+-) -> Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
 +pub notice(customer: Customer, shipment: Shipment) -> Text
 +=
 +  @log.print("writing the notice for {shipment.order}")
@@ -1780,7 +1828,7 @@ Add a log line to `notice`:
 
 *Why:* a log line is a habit when something needs watching. But a `pub` function declares every `uses`, so one without `uses` is pure, and the mark is on the binding it tries to use, `@log`.
 
-*Fix:* log in the caller, which already holds `@log`. A message text should stay a pure function, which an example can call with values alone. See [U3004](/docs/errors/U3004/).
+*Fix:* log in the caller, which already holds `@log`. A message text should stay a pure function, which a test can call with values alone. See [U3004](/docs/errors/U3004/).
 :::
 
 ### Installing a handler of another capability (U3010)
@@ -1791,8 +1839,8 @@ Write `@mailer = directory_down()`:
 ```diff include="day-to-day..mistakes/4:src/notices.una" context="1" title="src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -107,3 +107,3 @@
-   let late = [Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida")]
+@@ -123,3 +123,3 @@
+   const late = [Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida")]
 -  dispatch(late) with @customers = directory(customers), @mailer = mail_down(), @log = @console
 +  dispatch(late) with @customers = directory(customers), @mailer = directory_down(), @log = @console
  
@@ -1810,25 +1858,25 @@ Write `@mailer = directory_down()`:
 ### Using a host capability that is not granted (U3012)
 
 :::mistake
-In the step of [An end-of-day stock export](#an-end-of-day-stock-export), remove `"clock"` from `[run] grants`:
+In the step of [An end-of-day stock export](#an-end-of-day-stock-export), remove `clock` from the `grants` of `ita.una`:
 
-```diff include="steps/06-host..mistakes/5:una.toml" context="1" title="una.toml"
---- a/una.toml
-+++ b/una.toml
-@@ -7,2 +7,2 @@
- entry = "export"
--grants = ["console", "clock", "files:src:write"]
-+grants = ["console", "files:src:write"]
+```diff include="steps/06-host..mistakes/5:ita.una" context="1" title="ita.una"
+--- a/ita.una
++++ b/ita.una
+@@ -8,3 +8,2 @@
+     console
+-    clock
+     files "src" write
 ```
 
 ```text include="mistakes/5/expected/rendered.txt#L1,L8"
-[U3012] Error: `main` uses `now` of `Clock`, which `[run] grants` does not grant
-   │ Help: repair 1 (widens grant: the program then gets this host authority when it runs): grant `now` of `Clock` in `[run] grants` of `una.toml`, or with `--grant`
+[U3012] Error: `main` uses `now` of `Clock`, which `run grants` does not grant
+   │ Help: repair 1 (widens grant: the program then gets this host authority when it runs): grant `now` of `Clock` in `run grants` of `ita.una`, or with `--grant`
 ```
 
 *Why:* grants are easy to forget when a `uses` line is added to `main`. The mark is on the `uses` line that is not granted, and the help line widens the grant, which is for the people who maintain the package to decide.
 
-*Fix:* grant `"clock"` if the program needs the time. Otherwise remove the `uses` line and the call. See [U3012](/docs/errors/U3012/).
+*Fix:* grant `clock` if the program needs the time. Otherwise remove the `uses` line and the call. See [U3012](/docs/errors/U3012/).
 :::
 
 ### Adding an operation that the handlers lack (U3011)
@@ -1860,22 +1908,26 @@ Give `Mailer` a second operation, `delivered`, which asks whether a message arri
 
 ## 12.8 Exercises
 
-The exercises come with the chapter's download, `12-capabilities.tar.gz`. Each one starts from `exercises/N/start`: the day-to-day package with the exercise's examples added, and a stub of what to write when there is one. `una test .` fails there until the exercise is done. Run `una fmt .` before `una check .`, so the layout is canonical.
+The exercises come with the chapter's download, `12-capabilities.tar.gz`. Each one starts from `exercises/N/start`: the day-to-day package with the exercise's tests added, and a stub of what to write when there is one. `una test .` fails there until the exercise is done. Run `una fmt .` before `una check .`, so the layout is canonical.
 
 ### Exercise 1: a directory of one customer
 
 ::::exercise
-Small examples often need a directory with exactly one customer. Write a handler `only(customer: Customer)` for `Customers` whose `find` gives that customer for their id and `None` for any other. The start package ends with these examples, and `una check .` reports U1001 until the handler exists:
+Small tests often need a directory with exactly one customer. Write a handler `only(customer: Customer)` for `Customers` whose `find` gives that customer for their id and `None` for any other. The start package ends with these tests, and `una check .` reports U1001 until the handler exists:
 
-```una include="exercises/1/start/src/notices.una#L148-L158" title="exercises/1/start/src/notices.una"
-example "a directory of one customer finds that customer"
-  given @customers = only(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true))
+```una include="exercises/1/start/src/notices.una#L168-L182" title="exercises/1/start/src/notices.una"
+test "a directory of one customer finds that customer"
+  given @customers = only(Customer(id: "C-17", name: "customer C-17",
+      email: "customer17@example.invalid", wants_notices: true
+    ))
   given @mailer = outbox()
   do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
   expect result == "customer17@example.invalid"
 
-example "a directory of one customer knows no one else"
-  given @customers = only(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true))
+test "a directory of one customer knows no one else"
+  given @customers = only(Customer(id: "C-17", name: "customer C-17",
+      email: "customer17@example.invalid", wants_notices: true
+    ))
   given @mailer = outbox()
   do notify(Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"))
   expect fails UnknownCustomer
@@ -1893,7 +1945,7 @@ Add the handler next to the others:
 ```diff include="exercises/1/start..exercises/1/answer:src/notices.una" context="1" title="src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -88,2 +88,6 @@
+@@ -92,2 +92,6 @@
  
 +--- A directory that holds one customer, for small tests.
 +handler only(customer: Customer) for Customers
@@ -1902,7 +1954,7 @@ Add the handler next to the others:
  --- A directory that never answers.
 ```
 
-`una test .` reports 9 examples passing.
+`una test .` reports 9 tests passing.
 :::
 ::::
 
@@ -1924,17 +1976,17 @@ pub notify_and_archive(shipment: Shipment) -> Text
     if error pass
 ```
 
-and two examples: a notice that is sent and archived gives the address, and one whose copy cannot be archived fails with `MailDown`.
+and two tests: a notice that is sent and archived gives the address, and one whose copy cannot be archived fails with `MailDown`.
 
-```una include="exercises/2/start/src/notices.una#L159-L171" title="exercises/2/start/src/notices.una"
-example "a notice that is sent and archived gives the address"
+```una include="exercises/2/start/src/notices.una#L179-L191" title="exercises/2/start/src/notices.una"
+test "a notice that is sent and archived gives the address"
   given @customers = directory(sample_customers())
   given @mailer = outbox()
   given @archive = outbox()
   do notify_and_archive(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
   expect result == "customer17@example.invalid"
 
-example "a notice whose copy cannot be archived is MailDown"
+test "a notice whose copy cannot be archived is MailDown"
   given @customers = directory(sample_customers())
   given @mailer = outbox()
   given @archive = mail_down()
@@ -1943,16 +1995,16 @@ example "a notice whose copy cannot be archived is MailDown"
 ```
 
 :::hint
-*Hint:* keep the address that `notify` returns with `let`, then send the copy on `@archive`, and give the address back on the last line. A failure of the archive means the notice does not count as sent, so turn it into the variant the example expects, with `if error fail MailDown`.
+*Hint:* keep the address that `notify` returns with `const`, then send the copy on `@archive`, and give the address back on the last line. A failure of the archive means the notice does not count as sent, so turn it into the variant the test expects, with `if error fail MailDown`.
 :::
 
 Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/2/start/expected/commands/test.txt#L10-L12,L14"
-example notices "a notice whose copy cannot be archived is MailDown" ... FAILED
-  src/notices.una:171: expect fails MailDown
+test notices "a notice whose copy cannot be archived is MailDown" ... FAILED
+  src/notices.una:191: expect fails MailDown
   the `do` line completed with `"customer17@example.invalid"`
-9 examples: 8 passed, 1 failed
+9 tests: 8 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/2/answer`).
@@ -1961,23 +2013,25 @@ Replace the body:
 ```diff include="exercises/2/start..exercises/2/answer:src/notices.una" context="1" title="src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -51,3 +51,3 @@
+@@ -55,3 +55,3 @@
  --- Sends the notice, then a copy of it to the store's archive mailbox. A notice counts as sent
 ---- only once its copy is archived. Exercise 2: send the copy.
 +--- only once its copy is archived.
  pub notify_and_archive(shipment: Shipment) -> Text
-@@ -58,4 +58,7 @@
+@@ -62,4 +62,9 @@
  =
 -  notify(shipment)
-+  let address = notify(shipment)
++  const address = notify(shipment)
      if error pass
-+  @archive.send("archive@example.invalid", subject: "Notice for order {shipment.order}", body: "sent to {address}")
++  @archive.send("archive@example.invalid", subject: "Notice for order {shipment.order}",
++    body: "sent to {address}"
++  )
 +    if error fail MailDown
 +  address
  
 ```
 
-The two bindings have the same capability and different names, so an example installs a different handler for each: the second example sends the notice through `outbox()` and fails the copy through `mail_down()`.
+The two bindings have the same capability and different names, so a test installs a different handler for each: the second test sends the notice through `outbox()` and fails the copy through `mail_down()`.
 :::
 ::::
 
@@ -1995,18 +2049,18 @@ pub contact(id: Text) -> Text
   ""
 ```
 
-```una include="exercises/3/start/src/notices.una#L155-L168" title="exercises/3/start/src/notices.una"
-example "a known customer gives a name and an address"
+```una include="exercises/3/start/src/notices.una#L175-L188" title="exercises/3/start/src/notices.una"
+test "a known customer gives a name and an address"
   given @customers = directory(sample_customers())
   do contact("C-17")
   expect result == "customer C-17 <customer17@example.invalid>"
 
-example "an unknown customer gives a note"
+test "an unknown customer gives a note"
   given @customers = directory(sample_customers())
   do contact("C-99")
   expect result == "C-99: no address on file"
 
-example "a directory that does not answer gives a note, and no failure"
+test "a directory that does not answer gives a note, and no failure"
   given @customers = directory_down()
   do contact("C-17")
   expect result == "C-17: no address on file"
@@ -2019,10 +2073,10 @@ example "a directory that does not answer gives a note, and no failure"
 Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/3/start/expected/commands/test.txt#L9-L11,L19"
-example notices "a known customer gives a name and an address" ... FAILED
-  src/notices.una:158: expect result == "customer C-17 <customer17@example.invalid>"
+test notices "a known customer gives a name and an address" ... FAILED
+  src/notices.una:178: expect result == "customer C-17 <customer17@example.invalid>"
   it is false, with `result` = `""`
-10 examples: 7 passed, 3 failed
+10 tests: 7 passed, 3 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/3/answer`).
@@ -2031,15 +2085,15 @@ Replace the body:
 ```diff include="exercises/3/start..exercises/3/answer:src/notices.una" context="1" title="src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -67,3 +67,3 @@
+@@ -71,3 +71,3 @@
  --- The line a packer writes on a parcel: the customer's name and address, or a note when the
 ---- directory does not know the customer or does not answer. It never fails. Exercise 3.
 +--- directory does not know the customer or does not answer. It never fails.
  pub contact(id: Text) -> Text
-@@ -71,3 +71,7 @@
+@@ -75,3 +75,7 @@
  =
 -  ""
-+  let found = @customers.find(id)
++  const found = @customers.find(id)
 +    if error use None
 +  when found
 +    is Some(customer) -> "{customer.name} <{customer.email}>"
@@ -2047,7 +2101,7 @@ Replace the body:
  
 ```
 
-The directory's failure becomes `None`, so the third example falls into the same arm as an unknown customer, and `contact` keeps the promise of its header: a text, always.
+The directory's failure becomes `None`, so the third test falls into the same arm as an unknown customer, and `contact` keeps the promise of its header: a text, always.
 :::
 ::::
 
@@ -2059,14 +2113,14 @@ The directory's failure becomes `None`, so the third example falls into the same
 `una --json check .` reports the capability diagnostics of this chapter, the U3xxx codes, in the domain `authority`. For [forgetting to hand over a binding](#forgetting-to-hand-over-a-binding-u3001):
 
 ```json include="mistakes/1/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3001","severity":"error","domain":"authority","message":"`dispatch` needs `@log: Console[print]`, which is not in scope here","primary":{"file":"src/notices.una","start":{"line":106,"col":3},"end":{"line":106,"col":20}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"widens":{"kind":"authority","cost":"the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job"},"description":"declare `uses @log: Console[print]` in the header","edit":{"file":"src/notices.una","start":{"line":102,"col":32},"end":{"line":102,"col":32},"replacement":"\n  uses @log: Console[print]"}}],"explain":"una explain U3001"}],"fixable":0}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3001","severity":"error","domain":"authority","message":"`dispatch` needs `@log: Console[print]`, which is not in scope here","primary":{"file":"src/notices.una","start":{"line":122,"col":3},"end":{"line":122,"col":20}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"add `with @log = @console` to this statement, since `@console` permits `print`","edit":{"file":"src/notices.una","start":{"line":122,"col":79},"end":{"line":122,"col":79},"replacement":", @log = @console"}},{"rank":2,"escape_cost":0,"widens":{"kind":"authority","cost":"the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job"},"description":"declare `uses @log: Console[print]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold","edit":{"file":"src/notices.una","start":{"line":114,"col":32},"end":{"line":114,"col":32},"replacement":"\n  uses @log: Console[print]"}}],"explain":"una explain U3001"}],"fixable":1}
 ```
 
-A repair that gives a function more authority carries `widens`, with its kind (`authority`, or `grant` for U3012) and its cost, and ranks after the repairs that keep authority. `una fix` skips the repairs that widen:
+A repair that gives a function more authority carries `widens`, with its kind (`authority`, or `grant` for U3012) and its cost, and ranks after the repairs that keep authority. `una fix` makes the first repair that keeps authority, and skips those that widen:
 
 ```text include="mistakes/1/expected/commands/fix.txt"
 $ una fix --dry-run .
-skipped src/notices.una:102:32 U3001 declare `uses @log: Console[print]` in the header: widens authority
+fixed src/notices.una:122:79 U3001 add `with @log = @console` to this statement, since `@console` permits `print`
 ```
 
 The compact rule: *every effect is `@binding.op(...)` on a binding of the header's `uses`; bindings pass by name or through `with`; a handler implements every operation of its capability and keeps its contract; `main` gets only the granted host capabilities.*
@@ -2078,18 +2132,18 @@ The compact rule: *every effect is `@binding.op(...)` on a binding of the header
 - A function's `uses` list everything it may do outside the program; a `pub` function without `uses` is pure.
 - List the operations a function needs; a callee holds only those its header lists.
 - Bindings pass by name, or through `with` for one statement; a capability is never a value.
-- Host capabilities reach `main` only as `[run] grants` and `--grant` allow; grant the least that works.
+- Host capabilities reach `main` only as the `grants` of `ita.una` and `--grant` allow; grant the least that works.
 - Declare each outside service as a `capability`, with a handler for each way to provide it; every handler implements every operation.
 - A clause such as `if error use` on an operation's call keeps a function working when a service fails.
-- A function argument with effects needs `uses of` and `fails of` (edition `0.2`).
-- Edition `0.3` adds conditions on operations ([section 13.1](/learn/authority/#s13-1)), ceilings for modules ([section 13.2](/learn/authority/#s13-2)), narrowed rebindings `with @x = @y[ops]` ([Granting less at the call](/learn/authority/#granting-less-at-the-call-with-x-yops)) and locked contracts ([section 13.3](/learn/authority/#s13-3)).
+- A function argument with effects needs `uses of` and `fails of`.
+- [Chapter 13](/learn/authority/) adds conditions on operations ([section 13.1](/learn/authority/#s13-1)), ceilings for modules ([section 13.2](/learn/authority/#s13-2)), narrowed rebindings `with @x = @y[ops]` ([Granting less at the call](/learn/authority/#granting-less-at-the-call-with-x-yops)) and locked contracts ([section 13.3](/learn/authority/#s13-3)).
 :::
 
 ### Reference
 
 :::reference
 - Construct pages: [`capability` and `op`](/docs/language/capabilities/capability/), [`uses`](/docs/language/capabilities/uses/), [`with`](/docs/language/capabilities/with/), [`handler`](/docs/language/capabilities/handler/), [host capabilities and grants](/docs/language/capabilities/host/)
-- Configuration: [`[run] grants`](/docs/configure/run/grants/)
+- Configuration: [`ita.una`](/docs/configure/ita/manifest/), [`grants`](/docs/configure/run/grants/)
 - Standard library: [the prelude and the host capabilities](/docs/std/)
 - Diagnostics: [U1001](/docs/errors/U1001/), [U3001](/docs/errors/U3001/), [U3002](/docs/errors/U3002/), [U3004](/docs/errors/U3004/), [U3005](/docs/errors/U3005/), [U3010](/docs/errors/U3010/), [U3011](/docs/errors/U3011/), [U3012](/docs/errors/U3012/), [U5001](/docs/errors/U5001/)
 - Specification: [capabilities and effects](/docs/spec/05-capabilities-and-effects/), [standard library](/docs/spec/14-standard-library/), [diagnostics and ABI](/docs/spec/13-diagnostics-and-abi/)

@@ -1,8 +1,8 @@
 ---
 learn: "11"
 title: Packages and modules
-editions: ["0.2"]
-codes: [U1001, U1002, U1003, U1004, U1008, U1009, U7001, U7002]
+editions: ["0.5"]
+codes: [U1001, U1002, U1003, U1004, U1008, U1009, U7001, U7008]
 time: 35
 builds: A store's invoice, split into modules for money, the catalog, prices and the invoice itself
 prerequisites: ["1", "6", "7"]
@@ -12,12 +12,12 @@ nav: ["Packages and modules", "pub and import", "The manifest and the lock", "Da
 
 # 11 Packages and modules
 
-A program of one file is easy to read until it grows. Then the price rules, the catalog and the invoice text sit side by side, any function can call any other, and a reader cannot tell which functions other parts of the program are meant to use. In Una a package is split into modules, one file each. A module shares only what it marks `pub`, and every other module names what it takes with `import`. This chapter splits a store's invoice into modules, shows how a module shares a function and how another takes it, and walks through the two files at the root of every package, `una.toml` and `verification.lock`.
+A program of one file is easy to read until it grows. Then the price rules, the catalog and the invoice text sit side by side, any function can call any other, and a reader cannot tell which functions other parts of the program are meant to use. In Una a package is split into modules, one file each. A module shares only what it marks `pub`, and every other module names what it takes with `import`. This chapter splits a store's invoice into modules, shows how a module shares a function and how another takes it, and walks through the two files at the root of every package, `ita.una` and `ita.lock`.
 
 ## What you'll build
 
 :::build
-An invoice for a small store, split into five modules: one for money, one for the catalog, one for prices, one for the invoice lines, and one that runs it all. Each module has its own examples, and `una test` runs them together. The invoice reads:
+An invoice for a small store, split into five modules: one for money, one for the catalog, one for prices, one for the invoice lines, and one that runs it all. Each module has its own tests, and `una test` runs them together. The invoice reads:
 
 ```text include="day-to-day/expected/output.txt"
 2 x Desk lamp at 19.90 (members 17.91): 39.80
@@ -29,14 +29,14 @@ You will learn to:
 
 - lay out a package: one module per file, named after its path under `src/`;
 - decide what a module shares with `pub`, and take it elsewhere with `import`;
-- read and write `una.toml`, and know what `verification.lock` pins;
+- read and write `ita.una`, and know what `ita.lock` pins;
 - keep the imports of a package free of cycles, and in the order `una fmt` writes them;
 - test a package of several modules with one command.
 :::
 
 ## Why it works this way
 
-In many languages, a file can see a great deal it never asked for: every public name of every file in the project, globals, and whatever an import brings in with it. Splitting a program into files does not, by itself, say which parts are the interface of a file and which are its details. A dependency added by one line in a manifest can bring in code that reads files or opens connections, and nothing in the caller's code shows it. A package that `una.toml` describes has no dependencies on other packages ([section 11.3](#s11-3)).
+In many languages, a file can see a great deal it never asked for: every public name of every file in the project, globals, and whatever an import brings in with it. Splitting a program into files does not, by itself, say which parts are the interface of a file and which are its details. A dependency added by one line in a manifest can bring in code that reads files or opens connections, and nothing in the caller's code shows it. The packages of this chapter have no dependencies on other packages ([section 11.3](#s11-3)).
 
 Una keeps the structure small and visible:
 
@@ -44,7 +44,7 @@ Una keeps the structure small and visible:
 1. **One file is one module, and its path is its name.** `src/store/money.una` holds the module `store.money`, and nothing else.
 2. **Private by default.** A declaration is visible outside its module only when it says `pub`. A `pub` function's header is its contract with the rest of the package, so it declares its `uses` and `fails`, as [section 6.3](/learn/functions/#s6-3) and [section 7.2](/learn/failure/#s7-2) showed.
 3. **Every import is named.** `import store.money (format)` takes one declaration, by name. There is no import of everything.
-4. **The manifest is checked.** `una.toml` holds a fixed set of tables, and a table or key that una does not know is an error, not a setting that is silently ignored.
+4. **The manifest is checked.** `ita.una` holds a fixed set of sections and lines, and a section or line that una does not know is an error, not a setting that is silently ignored.
 :::
 
 > [!KEY]
@@ -77,7 +77,7 @@ module store
 --- An amount in cents as a person reads it: 1990 is "19.90".
 format(cents: Int) -> Text
 =
-  let rest = cents mod 100
+  const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
 
 --- A tax rate as a person reads it: 8 is "8%".
@@ -121,7 +121,7 @@ module store.money
 --- An amount in cents as a person reads it: 1990 is "19.90".
 pub format(cents: Int) -> Text
 =
-  let rest = cents mod 100
+  const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
 ```
 
@@ -152,19 +152,19 @@ A module file has three parts, always in this order:
 
 Two smaller things in this step. `pub` before `format`, the word [section 6.3](/learn/functions/#s6-3) introduced, is what lets the module `store.app` call it; [section 11.2](#s11-2) shows how one module takes a function from another. `cents mod 100` is the remainder of dividing `cents` by 100, as `/` is the quotient: 1990 divided by 100 is 19, remainder 90 ([section 2.2](/learn/numbers/#s2-2) covers both).
 
-#### The entry module in `una.toml`
+#### The entry module in `ita.una`
 
-`una check .` checks every module, but `una run .` must know where to start. The manifest, `una.toml`, says so: `[run] entry` is a module path, here `store.app`, and that module has the `pub main`.
+`una check .` checks every module, but `una run .` must know where to start. The manifest, `ita.una`, says so: the line `entry` of the section `run` is a module path, here `store.app`, and that module has the `pub main`.
 
-```toml include="steps/02-modules/una.toml" title="steps/02-modules/una.toml"
-[package]
-name = "store"
-version = "0.1.0"
-edition = "0.2"
+```una include="steps/02-modules/ita.una" title="steps/02-modules/ita.una"
+ita store
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "store.app"
-grants = ["console"]
+run
+  entry store.app
+  grants
+    console
 ```
 
 [Section 11.3](#s11-3) explains every line of this file.
@@ -208,19 +208,19 @@ import store.tax.rates (rate_text, tax_cents)
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let cents = 1990
+  const cents = 1990
   @console.print("a lamp costs {format(cents)}, and tax at {rate_text()} adds {format(tax_cents(cents))}")
 ```
 
-```toml include="steps/03-paths/una.toml" title="steps/03-paths/una.toml"
-[package]
-name = "store"
-version = "0.1.0"
-edition = "0.2"
+```una include="steps/03-paths/ita.una" title="steps/03-paths/ita.una"
+ita store
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "app"
-grants = ["console"]
+run
+  entry app
+  grants
+    console
 ```
 
 `una run .` prints:
@@ -265,7 +265,7 @@ The standard library has its own modules there, such as `std.host`, so a package
 
 #### Where checking and running start
 
-`una check .` and `una test .` take every module. `una run .` starts at `main` in the entry module, and runs only what `main` calls. A module that nothing calls is still checked, and its examples still run under `una test .`.
+`una check .` and `una test .` take every module. `una run .` starts at `main` in the entry module, and runs only what `main` calls. A module that nothing calls is still checked, and its tests still run under `una test .`.
 
 ### Grouping and moving modules
 
@@ -302,7 +302,7 @@ The rest of the package is unchanged, and `app` still imports `store.tax.rates`.
 Four diagnostics, three of them in `app`:
 
 ```text include="steps/05-tax-header/expected/diagnostics.txt"
-error U1001 at src/app.una:4:8: module `store.tax.rates` is not a module of this package; the standard modules that can be imported are `std.host` and `std.testing`
+error U1001 at src/app.una:4:8: module `store.tax.rates` is not a module of this package; the standard modules that can be imported are `std.host`, `std.testing`, `std.time`, `std.drive`, `std.collections` and `std.limit`
 error U1001 at src/app.una:10:61: cannot find name `rate_text` in this module, its imports or the prelude
 error U1001 at src/app.una:10:87: cannot find name `tax_cents` in this module, its imports or the prelude
 error U1008 at src/store/tax/rates.una:1:8: module `tax.rates` is in `src/store/tax/rates.una`, which must hold module `store.tax.rates`
@@ -337,7 +337,7 @@ format(cents: Int) -> Text = if cents < 0 then "-{digits(0 - cents)}" else digit
 --- The digits of an amount of 0 or more, with two after the point.
 digits(cents: Int) -> Text
 =
-  let rest = cents mod 100
+  const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
 
 pub main() -> Unit
@@ -367,7 +367,7 @@ Write `pub` at the very start of the declaration, before its name:
 pub format(cents: Int) -> Text = if cents < 0 then "-{digits(0 - cents)}" else digits(cents)
 ```
 
-`pub` goes on a function, a kind or a predicate, and on two declarations of later chapters: a capability and a handler ([chapter 12](/learn/capabilities/)), and a policy ([chapter 17](/learn/information-flow/)). An `example` or a `requirement` is never `pub`: an example belongs to its module, as [Examples of private functions](#examples-of-private-functions) shows.
+`pub` goes on a function, a kind or a predicate, and on two declarations of later chapters: a capability and a handler ([chapter 12](/learn/capabilities/)), and a policy ([chapter 17](/learn/information-flow/)). A `test` or a `requirement` is never `pub`: a test belongs to its module, as [Tests of private functions](#tests-of-private-functions) shows.
 
 A `pub` function promises its callers a header they can rely on, so it writes every clause: its `uses` and its `fails`. A private function may leave them to inference ([section 6.3](/learn/functions/#s6-3), [section 7.2](/learn/failure/#s7-2)), since all its callers are in its own module. Give every `pub` declaration a doc comment (`---`), since other modules read it to learn what the declaration does.
 
@@ -410,7 +410,9 @@ pub kind Product
   cents: Cents
 
 --- The product with a SKU in a catalog, or `None` for a SKU the catalog does not list.
-pub find(catalog: List[Product], sku: Text) -> Option[Product] = catalog.first_where(keep: fn(product) -> product.sku == sku)
+pub find(catalog: List[Product],
+  sku: Text
+) -> Option[Product] = catalog.first_where(keep: fn(product) -> product.sku == sku)
 ```
 
 1. **`import store.money (Cents)`.** A module imports what it uses, even another module's kinds. `Cents`, an `Int` that is never below zero, is a refined kind of [section 5.3](/learn/contracts/#s5-3). `Product.cents` is a `Cents`, so a negative price cannot be built anywhere in the package.
@@ -459,9 +461,9 @@ report(cards: List[Text]) -> Unit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = card("LAMP-01", stock: availability(4))
-  let desk = card("DESK-02", stock: availability(0))
-  let chair = card("CHAIR-09", stock: SoldOut)
+  const lamp = card("LAMP-01", stock: availability(4))
+  const desk = card("DESK-02", stock: availability(0))
+  const chair = card("CHAIR-09", stock: SoldOut)
   report([lamp, desk, chair])
 ```
 
@@ -475,7 +477,7 @@ CHAIR-09: sold out
 
 #### The host's capabilities: `std.host`
 
-The same step also writes `import std.host (Console)`. `std.host` is one of the two standard modules a package can import. It holds the host's capabilities, such as `Console` and `Clock` ([chapter 12](/learn/capabilities/#s12-2)), which the prelude already puts in every module. So the import changes nothing but makes the source explicit, and you may leave it out. The other standard module, `std.testing`, holds helpers for examples.
+The same step also writes `import std.host (Console)`. `std.host` is one of the standard modules a package can import. It holds the host's capabilities, such as `Console` and `Clock` ([chapter 12](/learn/capabilities/#s12-2)), which the prelude already puts in every module. So the import changes nothing but makes the source explicit, and you may leave it out. Another standard module, `std.testing`, holds helpers for tests; the answer to [Check yourself: module paths](#check-yourself-module-paths) shows a diagnostic that lists them all.
 
 ### A private helper next to a public function
 
@@ -493,7 +495,7 @@ pub format(cents: Int) -> Text = if cents < 0 then "-{digits(0 - cents)}" else d
 --- The digits of an amount of 0 or more, with two after the point.
 digits(cents: Int) -> Text
 =
-  let rest = cents mod 100
+  const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
 ```
 
@@ -512,16 +514,16 @@ kind PriceError = | NotListed(sku: Text)
 price_tag(sku: Text, catalog: List[Product]) -> Text
   fails PriceError
 =
-  let product = find(catalog, sku)
+  const product = find(catalog, sku)
     if none fail NotListed(sku)
   "{product.name}: {format(product.cents)}"
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let catalog = [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)]
-  let lamp = attempt price_tag("LAMP-01", catalog)
-  let chair = attempt price_tag("CHAIR-09", catalog)
+  const catalog = [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)]
+  const lamp = attempt price_tag("LAMP-01", catalog)
+  const chair = attempt price_tag("CHAIR-09", catalog)
   @console.print("{lamp}")
   @console.print("{chair}")
 ```
@@ -539,7 +541,7 @@ Err(NotListed("CHAIR-09"))
 
 When a module uses a name, una looks for it in this order, and the first place that has it wins:
 
-1. the local names: parameters, `let` bindings and the like;
+1. the local names: parameters, `const` and `var` bindings and the like;
 2. the module's own declarations;
 3. the names it imports, and the variants of the sum kinds it imports;
 4. the prelude.
@@ -634,153 +636,168 @@ The app never imported `digits`, so the name is in none of its three sources: it
 
 ### What a manifest is
 
-A **manifest** is a file that describes a package to the tools: its name, its version, which edition of the language it is written in, and how to run it. In editions `0.1` to `0.3` it is `una.toml`, at the root of the package (from edition `0.4` it is `ita.una`, [chapter 19](/learn/editions/)). Every command reads it before it reads any module.
+A **manifest** is a file that describes a package to the tools: its name, its version, which edition of the language it is written in, and how to run it. In edition `0.5`, the edition of this chapter's packages, it is `ita.una`, at the root of the package (editions `0.1` to `0.3` use `una.toml` instead, [chapter 19](/learn/editions/)). Every command reads it before it reads any module.
 
-`una.toml` is written in **TOML**, a common format for settings files. You need four of its rules:
+`ita.una` is written in Una's own layout, as [chapter 1](/learn/hello/#making-the-package) showed, but it holds no code: no expressions and no conditions, only settings. You need four of its rules:
 
-- A **table** is a group of settings, opened by its name in brackets on a line of its own: `[package]`. It runs until the next table.
-- A **key** is a setting's name, followed by `=` and its **value**: `edition = "0.2"`.
-- A value is a text in double quotes (`"store"`), a whole number (`0`), or an **array**, a list of values in brackets separated by commas (`["console"]`).
-- A line that starts with `#` is a comment, for people only.
+- The **head** comes first: `ita` and the package's name, then lines indented by two spaces under it, such as `version 0.2.0`.
+- A **section** is a group of settings, opened by its name at the start of a line of its own, such as `run`. Its lines are indented under it, and it runs until the next section.
+- A value is written as it is, with no quotes and no `=`: a version (`0.2.0`), a module path (`store.app`), a name (`PII`) or a whole number (`0`). Only a few lines, such as a `files` grant, take a text in double quotes.
+- A line that starts with `--` is a comment, for people only, as in a module.
 
 ### Why the manifest is checked
 
-A settings file that accepts anything turns a typing mistake into a setting that silently does nothing. Here a manifest means to allow each module one use of `checked` ([chapter 7](/learn/failure/#s7-5)), and misspells the key:
+A settings file that accepts anything turns a typing mistake into a setting that silently does nothing. Here a manifest means to allow each module one use of `checked` ([chapter 7](/learn/failure/#s7-5)), and misspells the line:
 
-```diff include="steps/11-manifest..steps/12-misspelt:una.toml" context="0" title="una.toml"
---- a/una.toml
-+++ b/una.toml
-@@ -18 +18 @@
--checked_per_module = 0
-+checked_per_modules = 1
+```diff include="steps/11-manifest..steps/12-misspelt:ita.una" context="0" title="ita.una"
+--- a/ita.una
++++ b/ita.una
+@@ -12 +12 @@
+-  checked per module 0
++  checked per modules 1
 ```
 
 `una check .` reports:
 
 ```text include="steps/12-misspelt/expected/rendered.txt"
-[U7002] Error: unknown key `checked_per_modules` in [escape_budget]
-    ╭─[ una.toml:18:1 ]
+[U7008] Error: a line of `escapes` is `checked per module <n>`
+    ╭─[ ita.una:12:3 ]
     │
- 18 │ checked_per_modules = 1
-    │ ─────────┬─────────
-    │          ╰─────────── unknown key `checked_per_modules` in [escape_budget]
+ 12 │   checked per modules 1
+    │   ──────────┬──────────
+    │             ╰──────────── a line of `escapes` is `checked per module <n>`
     │
-    │ Note: run `una explain U7002` for an explanation
+    │ Note: run `una explain U7008` for an explanation
 ────╯
 ```
 
-U7002 is the code of a manifest una cannot accept, and it points at the line and the key. In a tool that ignored unknown keys, the budget would silently stay at 0, and the mistake would show up later, as an error at the first `checked` of some module, far from its cause. Here it shows up at the line that has it.
+U7008 is the code of a manifest una cannot accept. It points at the line, and its message gives the form that a line of `escapes` must have. In a tool that ignored unknown lines, the budget would silently stay at 0, and the mistake would show up later, as an error at the first `checked` of some module, far from its cause. Here it shows up at the line that has it.
 
-### How to write `una.toml`
+### How to write `ita.una`
 
-`una.toml` holds up to five tables in edition `0.2`, and no other table or key is allowed. Edition `0.3` adds two more, `[contracts]` and `[boundaries]`, which put limits on what code may do; [chapter 13](/learn/authority/) covers them.
+`ita.una` holds the head, then the sections the package needs. No other section or line is allowed. The sections appear in a fixed order; of those of this chapter, `labels`, `trusted` and `escapes` come before `run`, and a section out of its place is U7008 too. Two more sections, `boundaries` and `contracts`, put limits on what code may do; [chapter 13](/learn/authority/) covers them.
 
-#### `[package]`: what the package is
+#### The head: what the package is
 
-| Key | Value |
+| Line | Value |
 | --- | --- |
-| `name` | The package's name, a text, such as `"store"`. |
-| `version` | The package's own version, a text, such as `"0.2.0"`. una checks only that it is a text that is not empty. |
-| `edition` | The edition of Una its modules are written in: `"0.1"`, `"0.2"` or `"0.3"` ([chapter 19, Editions](/learn/editions/)). Every example of this chapter uses `"0.2"`. |
+| `ita <name>` | The first line: the package's name, such as `ita store`. |
+| `version` | The package's own version, three whole numbers separated by dots, `MAJOR.MINOR.PATCH`, such as `0.2.0`. Any other form, such as `0.2`, is U7008. |
+| `edition` | The edition of Una its modules are written in: `0.4` or `0.5` in `ita.una` ([chapter 19, Editions](/learn/editions/)). Every package of this chapter uses `0.5`. |
 
-`[package]` is required, with all three keys.
+The head is required, with both of its lines.
 
-#### `[run]`: what `una run` starts and grants
+#### `run`: what `una run` starts and grants
 
-| Key | Value |
+| Line | Value |
 | --- | --- |
 | `entry` | The module path of the module whose `pub main` `una run` starts. |
-| `grants` | An array of the host capabilities the run is given, such as `["console"]`, besides those of a `--grant` flag ([section 12.2](/learn/capabilities/#s12-2)). |
+| `grants` | The host capabilities the run is given, one per line indented under it, such as `console`, besides those of a `--grant` flag ([section 12.2](/learn/capabilities/#s12-2)). |
 
-#### `[labels]`, `[trusted]` and `[escape_budget]`
+#### `labels`, `trusted` and `escapes`
 
-| Table and key | Value |
+| Section and its lines | Value |
 | --- | --- |
-| `[labels]` `categories` | The categories that labels may name, such as `["PII"]`. A label marks data, such as a customer's address, whose flow through the program Una follows ([chapter 17, Information flow](/learn/information-flow/)). |
-| `[trusted]` `modules` | The modules that may declare policies, the rules that let labeled data out, each also marked `trusted module` in its header ([chapter 17](/learn/information-flow/)). |
-| `[escape_budget]` `checked_per_module` | How many uses of `checked` each module may have, 0 by default ([section 7.5](/learn/failure/#s7-5)). |
+| `labels`, one category per line | The categories that labels may name, such as `PII`. A label marks data, such as a customer's address, whose flow through the program Una follows ([chapter 17, Information flow](/learn/information-flow/)). |
+| `trusted`, one module path per line | The modules that may declare policies, the rules that let labeled data out, each also marked `trusted module` in its header ([chapter 17](/learn/information-flow/)). |
+| `escapes`, the line `checked per module <n>` | How many uses of `checked` each module may have, 0 by default ([section 7.5](/learn/failure/#s7-5)). |
 
 These three are optional. Without them, a package has no label categories, no trusted modules and a budget of 0.
 
-### A manifest, table by table
+### A manifest, section by section
 
-Here is a manifest that uses four of the tables, with a comment on each:
+Here is a manifest that uses the head and three sections, with a comment on each:
 
-```toml include="steps/11-manifest/una.toml" title="steps/11-manifest/una.toml"
-# The package: its name, its version, and the edition of the language it is written in.
-[package]
-name = "store"
-version = "0.2.0"
-edition = "0.2"
+```una include="steps/11-manifest/ita.una" title="steps/11-manifest/ita.una"
+-- The package: its name, its version, and the edition of the language it is written in.
+ita store
+  version 0.2.0
+  edition 0.5
 
-# What `una run` starts, and the host capabilities it grants, besides those of a `--grant` flag.
-[run]
-entry = "store.app"
-grants = ["console"]
+-- The categories that labels may name.
+labels
+  PII
 
-# The categories that labels may name.
-[labels]
-categories = ["PII"]
+-- How many uses of `checked` each module may have.
+escapes
+  checked per module 0
 
-# How many uses of `checked` each module may have.
-[escape_budget]
-checked_per_module = 0
+-- What `una run` starts, and the host capabilities it grants, besides those of a `--grant` flag.
+run
+  entry store.app
+  grants
+    console
 ```
 
-The package still runs as before, with the same modules. Only `una.toml` changed.
+The package still runs as before, with the same modules. Only `ita.una` changed.
 
-### No dependencies on other packages in `una.toml`
+### Dependencies on other packages
 
-A package that `una.toml` describes, of edition `0.1`, `0.2` or `0.3`, has no way to depend on another package: `una.toml` has no dependency table, and a package imports only its own modules and two standard modules, `std.host` and `std.testing`. Importing anything else says so:
+A package depends on another package only through a section of `ita.una`, `needs`, which names each package it uses and the directory that holds it, its **path dependencies** ([spec/30](/docs/spec/30-packages/)). The packages of this chapter have no `needs` section, so a package imports only its own modules and the standard modules, such as `std.host` and `std.testing`. Importing anything else says so:
 
 ```text include="steps/13-no-dependencies/expected/rendered.txt#L1"
-[U1001] Error: module `vendor.tax` is not a module of this package; the standard modules that can be imported are `std.host` and `std.testing`
+[U1001] Error: module `vendor.tax` is not a module of this package; the standard modules that can be imported are `std.host`, `std.testing`, `std.time`, `std.drive`, `std.collections` and `std.limit`
 ```
 
-So everything a package runs is in its own `src/`, the prelude, or the host capabilities that `una run` grants, in `[run] grants` or by a `--grant` flag. In these editions, code from elsewhere, such as a supplier's library, is copied into `src/` as modules of the package, where the checker sees all of it. Code copied in this way is called **vendored** code. Edition `0.3` can then put a limit on what such a module may do, as [chapter 13](/learn/authority/) shows. From edition `0.4`, a package describes itself in `ita.una` instead, and may depend on other packages in directories of its own, its path dependencies ([spec/30](/docs/spec/30-packages/)); the packages of this chapter use `una.toml`.
+So everything a package runs is in its own `src/`, the prelude, the standard modules, or the host capabilities that `una run` grants, in `grants` of `run` or by a `--grant` flag. Code from elsewhere, such as a supplier's library, is copied into `src/` as modules of the package, or named in `needs`. Either way, `una check` checks it with the package, as one program. Code copied into `src/` is called **vendored** code, and [chapter 13](/learn/authority/) shows how to put a limit on what such a module may do.
 
-### `verification.lock`
+### `ita.lock`
 
-`verification.lock` is the other file at the root of every package. It pins the verifier, the part of una that proves contracts ([chapter 5](/learn/contracts/#s5-1)), so that every machine gets the same answers. It is a TOML file with six keys, and no others:
+`ita.lock` is the other file at the root of every package. It pins the verifier, the part of una that proves contracts ([chapter 5](/learn/contracts/#s5-1)), so that every machine gets the same answers. You never write it: `una ita lock` reads `ita.una` and writes it, and its first line says not to edit it. The lock of the day-to-day package is:
 
-| Key | What it fixes |
+```una include="day-to-day/ita.lock" title="day-to-day/ita.lock"
+-- Written by `una ita`; do not edit.
+lock 1
+
+solver
+  encoding "una-smt-1"
+  name "z3"
+  version "5.1.0"
+  logic "QF_UFLIA"
+  steps 5000000
+  seed 0
+```
+
+Its section `solver` has six lines:
+
+| Line | What it fixes |
 | --- | --- |
-| `encoding_version` | How una writes its questions for the solver: `"una-smt-1"` |
-| `solver` and `solver_version` | The solver and its exact version: `"z3"`, `"5.1.0"` |
+| `encoding` | How una writes its questions for the solver: `"una-smt-1"` |
+| `name` and `version` | The solver and its exact version: `"z3"`, `"5.1.0"` |
 | `logic` | The kind of arithmetic the questions use: `"QF_UFLIA"` |
-| `step_budget` | How much work the solver may do on one question before it answers "unknown" |
-| `random_seed` | The solver's starting point, so its search runs the same way every time |
+| `steps` | How much work the solver may do on one question before it answers "unknown" |
+| `seed` | The solver's starting point, so its search runs the same way every time |
 
-With the same sources, `una.toml` and lock, `una check` gives the same diagnostics and the same proofs on every machine. A missing or invalid lock is U7004, and a solver of another version is U5003. You rarely edit it: copy it from an existing package, and change it only to adopt a new solver, in a change of its own.
+A package with path dependencies has one more section in its lock for each of them, with its version and a digest of its files. With the same sources, `ita.una` and lock, `una check` gives the same diagnostics and the same proofs on every machine. A missing lock is U7009, "the package has no ita.lock; run `una ita lock`", and so is a lock with a missing or unknown line. A solver of another version is U5003. Run `una ita lock` again only to adopt a new solver, in a change of its own.
 
 ### How the manifest is checked
 
-- A table or a key that is not in the lists of this section is U7002, at its line.
-- A value of the wrong type, such as a number where a text goes, a missing required key, and a file that is not valid TOML are U7002 too.
-- A manifest error does not stop the check. The tables and keys una could read still apply, and only the wrong ones are reported. When the file is not valid TOML at all, the modules are checked with the default settings instead: no grants, no label categories, a budget of 0, and edition `0.1`. So a manifest that cannot be read can bring other diagnostics with it, which go away once it is fixed.
-- `una run .` also checks that `main`'s `uses` are granted: a capability that `main` uses but neither `[run] grants` nor a `--grant` flag grants stops the run before it starts (U3012, [section 12.2](/learn/capabilities/#s12-2)).
+- A section or a line that is not one of the forms of this section is U7008, at its line: an unknown section, a misspelt line, a line given twice, or a section out of its order.
+- A value of the wrong form, such as a version that is not `MAJOR.MINOR.PATCH`, an `entry` that names no module of the package, or a missing `version` or `edition` line, is U7008 too.
+- A manifest error does not stop the check: the modules are still checked, and their diagnostics are reported with it. When una cannot tell the edition, as with no `edition` line, the modules are checked in an older edition, so a manifest error can bring other diagnostics with it, which go away once it is fixed.
+- `una run .` also checks that `main`'s `uses` are granted: a capability that `main` uses but neither `grants` nor a `--grant` flag grants stops the run before it starts (U3012, [section 12.2](/learn/capabilities/#s12-2)).
 
 :::decide
 **Which to use:**
 
 | The setting… | Belongs in |
 | --- | --- |
-| Is about the whole package: its name, edition, entry or grants | `una.toml` |
-| Is about how the verifier answers | `verification.lock`, copied, not edited |
+| Is about the whole package: its name, edition, entry or grants | `ita.una` |
+| Is about how the verifier answers | `ita.lock`, written by `una ita lock`, never edited |
 | Is about one function: what it may do or how it fails | The function's header, in the module |
-| Limits what code may do, reviewed apart from the code, in edition `0.3` | `[contracts]` or `[boundaries]` ([chapter 13](/learn/authority/)) |
+| Limits what code may do, reviewed apart from the code | The section `contracts` or `boundaries` of `ita.una` ([chapter 13](/learn/authority/)) |
 :::
 
 ### Check yourself: a manifest
 
-This manifest writes the version as a number:
+This manifest writes the version as a single number:
 
-```diff include="steps/11-manifest..steps/14-number:una.toml" context="0" title="una.toml"
---- a/una.toml
-+++ b/una.toml
-@@ -4 +4 @@
--version = "0.2.0"
-+version = 2
+```diff include="steps/11-manifest..steps/14-number:ita.una" context="0" title="ita.una"
+--- a/ita.una
++++ b/ita.una
+@@ -3 +3 @@
+-  version 0.2.0
++  version 2
 ```
 
 Does the package check? If not, where does `una check .` point?
@@ -789,18 +806,18 @@ Does the package check? If not, where does `una check .` point?
 It does not check:
 
 ```text include="steps/14-number/expected/rendered.txt"
-[U7002] Error: `version` must be a string, not an integer
-   ╭─[ una.toml:4:11 ]
+[U7008] Error: expected a version after `version`, found `2`
+   ╭─[ ita.una:3:11 ]
    │
- 4 │ version = 2
+ 3 │   version 2
    │           ┬
-   │           ╰── `version` must be a string, not an integer
+   │           ╰── expected a version after `version`, found `2`
    │
-   │ Note: run `una explain U7002` for an explanation
+   │ Note: run `una explain U7008` for an explanation
 ───╯
 ```
 
-In TOML, a value without quotes is a number, and `version` must be a text: the mark points at the value. Write it in quotes, `version = "2.0.0"`. The file is valid TOML, but not a valid manifest: una checks the type of each value too, not only the names of the keys.
+A version in `ita.una` is three whole numbers separated by dots, and `2` is only one: the mark points at the value. Write it in full, `version 2.0.0`. Every other line of the file is right, but this value is not a version: una checks the form of each value too, not only the names of the sections and lines.
 :::
 
 ## 11.4 Day-to-day: the store's invoice
@@ -815,7 +832,7 @@ Now the program from the start of the chapter. An order is a list of SKUs with q
 - `invoice.una`: order lines, lookups, and the text of each line;
 - `app.una`: `main`, the entry of the package.
 
-The manifest is the one of [section 11.1](#s11-1), in edition `0.2`, with `store.app` as its entry.
+The manifest is the one of [section 11.1](#s11-1), in edition `0.5`, with `store.app` as its entry.
 
 ### The import graph
 
@@ -829,7 +846,7 @@ The `pub` lines are the interface of each module. `money` shares `Cents` and `fo
 
 ### Money
 
-The same module as in [section 11.2](#s11-2), with its examples. `format` handles a negative amount, for a refund, and its private helper handles the digits:
+The same module as in [section 11.2](#s11-2), with its tests. `format` handles a negative amount, for a refund, and its private helper handles the digits:
 
 ```una include="day-to-day/src/store/money.una" title="day-to-day/src/store/money.una" verified="check"
 module store.money
@@ -843,27 +860,27 @@ pub format(cents: Int) -> Text = if cents < 0 then "-{digits(0 - cents)}" else d
 --- The digits of an amount of 0 or more, with two after the point.
 digits(cents: Int) -> Text
 =
-  let rest = cents mod 100
+  const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
 
-example "two digits after the point"
+test "two digits after the point"
   do format(1990)
   expect result == "19.90"
 
-example "a leading zero is kept"
+test "a leading zero is kept"
   do format(24905)
   expect result == "249.05"
 
-example "a refund keeps its sign"
+test "a refund keeps its sign"
   do format(-150)
   expect result == "-1.50"
 ```
 
-The examples sit in the module, next to the function they test, as [Testing it](#s11-5) explains.
+The tests sit in the module, next to the function they test, as [Testing it](#s11-5) explains.
 
 ### The catalog
 
-Unchanged from [section 11.2](#s11-2): the record, and the lookup. `find` takes the catalog, the list of products, as a parameter, so the app and each example pass the catalog they need, and the module keeps no product list of its own.
+Unchanged from [section 11.2](#s11-2): the record, and the lookup. `find` takes the catalog, the list of products, as a parameter, so the app and each test pass the catalog they need, and the module keeps no product list of its own.
 
 ```una include="day-to-day/src/store/catalog.una" title="day-to-day/src/store/catalog.una" verified="check"
 module store.catalog
@@ -877,7 +894,9 @@ pub kind Product
   cents: Cents
 
 --- The product with a SKU in a catalog, or `None` for a SKU the catalog does not list.
-pub find(catalog: List[Product], sku: Text) -> Option[Product] = catalog.first_where(keep: fn(product) -> product.sku == sku)
+pub find(catalog: List[Product],
+  sku: Text
+) -> Option[Product] = catalog.first_where(keep: fn(product) -> product.sku == sku)
 ```
 
 ### Pricing
@@ -904,11 +923,11 @@ discount(cents: Cents) -> Int
 =
   cents / 10
 
-example "members pay 10 percent less"
+test "members pay 10 percent less"
   do member_price(24900)
   expect result == 22410
 
-example "the discount rounds down"
+test "the discount rounds down"
   do discount(1999)
   expect result == 199
 ```
@@ -946,8 +965,8 @@ pub product_of(line: OrderLine, catalog: List[Product]) -> Product
 --- One line of the invoice, as text, with the members' price of one unit.
 pub describe(line: OrderLine, product: Product) -> Text
 =
-  let total = line_cents(product.cents, quantity: line.quantity)
-  let member = member_price(product.cents)
+  const total = line_cents(product.cents, quantity: line.quantity)
+  const member = member_price(product.cents)
   "{line.quantity} x {product.name} at {format(product.cents)} (members {format(member)}): {format(total)}"
 ```
 
@@ -967,10 +986,14 @@ import store.invoice (OrderLine, describe, product_of)
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let catalog = [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990), Product(sku: "DESK-02", name: "Oak desk", cents: 24900)]
-  let order = [OrderLine(sku: "LAMP-01", quantity: 2), OrderLine(sku: "DESK-02", quantity: 1), OrderLine(sku: "CHAIR-09", quantity: 1)]
+  const catalog = [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990),
+    Product(sku: "DESK-02", name: "Oak desk", cents: 24900)
+  ]
+  const order = [OrderLine(sku: "LAMP-01", quantity: 2), OrderLine(sku: "DESK-02", quantity: 1),
+    OrderLine(sku: "CHAIR-09", quantity: 1)
+  ]
   for line in order
-    let found = attempt product_of(line, catalog)
+    const found = attempt product_of(line, catalog)
     when found
       is Ok(product) -> @console.print(describe(line, product))
       is Err -> @console.print("{line.sku}: not in the catalog")
@@ -988,51 +1011,55 @@ The whole package checks, runs and passes its tests. `una run .` prints the invo
 
 ### One command for every module
 
-Each module carries the examples of its own functions, and `una test .` runs every example of every module, module by module. It checks the whole package first: when any module has a diagnostic, it reports them all and runs no example, since the package as a whole is what the examples test.
+Each module carries the tests of its own functions, and `una test .` runs every test of every module, module by module. It checks the whole package first: when any module has a diagnostic, it reports them all and runs no test, since the package as a whole is what the tests check.
 
 ```text include="day-to-day/expected/commands/test.txt"
 $ una test .
-example store.invoice "a known SKU is found" ... ok
-example store.invoice "a line shows the members' price of one unit" ... ok
-example store.invoice "an unknown SKU is UnknownSku" ... ok
-example store.money "two digits after the point" ... ok
-example store.money "a leading zero is kept" ... ok
-example store.money "a refund keeps its sign" ... ok
-example store.pricing "members pay 10 percent less" ... ok
-example store.pricing "the discount rounds down" ... ok
+test store.invoice "a known SKU is found" ... ok
+test store.invoice "a line shows the members' price of one unit" ... ok
+test store.invoice "an unknown SKU is UnknownSku" ... ok
+test store.money "two digits after the point" ... ok
+test store.money "a leading zero is kept" ... ok
+test store.money "a refund keeps its sign" ... ok
+test store.pricing "members pay 10 percent less" ... ok
+test store.pricing "the discount rounds down" ... ok
 
-8 examples: 8 passed, 0 failed
+8 tests: 8 passed, 0 failed
 ```
 
-Each line names the module, then the example. Two modules may use the same example name, since the module tells them apart; within one module, each name is used once (U1002).
+Each line names the module, then the test. Two modules may use the same test name, since the module tells them apart; within one module, each name is used once (U1002).
 
-### Examples of private functions
+### Tests of private functions
 
-An example sits in the module whose function it tests, so it can call the module's private functions too: `"the discount rounds down"` tests `discount`, which no other module can see. An example is never `pub`: it belongs to its module.
+A test sits in the module whose function it checks, so it can call the module's private functions too: `"the discount rounds down"` tests `discount`, which no other module can see. A test is never `pub`: it belongs to its module.
 
-### Examples that bring their own catalog
+### Tests that bring their own catalog
 
-Two of the invoice's examples look products up, and each passes the catalog it needs, as a list:
+Two of the invoice's tests look products up, and each passes the catalog it needs, as a list:
 
-```una include="day-to-day/src/store/invoice.una#L29-L39" title="day-to-day/src/store/invoice.una" caption="the invoice's examples"
-example "a known SKU is found"
-  do product_of(OrderLine(sku: "LAMP-01", quantity: 2), catalog: [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)])
+```una include="day-to-day/src/store/invoice.una#L29-L43" title="day-to-day/src/store/invoice.una" caption="the invoice's tests"
+test "a known SKU is found"
+  do product_of(OrderLine(sku: "LAMP-01", quantity: 2),
+    catalog: [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)]
+  )
   expect result.name == "Desk lamp"
 
-example "a line shows the members' price of one unit"
-  do describe(OrderLine(sku: "LAMP-01", quantity: 2), product: Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990))
+test "a line shows the members' price of one unit"
+  do describe(OrderLine(sku: "LAMP-01", quantity: 2),
+    product: Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)
+  )
   expect result == "2 x Desk lamp at 19.90 (members 17.91): 39.80"
 
-example "an unknown SKU is UnknownSku"
+test "an unknown SKU is UnknownSku"
   do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: [])
   expect fails UnknownSku
 ```
 
-The first example passes a catalog of one product and expects it back; the third passes the empty list, `[]`, so every SKU is unknown, and expects the failure, `expect fails UnknownSku`, as [section 7.8](/learn/failure/#the-failure-paths-expect-fails) showed. Since the catalog is a parameter, an example needs nothing but values. The `Product` it builds is the record that `store.invoice` imports from `store.catalog`, so the examples use the same import as the code. When a function uses a service outside the program in place of a parameter, an example gives it a stand-in for that service, which [section 14.3](/learn/testing/#s14-3) shows.
+The first test passes a catalog of one product and expects it back; the third passes the empty list, `[]`, so every SKU is unknown, and expects the failure, `expect fails UnknownSku`, as [section 7.8](/learn/failure/#the-failure-paths-expect-fails) showed. Since the catalog is a parameter, a test needs nothing but values. The `Product` it builds is the record that `store.invoice` imports from `store.catalog`, so the tests use the same import as the code. When a function uses a service outside the program in place of a parameter, a test gives it a stand-in for that service, which [section 14.3](/learn/testing/#s14-3) shows.
 
-### An entry module with no examples
+### An entry module with no tests
 
-`store.app` has no examples of its own. Everything it does is a call to a function that another module tests. An example of `main` would need a stand-in for the console ([section 14.3](/learn/testing/#s14-3)), and would only show that something was printed. Keep an entry module this thin: building the values, passing them to functions, and printing what they return. The less it decides, the less goes untested.
+`store.app` has no tests of its own. Everything it does is a call to a function that another module tests. A test of `main` would need a stand-in for the console ([section 14.3](/learn/testing/#s14-3)), and would only show that something was printed. Keep an entry module this thin: building the values, passing them to functions, and printing what they return. The less it decides, the less goes untested.
 
 ## 11.6 Common mistakes
 
@@ -1087,11 +1114,11 @@ Drop `member_price` from the invoice's import, and keep the call:
 
 ```text include="mistakes/2/expected/rendered.txt"
 [U1001] Error: cannot find name `member_price` in this module, its imports or the prelude
-    ╭─[ src/store/invoice.una:26:16 ]
+    ╭─[ src/store/invoice.una:26:18 ]
     │
- 26 │   let member = member_price(product.cents)
-    │                ──────┬─────
-    │                      ╰─────── cannot find name `member_price` in this module, its imports or the prelude
+ 26 │   const member = member_price(product.cents)
+    │                  ──────┬─────
+    │                        ╰─────── cannot find name `member_price` in this module, its imports or the prelude
     │
     │ Note: run `una explain U1001` for an explanation
 ────╯
@@ -1110,12 +1137,12 @@ Declare a private `format` in the invoice, next to the imported one:
 ```diff include="day-to-day..mistakes/3:src/store/invoice.una" context="1" title="src/store/invoice.una"
 --- a/src/store/invoice.una
 +++ b/src/store/invoice.una
-@@ -21,2 +21,5 @@
- 
+@@ -20,2 +20,5 @@
+     if none fail UnknownSku(sku: line.sku)
++
 +--- A quantity as the invoice writes it.
 +format(quantity: Int) -> Text = "{quantity} x"
-+
- --- One line of the invoice, as text, with the members' price of one unit.
+ 
 ```
 
 ```text include="mistakes/3/expected/rendered.txt"
@@ -1226,7 +1253,7 @@ Put `store.money` before `store.catalog`:
 
 ## 11.7 Exercises
 
-The exercises come with the chapter's download, `11-packages.tar.gz`. Each one starts from `exercises/N/start`: the day-to-day package with the exercise's examples added, and a stub of what to write when there is one. `una test .` fails there until the exercise is done. Run `una fmt .` before `una check .`, so the layout is canonical.
+The exercises come with the chapter's download, `11-packages.tar.gz`. Each one starts from `exercises/N/start`: the day-to-day package with the exercise's tests added, and a stub of what to write when there is one. `una test .` fails there until the exercise is done. Run `una fmt .` before `una check .`, so the layout is canonical.
 
 ### Exercise 1: a module for shipping
 
@@ -1238,12 +1265,12 @@ The invoice gains a total with shipping, 4.90 below 50.00 and nothing from 50.00
 pub with_shipping(subtotal: Int) -> Int = subtotal + shipping_fee(subtotal)
 ```
 
-```una include="exercises/1/start/src/store/invoice.una#L45-L51" title="exercises/1/start/src/store/invoice.una"
-example "an order of 49.99 pays 4.90 of shipping"
+```una include="exercises/1/start/src/store/invoice.una#L49-L55" title="exercises/1/start/src/store/invoice.una"
+test "an order of 49.99 pays 4.90 of shipping"
   do with_shipping(4999)
   expect result == 5489
 
-example "an order of 50.00 ships for free"
+test "an order of 50.00 ships for free"
   do with_shipping(5000)
   expect result == 5000
 ```
@@ -1251,7 +1278,7 @@ example "an order of 50.00 ships for free"
 `una test .` stops at the check until the module exists:
 
 ```text include="exercises/1/start/expected/diagnostics.txt"
-error U1001 at src/store/invoice.una:6:8: module `store.shipping` is not a module of this package; the standard modules that can be imported are `std.host` and `std.testing`
+error U1001 at src/store/invoice.una:6:8: module `store.shipping` is not a module of this package; the standard modules that can be imported are `std.host`, `std.testing`, `std.time`, `std.drive`, `std.collections` and `std.limit`
 error U1001 at src/store/invoice.una:31:54: cannot find name `shipping_fee` in this module, its imports or the prelude
 ```
 
@@ -1273,24 +1300,24 @@ module store.shipping
 pub shipping_fee(subtotal: Int) -> Int = if subtotal >= 5000 then 0 else 490
 ```
 
-`5000` is the first subtotal that ships for free, so the test is `>=`, and both examples pass.
+`5000` is the first subtotal that ships for free, so the comparison is `>=`, and both tests pass.
 :::
 ::::
 
 ### Exercise 2: show what a member saves
 
 ::::exercise
-The invoice wants a note with the discount on one unit, such as `members save 1.99`. The start package has `saving_note` with an empty text, and this example:
+The invoice wants a note with the discount on one unit, such as `members save 1.99`. The start package has `saving_note` with an empty text, and this test:
 
-```una include="exercises/2/start/src/store/invoice.una#L44-L46" title="exercises/2/start/src/store/invoice.una"
-example "a note says what a member saves on one unit"
+```una include="exercises/2/start/src/store/invoice.una#L48-L50" title="exercises/2/start/src/store/invoice.una"
+test "a note says what a member saves on one unit"
   do saving_note(Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990))
   expect result == "members save 1.99"
 ```
 
 ```text include="exercises/2/start/expected/commands/test.txt#L5-L7"
-example store.invoice "a note says what a member saves on one unit" ... FAILED
-  src/store/invoice.una:46: expect result == "members save 1.99"
+test store.invoice "a note says what a member saves on one unit" ... FAILED
+  src/store/invoice.una:50: expect result == "members save 1.99"
   it is false, with `result` = `""`
 ```
 
@@ -1341,7 +1368,7 @@ Then import it in the invoice, and use it:
 ### Exercise 3: a members' price that both modules need
 
 ::::exercise
-The money module gains a helper that writes a members' price as text, `format_member`, with an example of its own. To call `member_price`, `store.money` now imports `store.pricing`, and the package no longer checks:
+The money module gains a helper that writes a members' price as text, `format_member`, with a test of its own. To call `member_price`, `store.money` now imports `store.pricing`, and the package no longer checks:
 
 ```una include="exercises/3/start/src/store/money.una#L1-L12" title="exercises/3/start/src/store/money.una"
 module store.money
@@ -1359,7 +1386,7 @@ pub format_member(cents: Cents) -> Text = format(member_price(cents))
 ```
 
 ```una include="exercises/3/start/src/store/money.una#L32-L34" title="exercises/3/start/src/store/money.una"
-example "a member's price, as a person reads it"
+test "a member's price, as a person reads it"
   do format_member(1990)
   expect result == "17.91"
 ```
@@ -1368,16 +1395,16 @@ example "a member's price, as a person reads it"
 error U1003 at src/store/money.una:3:8: import cycle between modules `store.money` and `store.pricing`
 ```
 
-Make the package check again, and keep `format_member` and its example, so that `una test .` runs all nine examples and they pass.
+Make the package check again, and keep `format_member` and its test, so that `una test .` runs all nine tests and they pass.
 
 :::hint
-*Hint:* `store.pricing` already imports `store.money`, for `Cents`. Ask which module can see both `format` and `member_price` without a new cycle, and move the function there, with its example. Then `store.money` needs no import at all.
+*Hint:* `store.pricing` already imports `store.money`, for `Cents`. Ask which module can see both `format` and `member_price` without a new cycle, and move the function there, with its test. Then `store.money` needs no import at all.
 :::
 
 Check your answer with `una test .`.
 
 :::answer Answer (*check, run, test*; `exercises/3/answer`).
-Take the helper and its example out of `store.money`, with the import it needed:
+Take the helper and its test out of `store.money`, with the import it needed:
 
 ```diff include="exercises/3/start..exercises/3/answer:src/store/money.una" context="1" title="src/store/money.una"
 --- a/src/store/money.una
@@ -1396,7 +1423,7 @@ Take the helper and its example out of `store.money`, with the import it needed:
 @@ -30,5 +25 @@
    expect result == "-1.50"
 -
--example "a member's price, as a person reads it"
+-test "a member's price, as a person reads it"
 -  do format_member(1990)
 -  expect result == "17.91"
 ```
@@ -1416,23 +1443,23 @@ Put them in `store.pricing`, which takes `format` from `store.money` next to `Ce
 +--- What a member pays, as a person reads it.
 +pub format_member(cents: Cents) -> Text = format(member_price(cents))
 +
- example "members pay 10 percent less"
+ test "members pay 10 percent less"
 @@ -26 +29,5 @@
    expect result == 199
 +
-+example "a member's price, as a person reads it"
++test "a member's price, as a person reads it"
 +  do format_member(1990)
 +  expect result == "17.91"
 ```
 
-The imports again go one way only: `store.pricing` uses `store.money`, and `store.money` uses nothing. The example moved with the function it tests, so it is now listed under `store.pricing`:
+The imports again go one way only: `store.pricing` uses `store.money`, and `store.money` uses nothing. The test moved with the function it checks, so it is now listed under `store.pricing`:
 
 ```text include="exercises/3/answer/expected/commands/test.txt#L8-L12"
-example store.pricing "members pay 10 percent less" ... ok
-example store.pricing "the discount rounds down" ... ok
-example store.pricing "a member's price, as a person reads it" ... ok
+test store.pricing "members pay 10 percent less" ... ok
+test store.pricing "the discount rounds down" ... ok
+test store.pricing "a member's price, as a person reads it" ... ok
 
-9 examples: 9 passed, 0 failed
+9 tests: 9 passed, 0 failed
 ```
 :::
 ::::
@@ -1465,15 +1492,15 @@ The compact rule: *one module per file, named by its path; take each declaration
 - Declarations are private by default. Mark `pub` only what other modules need, with a doc comment and its whole header written.
 - Import each declaration you use by name. A sum kind brings its variants, and a record its constructor and fields.
 - Keep the imports a graph with no cycle, and let `una fmt` keep them sorted.
-- `una.toml` has a fixed set of tables and keys; an unknown one is U7002. A package imports only its own modules, `std.host` and `std.testing`.
-- `verification.lock` pins the solver, so every machine gets the same result: copy it, do not edit it.
-- Keep each module's examples in the module; `una test .` runs those of every module, after one check of the whole package.
+- `ita.una` has a head and a fixed set of sections, in a fixed order; an unknown or misspelt line is U7008. Without `needs`, a package imports only its own and the standard modules.
+- `ita.lock` pins the solver, so every machine gets the same result: `una ita lock` writes it, and you never edit it.
+- Keep each module's tests in the module; `una test .` runs those of every module, after one check of the whole package.
 :::
 
 ### Reference
 
 :::reference
-- Construct and configuration pages: [modules and imports](/docs/language/modules/), [`kind`](/docs/language/types/kind/), [`where`](/docs/language/types/where/), [`example`](/docs/language/examples/example/), [canonical form](/docs/language/canonical-form/), [`una.toml`](/docs/configure/), [`[package] name`](/docs/configure/package/name/), [`[package] version`](/docs/configure/package/version/), [`[package] edition`](/docs/configure/package/edition/), [`[run] entry`](/docs/configure/run/entry/), [`[run] grants`](/docs/configure/run/grants/), [`[labels] categories`](/docs/configure/labels/categories/), [`[trusted] modules`](/docs/configure/trusted/modules/), [`[escape_budget] checked_per_module`](/docs/configure/escape-budget/checked-per-module/), [`verification.lock`](/docs/configure/verification-lock/)
-- Diagnostics: [U1001](/docs/errors/U1001/), [U1002](/docs/errors/U1002/), [U1003](/docs/errors/U1003/), [U1004](/docs/errors/U1004/), [U1005](/docs/errors/U1005/), [U1008](/docs/errors/U1008/), [U1009](/docs/errors/U1009/), [U3012](/docs/errors/U3012/), [U5001](/docs/errors/U5001/), [U5002](/docs/errors/U5002/), [U5003](/docs/errors/U5003/), [U7001](/docs/errors/U7001/), [U7002](/docs/errors/U7002/), [U7004](/docs/errors/U7004/)
+- Construct and configuration pages: [modules and imports](/docs/language/modules/), [`kind`](/docs/language/types/kind/), [`where`](/docs/language/types/where/), [`test`](/docs/language/examples/test/), [canonical form](/docs/language/canonical-form/), [`ita.una`](/docs/configure/ita/manifest/), [`ita.lock`](/docs/configure/ita/lock/), [`una ita`](/docs/configure/ita/commands/), [path dependencies](/docs/configure/ita/path-dependencies/), [`version`](/docs/configure/package/version/), [`edition`](/docs/configure/package/edition/), [`entry`](/docs/configure/run/entry/), [`grants`](/docs/configure/run/grants/), [`labels`](/docs/configure/labels/categories/), [`trusted`](/docs/configure/trusted/modules/), [`escapes`](/docs/configure/escape-budget/checked-per-module/)
+- Diagnostics: [U1001](/docs/errors/U1001/), [U1002](/docs/errors/U1002/), [U1003](/docs/errors/U1003/), [U1004](/docs/errors/U1004/), [U1005](/docs/errors/U1005/), [U1008](/docs/errors/U1008/), [U1009](/docs/errors/U1009/), [U3012](/docs/errors/U3012/), [U5001](/docs/errors/U5001/), [U5002](/docs/errors/U5002/), [U5003](/docs/errors/U5003/), [U7001](/docs/errors/U7001/), [U7008](/docs/errors/U7008/), [U7009](/docs/errors/U7009/)
 - Specification: [diagnostics, the command line and project files](/docs/spec/13-diagnostics-and-abi/), [grammar](/docs/spec/02-grammar/), [static semantics](/docs/spec/10-static-semantics/), [functions and contracts](/docs/spec/04-functions-and-contracts/), [canonical form](/docs/spec/15-canonical-form/), [verification](/docs/spec/12-verification/)
 :::

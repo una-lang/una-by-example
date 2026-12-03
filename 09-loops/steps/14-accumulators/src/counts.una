@@ -8,7 +8,7 @@ kind Shelf
 --- The units customers ask for over `weeks` weeks, at `per_week` units a week: a sum.
 pub demand(weeks: Int, per_week: Int) -> Int
 =
-  let edit total = 0
+  var total = 0
   for week in 1..weeks
     total = total + per_week
   total
@@ -16,7 +16,7 @@ pub demand(weeks: Int, per_week: Int) -> Int
 --- How many dashes a SKU holds: a count.
 pub dashes_in(sku: Text) -> Int
 =
-  let edit count = 0
+  var count = 0
   for character in sku.chars()
     if character == "-"
       count = count + 1
@@ -26,7 +26,7 @@ pub dashes_in(sku: Text) -> Int
 --- grows.
 pub spaced(sku: Text) -> Text
 =
-  let edit sign = ""
+  var sign = ""
   for character in sku.chars()
     sign = "{sign}{character} "
   sign.trim
@@ -34,7 +34,7 @@ pub spaced(sku: Text) -> Text
 --- Whether a SKU holds a digit: a flag that a turn may set.
 pub has_digit(sku: Text) -> Bool
 =
-  let edit found = false
+  var found = false
   for character in sku.chars()
     if character.is_digits()
       found = true
@@ -43,7 +43,7 @@ pub has_digit(sku: Text) -> Bool
 --- A shelf after `weeks` deliveries of `per_delivery` units: one field of a record changes.
 pub after_deliveries(shelf: Shelf, weeks: Int, per_delivery: Int) -> Shelf
 =
-  let edit restocked = shelf
+  var restocked = shelf
   for week in 1..weeks
     restocked.units = restocked.units + per_delivery
   restocked
@@ -52,8 +52,8 @@ pub after_deliveries(shelf: Shelf, weeks: Int, per_delivery: Int) -> Shelf
 --- was computed before the first turn, so the change does not add a turn.
 pub turns_taken(last: Int) -> Int
 =
-  let edit end = last
-  let edit turns = 0
+  var end = last
+  var turns = 0
   for aisle in 1..end
     end = end + 1
     turns = turns + 1
@@ -63,14 +63,14 @@ pub turns_taken(last: Int) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = "LAMP-01-BR"
-  let rug = "RUG-07"
-  let card = "GIFTCARD"
+  const lamp = "LAMP-01-BR"
+  const rug = "RUG-07"
+  const card = "GIFTCARD"
   @console.print("demand over 4 weeks: {demand(4, per_week: 5)}")
   @console.print("demand over 0 weeks: {demand(0, per_week: 5)}")
   @console.print("dashes in {lamp}: {dashes_in(lamp)}")
   @console.print("sign: [{spaced(rug)}]")
   @console.print("a digit in {rug}: {has_digit(rug)}, in {card}: {has_digit(card)}")
-  let shelf = after_deliveries(Shelf(aisle: 3, units: 4), weeks: 2, per_delivery: 6)
+  const shelf = after_deliveries(Shelf(aisle: 3, units: 4), weeks: 2, per_delivery: 6)
   @console.print("aisle {shelf.aisle}: {shelf.units} units")
   @console.print("turns of 1..3: {turns_taken(3)}")

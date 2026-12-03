@@ -1,9 +1,9 @@
-[U7002] Error: `version` must be a string, not an integer
-   ╭─[ una.toml:4:11 ]
+[U7008] Error: expected a version after `version`, found `2`
+   ╭─[ ita.una:3:11 ]
    │
- 4 │ version = 2
+ 3 │   version 2
    │           ┬
-   │           ╰── `version` must be a string, not an integer
+   │           ╰── expected a version after `version`, found `2`
    │
-   │ Note: run `una explain U7002` for an explanation
+   │ Note: run `una explain U7008` for an explanation
 ───╯

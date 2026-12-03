@@ -1,7 +1,7 @@
 --- a/src/counts.una
 +++ b/src/counts.una
 @@ -11,6 +11,7 @@
-   let edit total = 0
+   var total = 0
    for week in 1..weeks
      total = total + per_week
 +    week = week + 1

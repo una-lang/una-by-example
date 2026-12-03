@@ -4,7 +4,7 @@ module signs
 --- cuts one character out of the SKU, at a position the range keeps inside it.
 pub spaced(sku: Text) -> Text
 =
-  let edit sign = ""
+  var sign = ""
   for position in 0..sku.len
     sign = "{sign}{sku.slice(start: position, end: position + 1)} "
   sign.trim
@@ -15,7 +15,7 @@ pub spaced(sku: Text) -> Text
 pub boxes(weeks: Int, units: Int, per_box: Int) -> Int
   requires per_box >= 1
 =
-  let edit count = 0
+  var count = 0
   for week in 1..weeks
     count = count + (units + per_box - 1) / per_box
   count
@@ -24,6 +24,6 @@ pub boxes(weeks: Int, units: Int, per_box: Int) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let rug = "RUG-07"
+  const rug = "RUG-07"
   @console.print("[{spaced(rug)}]")
   @console.print("{boxes(3, units: 25, per_box: 12)} boxes")

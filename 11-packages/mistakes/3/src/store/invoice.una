@@ -25,18 +25,22 @@ format(quantity: Int) -> Text = "{quantity} x"
 --- One line of the invoice, as text, with the members' price of one unit.
 pub describe(line: OrderLine, product: Product) -> Text
 =
-  let total = line_cents(product.cents, quantity: line.quantity)
-  let member = member_price(product.cents)
+  const total = line_cents(product.cents, quantity: line.quantity)
+  const member = member_price(product.cents)
   "{line.quantity} x {product.name} at {format(product.cents)} (members {format(member)}): {format(total)}"
 
-example "a known SKU is found"
-  do product_of(OrderLine(sku: "LAMP-01", quantity: 2), catalog: [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)])
+test "a known SKU is found"
+  do product_of(OrderLine(sku: "LAMP-01", quantity: 2),
+    catalog: [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)]
+  )
   expect result.name == "Desk lamp"
 
-example "a line shows the members' price of one unit"
-  do describe(OrderLine(sku: "LAMP-01", quantity: 2), product: Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990))
+test "a line shows the members' price of one unit"
+  do describe(OrderLine(sku: "LAMP-01", quantity: 2),
+    product: Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)
+  )
   expect result == "2 x Desk lamp at 19.90 (members 17.91): 39.80"
 
-example "an unknown SKU is UnknownSku"
+test "an unknown SKU is UnknownSku"
   do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: [])
   expect fails UnknownSku

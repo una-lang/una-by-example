@@ -2,7 +2,7 @@
 +++ b/src/shelf.una
 @@ -8,7 +8,7 @@
  =
-   let edit stock: Units = start
+   var stock: Units = start
    for week in 1..weeks
 -    stock = stock - per_week
 +    stock = if stock >= per_week then stock - per_week else 0

@@ -284,7 +284,8 @@ COMMAND = re.compile(
 )
 
 # What a package's ita.una may hold (spec/30 §2), as its una.toml may hold MANIFEST_TABLES: a
-# head with `version` and `edition` only, then these sections. `needs` holds path dependencies
+# head with `version` and `edition` only (a `version` may also be a bare number, which una refuses
+# with U7008, so a page can show that mistake), then these sections. `needs` holds path dependencies
 # under deps/ only, each with `as`, `may` and `accept name`; `run` holds `entry` and `grants`,
 # with the grants of ITA_GRANT and no limit lines. The other sections are una's to check. The
 # ita.una of a dependency under deps/ holds its head only.
@@ -292,7 +293,7 @@ ITA_SECTIONS = ("needs", "labels", "trusted", "escapes", "boundaries", "contract
 ITA_NAME = r"[a-z][a-z0-9_]*"
 ITA_VERSION = r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?"
 ITA_HEAD = re.compile(rf"^ita {ITA_NAME}(/{ITA_NAME})?$")
-ITA_HEAD_LINE = re.compile(rf"^(version|edition) {ITA_VERSION}$")
+ITA_HEAD_LINE = re.compile(rf"^(version ({ITA_VERSION}|[0-9]+)|edition {ITA_VERSION})$")
 ITA_NEED = re.compile(rf'^{ITA_NAME}( as {ITA_NAME})? from path "deps/(?P<dir>{ITA_NAME})"$')
 ITA_CAP = rf"({ITA_NAME}\.)*[A-Z][A-Za-z0-9]*\[{ITA_NAME}(, {ITA_NAME})*\]"
 ITA_NEED_LINE = re.compile(rf"^(may {ITA_CAP}(, {ITA_CAP})*|accept name)$")
@@ -1458,6 +1459,14 @@ def self_test():
         case("a dependency with needs", False,
              lambda r, p: (edition_04(p, needs=True), write(os.path.join(p, "deps", "tags", "ita.una"), "ita tags\n  version 0.3.0\n  edition 0.4\n\n" + ITA_NEEDS)),
              "a dependency's ita.una holds its head only")
+        case("a version that is a bare number", True,
+             lambda r, p: (edition_04(p), write(os.path.join(p, "ita.una"), ITA.replace("version 0.1.0", "version 2"))))
+        case("a head line of other text", False,
+             lambda r, p: (edition_04(p), write(os.path.join(p, "ita.una"), ITA.replace("version 0.1.0", "version two"))),
+             "the head holds only `version` and `edition`")
+        case("an edition that is a bare number", False,
+             lambda r, p: (edition_04(p), write(os.path.join(p, "ita.una"), ITA.replace("edition 0.4", "edition 4"))),
+             "the head holds only `version` and `edition`")
         case("an ita lock command", True,
              lambda r, p: (edition_04(p), write(os.path.join(p, "expected", "commands", "lock.txt"), "$ una ita lock --check .\n")))
         case("an ita lock command that widens", False,

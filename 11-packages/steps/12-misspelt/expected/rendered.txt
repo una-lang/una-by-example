@@ -1,9 +1,9 @@
-[U7002] Error: unknown key `checked_per_modules` in [escape_budget]
-    ╭─[ una.toml:18:1 ]
+[U7008] Error: a line of `escapes` is `checked per module <n>`
+    ╭─[ ita.una:12:3 ]
     │
- 18 │ checked_per_modules = 1
-    │ ─────────┬─────────
-    │          ╰─────────── unknown key `checked_per_modules` in [escape_budget]
+ 12 │   checked per modules 1
+    │   ──────────┬──────────
+    │             ╰──────────── a line of `escapes` is `checked per module <n>`
     │
-    │ Note: run `una explain U7002` for an explanation
+    │ Note: run `una explain U7008` for an explanation
 ────╯

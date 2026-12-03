@@ -28,7 +28,7 @@ pub next_two(aisle: Int) -> Unit
 pub last_codes() -> Unit
   uses @console: Console[print]
 =
-  let first: U8 = 254
+  const first: U8 = 254
   @console.print("codes from {first}:")
   for code in first..255
     @console.print("  code {code}")

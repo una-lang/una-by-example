@@ -1,7 +1,7 @@
 ---
 learn: "10"
 title: Collections
-editions: ["0.2"]
+editions: ["0.5"]
 codes: [U0007, U0101, U2001, U2007, U2010, U2020, U2025, U3001, U3003, U3007, U3009]
 time: 70
 builds: A daily sales report that reads order lines from JSON, groups them by category and sums them up
@@ -12,7 +12,7 @@ nav: ["Lists", "Functions as values", "map, filter and fold", "Maps", "JSON", "D
 
 # 10 Collections
 
-Most of a working program handles data in groups: the lines of an order, the products of a catalog, the stock of each SKU, a batch of records that arrives as JSON text. A group of values held as one value is a **collection**. This chapter teaches the two collections Una has today, the list and the map. It also shows how to pass a function as a value, so that one call can apply a rule to every element of a list, and how to read and write JSON. It ends with a report that a store runs at the end of each day.
+Most of a working program handles data in groups: the lines of an order, the products of a catalog, the stock of each SKU, a batch of records that arrives as JSON text. A group of values held as one value is a **collection**. This chapter teaches the two collections that every module has without an import, the list and the map. It also shows how to pass a function as a value, so that one call can apply a rule to every element of a list, and how to read and write JSON. It ends with a report that a store runs at the end of each day.
 
 ## What you'll build
 
@@ -46,7 +46,7 @@ Una makes each of these visible:
 
 :::steps
 1. **Collections are values.** `append` gives back a new list, and `with` a new map. A function that receives your list cannot change it, unless the call says so with `edit` ([section 16.2](/learn/memory/#s16-2)).
-2. **A change is marked where it happens.** A name that changes is declared `let edit`, as in [section 9.2](/learn/loops/#s9-2), and a call that changes a map in place is written `edit stock.set(...)`.
+2. **A change is marked where it happens.** A name that changes is declared `var`, as in [section 9.2](/learn/loops/#s9-2), and a call that changes a map in place is written `edit stock.set(...)`.
 3. **Absence is a type.** `first`, `at`, `get` and `first_where` give an `Option`, which you met in [section 7.1](/learn/failure/#s7-1), so the code says what happens when nothing is found.
 4. **A function you pass keeps its promises.** The type of a function parameter says whether the function may fail or print, so a rule you hand to `map` cannot do more than its type allows.
 5. **JSON is a sum kind.** A parsed value is a `Json`, with one variant for each kind of JSON value, and reading a field is a `when` and a lookup.
@@ -93,7 +93,7 @@ pub main() -> Unit
 
 It works for a cart of exactly three lines. A cart of four lines needs another function, with four parameters, and a cart of one line a third. A real cart may hold any number of lines, and the program learns that number only when it runs. A list solves that: `List[Int]` is one type for any number of quantities, so one name and one parameter hold the whole cart, and the functions of this chapter work on it whatever its length.
 
-Each example of this chapter is a package, made as [chapter 2](/learn/numbers/#each-step-is-a-package) explains, and the chapter's download, `10-collections.tar.gz`, holds them all. Every package of this chapter uses edition `0.2`, the edition that brings maps, `sort`, `set`, JSON and the functions that take failing functions; a package of edition `0.1` has none of them.
+Each example of this chapter is a package, made as [chapter 2](/learn/numbers/#each-step-is-a-package) explains, and the chapter's download, `10-collections.tar.gz`, holds them all. Every package of this chapter uses edition `0.5`. Maps, `sort`, `set`, JSON and the functions that take failing functions came with edition `0.2`; a package of edition `0.1` has none of them.
 
 ### How to write a list: a cart and its receipt
 
@@ -106,12 +106,12 @@ module cart
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let quantities = [2, 1, 3]
-  let more = quantities.append(item: 4)
+  const quantities = [2, 1, 3]
+  const more = quantities.append(item: 4)
   @console.print("{quantities} then {more}")
   @console.print("{more.len} lines, {more.sum()} units")
   @console.print("a line of 3 units: {more.contains(item: 3)}")
-  let skus = ["RUG-07", "LAMP-01", "DESK-02"]
+  const skus = ["RUG-07", "LAMP-01", "DESK-02"]
   @console.print(receipt(skus))
 
 --- The SKUs of a cart in the order a receipt lists them.
@@ -153,7 +153,7 @@ kind CartLine
 --- The total of a cart in cents: one turn of the loop for each line.
 total(lines: List[CartLine]) -> Int
 =
-  let edit sum = 0
+  var sum = 0
   for line in lines
     sum = sum + line.quantity * line.cents
   sum
@@ -164,19 +164,19 @@ total(lines: List[CartLine]) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let skus = ["LAMP-01", "RUG-07", "DESK-02"]
+  const skus = ["LAMP-01", "RUG-07", "DESK-02"]
   for sku in skus
     @console.print("on the shelf list: {sku}")
-  let lamp = CartLine(sku: "LAMP-01", quantity: 2, cents: 1990)
-  let rug = CartLine(sku: "RUG-07", quantity: 1, cents: 4500)
-  let cart = [lamp, rug]
+  const lamp = CartLine(sku: "LAMP-01", quantity: 2, cents: 1990)
+  const rug = CartLine(sku: "RUG-07", quantity: 1, cents: 4500)
+  const cart = [lamp, rug]
   for line in cart
     if line.quantity >= 2
       @console.print("{line.sku}: {line.quantity} units, bulk")
     else
       @console.print("{line.sku}: {line.quantity} unit")
   @console.print("total: {total(cart)} cents")
-  let empty: List[CartLine] = []
+  const empty: List[CartLine] = []
   for line in empty
     @console.print("never printed: {line.sku}")
   @console.print("an empty cart: {total(empty)} cents")
@@ -205,11 +205,11 @@ label DESK-02-L
 
 #### One element at a time
 
-`for sku in skus` runs `@console.print` three times, once for each SKU, in the order of the list. `sku` is a new name in each turn, and it exists only inside the loop's body. It is a plain name: the body cannot assign it, since it is not `let edit`.
+`for sku in skus` runs `@console.print` three times, once for each SKU, in the order of the list. `sku` is a new name in each turn, and it exists only inside the loop's body. It is a constant name: the body cannot assign it, since it is not a `var`.
 
 #### A running total over a list
 
-`total` is the pattern of [section 9.2](/learn/loops/#s9-2) over a list: a `let edit` name declared before the loop, `sum`, updated at each turn, and given back after the loop. Here each turn adds what one line costs, its quantity times its price: 2 × 1990 + 1 × 4500 = 8480.
+`total` is the pattern of [section 9.2](/learn/loops/#s9-2) over a list: a `var` name declared before the loop, `sum`, updated at each turn, and given back after the loop. Here each turn adds what one line costs, its quantity times its price: 2 × 1990 + 1 × 4500 = 8480.
 
 #### A choice at each turn
 
@@ -236,7 +236,7 @@ kind Size = Small | Medium | Large
 recount(counts: List[Int], position: Int, counted: Int) -> List[Int]
   requires 0 <= position and position < counts.len
 =
-  let edit fixed = counts
+  var fixed = counts
   edit fixed.set(index: position, item: counted)
   fixed
 ```
@@ -244,10 +244,10 @@ recount(counts: List[Int], position: Int, counted: Int) -> List[Int]
 #### Literals: empty, of values, of variants, of lists
 
 ```una include="steps/04-list-forms/src/shelf.una#L18-L22" title="steps/04-list-forms/src/shelf.una"
-  let empty: List[Text] = []
-  let counts = [4, 0, 7]
-  let sizes = [Large, Small, Medium]
-  let aisles = [[1, 2], [3]]
+  const empty: List[Text] = []
+  const counts = [4, 0, 7]
+  const sizes = [Large, Small, Medium]
+  const aisles = [[1, 2], [3]]
   @console.print("{empty.len} {counts.len} {sizes.len} {aisles.len}")
 ```
 
@@ -255,7 +255,7 @@ recount(counts: List[Int], position: Int, counted: Int) -> List[Int]
 0 3 3 2
 ```
 
-- `[]` is the empty list. It has no element to take a type from, so you write the type on the name: `let empty: List[Text] = []`.
+- `[]` is the empty list. It has no element to take a type from, so you write the type on the name: `const empty: List[Text] = []`.
 - `[4, 0, 7]` is a `List[Int]`, and its type comes from its elements.
 - `[Large, Small, Medium]` holds variants of the sum kind `Size`, so it is a `List[Size]`.
 - `[[1, 2], [3]]` is a list whose elements are lists: a `List[List[Int]]`, here two aisles with their shelf numbers.
@@ -289,7 +289,7 @@ Some(4) Some(7) None None
 #### Searching and adding up: `contains`, `sum` and `join`
 
 ```una include="steps/04-list-forms/src/shelf.una#L25-L26" title="steps/04-list-forms/src/shelf.una"
-  let receipt = empty.join(separator: ", ")
+  const receipt = empty.join(separator: ", ")
   @console.print("{counts.contains(item: 0)} {counts.sum()} '{receipt}'")
 ```
 
@@ -323,7 +323,7 @@ true 11 ''
 [4, 5, 7] [4, 0, 7]
 ```
 
-`recount` copies its parameter into `let edit fixed`, a name it may change, then writes `edit fixed.set(index: position, item: counted)`. The word `edit` before the call marks the line where `fixed` changes: `set` takes its list as an `edit` parameter, which [section 16.2](/learn/memory/#s16-2) explains. `set` has a precondition, a position that exists: `0 <= index and index < xs.len`. So `recount` states the same condition in its `requires` line ([section 5.1](/learn/contracts/#s5-1)), and each caller of `recount` must meet it. The caller's `counts` keeps its values: the copy changed, not the original.
+`recount` copies its parameter into `var fixed`, a name it may change, then writes `edit fixed.set(index: position, item: counted)`. The word `edit` before the call marks the line where `fixed` changes: `set` takes its list as an `edit` parameter, which [section 16.2](/learn/memory/#s16-2) explains. `set` has a precondition, a position that exists: `0 <= index and index < xs.len`. So `recount` states the same condition in its `requires` line ([section 5.1](/learn/contracts/#s5-1)), and each caller of `recount` must meet it. The caller's `counts` keeps its values: the copy changed, not the original.
 
 #### Comparing lists: `==`
 
@@ -347,21 +347,21 @@ A list holds values of one type. Write a count as a word in the middle of a list
 --- a/src/shelf.una
 +++ b/src/shelf.una
 @@ -18,3 +18,3 @@
-   let empty: List[Text] = []
--  let counts = [4, 0, 7]
-+  let counts = [4, "zero", 7]
-   let sizes = [Large, Small, Medium]
+   const empty: List[Text] = []
+-  const counts = [4, 0, 7]
++  const counts = [4, "zero", 7]
+   const sizes = [Large, Small, Medium]
 ```
 
 `una check .` reports:
 
 ```text include="steps/05-mixed-list/expected/rendered.txt"
 [U2001] Error: expected `Int`, found `Text`
-    ╭─[ src/shelf.una:19:20 ]
+    ╭─[ src/shelf.una:19:22 ]
     │
- 19 │   let counts = [4, "zero", 7]
-    │                    ───┬──
-    │                       ╰──── expected `Int`, found `Text`
+ 19 │   const counts = [4, "zero", 7]
+    │                      ───┬──
+    │                         ╰──── expected `Int`, found `Text`
     │
     │ Note: run `una explain U2001` for an explanation
 ────╯
@@ -371,7 +371,7 @@ The first line names the problem: an element was expected to be an `Int`, and a 
 
 #### A list is a value
 
-A list never changes behind your back. `append` and `sort` give back new lists, and the list you called them on keeps its elements. A function that receives a list cannot change the caller's list: `recount` changed its own copy. A name changes only where the code says so: with `let edit` and an assignment, or with `edit` before a call.
+A list never changes behind your back. `append` and `sort` give back new lists, and the list you called them on keeps its elements. A function that receives a list cannot change the caller's list: `recount` changed its own copy. A name changes only where the code says so: with `var` and an assignment, or with `edit` before a call.
 
 #### Positions and absence
 
@@ -401,7 +401,7 @@ Positions count from 0, so the last element of a list of length n is at position
 Read the two lines, and predict what they print before you open the answer:
 
 ```una include="steps/04-list-forms/src/shelf.una#L30-L31" title="steps/04-list-forms/src/shelf.una"
-  let shelf = [3, 1, 2]
+  const shelf = [3, 1, 2]
   @console.print("{shelf.append(item: 1).sort()} {shelf.len}")
 ```
 
@@ -417,7 +417,7 @@ Read the two lines, and predict what they print before you open the answer:
 
 ### What a function value is
 
-So far, a function was something you call. In Una, a function is also a **value**, like a number or a text: you can pass it to another function as an argument, name it with `let`, and get it back as a result. Think of a recipe card. You can follow it yourself, but you can also hand the card to someone else and let them follow it when the time comes. Passing a function is handing over the card.
+So far, a function was something you call. In Una, a function is also a **value**, like a number or a text: you can pass it to another function as an argument, name it with `const`, and get it back as a result. Think of a recipe card. You can follow it yourself, but you can also hand the card to someone else and let them follow it when the time comes. Passing a function is handing over the card.
 
 Two new terms name the parts:
 
@@ -488,10 +488,10 @@ Pass a declared function by its name, without parentheses: `priced(2_050, rule: 
 
 #### A lambda with its types written
 
-Where nothing says what a lambda's parameters are, write their types, as in a header. A lambda named with `let` needs them:
+Where nothing says what a lambda's parameters are, write their types, as in a header. A lambda named with `const` needs them:
 
 ```una include="steps/08-function-forms/src/promotions.una#L17-L18" title="steps/08-function-forms/src/promotions.una"
-  let clearance = fn(cents: Int) -> cents - 500
+  const clearance = fn(cents: Int) -> cents - 500
   @console.print("clearance: {clearance(2_000)}")
 ```
 
@@ -530,8 +530,8 @@ percent_off(percent: Int) -> fn(Int) -> Int = fn(cents) -> cents * (100 - percen
 ```
 
 ```una include="steps/08-function-forms/src/promotions.una#L14-L16" title="steps/08-function-forms/src/promotions.una"
-  let ten_off = percent_off(10)
-  let quarter_off = percent_off(25)
+  const ten_off = percent_off(10)
+  const quarter_off = percent_off(25)
   @console.print("10 off: {ten_off(2_000)}, 25 off: {quarter_off(2_000)}")
 ```
 
@@ -561,7 +561,7 @@ pub main() -> Unit
 =
   @console.print("{priced(2_050, rule: ends_in_99)}")
   @console.print("{priced(2_050, rule: fn(cents) -> cents - 500)}")
-  let markup = 120
+  const markup = 120
   @console.print("{priced(2_050, rule: fn(cents) -> cents * markup / 100)}")
 ```
 
@@ -605,9 +605,9 @@ listed(sku: Text) -> Int
 pub total_with(skus: List[Text], price: fn(Text) -> Int) -> Int
   fails of price
 =
-  let edit total = 0
+  var total = 0
   for sku in skus
-    let cents = price(sku)
+    const cents = price(sku)
       if error pass
     total = total + cents
   total
@@ -616,23 +616,25 @@ pub total_with(skus: List[Text], price: fn(Text) -> Int) -> Int
 pub strict_total(skus: List[Text], price: fn(Text) -> Int fails PriceError) -> Int
   fails PriceError
 =
-  let edit total = 0
+  var total = 0
   for sku in skus
-    let cents = price(sku)
+    const cents = price(sku)
       if error pass
     total = total + cents
   total
 ```
 
-```una include="steps/10-fails-of/src/prices.una#L44-L53" title="steps/10-fails-of/src/prices.una"
-  let cart = ["LAMP-01", "GIFT-50"]
-  let flat = total_with(cart, price: fn(sku) -> 500)
-  let no_gifts = total_with(cart, price: fn(sku) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500)
+```una include="steps/10-fails-of/src/prices.una#L44-L55" title="steps/10-fails-of/src/prices.una"
+  const cart = ["LAMP-01", "GIFT-50"]
+  const flat = total_with(cart, price: fn(sku) -> 500)
+  const no_gifts = total_with(cart,
+    price: fn(sku) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
+  )
     if error use -1
-  let known = total_with(["LAMP-01", "DESK-02"], price: listed)
+  const known = total_with(["LAMP-01", "DESK-02"], price: listed)
     if error use -1
   @console.print("{flat} {no_gifts} {known}")
-  let strict = strict_total(["LAMP-01"], price: fn(sku) -> 500)
+  const strict = strict_total(["LAMP-01"], price: fn(sku) -> 500)
     if error use -1
   @console.print("strict: {strict}")
 ```
@@ -654,29 +656,31 @@ A function type may also say that the function fails: `fn(Text) -> Int fails Pri
 
 #### A failing lambda is passed, never kept
 
-A lambda that can fail exists only as an argument: it can be passed, but not named with `let`, given back as a result or stored in a record. Name the gift-card rule with `let` before passing it:
+A lambda that can fail exists only as an argument: it can be passed, but not named with `const`, given back as a result or stored in a record. Name the gift-card rule with `const` before passing it:
 
 ```diff include="steps/10-fails-of..steps/11-failing-lambda-let:src/prices.una" context="1" title="src/prices.una"
 --- a/src/prices.una
 +++ b/src/prices.una
-@@ -45,3 +45,4 @@
-   let flat = total_with(cart, price: fn(sku) -> 500)
--  let no_gifts = total_with(cart, price: fn(sku) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500)
-+  let no_gifts_rule = fn(sku: Text) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
-+  let no_gifts = total_with(cart, price: no_gifts_rule)
+@@ -45,5 +45,4 @@
+   const flat = total_with(cart, price: fn(sku) -> 500)
+-  const no_gifts = total_with(cart,
+-    price: fn(sku) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
+-  )
++  const no_gifts_rule = fn(sku: Text) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
++  const no_gifts = total_with(cart, price: no_gifts_rule)
      if error use -1
 ```
 
 ```text include="steps/11-failing-lambda-let/expected/rendered.txt#L1-L6"
 [U3009] Error: this code declares no error kind, so it cannot fail with `NoPrice`; declare `fails` in its header
-    ╭─[ src/prices.una:46:86 ]
+    ╭─[ src/prices.una:46:88 ]
     │
- 46 │   let no_gifts_rule = fn(sku: Text) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
-    │                                                                                      ───┬───
-    │                                                                                         ╰───── this code declares no error kind, so it cannot fail with `NoPrice`; declare `fails` in its header
+ 46 │   const no_gifts_rule = fn(sku: Text) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
+    │                                                                                        ───┬───
+    │                                                                                           ╰───── this code declares no error kind, so it cannot fail with `NoPrice`; declare `fails` in its header
 ```
 
-The message says that the code declares no error kind: a lambda named with `let` has no type that lets it fail, so it is pure, and its `fail` is refused. Write the lambda at the call, or declare a named function with `fails PriceError` and pass its name.
+The message says that the code declares no error kind: a lambda named with `const` has no type that lets it fail, so it is pure, and its `fail` is refused. Write the lambda at the call, or declare a named function with `fails PriceError` and pass its name.
 
 ### A promotion that cannot overcharge
 
@@ -695,12 +699,12 @@ pub promoted(charge: Int, promotion: fn(Int) -> Int) -> Int
   max(0, b: min(promotion(charge), b: charge))
 ```
 
-```una include="steps/12-shipping-quotes/src/shipping.una#L71-L76" title="steps/12-shipping-quotes/src/shipping.una"
-  let charge = quote(4_500, grams: 3_200, zone: 3)
+```una include="steps/12-shipping-quotes/src/shipping.una#L73-L78" title="steps/12-shipping-quotes/src/shipping.una"
+  const charge = quote(4_500, grams: 3_200, zone: 3)
   show(1044, charge)
-  let weekend = promoted(charge, promotion: half_off)
+  const weekend = promoted(charge, promotion: half_off)
   show(1045, charge: weekend)
-  let members = promoted(lamps, promotion: fn(cents) -> cents * 80 / 100)
+  const members = promoted(lamps, promotion: fn(cents) -> cents * 80 / 100)
   show(1046, charge: members)
 ```
 
@@ -716,11 +720,11 @@ This is the design that [Why pass a function](#why-pass-a-function) asked for. `
 
 #### Where a lambda gets its types
 
-A lambda gets its parameter types from where it is used: the parameter it is passed to says `fn(Int) -> Int`, so `cents` is an `Int`. Named with `let` on its own line, a lambda has no such place, and the checker asks for the type, with U2010 ([A lambda named with `let`](#a-lambda-named-with-let-u2010), in Common mistakes). Write `fn(cents: Int) -> …`, or pass the lambda straight to the function that uses it.
+A lambda gets its parameter types from where it is used: the parameter it is passed to says `fn(Int) -> Int`, so `cents` is an `Int`. Named with `const` on its own line, a lambda has no such place, and the checker asks for the type, with U2010 ([A lambda named with `const`](#a-lambda-named-with-const-u2010), in Common mistakes). Write `fn(cents: Int) -> …`, or pass the lambda straight to the function that uses it.
 
 #### A lambda captures values
 
-A lambda may use names from around it, such as `markup` or `percent`. It **captures** them: it keeps a copy of the value each one has when the lambda is made. A later assignment to a `let edit` name does not reach a lambda made before it, and the lambda cannot assign the name itself. A lambda's parameter cannot take a name already used around it, since Una gives a name one meaning in a block ([section 9.2](/learn/loops/#s9-2)).
+A lambda may use names from around it, such as `markup` or `percent`. It **captures** them: it keeps a copy of the value each one has when the lambda is made. A later assignment to a `var` name does not reach a lambda made before it, and the lambda cannot assign the name itself. A lambda's parameter cannot take a name already used around it, since Una gives a name one meaning in a block ([section 9.2](/learn/loops/#s9-2)).
 
 #### A function type without `uses` is pure
 
@@ -758,7 +762,7 @@ The mark points at `logged`, where it is passed: it uses `@console`, which `fn(I
 
 #### A lambda's body is one expression
 
-A lambda holds one expression, on one line. A rule that needs several lines, a `let` or a clause is a named function, passed by its name. A named function can also have its own examples, which a lambda cannot.
+A lambda holds one expression, on one line. A rule that needs several lines, a `const` or a clause is a named function, passed by its name. A named function can also have its own tests, which a lambda cannot.
 
 #### Functions cannot be compared
 
@@ -771,7 +775,7 @@ A lambda holds one expression, on one line. A rule that needs several lines, a `
 
 | You want… | Use |
 | --- | --- |
-| A rule used in several places, or one worth an example | A named function, passed by its name |
+| A rule used in several places, or one worth a test | A named function, passed by its name |
 | A one-line rule used once, at the call | A lambda, `fn(x) -> …` |
 | A rule that reads a value from around the call | A lambda, which captures it |
 | A rule that needs several lines, or calls a function that can fail | A named function |
@@ -786,7 +790,7 @@ Lists use function values everywhere: `map`, `filter` and `fold`, in [section 10
 `main` in `promotions` builds one more rule out of `ten_off`:
 
 ```una include="steps/08-function-forms/src/promotions.una#L19-L20" title="steps/08-function-forms/src/promotions.una"
-  let twice = fn(cents: Int) -> ten_off(ten_off(cents))
+  const twice = fn(cents: Int) -> ten_off(ten_off(cents))
   @console.print("10 off twice: {twice(1_000)}")
 ```
 
@@ -803,8 +807,8 @@ Predict what it prints.
 Then `main` makes a lambda that reads an editable name, and changes the name:
 
 ```una include="steps/08-function-forms/src/promotions.una#L21-L24" title="steps/08-function-forms/src/promotions.una"
-  let edit markup = 120
-  let raised = fn(cents: Int) -> cents * markup / 100
+  var markup = 120
+  const raised = fn(cents: Int) -> cents * markup / 100
   markup = 200
   @console.print("markup: {raised(1_000)}, markup now {markup}")
 ```
@@ -837,7 +841,7 @@ Here are three loops over a cart: one prices each line, one leaves out the gift 
 --- What each line costs, in cents.
 line_totals(lines: List[CartLine]) -> List[Int]
 =
-  let edit totals: List[Int] = []
+  var totals: List[Int] = []
   for line in lines
     totals = totals.append(item: line.quantity * line.cents)
   totals
@@ -845,7 +849,7 @@ line_totals(lines: List[CartLine]) -> List[Int]
 --- The lines that are not gift cards.
 goods(lines: List[CartLine]) -> List[CartLine]
 =
-  let edit kept: List[CartLine] = []
+  var kept: List[CartLine] = []
   for line in lines
     if not line.sku.starts_with(prefix: "GIFT-")
       kept = kept.append(item: line)
@@ -854,7 +858,7 @@ goods(lines: List[CartLine]) -> List[CartLine]
 --- How many units the cart holds.
 units(lines: List[CartLine]) -> Int
 =
-  let edit count = 0
+  var count = 0
   for line in lines
     count = count + line.quantity
   count
@@ -879,9 +883,9 @@ with_tax(cents: Int) -> Int = cents + cents / 10
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let prices = [1990, 4500, 850]
-  let skus = ["LAMP-01", "RUG-07", "MUG-11"]
-  let empty: List[Int] = []
+  const prices = [1990, 4500, 850]
+  const skus = ["LAMP-01", "RUG-07", "MUG-11"]
+  const empty: List[Int] = []
 ```
 
 #### A new value for each element: `map(each:)`
@@ -907,9 +911,9 @@ map: [false, true, false]
 `filter` keeps the elements for which its function gives `true`, in their order. The function must give a `Bool`.
 
 ```una include="steps/14-list-functions/src/prices.una#L15-L18" title="steps/14-list-functions/src/prices.una"
-  let limit = 2000
-  let above = prices.filter(keep: fn(cents) -> cents >= limit)
-  let mugs = skus.filter(keep: fn(sku) -> sku.starts_with(prefix: "MUG"))
+  const limit = 2000
+  const above = prices.filter(keep: fn(cents) -> cents >= limit)
+  const mugs = skus.filter(keep: fn(sku) -> sku.starts_with(prefix: "MUG"))
   @console.print("filter: {above} {mugs}")
 ```
 
@@ -924,8 +928,8 @@ The first lambda reads `limit`, a name declared outside it, as it was when the l
 `fold` carries one value from the first element to the last. It starts from `initial`. At each element it calls `step` with two arguments, the value so far and the element, and the step's result becomes the new value so far. The last value is the result.
 
 ```una include="steps/14-list-functions/src/prices.una#L19-L21" title="steps/14-list-functions/src/prices.una"
-  let total = prices.fold(initial: 0, step: fn(sum, cents) -> sum + cents)
-  let top = prices.fold(initial: 0, step: fn(best, cents) -> max(best, b: cents))
+  const total = prices.fold(initial: 0, step: fn(sum, cents) -> sum + cents)
+  const top = prices.fold(initial: 0, step: fn(best, cents) -> max(best, b: cents))
   @console.print("fold: {total} and {top}")
 ```
 
@@ -940,8 +944,8 @@ The first `fold` adds up: 0 + 1990 = 1990, + 4500 = 6490, + 850 = 7340. The seco
 `first_where` gives the first element for which its function gives `true`, as an `Option`, and stops there. When no element matches, it gives `None`.
 
 ```una include="steps/14-list-functions/src/prices.una#L22-L24" title="steps/14-list-functions/src/prices.una"
-  let rug = skus.first_where(keep: fn(sku) -> sku.starts_with(prefix: "RUG"))
-  let desk = skus.first_where(keep: fn(sku) -> sku.starts_with(prefix: "DESK"))
+  const rug = skus.first_where(keep: fn(sku) -> sku.starts_with(prefix: "RUG"))
+  const desk = skus.first_where(keep: fn(sku) -> sku.starts_with(prefix: "DESK"))
   @console.print("first_where: {rug} and {desk}")
 ```
 
@@ -954,7 +958,7 @@ first_where: Some("RUG-07") and None
 The result of one call is a list, so the next call can follow it with another dot. Read a chain from left to right: keep the prices under 2000, add tax to each, and add them up.
 
 ```una include="steps/14-list-functions/src/prices.una#L25-L26" title="steps/14-list-functions/src/prices.una"
-  let cheap = prices.filter(keep: fn(cents) -> cents < 2000).map(each: with_tax).sum()
+  const cheap = prices.filter(keep: fn(cents) -> cents < 2000).map(each: with_tax).sum()
   @console.print("chained: {cheap}")
 ```
 
@@ -984,21 +988,21 @@ line_cents(line: CartLine) -> Int = line.quantity * line.cents
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = CartLine(sku: "LAMP-01", quantity: 2, cents: 1990)
-  let rug = CartLine(sku: "RUG-07", quantity: 1, cents: 4500)
-  let gift = CartLine(sku: "GIFT-50", quantity: 1, cents: 5000)
-  let cart = [lamp, rug, gift]
+  const lamp = CartLine(sku: "LAMP-01", quantity: 2, cents: 1990)
+  const rug = CartLine(sku: "RUG-07", quantity: 1, cents: 4500)
+  const gift = CartLine(sku: "GIFT-50", quantity: 1, cents: 5000)
+  const cart = [lamp, rug, gift]
   @console.print("{cart.map(each: line_cents)}")
-  let big = cart.filter(keep: fn(line) -> line.quantity >= 2)
+  const big = cart.filter(keep: fn(line) -> line.quantity >= 2)
   @console.print("{big.map(each: fn(line) -> line.sku)}")
-  let units = cart.fold(initial: 0, step: fn(sum, line) -> sum + line.quantity)
+  const units = cart.fold(initial: 0, step: fn(sum, line) -> sum + line.quantity)
   @console.print("{units} units")
   @console.print("free shipping: {ships_free(cart)}")
 
 --- Whether a cart ships for free: 10000 cents or more, not counting gift cards.
 ships_free(lines: List[CartLine]) -> Bool
 =
-  let goods = lines.filter(keep: fn(line) -> not line.sku.starts_with(prefix: "GIFT-"))
+  const goods = lines.filter(keep: fn(line) -> not line.sku.starts_with(prefix: "GIFT-"))
   goods.map(each: line_cents).sum() >= 10000
 ```
 
@@ -1030,9 +1034,9 @@ The three loops of [Why the prelude walks the list for you](#why-the-prelude-wal
 Each one has a plain answer for an empty list. `map` gives `[]`, `fold` gives its `initial` value, `first_where` gives `None`, and `sum` gives 0:
 
 ```una include="steps/14-list-functions/src/prices.una#L27-L30" title="steps/14-list-functions/src/prices.una"
-  let doubled = empty.map(each: fn(cents) -> cents * 2)
-  let counted = empty.fold(initial: 0, step: fn(sum, cents) -> sum + cents)
-  let first_big = empty.first_where(keep: fn(cents) -> cents > 0)
+  const doubled = empty.map(each: fn(cents) -> cents * 2)
+  const counted = empty.fold(initial: 0, step: fn(sum, cents) -> sum + cents)
+  const first_big = empty.first_where(keep: fn(cents) -> cents > 0)
   @console.print("empty: {doubled} {counted} {first_big}")
 ```
 
@@ -1050,21 +1054,21 @@ The function you pass must take the element's type and give what the call needs.
 --- a/src/prices.una
 +++ b/src/prices.una
 @@ -15,3 +15,3 @@
-   let limit = 2000
--  let above = prices.filter(keep: fn(cents) -> cents >= limit)
-+  let above = prices.filter(keep: fn(cents) -> cents - limit)
-   let mugs = skus.filter(keep: fn(sku) -> sku.starts_with(prefix: "MUG"))
+   const limit = 2000
+-  const above = prices.filter(keep: fn(cents) -> cents >= limit)
++  const above = prices.filter(keep: fn(cents) -> cents - limit)
+   const mugs = skus.filter(keep: fn(sku) -> sku.starts_with(prefix: "MUG"))
 ```
 
 `una check .` reports:
 
 ```text include="steps/16-filter-result/expected/rendered.txt"
 [U2001] Error: expected `Bool`, found `Int`
-    ╭─[ src/prices.una:16:48 ]
+    ╭─[ src/prices.una:16:50 ]
     │
- 16 │   let above = prices.filter(keep: fn(cents) -> cents - limit)
-    │                                                ──────┬──────
-    │                                                      ╰──────── expected `Bool`, found `Int`
+ 16 │   const above = prices.filter(keep: fn(cents) -> cents - limit)
+    │                                                  ──────┬──────
+    │                                                        ╰──────── expected `Bool`, found `Int`
     │
     │ Note: run `una explain U2001` for an explanation
 ────╯
@@ -1076,10 +1080,10 @@ The message says what `keep` must give, a `Bool`, and what the lambda gives, an 
 
 `map`, `filter`, `fold` and `first_where` declare `fails of` their function, as `total_with` of [section 10.2](#s10-2) does. So you may pass them a function that can fail, such as `listed`, and the call then takes a clause:
 
-```una include="steps/10-fails-of/src/prices.una#L54-L58" title="steps/10-fails-of/src/prices.una"
-  let found = ["LAMP-01", "DESK-02"].map(each: listed)
+```una include="steps/10-fails-of/src/prices.una#L56-L60" title="steps/10-fails-of/src/prices.una"
+  const found = ["LAMP-01", "DESK-02"].map(each: listed)
     if error use []
-  let unknown = ["LAMP-01", "VASE-03"].map(each: listed)
+  const unknown = ["LAMP-01", "VASE-03"].map(each: listed)
     if error use []
   @console.print("map: {found} {unknown}")
 ```
@@ -1092,7 +1096,7 @@ The first list has a price for each SKU. In the second, `listed` fails at `VASE-
 
 #### What a lambda can see
 
-A lambda sees the values of the names around it as they were when it was made, and it cannot assign a `let edit` name outside it: its body is one expression, not a list of steps. To build up a value, use `fold`, or a `for` loop.
+A lambda sees the values of the names around it as they were when it was made, and it cannot assign a `var` name outside it: its body is one expression, not a list of steps. To build up a value, use `fold`, or a `for` loop.
 
 ### A function over the list, or a loop
 
@@ -1105,8 +1109,8 @@ A lambda sees the values of the names around it as they were when it was made, a
 | Some of the elements | `filter` |
 | One element, the first that matches | `first_where` |
 | A total of integers | `map`, then `sum()` |
-| One value built from all the elements | `fold`, or `for` with `let edit` |
-| Several results at once, or a step with an `if` and a few lines | `for` with `let edit` |
+| One value built from all the elements | `fold`, or `for` with `var` |
+| Several results at once, or a step with an `if` and a few lines | `for` with `var` |
 | A step for each element that prints | `for` |
 :::
 
@@ -1117,8 +1121,8 @@ The rows with two answers have two right answers. Choose the one a reader follow
 Predict what this prints before you open the answer:
 
 ```una include="steps/14-list-functions/src/prices.una#L31-L33" title="steps/14-list-functions/src/prices.una"
-  let picked = [5, 12, 8].filter(keep: fn(units) -> units > 6).map(each: fn(units) -> units * 2)
-  let longest = skus.fold(initial: 0, step: fn(best, sku) -> max(best, b: sku.len))
+  const picked = [5, 12, 8].filter(keep: fn(units) -> units > 6).map(each: fn(units) -> units * 2)
+  const longest = skus.fold(initial: 0, step: fn(best, sku) -> max(best, b: sku.len))
   @console.print("question: {picked} {longest}")
 ```
 
@@ -1152,17 +1156,19 @@ kind Sale
   quantity: Int
 
 --- The units sold in one category: a walk over every sale, for each category asked.
-units_of(sales: List[Sale], category: Text) -> Int = sales.filter(keep: fn(sale) -> sale.category == category).map(each: fn(sale) -> sale.quantity).sum()
+units_of(sales: List[Sale],
+  category: Text
+) -> Int = sales.filter(keep: fn(sale) -> sale.category == category).map(each: fn(sale) -> sale.quantity).sum()
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = Sale(sku: "LAMP-01", category: "lighting", quantity: 2)
-  let rug = Sale(sku: "RUG-07", category: "textiles", quantity: 1)
-  let shade = Sale(sku: "SHADE-05", category: "lighting", quantity: 3)
-  let spade = Sale(sku: "SPADE-02", category: "garden", quantity: 4)
-  let sales = [lamp, rug, shade, spade]
-  let categories = ["lighting", "textiles"]
+  const lamp = Sale(sku: "LAMP-01", category: "lighting", quantity: 2)
+  const rug = Sale(sku: "RUG-07", category: "textiles", quantity: 1)
+  const shade = Sale(sku: "SHADE-05", category: "lighting", quantity: 3)
+  const spade = Sale(sku: "SPADE-02", category: "garden", quantity: 4)
+  const sales = [lamp, rug, shade, spade]
+  const categories = ["lighting", "textiles"]
   for category in categories
     @console.print("{category}: {units_of(sales, category: category)}")
   @console.print("{sales.map(each: fn(sale) -> sale.quantity).sum()} units sold in all")
@@ -1186,7 +1192,7 @@ The step of this part keeps a ledger. Its `main` prints one line per group of op
 --- The units on hand of each SKU, after a delivery and a sale.
 stock_after_day() -> Map[Text, Int]
 =
-  let edit stock: Map[Text, Int] = empty_map()
+  var stock: Map[Text, Int] = empty_map()
   edit stock.set(key: "LAMP-01", value: 4)
   edit stock.set(key: "DESK-02", value: 1)
   edit stock.set(key: "VASE-03", value: 6)
@@ -1197,11 +1203,11 @@ stock_after_day() -> Map[Text, Int]
 
 #### An empty map: `empty_map()`
 
-A map starts empty. `empty_map()` makes one, and takes its key and value types from the name it is given to, so write them there: `let edit stock: Map[Text, Int] = empty_map()`.
+A map starts empty. `empty_map()` makes one, and takes its key and value types from the name it is given to, so write them there: `var stock: Map[Text, Int] = empty_map()`.
 
 ```una include="steps/18-map-forms/src/ledger.una#L17-L19" title="steps/18-map-forms/src/ledger.una"
-  let empty: Map[Text, Int] = empty_map()
-  let stock = stock_after_day()
+  const empty: Map[Text, Int] = empty_map()
+  const stock = stock_after_day()
   @console.print("{empty} {empty.len} / {stock} {stock.len}")
 ```
 
@@ -1215,7 +1221,7 @@ A map in an interpolation is written between braces, `{}` when empty, and `m.len
 
 `edit stock.set(key: "LAMP-01", value: 4)` adds the key with its value, or replaces the value when the key is already there. `edit stock.remove(key: "VASE-03")` takes the key out. Both change the map in place, so:
 
-- the name is declared `let edit`, since only an editable name may change ([section 9.2](/learn/loops/#s9-2));
+- the name is declared `var`, since only an editable name may change ([section 9.2](/learn/loops/#s9-2));
 - the call starts with the word `edit`, which marks the line where the map changes, as for a list's `set` ([section 16.2](/learn/memory/#s16-2) explains `edit` at a call);
 - the call stands alone on its line, as a step: it gives no value.
 
@@ -1226,8 +1232,8 @@ In `stock_after_day`, the fourth line sets `LAMP-01` again, to 3, so the map kee
 `stock.with(key: "RUG-07", value: 9)` gives a new map with one more entry, or one changed entry, and `without` a new map with one key fewer. The map you call them on does not change, so they need no `edit`:
 
 ```una include="steps/18-map-forms/src/ledger.una#L20-L22" title="steps/18-map-forms/src/ledger.una"
-  let restocked = stock.with(key: "RUG-07", value: 9)
-  let retired = restocked.without(key: "DESK-02")
+  const restocked = stock.with(key: "RUG-07", value: 9)
+  const retired = restocked.without(key: "DESK-02")
   @console.print("{restocked} {retired} {stock}")
 ```
 
@@ -1242,10 +1248,10 @@ The last of the three maps is `stock`, unchanged.
 `get` gives an `Option`: `Some` with the value, or `None` for a key the map does not hold. `has` answers only whether the key is there.
 
 ```una include="steps/18-map-forms/src/ledger.una#L23-L27" title="steps/18-map-forms/src/ledger.una"
-  let lamps = stock.get(key: "LAMP-01")
-  let vases = stock.get(key: "VASE-03")
-  let has_desks = stock.has(key: "DESK-02")
-  let has_vases = stock.has(key: "VASE-03")
+  const lamps = stock.get(key: "LAMP-01")
+  const vases = stock.get(key: "VASE-03")
+  const has_desks = stock.has(key: "DESK-02")
+  const has_vases = stock.has(key: "VASE-03")
   @console.print("{lamps} {vases} {has_desks} {has_vases}")
 ```
 
@@ -1287,33 +1293,33 @@ kind Sale
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let edit stock: Map[Text, Int] = empty_map()
+  var stock: Map[Text, Int] = empty_map()
   edit stock.set(key: "LAMP-01", value: 4)
   edit stock.set(key: "DESK-02", value: 1)
-  let restocked = stock.with(key: "RUG-07", value: 9)
+  const restocked = stock.with(key: "RUG-07", value: 9)
   @console.print("{stock} and {restocked}")
-  let lamps_left = stock.get(key: "LAMP-01")
-  let vases_left = stock.get(key: "VASE-03")
+  const lamps_left = stock.get(key: "LAMP-01")
+  const vases_left = stock.get(key: "VASE-03")
   @console.print("{lamps_left} {vases_left}")
   @console.print("{restocked.keys()}")
-  let lamp = Sale(sku: "LAMP-01", category: "lighting", quantity: 2)
-  let rug = Sale(sku: "RUG-07", category: "textiles", quantity: 1)
-  let shade = Sale(sku: "SHADE-05", category: "lighting", quantity: 3)
+  const lamp = Sale(sku: "LAMP-01", category: "lighting", quantity: 2)
+  const rug = Sale(sku: "RUG-07", category: "textiles", quantity: 1)
+  const shade = Sale(sku: "SHADE-05", category: "lighting", quantity: 3)
   for entry in units_by_category([lamp, rug, shade]).entries()
     @console.print("{entry.key}: {entry.value}")
 
 --- How many units each category sold.
 units_by_category(sales: List[Sale]) -> Map[Text, Int]
 =
-  let edit totals: Map[Text, Int] = empty_map()
+  var totals: Map[Text, Int] = empty_map()
   for sale in sales
-    let before = totals.get(key: sale.category).or_else(default: 0)
+    const before = totals.get(key: sale.category).or_else(default: 0)
     edit totals.set(key: sale.category, value: before + sale.quantity)
   totals
 ```
 
-1. **`let edit stock: Map[Text, Int] = empty_map()`.** An empty map, with its key and value types written.
-2. **`edit stock.set(key: "LAMP-01", value: 4)`.** `set` adds the key, or replaces its value. It changes the map, so the name is `let edit`, and the call starts with `edit`.
+1. **`var stock: Map[Text, Int] = empty_map()`.** An empty map, with its key and value types written.
+2. **`edit stock.set(key: "LAMP-01", value: 4)`.** `set` adds the key, or replaces its value. It changes the map, so the name is a `var`, and the call starts with `edit`.
 3. **`stock.with(key: "RUG-07", value: 9)`.** The value form: a new map with one more entry. `stock` keeps its two entries, as the first line of the output shows.
 4. **`stock.get(key: "VASE-03")`.** `get` gives an `Option`: `None` for a key the map does not hold. A missing key is not an error.
 5. **`totals.get(key: sale.category).or_else(default: 0)`.** The grouping pattern: read the total so far, with `0` for a category not seen yet, then `set` the new total. You will meet it again in the day-to-day program.
@@ -1338,7 +1344,7 @@ textiles: 1
 A map keeps its entries ordered by key, from the smallest up, not in the order you added them. `keys()`, `values()` and `entries()` all list them in that order, and so does interpolation. Texts order character by character, and numbers by value:
 
 ```una include="steps/18-map-forms/src/ledger.una#L31-L32" title="steps/18-map-forms/src/ledger.una"
-  let aisles = empty_map().with(key: 12, value: "garden").with(key: 3, value: "lighting")
+  const aisles = empty_map().with(key: 12, value: "garden").with(key: 3, value: "lighting")
   @console.print("{aisles}")
 ```
 
@@ -1361,7 +1367,7 @@ A key appears once. `set` and `with` on a key that is there replace its value, s
 `with` and `without` never change the map they are called on, and `set` and `remove` change only the name they are written on. Two maps are equal when they hold the same keys with equal values:
 
 ```una include="steps/18-map-forms/src/ledger.una#L33-L34" title="steps/18-map-forms/src/ledger.una"
-  let same = restocked.without(key: "DESK-02")
+  const same = restocked.without(key: "DESK-02")
   @console.print("{retired == same} {retired == stock}")
 ```
 
@@ -1377,18 +1383,18 @@ A key type must have an order, the constraint `Ord`: `Text`, `Int`, the fixed-wi
 --- a/src/stock.una
 +++ b/src/stock.una
 @@ -12,2 +12,3 @@
-   let edit stock: Map[Text, Int] = empty_map()
-+  let edit by_sale: Map[Sale, Int] = empty_map()
+   var stock: Map[Text, Int] = empty_map()
++  var by_sale: Map[Sale, Int] = empty_map()
    edit stock.set(key: "LAMP-01", value: 4)
 ```
 
 ```text include="steps/20-record-key/expected/rendered.txt#L1-L8"
 [U2025] Error: a map's key type must satisfy `Ord`, and `Sale` does not
-    ╭─[ src/stock.una:13:21 ]
+    ╭─[ src/stock.una:13:16 ]
     │
- 13 │   let edit by_sale: Map[Sale, Int] = empty_map()
-    │                     ───────┬──────
-    │                            ╰──────── a map's key type must satisfy `Ord`, and `Sale` does not
+ 13 │   var by_sale: Map[Sale, Int] = empty_map()
+    │                ───────┬──────
+    │                       ╰──────── a map's key type must satisfy `Ord`, and `Sale` does not
     │
     │ Note: run `una explain U2025` for an explanation
 ```
@@ -1427,14 +1433,16 @@ Each lookup, insertion and removal takes time in proportion to the logarithm of 
 | Values sorted by something a record holds | a map keyed by that field, then `values()` |
 :::
 
-Edition `0.2` has the list and the map, which cover the programs of this book. Edition `0.5`, a preview, adds queues, stacks and sets in the module `std.collections`.
+The list and the map need no import, and they cover the programs of this book. Edition `0.5` adds more collections, such as stacks, queues, sets and hash maps, in the module `std.collections`, which a module imports to use them. This chapter does not use it.
 
 ### Check yourself: maps
 
 Predict what these two lines print:
 
-```una include="steps/18-map-forms/src/ledger.una#L35-L36" title="steps/18-map-forms/src/ledger.una"
-  let tally = empty_map().with(key: "RUG-07", value: 1).with(key: "LAMP-01", value: 2).with(key: "RUG-07", value: 5)
+```una include="steps/18-map-forms/src/ledger.una#L35-L38" title="steps/18-map-forms/src/ledger.una"
+  const tally = empty_map().with(key: "RUG-07", value: 1).with(key: "LAMP-01",
+    value: 2
+  ).with(key: "RUG-07", value: 5)
   @console.print("{tally} {tally.len}")
 ```
 
@@ -1472,16 +1480,16 @@ module byhand
 --- price second, and nothing else.
 price_by_hand(text: Text) -> Option[Int]
 =
-  let second = text.split(on: ",").at(index: 1).or_else(default: "")
-  let value = second.split(on: ":").at(index: 1).or_else(default: "")
+  const second = text.split(on: ",").at(index: 1).or_else(default: "")
+  const value = second.split(on: ":").at(index: 1).or_else(default: "")
   value.replace(pattern: "\}", by: "").trim.to_int()
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let usual = "\{\"sku\": \"LAMP-01\", \"cents\": 1990\}"
-  let reordered = "\{\"cents\": 1990, \"sku\": \"LAMP-01\"\}"
-  let tagged = "\{\"sku\": \"LAMP-01\", \"tags\": [\"new\", \"sale\"], \"cents\": 1990\}"
+  const usual = "\{\"sku\": \"LAMP-01\", \"cents\": 1990\}"
+  const reordered = "\{\"cents\": 1990, \"sku\": \"LAMP-01\"\}"
+  const tagged = "\{\"sku\": \"LAMP-01\", \"tags\": [\"new\", \"sale\"], \"cents\": 1990\}"
   @console.print("{price_by_hand(usual)} {price_by_hand(reordered)} {price_by_hand(tagged)}")
 ```
 
@@ -1529,10 +1537,12 @@ describe(json: Json) -> Text
 
 `text.parse_json()` parses a text. The text may not be JSON at all, so the call can fail with `JsonError`, and it takes a clause on the line under it, as every call that can fail does ([section 7.3](/learn/failure/#s7-3)). `if error use Null` carries on with `Null` in place of the value.
 
-```una include="steps/22-json-forms/src/records.una#L38-L42" title="steps/22-json-forms/src/records.una"
-  let inputs = ["null", "true", "1990", "19.90", "\"LAMP-01\"", "[1, 2, 3]", "\{\"sku\": \"LAMP-01\", \"cents\": 1990\}"]
+```una include="steps/22-json-forms/src/records.una#L38-L44" title="steps/22-json-forms/src/records.una"
+  const inputs = ["null", "true", "1990", "19.90", "\"LAMP-01\"", "[1, 2, 3]",
+    "\{\"sku\": \"LAMP-01\", \"cents\": 1990\}"
+  ]
   for text in inputs
-    let value = text.parse_json()
+    const value = text.parse_json()
       if error use Null
     @console.print(describe(value))
 ```
@@ -1557,13 +1567,13 @@ A field is read in two steps. A `when` checks that the value is an object and bi
 --- The tags of a product record: the strings in its array `tags`, or `[]` when it has none.
 tags(record: Json) -> List[Text]
 =
-  let listed = when record
+  const listed = when record
     is Object(fields) -> fields.get(key: "tags").or_else(default: Null)
     else -> Null
-  let items = when listed
+  const items = when listed
     is Array(items) -> items
     else -> []
-  let edit found: List[Text] = []
+  var found: List[Text] = []
   for item in items
     when item
       is Str(value) ->
@@ -1572,8 +1582,8 @@ tags(record: Json) -> List[Text]
   found
 ```
 
-```una include="steps/22-json-forms/src/records.una#L43-L45" title="steps/22-json-forms/src/records.una"
-  let record = "\{\"sku\": \"LAMP-01\", \"tags\": [\"new\", 7, \"sale\"]\}".parse_json()
+```una include="steps/22-json-forms/src/records.una#L45-L47" title="steps/22-json-forms/src/records.una"
+  const record = "\{\"sku\": \"LAMP-01\", \"tags\": [\"new\", 7, \"sale\"]\}".parse_json()
     if error use Null
   @console.print("tags: {tags(record)} and {tags(Null)}")
 ```
@@ -1600,10 +1610,10 @@ When a text is not JSON, the failure is a value of the kind `JsonError`, and eac
 parsed(text: Text) -> Result[Json, JsonError] = attempt text.parse_json()
 ```
 
-```una include="steps/22-json-forms/src/records.una#L46-L49" title="steps/22-json-forms/src/records.una"
-  let trailing = parsed("[1, 2,]")
-  let twice = parsed("\{\"sku\": \"LAMP-01\", \"sku\": \"RUG-07\"\}")
-  let empty = parsed("")
+```una include="steps/22-json-forms/src/records.una#L48-L51" title="steps/22-json-forms/src/records.una"
+  const trailing = parsed("[1, 2,]")
+  const twice = parsed("\{\"sku\": \"LAMP-01\", \"sku\": \"RUG-07\"\}")
+  const empty = parsed("")
   @console.print("{trailing} {twice} {empty}")
 ```
 
@@ -1617,13 +1627,13 @@ In `[1, 2,]`, position 6 is the `]` after the comma, where JSON wants another va
 
 To write JSON, build a `Json` value with the variants, and call `to_json`. An object is a `Map[Text, Json]` wrapped in `Object`:
 
-```una include="steps/22-json-forms/src/records.una#L50-L56" title="steps/22-json-forms/src/records.una"
-  let edit fields: Map[Text, Json] = empty_map()
+```una include="steps/22-json-forms/src/records.una#L52-L58" title="steps/22-json-forms/src/records.una"
+  var fields: Map[Text, Json] = empty_map()
   edit fields.set(key: "sku", value: Str(value: "LAMP-01"))
   edit fields.set(key: "tags", value: Array(items: [Str(value: "new"), Null]))
   edit fields.set(key: "on_sale", value: Boolean(value: false))
   @console.print(Object(fields).to_json())
-  let note = "a \"bright\" lamp"
+  const note = "a \"bright\" lamp"
   @console.print(note.quote_json())
 ```
 
@@ -1647,7 +1657,7 @@ price(record: Json) -> Option[Int]
 =
   when record
     is Object(fields) ->
-      let cents = fields.get(key: "cents").or_else(default: Null)
+      const cents = fields.get(key: "cents").or_else(default: Null)
       when cents
         is Number(value) -> Some(value)
         else -> None
@@ -1656,15 +1666,15 @@ price(record: Json) -> Option[Int]
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let text = "\{\"sku\": \"LAMP-01\", \"cents\": 1990, \"tags\": [\"new\"]\}"
-  let record = text.parse_json()
+  const text = "\{\"sku\": \"LAMP-01\", \"cents\": 1990, \"tags\": [\"new\"]\}"
+  const record = text.parse_json()
     if error use Null
   @console.print("{record}")
   @console.print("{price(record)}")
-  let broken = "\{\"sku\": \"LAMP-01\",\}".parse_json()
+  const broken = "\{\"sku\": \"LAMP-01\",\}".parse_json()
     if error use Null
   @console.print("{price(broken)}")
-  let edit fields: Map[Text, Json] = empty_map()
+  var fields: Map[Text, Json] = empty_map()
   edit fields.set(key: "sku", value: Str(value: "LAMP-01"))
   edit fields.set(key: "in_stock", value: Boolean(value: true))
   edit fields.set(key: "cents", value: Number(value: 1990))
@@ -1705,7 +1715,7 @@ The first line is the interpolation of a `Json`, which shows the Una value, not 
 #### Numbers with a fraction
 
 > [!WARNING]
-> A JSON number with a fraction, such as `19.90`, is a `Decimal`, not a `Number`, so `is Number(value)` does not match it. Keep money in whole cents, in JSON as in Una. Edition `0.2` has no type for numbers with a fraction; the preview editions add them ([chapter 2](/learn/numbers/)).
+> A JSON number with a fraction, such as `19.90`, is a `Decimal`, not a `Number`, so `is Number(value)` does not match it. Keep money in whole cents, in JSON as in Una. Edition `0.5` has types for numbers with a fraction, the approximate `F64` and `F32` and the exact `Decimal[2]` ([section 2.2](/learn/numbers/#s2-2)), but the JSON `Decimal` holds only the number's text, as written.
 
 #### Read once, then use typed values
 
@@ -1729,9 +1739,9 @@ A misspelt field name, such as `"cent"`, still checks: no checker knows which fi
 
 These lines read a record and write it back. Predict the line they print:
 
-```una include="steps/22-json-forms/src/records.una#L57-L60" title="steps/22-json-forms/src/records.una"
-  let input = "\{\"sku\": \"RUG-07\", \"cents\": 4500, \"active\": true\}"
-  let product = input.parse_json()
+```una include="steps/22-json-forms/src/records.una#L59-L62" title="steps/22-json-forms/src/records.una"
+  const input = "\{\"sku\": \"RUG-07\", \"cents\": 4500, \"active\": true\}"
+  const product = input.parse_json()
     if error use Null
   @console.print(product.to_json())
 ```
@@ -1781,7 +1791,7 @@ This is the only part of the program that sees JSON. Two private helpers read on
 --- The text in the field `name` of a JSON object, or `None` when it is missing or not a string.
 text_field(fields: Map[Text, Json], name: Text) -> Option[Text]
 =
-  let found = fields.get(key: name).or_else(default: Null)
+  const found = fields.get(key: name).or_else(default: Null)
   when found
     is Str(value) -> Some(value)
     else -> None
@@ -1789,7 +1799,7 @@ text_field(fields: Map[Text, Json], name: Text) -> Option[Text]
 --- The whole number in the field `name` of a JSON object, or `None`.
 int_field(fields: Map[Text, Json], name: Text) -> Option[Int]
 =
-  let found = fields.get(key: name).or_else(default: Null)
+  const found = fields.get(key: name).or_else(default: Null)
   when found
     is Number(value) -> Some(value)
     else -> None
@@ -1798,14 +1808,14 @@ int_field(fields: Map[Text, Json], name: Text) -> Option[Int]
 --- A line without a category counts under "other".
 pub read_line(text: Text) -> Option[Line]
 =
-  let json = text.parse_json()
+  const json = text.parse_json()
     if error use Null
   when json
     is Object(fields) ->
-      let category = text_field(fields, name: "category").or_else(default: "other")
-      let sku = text_field(fields, name: "sku")
-      let quantity = int_field(fields, name: "quantity")
-      let cents = int_field(fields, name: "cents")
+      const category = text_field(fields, name: "category").or_else(default: "other")
+      const sku = text_field(fields, name: "sku")
+      const quantity = int_field(fields, name: "quantity")
+      const cents = int_field(fields, name: "cents")
       when sku
         is None -> None
         is Some(code) ->
@@ -1814,7 +1824,9 @@ pub read_line(text: Text) -> Option[Line]
             is Some(units) ->
               when cents
                 is None -> None
-                is Some(price) -> Some(Line(sku: code, category: category, quantity: units, cents: price))
+                is Some(price) -> Some(Line(sku: code, category: category, quantity: units,
+                    cents: price
+                  ))
     else -> None
 ```
 
@@ -1822,15 +1834,15 @@ A missing category has a sensible default, so `or_else` gives "other". A missing
 
 ### Keeping the lines that could be read
 
-A `for` loop over the export, with a list, `lines`, declared before it with `let edit`. At each turn, a `when` over the `Option` that `read_line` gives appends the `Some` values. The `None` arm gives `unit`, and so does nothing: the line is skipped.
+A `for` loop over the export, with a list, `lines`, declared before it with `var`. At each turn, a `when` over the `Option` that `read_line` gives appends the `Some` values. The `None` arm gives `unit`, and so does nothing: the line is skipped.
 
 ```una include="day-to-day/src/report.una#read_all" title="day-to-day/src/report.una"
 --- The lines that could be read, in the order of the export.
 pub read_all(export: List[Text]) -> List[Line]
 =
-  let edit lines: List[Line] = []
+  var lines: List[Line] = []
   for text in export
-    let found = read_line(text)
+    const found = read_line(text)
     when found
       is Some(line) ->
         lines = lines.append(item: line)
@@ -1846,21 +1858,23 @@ The pattern of [Stock by SKU](#stock-by-sku), twice. `by_category` keeps a `Summ
 --- The units and revenue of each category, ordered by category.
 pub by_category(lines: List[Line]) -> Map[Text, Summary]
 =
-  let edit totals: Map[Text, Summary] = empty_map()
+  var totals: Map[Text, Summary] = empty_map()
   for line in lines
-    let empty = Summary(category: line.category, units: 0, cents: 0)
-    let before = totals.get(key: line.category).or_else(default: empty)
-    let units = before.units + line.quantity
-    let cents = before.cents + line.quantity * line.cents
-    edit totals.set(key: line.category, value: Summary(category: line.category, units: units, cents: cents))
+    const empty = Summary(category: line.category, units: 0, cents: 0)
+    const before = totals.get(key: line.category).or_else(default: empty)
+    const units = before.units + line.quantity
+    const cents = before.cents + line.quantity * line.cents
+    edit totals.set(key: line.category,
+      value: Summary(category: line.category, units: units, cents: cents)
+    )
   totals
 
 --- The units sold of each SKU.
 pub units_by_sku(lines: List[Line]) -> Map[Text, Int]
 =
-  let edit units: Map[Text, Int] = empty_map()
+  var units: Map[Text, Int] = empty_map()
   for line in lines
-    let before = units.get(key: line.sku).or_else(default: 0)
+    const before = units.get(key: line.sku).or_else(default: 0)
     edit units.set(key: line.sku, value: before + line.quantity)
   units
 ```
@@ -1875,7 +1889,7 @@ The default for a new category is a `Summary` with zeros, so the same lines hand
 --- The SKU that sold the most units, the first in SKU order on a tie; `None` for no sales.
 pub best_seller(units: Map[Text, Int]) -> Option[Entry[Text, Int]]
 =
-  let most = units.values().fold(initial: 0, step: fn(top, n) -> max(top, b: n))
+  const most = units.values().fold(initial: 0, step: fn(top, n) -> max(top, b: n))
   units.entries().first_where(keep: fn(entry) -> entry.value == most)
 
 --- The report's line about the best seller.
@@ -1894,15 +1908,15 @@ pub headline(best: Option[Entry[Text, Int]]) -> Text
 --- Cents as a decimal amount: 13930 is "139.30".
 pub money(cents: Int) -> Text
 =
-  let rest = cents mod 100
+  const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
 
 --- The totals of the day as one JSON object, for the accounting service.
 pub totals_json(summaries: List[Summary], skipped: Int) -> Text
 =
-  let units = summaries.map(each: fn(summary) -> summary.units).sum()
-  let cents = summaries.map(each: fn(summary) -> summary.cents).sum()
-  let edit fields: Map[Text, Json] = empty_map()
+  const units = summaries.map(each: fn(summary) -> summary.units).sum()
+  const cents = summaries.map(each: fn(summary) -> summary.cents).sum()
+  var fields: Map[Text, Json] = empty_map()
   edit fields.set(key: "categories", value: Number(value: summaries.len))
   edit fields.set(key: "units", value: Number(value: units))
   edit fields.set(key: "cents", value: Number(value: cents))
@@ -1920,7 +1934,7 @@ For an amount that is not negative, `cents / 100` is the whole part and `cents m
 --- The day's export: one JSON object per order line.
 pub sample_export() -> List[Text]
 =
-  let edit lines: List[Text] = []
+  var lines: List[Text] = []
   lines = lines.append(item: "\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": 2, \"cents\": 1990\}")
   lines = lines.append(item: "\{\"sku\": \"DESK-02\", \"category\": \"furniture\", \"quantity\": 2, \"cents\": 15900\}")
   lines = lines.append(item: "\{\"sku\": \"RUG-07\", \"category\": \"textiles\", \"quantity\": 3, \"cents\": 4500\}")
@@ -1934,11 +1948,11 @@ pub sample_export() -> List[Text]
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let export = sample_export()
-  let lines = read_all(export)
-  let skipped = export.len - lines.len
+  const export = sample_export()
+  const lines = read_all(export)
+  const skipped = export.len - lines.len
   @console.print("{export.len} lines, {skipped} skipped")
-  let summaries = by_category(lines).values()
+  const summaries = by_category(lines).values()
   for summary in summaries
     @console.print("{summary.category}: {summary.units} units, {money(summary.cents)}")
   @console.print(headline(best_seller(units_by_sku(lines))))
@@ -1973,7 +1987,7 @@ pub kind Summary
 --- The text in the field `name` of a JSON object, or `None` when it is missing or not a string.
 text_field(fields: Map[Text, Json], name: Text) -> Option[Text]
 =
-  let found = fields.get(key: name).or_else(default: Null)
+  const found = fields.get(key: name).or_else(default: Null)
   when found
     is Str(value) -> Some(value)
     else -> None
@@ -1981,7 +1995,7 @@ text_field(fields: Map[Text, Json], name: Text) -> Option[Text]
 --- The whole number in the field `name` of a JSON object, or `None`.
 int_field(fields: Map[Text, Json], name: Text) -> Option[Int]
 =
-  let found = fields.get(key: name).or_else(default: Null)
+  const found = fields.get(key: name).or_else(default: Null)
   when found
     is Number(value) -> Some(value)
     else -> None
@@ -1990,14 +2004,14 @@ int_field(fields: Map[Text, Json], name: Text) -> Option[Int]
 --- A line without a category counts under "other".
 pub read_line(text: Text) -> Option[Line]
 =
-  let json = text.parse_json()
+  const json = text.parse_json()
     if error use Null
   when json
     is Object(fields) ->
-      let category = text_field(fields, name: "category").or_else(default: "other")
-      let sku = text_field(fields, name: "sku")
-      let quantity = int_field(fields, name: "quantity")
-      let cents = int_field(fields, name: "cents")
+      const category = text_field(fields, name: "category").or_else(default: "other")
+      const sku = text_field(fields, name: "sku")
+      const quantity = int_field(fields, name: "quantity")
+      const cents = int_field(fields, name: "cents")
       when sku
         is None -> None
         is Some(code) ->
@@ -2006,15 +2020,17 @@ pub read_line(text: Text) -> Option[Line]
             is Some(units) ->
               when cents
                 is None -> None
-                is Some(price) -> Some(Line(sku: code, category: category, quantity: units, cents: price))
+                is Some(price) -> Some(Line(sku: code, category: category, quantity: units,
+                    cents: price
+                  ))
     else -> None
 
 --- The lines that could be read, in the order of the export.
 pub read_all(export: List[Text]) -> List[Line]
 =
-  let edit lines: List[Line] = []
+  var lines: List[Line] = []
   for text in export
-    let found = read_line(text)
+    const found = read_line(text)
     when found
       is Some(line) ->
         lines = lines.append(item: line)
@@ -2024,28 +2040,30 @@ pub read_all(export: List[Text]) -> List[Line]
 --- The units and revenue of each category, ordered by category.
 pub by_category(lines: List[Line]) -> Map[Text, Summary]
 =
-  let edit totals: Map[Text, Summary] = empty_map()
+  var totals: Map[Text, Summary] = empty_map()
   for line in lines
-    let empty = Summary(category: line.category, units: 0, cents: 0)
-    let before = totals.get(key: line.category).or_else(default: empty)
-    let units = before.units + line.quantity
-    let cents = before.cents + line.quantity * line.cents
-    edit totals.set(key: line.category, value: Summary(category: line.category, units: units, cents: cents))
+    const empty = Summary(category: line.category, units: 0, cents: 0)
+    const before = totals.get(key: line.category).or_else(default: empty)
+    const units = before.units + line.quantity
+    const cents = before.cents + line.quantity * line.cents
+    edit totals.set(key: line.category,
+      value: Summary(category: line.category, units: units, cents: cents)
+    )
   totals
 
 --- The units sold of each SKU.
 pub units_by_sku(lines: List[Line]) -> Map[Text, Int]
 =
-  let edit units: Map[Text, Int] = empty_map()
+  var units: Map[Text, Int] = empty_map()
   for line in lines
-    let before = units.get(key: line.sku).or_else(default: 0)
+    const before = units.get(key: line.sku).or_else(default: 0)
     edit units.set(key: line.sku, value: before + line.quantity)
   units
 
 --- The SKU that sold the most units, the first in SKU order on a tie; `None` for no sales.
 pub best_seller(units: Map[Text, Int]) -> Option[Entry[Text, Int]]
 =
-  let most = units.values().fold(initial: 0, step: fn(top, n) -> max(top, b: n))
+  const most = units.values().fold(initial: 0, step: fn(top, n) -> max(top, b: n))
   units.entries().first_where(keep: fn(entry) -> entry.value == most)
 
 --- The report's line about the best seller.
@@ -2058,15 +2076,15 @@ pub headline(best: Option[Entry[Text, Int]]) -> Text
 --- Cents as a decimal amount: 13930 is "139.30".
 pub money(cents: Int) -> Text
 =
-  let rest = cents mod 100
+  const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
 
 --- The totals of the day as one JSON object, for the accounting service.
 pub totals_json(summaries: List[Summary], skipped: Int) -> Text
 =
-  let units = summaries.map(each: fn(summary) -> summary.units).sum()
-  let cents = summaries.map(each: fn(summary) -> summary.cents).sum()
-  let edit fields: Map[Text, Json] = empty_map()
+  const units = summaries.map(each: fn(summary) -> summary.units).sum()
+  const cents = summaries.map(each: fn(summary) -> summary.cents).sum()
+  var fields: Map[Text, Json] = empty_map()
   edit fields.set(key: "categories", value: Number(value: summaries.len))
   edit fields.set(key: "units", value: Number(value: units))
   edit fields.set(key: "cents", value: Number(value: cents))
@@ -2076,7 +2094,7 @@ pub totals_json(summaries: List[Summary], skipped: Int) -> Text
 --- The day's export: one JSON object per order line.
 pub sample_export() -> List[Text]
 =
-  let edit lines: List[Text] = []
+  var lines: List[Text] = []
   lines = lines.append(item: "\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": 2, \"cents\": 1990\}")
   lines = lines.append(item: "\{\"sku\": \"DESK-02\", \"category\": \"furniture\", \"quantity\": 2, \"cents\": 15900\}")
   lines = lines.append(item: "\{\"sku\": \"RUG-07\", \"category\": \"textiles\", \"quantity\": 3, \"cents\": 4500\}")
@@ -2090,112 +2108,116 @@ pub sample_export() -> List[Text]
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let export = sample_export()
-  let lines = read_all(export)
-  let skipped = export.len - lines.len
+  const export = sample_export()
+  const lines = read_all(export)
+  const skipped = export.len - lines.len
   @console.print("{export.len} lines, {skipped} skipped")
-  let summaries = by_category(lines).values()
+  const summaries = by_category(lines).values()
   for summary in summaries
     @console.print("{summary.category}: {summary.units} units, {money(summary.cents)}")
   @console.print(headline(best_seller(units_by_sku(lines))))
   @console.print(totals_json(summaries, skipped: skipped))
 
-example "a line with every field is read"
+test "a line with every field is read"
   do read_line("\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": 2, \"cents\": 1990\}")
   expect result == Some(Line(sku: "LAMP-01", category: "lighting", quantity: 2, cents: 1990))
 
-example "a line without a category counts under other"
+test "a line without a category counts under other"
   do read_line("\{\"sku\": \"VASE-03\", \"quantity\": 2, \"cents\": 2400\}")
   expect result == Some(Line(sku: "VASE-03", category: "other", quantity: 2, cents: 2400))
 
-example "a line without a quantity is skipped"
+test "a line without a quantity is skipped"
   do read_line("\{\"sku\": \"CHAIR-09\", \"category\": \"furniture\"\}")
   expect result == None
 
-example "a line that is not JSON is skipped"
+test "a line that is not JSON is skipped"
   do read_line("LAMP-01, 2")
   expect result == None
 
-example "two lines of one category add up"
-  do by_category([Line(sku: "LAMP-01", category: "lighting", quantity: 2, cents: 1990), Line(sku: "SHADE-05", category: "lighting", quantity: 1, cents: 1250)])
+test "two lines of one category add up"
+  do by_category([Line(sku: "LAMP-01", category: "lighting", quantity: 2, cents: 1990),
+      Line(sku: "SHADE-05", category: "lighting", quantity: 1, cents: 1250)
+    ])
   expect result.get(key: "lighting") == Some(Summary(category: "lighting", units: 3, cents: 5230))
 
-example "on a tie, the first SKU in order is the best seller"
+test "on a tie, the first SKU in order is the best seller"
   do best_seller(empty_map().with(key: "RUG-07", value: 3).with(key: "LAMP-01", value: 3))
   expect result == Some(Entry(key: "LAMP-01", value: 3))
 
-example "a day without sales has no best seller"
+test "a day without sales has no best seller"
   do headline(best_seller(empty_map()))
   expect result == "no sales"
 
-example "amounts keep two digits of cents"
+test "amounts keep two digits of cents"
   do money(1205)
   expect result == "12.05"
 ```
 
 ## 10.7 Testing it
 
-### One example per path
+### One test per path
 
-Each path through the program gets an example: a complete line, a line that uses the default category, a line without a quantity, a line that is not JSON, two lines of one category, a tie for the best seller, a day without sales, and an amount with a leading zero in its cents. Each example calls one function with a `do` line and checks the result with an `expect` line, as in [chapter 1](/learn/hello/#s1-7), so each one names the case it covers. [Chapter 14](/learn/testing/#s14-1) covers examples in full.
+Each path through the program gets a test: a complete line, a line that uses the default category, a line without a quantity, a line that is not JSON, two lines of one category, a tie for the best seller, a day without sales, and an amount with a leading zero in its cents. Each test calls one function with a `do` line and checks the result with an `expect` line, as in [chapter 1](/learn/hello/#s1-7), so each one names the case it covers. [Chapter 14](/learn/testing/#s14-1) covers tests in full.
 
-```una include="day-to-day/src/report.una#L146-L176" title="day-to-day/src/report.una" caption="the examples"
-example "a line with every field is read"
+```una include="day-to-day/src/report.una#L150-L182" title="day-to-day/src/report.una" caption="the examples"
+test "a line with every field is read"
   do read_line("\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": 2, \"cents\": 1990\}")
   expect result == Some(Line(sku: "LAMP-01", category: "lighting", quantity: 2, cents: 1990))
 
-example "a line without a category counts under other"
+test "a line without a category counts under other"
   do read_line("\{\"sku\": \"VASE-03\", \"quantity\": 2, \"cents\": 2400\}")
   expect result == Some(Line(sku: "VASE-03", category: "other", quantity: 2, cents: 2400))
 
-example "a line without a quantity is skipped"
+test "a line without a quantity is skipped"
   do read_line("\{\"sku\": \"CHAIR-09\", \"category\": \"furniture\"\}")
   expect result == None
 
-example "a line that is not JSON is skipped"
+test "a line that is not JSON is skipped"
   do read_line("LAMP-01, 2")
   expect result == None
 
-example "two lines of one category add up"
-  do by_category([Line(sku: "LAMP-01", category: "lighting", quantity: 2, cents: 1990), Line(sku: "SHADE-05", category: "lighting", quantity: 1, cents: 1250)])
+test "two lines of one category add up"
+  do by_category([Line(sku: "LAMP-01", category: "lighting", quantity: 2, cents: 1990),
+      Line(sku: "SHADE-05", category: "lighting", quantity: 1, cents: 1250)
+    ])
   expect result.get(key: "lighting") == Some(Summary(category: "lighting", units: 3, cents: 5230))
 
-example "on a tie, the first SKU in order is the best seller"
+test "on a tie, the first SKU in order is the best seller"
   do best_seller(empty_map().with(key: "RUG-07", value: 3).with(key: "LAMP-01", value: 3))
   expect result == Some(Entry(key: "LAMP-01", value: 3))
 
-example "a day without sales has no best seller"
+test "a day without sales has no best seller"
   do headline(best_seller(empty_map()))
   expect result == "no sales"
 
-example "amounts keep two digits of cents"
+test "amounts keep two digits of cents"
   do money(1205)
   expect result == "12.05"
 ```
 
 ### Ties and empty days
 
-Two of the examples pin down what the report's output alone would hide. "on a tie, the first SKU in order is the best seller" builds the map with `RUG-07` first and expects `LAMP-01`, so it shows that the result follows the key order and not the order of insertion. "a day without sales has no best seller" checks the `None` arm of `headline`, a path the sample export never reaches.
+Two of the tests pin down what the report's output alone would hide. "on a tie, the first SKU in order is the best seller" builds the map with `RUG-07` first and expects `LAMP-01`, so it shows that the result follows the key order and not the order of insertion. "a day without sales has no best seller" checks the `None` arm of `headline`, a path the sample export never reaches.
 
 ### Whole values compared with `==`
 
-Every function the examples call is pure, with no `uses` line, so an example only gives it values and checks what comes back. The examples compare whole values with `==`: an `Option` of a record, a list, a map lookup. Lists, maps, records and `Option`s are values, so `==` compares what they hold, element by element and field by field.
+Every function the tests call is pure, with no `uses` line, so a test only gives it values and checks what comes back. The tests compare whole values with `==`: an `Option` of a record, a list, a map lookup. Lists, maps, records and `Option`s are values, so `==` compares what they hold, element by element and field by field.
 
-### Running the examples
+### Running the tests
 
 In the `day-to-day` directory, `una test .` prints:
 
 ```text include="day-to-day/expected/commands/test.txt#L2-L11"
-example report "a line with every field is read" ... ok
-example report "a line without a category counts under other" ... ok
-example report "a line without a quantity is skipped" ... ok
-example report "a line that is not JSON is skipped" ... ok
-example report "two lines of one category add up" ... ok
-example report "on a tie, the first SKU in order is the best seller" ... ok
-example report "a day without sales has no best seller" ... ok
-example report "amounts keep two digits of cents" ... ok
+test report "a line with every field is read" ... ok
+test report "a line without a category counts under other" ... ok
+test report "a line without a quantity is skipped" ... ok
+test report "a line that is not JSON is skipped" ... ok
+test report "two lines of one category add up" ... ok
+test report "on a tie, the first SKU in order is the best seller" ... ok
+test report "a day without sales has no best seller" ... ok
+test report "amounts keep two digits of cents" ... ok
 
-8 examples: 8 passed, 0 failed
+8 tests: 8 passed, 0 failed
 ```
 
 ## 10.8 Common mistakes
@@ -2210,10 +2232,10 @@ Read the first line of the export as `export[0]`:
 ```diff include="day-to-day..mistakes/1:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -137,2 +137,3 @@
-   let lines = read_all(export)
-+  let first = export[0]
-   let skipped = export.len - lines.len
+@@ -141,2 +141,3 @@
+   const lines = read_all(export)
++  const first = export[0]
+   const skipped = export.len - lines.len
 ```
 
 ```text include="mistakes/1/expected/rendered.txt#L1"
@@ -2233,10 +2255,10 @@ Leave out the default when reading the units so far:
 ```diff include="day-to-day..mistakes/2:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -83,3 +83,3 @@
+@@ -87,3 +87,3 @@
    for line in lines
--    let before = units.get(key: line.sku).or_else(default: 0)
-+    let before = units.get(key: line.sku)
+-    const before = units.get(key: line.sku).or_else(default: 0)
++    const before = units.get(key: line.sku)
      edit units.set(key: line.sku, value: before + line.quantity)
 ```
 
@@ -2257,7 +2279,7 @@ Remove the `is None` arm of `headline`:
 ```diff include="day-to-day..mistakes/3:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -98,3 +98,2 @@
+@@ -102,3 +102,2 @@
      is Some(entry) -> "best seller: {entry.key}, {entry.value} units"
 -    is None -> "no sales"
  
@@ -2265,7 +2287,7 @@ Remove the `is None` arm of `headline`:
 
 ```text include="mistakes/3/expected/rendered.txt#L1,L8"
 [U2007] Error: `when` does not match variant `None` of `Option`
-    │ Help: repair 1: add an arm for each missing variant, such as `is None`, or an `else` arm
+     │ Help: repair 1: add an arm for each missing variant, such as `is None`, or an `else` arm
 ```
 
 *Why:* a `when` must cover every variant, and `None` is the day without sales. The message names the variant that has no arm, `None`, and the kind it belongs to; the help line offers the two repairs, an arm for it or an `else`.
@@ -2281,11 +2303,11 @@ Sort the lines as they are read:
 ```diff include="day-to-day..mistakes/4:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -136,3 +136,3 @@
-   let export = sample_export()
--  let lines = read_all(export)
-+  let lines = read_all(export).sort()
-   let skipped = export.len - lines.len
+@@ -140,3 +140,3 @@
+   const export = sample_export()
+-  const lines = read_all(export)
++  const lines = read_all(export).sort()
+   const skipped = export.len - lines.len
 ```
 
 ```text include="mistakes/4/expected/rendered.txt#L1"
@@ -2305,8 +2327,8 @@ Write the update in `units_by_sku` as a plain call:
 ```diff include="day-to-day..mistakes/5:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -84,3 +84,3 @@
-     let before = units.get(key: line.sku).or_else(default: 0)
+@@ -88,3 +88,3 @@
+     const before = units.get(key: line.sku).or_else(default: 0)
 -    edit units.set(key: line.sku, value: before + line.quantity)
 +    units.set(key: line.sku, value: before + line.quantity)
    units
@@ -2330,7 +2352,7 @@ Remove `if error use Null` from `read_line`:
 --- a/src/report.una
 +++ b/src/report.una
 @@ -36,3 +36,2 @@
-   let json = text.parse_json()
+   const json = text.parse_json()
 -    if error use Null
    when json
 ```
@@ -2352,14 +2374,14 @@ Write a JSON object in a text literal without escaping its braces:
 ```diff include="day-to-day..mistakes/7:src/report.una" context="0"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -129 +129 @@
+@@ -133 +133 @@
 -  lines = lines.append(item: "\{\"sku\": \"VASE-03\", \"quantity\": 2, \"cents\": 2400\}")
 +  lines = lines.append(item: "{\"sku\": \"VASE-03\", \"quantity\": 2, \"cents\": 2400}")
 ```
 
 ```text include="mistakes/7/expected/rendered.txt#L1,L8"
 [U0007] Error: unescaped `{` in text, where no interpolation can start; write `\{`
-     │ Help: repair 1: write `\{`; edit src/report.una:129:31..129:32 to "\\{"
+     │ Help: repair 1: write `\{`; edit src/report.una:133:31..133:32 to "\\{"
 ```
 
 *Why:* JSON is full of braces, and in a Una text `{` starts an interpolation. The message says that the brace cannot start one here, and the help line gives the exact edit, with the line and the columns of the brace.
@@ -2367,7 +2389,7 @@ Write a JSON object in a text literal without escaping its braces:
 *Fix:* write `\{` and `\}`, or let `una fix .` write them for you. See [U0007](/docs/errors/U0007/).
 :::
 
-### A lambda named with `let` (U2010)
+### A lambda named with `const` (U2010)
 
 :::mistake
 Name the members' rule of the shipping report before passing it:
@@ -2375,11 +2397,11 @@ Name the members' rule of the shipping report before passing it:
 ```diff include="steps/12-shipping-quotes..mistakes/8:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -74,3 +74,4 @@
+@@ -76,3 +76,4 @@
    show(1045, charge: weekend)
--  let members = promoted(lamps, promotion: fn(cents) -> cents * 80 / 100)
-+  let members_rule = fn(cents) -> cents * 80 / 100
-+  let members = promoted(lamps, promotion: members_rule)
+-  const members = promoted(lamps, promotion: fn(cents) -> cents * 80 / 100)
++  const members_rule = fn(cents) -> cents * 80 / 100
++  const members = promoted(lamps, promotion: members_rule)
    show(1046, charge: members)
 ```
 
@@ -2387,46 +2409,46 @@ Name the members' rule of the shipping report before passing it:
 [U2010] Error: cannot infer the type of lambda parameter `cents`; annotate it, as in `cents: Int`
 ```
 
-*Why:* a lambda's parameter types come from the place it is passed to. A `let` gives it none, so the checker cannot know that `cents` is an `Int`. The message names the parameter and the annotation to add.
+*Why:* a lambda's parameter types come from the place it is passed to. A `const` gives it none, so the checker cannot know that `cents` is an `Int`. The message names the parameter and the annotation to add.
 
 *Fix:* `fn(cents: Int) -> cents * 80 / 100`, or pass the lambda straight to `promoted`. See [U2010](/docs/errors/U2010/).
 :::
 
 ## 10.9 Exercises
 
-The exercises come with the chapter's download, `10-collections.tar.gz`. Each starts from `exercises/N/start`: a program of this chapter with the exercise's example added, and a **stub** of the function to write, a header with a placeholder body. The first three start from the day-to-day program, and the last two from the shipping report of [A promotion that cannot overcharge](#a-promotion-that-cannot-overcharge). `una test .` fails there until the exercise is done. Run `una fmt .` before `una check .`: canonical form, for example, puts a body of one expression on the header line.
+The exercises come with the chapter's download, `10-collections.tar.gz`. Each starts from `exercises/N/start`: a program of this chapter with the exercise's tests added, and a **stub** of the function to write, a header with a placeholder body. The first three start from the day-to-day program, and the last two from the shipping report of [A promotion that cannot overcharge](#a-promotion-that-cannot-overcharge). `una test .` fails there until the exercise is done. Run `una fmt .` before `una check .`: canonical form, for example, puts a body of one expression on the header line.
 
 ### Exercise 1: the SKUs of a category
 
 ::::exercise
 Write `skus_in(lines, category)`, the SKUs sold in one category, each once, in SKU order. The start package ends with:
 
-```una include="exercises/1/start/src/report.una#L178-L187" title="exercises/1/start/src/report.una"
+```una include="exercises/1/start/src/report.una#L184-L193" title="exercises/1/start/src/report.una"
 --- The SKUs sold in `category`, each once, in SKU order.
 pub skus_in(lines: List[Line], category: Text) -> List[Text] = []
 
-example "each SKU of a category appears once"
+test "each SKU of a category appears once"
   do skus_in(read_all(sample_export()), category: "lighting")
   expect result == ["LAMP-01", "SHADE-05"]
 
-example "a category that sold nothing has no SKUs"
+test "a category that sold nothing has no SKUs"
   do skus_in(read_all(sample_export()), category: "garden")
   expect result == []
 ```
 
 :::hint
-*Hint:* a map holds each key once and lists its keys in order, which is exactly "each once, in SKU order". Work in two steps. First keep only the lines of the category, with `filter` and a lambda that compares `line.category` with `category` ([section 10.3](#s10-3)). Then build a map keyed by SKU from those lines: the program already has a function that does, `units_by_sku`, and `keys()` lists its keys ([section 10.4](#s10-4)). The function's long form, with `=` on its own line, gives you room for a `let`.
+*Hint:* a map holds each key once and lists its keys in order, which is exactly "each once, in SKU order". Work in two steps. First keep only the lines of the category, with `filter` and a lambda that compares `line.category` with `category` ([section 10.3](#s10-3)). Then build a map keyed by SKU from those lines: the program already has a function that does, `units_by_sku`, and `keys()` lists its keys ([section 10.4](#s10-4)). The function's long form, with `=` on its own line, gives you room for a `const`.
 :::
 
 Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L10-L15"
-example report "each SKU of a category appears once" ... FAILED
-  src/report.una:183: expect result == ["LAMP-01", "SHADE-05"]
+test report "each SKU of a category appears once" ... FAILED
+  src/report.una:189: expect result == ["LAMP-01", "SHADE-05"]
   it is false, with `result` = `[]`
-example report "a category that sold nothing has no SKUs" ... ok
+test report "a category that sold nothing has no SKUs" ... ok
 
-10 examples: 9 passed, 1 failed
+10 tests: 9 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/1/answer`).
@@ -2435,12 +2457,12 @@ Give `skus_in` its body:
 ```diff include="exercises/1/start..exercises/1/answer:src/report.una" context="1" title="src/report.una"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -178,3 +178,6 @@
+@@ -184,3 +184,6 @@
  --- The SKUs sold in `category`, each once, in SKU order.
 -pub skus_in(lines: List[Line], category: Text) -> List[Text] = []
 +pub skus_in(lines: List[Line], category: Text) -> List[Text]
 +=
-+  let matching = lines.filter(keep: fn(line) -> line.category == category)
++  const matching = lines.filter(keep: fn(line) -> line.category == category)
 +  units_by_sku(matching).keys()
  
 ```
@@ -2454,17 +2476,17 @@ Give `skus_in` its body:
 ::::exercise
 The report says how many lines it skipped. Write `skipped_lines(export)`, the numbers of those lines in the export, counting from 1, and print them on the first line of the report: `8 lines, 1 skipped: [5]`. The start package ends with:
 
-```una include="exercises/2/start/src/report.una#L178-L183" title="exercises/2/start/src/report.una"
+```una include="exercises/2/start/src/report.una#L184-L189" title="exercises/2/start/src/report.una"
 --- The numbers of the lines that could not be read, counting from 1.
 pub skipped_lines(export: List[Text]) -> List[Int] = []
 
-example "the skipped lines are numbered from 1"
+test "the skipped lines are numbered from 1"
   do skipped_lines(["LAMP-01", "\{\"sku\": \"RUG-07\", \"quantity\": 1, \"cents\": 4500\}", "\{\}"])
   expect result == [1, 3]
 ```
 
 :::hint
-*Hint:* a `for` loop over the export ([section 10.1](#s10-1)) with two `let edit` names declared before it: `number`, which counts the lines, and `numbers`, which collects the numbers of the bad ones. At each turn, add 1 to `number` first, so the first line is 1. Then call `read_line` on the text, and when its result is `None`, append `number` to `numbers`: `found is None` is a condition an `if` can test ([section 7.1](/learn/failure/#s7-1)). Last, change the first `print` of `main` to show the list.
+*Hint:* a `for` loop over the export ([section 10.1](#s10-1)) with two `var` names declared before it: `number`, which counts the lines, and `numbers`, which collects the numbers of the bad ones. At each turn, add 1 to `number` first, so the first line is 1. Then call `read_line` on the text, and when its result is `None`, append `number` to `numbers`: `found is None` is a condition an `if` can test ([section 7.1](/learn/failure/#s7-1)). Last, change the first `print` of `main` to show the list.
 :::
 
 Check your answer with `una test .`, then `una run .` for the new first line.
@@ -2475,28 +2497,28 @@ Give `skipped_lines` its body, and print its result in `main`:
 ```diff include="exercises/2/start..exercises/2/answer:src/report.una" context="1" title="src/report.una"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -138,3 +138,3 @@
-   let skipped = export.len - lines.len
+@@ -142,3 +142,3 @@
+   const skipped = export.len - lines.len
 -  @console.print("{export.len} lines, {skipped} skipped")
 +  @console.print("{export.len} lines, {skipped} skipped: {skipped_lines(export)}")
-   let summaries = by_category(lines).values()
-@@ -178,3 +178,12 @@
+   const summaries = by_category(lines).values()
+@@ -184,3 +184,12 @@
  --- The numbers of the lines that could not be read, counting from 1.
 -pub skipped_lines(export: List[Text]) -> List[Int] = []
 +pub skipped_lines(export: List[Text]) -> List[Int]
 +=
-+  let edit numbers: List[Int] = []
-+  let edit number = 0
++  var numbers: List[Int] = []
++  var number = 0
 +  for text in export
 +    number = number + 1
-+    let found = read_line(text)
++    const found = read_line(text)
 +    if found is None
 +      numbers = numbers.append(item: number)
 +  numbers
  
 ```
 
-The example covers a line that is not JSON and an object without a SKU, around a line that is read.
+The test covers a line that is not JSON and an object without a SKU, around a line that is read.
 :::
 ::::
 
@@ -2505,13 +2527,16 @@ The example covers a line that is not JSON and an object without a SKU, around a
 ::::exercise
 Write `ranked(summaries)`, the categories from the highest revenue to the lowest, and print them after the category lines: `by revenue: furniture, textiles, lighting, other`. When two categories have the same revenue, they keep the order of `summaries`. The start package ends with:
 
-```una include="exercises/3/start/src/report.una#L178-L184" title="exercises/3/start/src/report.una"
+```una include="exercises/3/start/src/report.una#L184-L193" title="exercises/3/start/src/report.una"
 --- The categories, the highest revenue first. On a tie they keep the order of `summaries`,
 --- which is name order when they come from `by_category`.
 pub ranked(summaries: List[Summary]) -> List[Text] = []
 
-example "categories with the same revenue keep the order of the summaries"
-  do ranked([Summary(category: "lighting", units: 1, cents: 500), Summary(category: "garden", units: 2, cents: 900), Summary(category: "textiles", units: 5, cents: 500)])
+test "categories with the same revenue keep the order of the summaries"
+  do ranked([Summary(category: "lighting", units: 1, cents: 500),
+      Summary(category: "garden", units: 2, cents: 900),
+      Summary(category: "textiles", units: 5, cents: 500)
+    ])
   expect result == ["garden", "lighting", "textiles"]
 ```
 
@@ -2527,22 +2552,22 @@ Give `ranked` its body, and print its result in `main`:
 ```diff include="exercises/3/start..exercises/3/answer:src/report.una" context="1" title="src/report.una"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -142,2 +142,4 @@
+@@ -146,2 +146,4 @@
      @console.print("{summary.category}: {summary.units} units, {money(summary.cents)}")
-+  let order = ranked(summaries).join(separator: ", ")
++  const order = ranked(summaries).join(separator: ", ")
 +  @console.print("by revenue: {order}")
    @console.print(headline(best_seller(units_by_sku(lines))))
-@@ -179,3 +181,14 @@
+@@ -185,3 +187,14 @@
  --- which is name order when they come from `by_category`.
 -pub ranked(summaries: List[Summary]) -> List[Text] = []
 +pub ranked(summaries: List[Summary]) -> List[Text]
 +=
-+  let edit by_revenue: Map[Int, List[Text]] = empty_map()
++  var by_revenue: Map[Int, List[Text]] = empty_map()
 +  for summary in summaries
-+    let key = -summary.cents
-+    let before = by_revenue.get(key: key).or_else(default: [])
++    const key = -summary.cents
++    const before = by_revenue.get(key: key).or_else(default: [])
 +    edit by_revenue.set(key: key, value: before.append(item: summary.category))
-+  let edit names: List[Text] = []
++  var names: List[Text] = []
 +  for group in by_revenue.values()
 +    for name in group
 +      names = names.append(item: name)
@@ -2550,7 +2575,7 @@ Give `ranked` its body, and print its result in `main`:
  
 ```
 
-`-summary.cents` turns the largest revenue into the smallest key, so it comes first. `main` joins the names with `let` before printing them, since a text literal such as `", "` cannot appear inside an interpolation. Names with the same key are appended in the order of `summaries`, which `by_category` gives in name order, and the example with two categories at 500 cents checks it.
+`-summary.cents` turns the largest revenue into the smallest key, so it comes first. `main` joins the names with a `const` before printing them, since a text literal such as `", "` cannot appear inside an interpolation. Names with the same key are appended in the order of `summaries`, which `by_category` gives in name order, and the test with two categories at 500 cents checks it.
 :::
 ::::
 
@@ -2559,21 +2584,21 @@ Give `ranked` its body, and print its result in `main`:
 ::::exercise
 Members pay 300 cents less for shipping. Write `member_discount(charge)`, and print a sixth line of the shipping report, for order 1047, with the charge of order 1044 at the members' price. The start package ends with:
 
-```una include="exercises/4/start/src/shipping.una#L114-L123" title="exercises/4/start/src/shipping.una"
+```una include="exercises/4/start/src/shipping.una#L116-L125" title="exercises/4/start/src/shipping.una"
 --- A promotion for members: 300 cents off the charge.
 pub member_discount(charge: Int) -> Int = charge
 
-example "members pay 300 cents less"
+test "members pay 300 cents less"
   do promoted(3_090, promotion: member_discount)
   expect result == 2_790
 
-example "a member never pays less than nothing"
+test "a member never pays less than nothing"
   do promoted(200, promotion: member_discount)
   expect result == 0
 ```
 
 :::hint
-*Hint:* a promotion is a function from a charge to a charge, like `half_off`, so its body is one line. It only subtracts: `promoted` already keeps the result between 0 and the charge, so the second example passes once the first does. For the report line, copy the two lines of order 1045 in `main` and change what they pass.
+*Hint:* a promotion is a function from a charge to a charge, like `half_off`, so its body is one line. It only subtracts: `promoted` already keeps the result between 0 and the charge, so the second test passes once the first does. For the report line, copy the two lines of order 1045 in `main` and change what they pass.
 :::
 
 Check your answer with `una test .`, then `una run .` for the new line, `order 1047: 27.90`.
@@ -2584,12 +2609,12 @@ Give `member_discount` its body, and print order 1047 in `main`:
 ```diff include="exercises/4/start..exercises/4/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -76,2 +76,4 @@
+@@ -78,2 +78,4 @@
    show(1046, charge: members)
-+  let member = promoted(charge, promotion: member_discount)
++  const member = promoted(charge, promotion: member_discount)
 +  show(1047, charge: member)
  
-@@ -114,3 +116,3 @@
+@@ -116,3 +118,3 @@
  --- A promotion for members: 300 cents off the charge.
 -pub member_discount(charge: Int) -> Int = charge
 +pub member_discount(charge: Int) -> Int = charge - 300
@@ -2605,15 +2630,15 @@ Give `member_discount` its body, and print order 1047 in `main`:
 ::::exercise
 Write `both(first, second)`, which gives back a new promotion: `first`, then `second` on what `first` gives. The start package ends with:
 
-```una include="exercises/5/start/src/shipping.una#L114-L123" title="exercises/5/start/src/shipping.una"
+```una include="exercises/5/start/src/shipping.una#L116-L125" title="exercises/5/start/src/shipping.una"
 --- A promotion made of two: `first`, then `second` on what `first` gives.
 pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
 
-example "half off twice is a quarter, rounded up each time"
+test "half off twice is a quarter, rounded up each time"
   do promoted(3_090, promotion: both(half_off, second: half_off))
   expect result == 773
 
-example "the second promotion applies to what the first gives"
+test "the second promotion applies to what the first gives"
   do both(half_off, second: fn(cents) -> cents - 300)(3_090)
   expect result == 1_245
 ```
@@ -2630,14 +2655,16 @@ Give back a lambda that applies both:
 ```diff include="exercises/5/start..exercises/5/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -114,3 +114,3 @@
+@@ -116,3 +116,5 @@
  --- A promotion made of two: `first`, then `second` on what `first` gives.
 -pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
-+pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = fn(charge) -> second(first(charge))
++pub both(first: fn(Int) -> Int,
++  second: fn(Int) -> Int
++) -> fn(Int) -> Int = fn(charge) -> second(first(charge))
  
 ```
 
-`both(half_off, second: half_off)` is itself a promotion, so `promoted` accepts it like any other. The second example calls the returned function at once, `both(…)(3_090)`: 3090 halved is 1545, less 300 is 1245.
+`both(half_off, second: half_off)` is itself a promotion, so `promoted` accepts it like any other. The second test calls the returned function at once, `both(…)(3_090)`: 3090 halved is 1545, less 300 is 1245.
 :::
 ::::
 
@@ -2649,10 +2676,10 @@ Give back a lambda that applies both:
 Every diagnostic of [Common mistakes](#s10-8) is available as JSON with `una --json check .`. For [a `when` that forgets `None`](#a-when-that-forgets-none-u2007):
 
 ```json include="mistakes/3/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2007","severity":"error","domain":"types","message":"`when` does not match variant `None` of `Option`","primary":{"file":"src/report.una","start":{"line":97,"col":3},"end":{"line":97,"col":7}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"add an arm for each missing variant, such as `is None`, or an `else` arm","edit":null}],"explain":"una explain U2007"}],"fixable":0}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2007","severity":"error","domain":"types","message":"`when` does not match variant `None` of `Option`","primary":{"file":"src/report.una","start":{"line":101,"col":3},"end":{"line":101,"col":7}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"add an arm for each missing variant, such as `is None`, or an `else` arm","edit":null}],"explain":"una explain U2007"}],"fixable":0}
 ```
 
-The repair of U2007 has a description and no `edit`, because the right arm depends on what the absence means. The U0007 of [a brace in JSON text](#a-brace-in-json-text-u0007) carries exact edits, which `una fix .` applies. The compact rule: *a value from `first`, `at`, `get` or `first_where` is an `Option`, used through `when` or `or_else`; a call that changes a list or a map in place is written `edit xs.set(...)` on a `let edit` name; a lambda takes its types from the parameter it is passed to; `map`, `filter`, `fold` and `first_where` declare `fails of` their function.*
+The repair of U2007 has a description and no `edit`, because the right arm depends on what the absence means. The U0007 of [a brace in JSON text](#a-brace-in-json-text-u0007) carries exact edits, which `una fix .` applies. The compact rule: *a value from `first`, `at`, `get` or `first_where` is an `Option`, used through `when` or `or_else`; a call that changes a list or a map in place is written `edit xs.set(...)` on a `var` name; a lambda takes its types from the parameter it is passed to; `map`, `filter`, `fold` and `first_where` declare `fails of` their function.*
 :::
 
 ### Recap
@@ -2670,8 +2697,8 @@ The repair of U2007 has a description and no `edit`, because the right arm depen
 ### Reference
 
 :::reference
-- Construct pages: [functions and lambdas](/docs/language/functions/), [`for`](/docs/language/control-flow/for/), [`let edit` and `edit` parameters](/docs/language/control-flow/let-edit/), [`when`](/docs/language/control-flow/when/), [`if error` and `if none`](/docs/language/errors/if-error/), [`example`](/docs/language/examples/example/)
+- Construct pages: [functions and lambdas](/docs/language/functions/), [`for`](/docs/language/control-flow/for/), [`var` (`let edit` before edition `0.5`) and `edit` parameters](/docs/language/control-flow/let-edit/), [`when`](/docs/language/control-flow/when/), [`if error` and `if none`](/docs/language/errors/if-error/), [`test`](/docs/language/examples/test/)
 - Standard library: [the prelude](/docs/std/) (`List`, `Option`, `append`, `set`, `at`, `first`, `is_empty`, `first_where`, `contains`, `sum`, `sort`, `map`, `filter`, `fold`, `or_else`, `min`, `max`), [maps](/docs/std/maps/) (`Map`, `Entry`, `empty_map`), [text](/docs/std/text/) (`join`), [JSON](/docs/std/json/) (`Json`, `JsonError`, `parse_json`, `to_json`, `quote_json`)
 - Diagnostics: [U0007](/docs/errors/U0007/), [U0101](/docs/errors/U0101/), [U2001](/docs/errors/U2001/), [U2007](/docs/errors/U2007/), [U2010](/docs/errors/U2010/), [U2020](/docs/errors/U2020/), [U2025](/docs/errors/U2025/), [U3001](/docs/errors/U3001/), [U3003](/docs/errors/U3003/), [U3007](/docs/errors/U3007/), [U3009](/docs/errors/U3009/)
-- Specification: [functions and contracts](/docs/spec/04-functions-and-contracts/) (lambdas), [the standard library](/docs/spec/14-standard-library/), [the memory model](/docs/spec/17-memory-model/) (`for`, `let edit`, `set`), [constraints on generics](/docs/spec/20-constraints-on-generics/), [maps](/docs/spec/21-maps/), [JSON](/docs/spec/23-json/)
+- Specification: [functions and contracts](/docs/spec/04-functions-and-contracts/) (lambdas), [the standard library](/docs/spec/14-standard-library/), [the memory model](/docs/spec/17-memory-model/) (`for`, `var`, `set`), [constraints on generics](/docs/spec/20-constraints-on-generics/), [maps](/docs/spec/21-maps/), [JSON](/docs/spec/23-json/)
 :::

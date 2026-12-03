@@ -20,7 +20,7 @@ report(cards: List[Text]) -> Unit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = card("LAMP-01", stock: availability(4))
-  let desk = card("DESK-02", stock: availability(0))
-  let chair = card("CHAIR-09", stock: SoldOut)
+  const lamp = card("LAMP-01", stock: availability(4))
+  const desk = card("DESK-02", stock: availability(0))
+  const chair = card("CHAIR-09", stock: SoldOut)
   report([lamp, desk, chair])

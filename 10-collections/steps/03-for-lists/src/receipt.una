@@ -9,7 +9,7 @@ kind CartLine
 --- The total of a cart in cents: one turn of the loop for each line.
 total(lines: List[CartLine]) -> Int
 =
-  let edit sum = 0
+  var sum = 0
   for line in lines
     sum = sum + line.quantity * line.cents
   sum
@@ -18,19 +18,19 @@ total(lines: List[CartLine]) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let skus = ["LAMP-01", "RUG-07", "DESK-02"]
+  const skus = ["LAMP-01", "RUG-07", "DESK-02"]
   for sku in skus
     @console.print("on the shelf list: {sku}")
-  let lamp = CartLine(sku: "LAMP-01", quantity: 2, cents: 1990)
-  let rug = CartLine(sku: "RUG-07", quantity: 1, cents: 4500)
-  let cart = [lamp, rug]
+  const lamp = CartLine(sku: "LAMP-01", quantity: 2, cents: 1990)
+  const rug = CartLine(sku: "RUG-07", quantity: 1, cents: 4500)
+  const cart = [lamp, rug]
   for line in cart
     if line.quantity >= 2
       @console.print("{line.sku}: {line.quantity} units, bulk")
     else
       @console.print("{line.sku}: {line.quantity} unit")
   @console.print("total: {total(cart)} cents")
-  let empty: List[CartLine] = []
+  const empty: List[CartLine] = []
   for line in empty
     @console.print("never printed: {line.sku}")
   @console.print("an empty cart: {total(empty)} cents")

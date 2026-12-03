@@ -1,0 +1,8 @@
+ita byhand
+  version 0.1.0
+  edition 0.5
+
+run
+  entry byhand
+  grants
+    console

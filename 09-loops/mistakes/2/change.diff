@@ -1,11 +1,11 @@
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -54,7 +54,7 @@
+@@ -58,7 +58,7 @@
  =
-   let edit stock: Units = product.on_hand
+   var stock: Units = product.on_hand
    for week in 1..weeks
 -    stock = sell_week(stock, sales: product.weekly_sales)
-+    let stock = sell_week(stock, sales: product.weekly_sales)
++    const stock = sell_week(stock, sales: product.weekly_sales)
      stock = stock + order_for(product, stock: stock)
    stock
  

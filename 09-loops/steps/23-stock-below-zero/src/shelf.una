@@ -6,7 +6,7 @@ kind Units = Int where it >= 0
 --- The units left on a shelf after `weeks` weeks of sales, at `per_week` units a week.
 pub left_after(start: Units, weeks: Int, per_week: Units) -> Units
 =
-  let edit stock: Units = start
+  var stock: Units = start
   for week in 1..weeks
     stock = stock - per_week
   stock
