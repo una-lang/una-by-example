@@ -1,0 +1,146 @@
+module reservations
+
+--- How reserving stock for an order can fail. `Transient` may pass on a later try;
+--- `Malformed` never will.
+pub kind ReserveError = Transient | Malformed
+
+--- A message on the queue: reserve `units` of `sku` for the order `id`.
+pub kind Order
+  id: Text
+  sku: Text
+  units: Int
+
+--- The most tries one message gets before it is set aside.
+const max_tries: Nat = 3
+
+--- The number of a try, from the first to the last one allowed.
+pub kind Tries = Int where it >= 1 and it <= max_tries
+
+--- The stock service that takes the messages off the queue. Each request carries the
+--- number of its try.
+pub capability Stock
+  op reserve(order: Order, round: Int) -> Unit
+    fails ReserveError
+
+--- Where one message ended: handled on some try, or set aside with the failure of its last try.
+pub kind Fate = Handled(tries: Tries) | DeadLettered(reason: ReserveError, tries: Tries)
+
+--- A message set aside: the order, why, and after how many tries.
+pub kind Letter
+  order: Order
+  reason: ReserveError
+  tries: Tries
+
+--- What a drain has done: the messages it took, the ids it handled, the letters it set aside.
+pub kind Drain
+  taken: Nat
+  handled: List[Text]
+  dead: List[Letter]
+
+--- A drain that has lost no message: each one taken is handled or set aside, once.
+pub kind Accounted = Drain where it.handled.len + it.dead.len == it.taken
+
+--- Tries `order` from try `round` on, until it is handled, fails for good, or has had its
+--- last try.
+pub fate_of(order: Order, round: Tries) -> Fate
+  uses @stock: Stock[reserve]
+=
+  const outcome = attempt @stock.reserve(order, round: round)
+  when outcome
+    is Ok(done) -> Handled(tries: round)
+    is Err(failure) ->
+      when failure
+        is Malformed -> DeadLettered(reason: Malformed, tries: round)
+        is Transient ->
+          if round == max_tries
+            DeadLettered(reason: Transient, tries: round)
+          else
+            fate_of(order, round: round + 1)
+
+--- The drain after `order` met `fate`: one more message taken, and its id or its letter kept.
+pub settle(drain: Accounted, order: Order, fate: Fate) -> Accounted
+  ensures result.taken == drain.taken + 1
+=
+  when fate
+    is Handled(tries) -> Drain(taken: drain.taken + 1,
+      handled: drain.handled.append(item: order.id), dead: drain.dead
+    )
+    is DeadLettered(reason, tries) -> Drain(taken: drain.taken + 1, handled: drain.handled,
+      dead: drain.dead.append(item: Letter(order: order, reason: reason, tries: tries))
+    )
+
+--- Takes every message off `queue`, in order. A message that keeps failing is set aside, so
+--- the messages behind it are still handled.
+pub drain(queue: List[Order]) -> Accounted
+  uses @stock: Stock[reserve]
+=
+  var state: Accounted = Drain(taken: 0, handled: [], dead: [])
+  for order in queue
+    const fate = fate_of(order, round: 1)
+    state = settle(state, order: order, fate: fate)
+  state
+
+--- A stand-in for the stock service that prints each try. Orders for a sku in `down` fail
+--- every try for now, orders for a sku in `busy` fail their first try, and an order for no
+--- units is malformed.
+pub handler warehouse(down: List[Text], busy: List[Text]) for Stock
+  uses @console: Console[print]
+  op reserve(order, round) =
+    if order.units <= 0
+      @console.print("  {order.id} try {round}: malformed")
+      fail Malformed
+    else if down.contains(item: order.sku) or (busy.contains(item: order.sku) and round == 1)
+      @console.print("  {order.id} try {round}: transient failure")
+      fail Transient
+    else
+      @console.print("  {order.id} try {round}: reserved")
+
+--- The morning's queue: five orders, one of them for no units.
+pub morning() -> List[Order] = [Order(id: "ord-1", sku: "LAMP-01", units: 2),
+  Order(id: "ord-2", sku: "DESK-02", units: 1), Order(id: "ord-3", sku: "LAMP-01", units: 0),
+  Order(id: "ord-4", sku: "RUG-07", units: 3), Order(id: "ord-5", sku: "CHAIR-09", units: 4)
+]
+
+--- Drains the morning's queue while the rug's stock is locked and the desk's is busy.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const state = drain(morning()) with @stock = warehouse(down: ["RUG-07"], busy: ["DESK-02"])
+  @console.print("handled: {state.handled}")
+  for letter in state.dead
+    @console.print("dead letter {letter.order.id}: {letter.reason} on try {letter.tries}")
+  @console.print("{state.taken} taken, {state.handled.len} handled, {state.dead.len} set aside")
+
+--- A console that prints nothing: for tests.
+handler quiet() for Console
+  op print(line) = unit
+
+test "a message that fails once is handled on its second try"
+  given @console = quiet()
+  given @stock = warehouse(down: [], busy: ["DESK-02"])
+  do fate_of(Order(id: "ord-2", sku: "DESK-02", units: 1), round: 1)
+  expect result == Handled(tries: 2)
+
+test "a message that keeps failing is set aside after its last try"
+  given @console = quiet()
+  given @stock = warehouse(down: ["RUG-07"], busy: [])
+  do fate_of(Order(id: "ord-4", sku: "RUG-07", units: 3), round: 1)
+  expect result == DeadLettered(reason: Transient, tries: 3)
+
+test "a malformed message is set aside at once"
+  given @console = quiet()
+  given @stock = warehouse(down: [], busy: [])
+  do fate_of(Order(id: "ord-3", sku: "LAMP-01", units: 0), round: 1)
+  expect result == DeadLettered(reason: Malformed, tries: 1)
+
+test "the messages behind a dead letter are still handled"
+  given @console = quiet()
+  given @stock = warehouse(down: ["RUG-07"], busy: ["DESK-02"])
+  do drain(morning()).handled
+  expect result == ["ord-1", "ord-2", "ord-5"]
+
+test "every message of the queue is taken"
+  given @console = quiet()
+  given @stock = warehouse(down: ["RUG-07"], busy: ["DESK-02"])
+  do drain(morning()).taken
+  expect result == 5

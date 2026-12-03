@@ -1,0 +1,8 @@
+$ una test .
+test replicas "with up to two replicas down on write and on read, every read gives the newest write" ... ok
+test replicas "a read with three of five replicas down fails" ... ok
+test replicas "a write with three of five replicas down fails" ... ok
+test replicas "a write with two of five replicas down passes on the other three" ... ok
+test replicas "a read keeps the newest copy among those that answer" ... ok
+
+5 tests: 5 passed, 0 failed

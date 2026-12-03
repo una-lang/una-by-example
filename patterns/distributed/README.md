@@ -1,6 +1,6 @@
 # Distributed
 
-The problems of programs that talk to other programs over a network: calls that fail, answers that come late or never, and requests that arrive twice. An entry is named after the pattern that is known for the problem. In Una the network is a capability, so a public function that may call it, or wait, says so in its header, and each program here stands in for the network with handlers written in Una. What the real network does is assumed, and each entry says so. A real client over the host's `Http` is not a plain swap: its responses and failures are labeled `internal`, and the entries say what that changes.
+The problems of programs that talk to other programs over a network: calls that fail, answers that come late or never, and requests that arrive twice. An entry is named after the pattern that is known for the problem. In Una the network is a capability, so a public function that may call it, or wait, says so in its header, and a program here that calls a remote service stands in for the network with handlers written in Una. Where the parties are only values passed between functions, as in the leader lease and the logical clocks, one program plays every party, and its page says so. What the real network does is assumed, and each entry says so. A real client over the host's `Http` is not a plain swap: its responses and failures are labeled `internal`, and the entries say what that changes.
 
 - [Retry with backoff](/patterns/distributed/retry-with-backoff/): tries that stop, waits that grow, and a longest wait the verifier proves.
 - [Timeout](/patterns/distributed/timeout/): a deadline in milliseconds the checker counts, and a time-out handled at the call like any failure.
@@ -9,3 +9,13 @@ The problems of programs that talk to other programs over a network: calls that 
 - [Scatter-gather](/patterns/distributed/scatter-gather/): one task per service, a deadline in each, and replies gathered as values, never through shared state.
 - [Saga](/patterns/distributed/saga/): remote steps that may fail, undo steps that may not, and a header that lists both.
 - [Rate limiter](/patterns/distributed/rate-limiter/): a token bucket the sending loop owns, with a count its type keeps from 0 to the burst.
+- [Transactional outbox](/patterns/distributed/transactional-outbox/): a change and the message that announces it written in one step, and a relay that publishes until each is confirmed.
+- [Two-phase commit](/patterns/distributed/two-phase-commit/): votes folded into one decision, where a no or a missing answer aborts every participant.
+- [Leader lease](/patterns/distributed/leader-lease/): a lease that expires, and a fencing token the storage checks, so a stale leader's write is refused.
+- [Quorum](/patterns/distributed/quorum/): sizes whose kind carries R + W > N, so a read always meets the latest write.
+- [Consistent hashing](/patterns/distributed/consistent-hashing/): keys placed on a ring by a hash, and a join that moves only the keys the new node takes.
+- [Logical clocks](/patterns/distributed/logical-clocks/): Lamport times and vector clocks, with contracts on the order they keep, and conflicts found.
+- [Bulkhead](/patterns/distributed/bulkhead/): a pool of slots per dependency, and a proof that filling one leaves the others as they were.
+- [Backpressure](/patterns/distributed/backpressure/): a bounded buffer that tells its producer to slow down, and a rate that halves and recovers.
+- [Dead-letter queue](/patterns/distributed/dead-letter-queue/): bounded tries, then the message set aside with its reason, and a count that loses none.
+- [Hedged requests](/patterns/distributed/hedged-requests/): a second request after a percentile delay, the first answer taken, and a budget on hedges.

@@ -1,0 +1,23 @@
+  orders: prepared 1, ready true
+  stock: prepared 1, ready true
+  billing: prepared 1, ready true
+  orders: committed 1
+  stock: committed 1
+  billing: committed 1
+txn 1: commit
+  orders: prepared 2, ready true
+  stock: prepared 2, ready false
+  orders: rolled back 2
+  stock: rolled back 2
+  billing: rolled back 2
+txn 2: abort
+  orders: prepared 3, ready true
+  stock: prepared 3, ready true
+  billing: no answer
+  orders: rolled back 3
+  stock: rolled back 3
+  billing: rolled back 3
+txn 3: abort
+log: txn 1 commit
+log: txn 2 abort
+log: txn 3 abort

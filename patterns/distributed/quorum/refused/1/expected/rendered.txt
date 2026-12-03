@@ -1,0 +1,21 @@
+[U5001] Error: refinement `result.w <= result.n and result.r <= result.n and result.r + result.w > result.n and 2 * result.w > result.n` is refuted
+    ╭─[ src/replicas.una:29:24 ]
+    │
+ 12 │ pub kind Quorum = Sizes where it.w <= it.n and it.r <= it.n and it.r + it.w > it.n and 2 * it.w > it.n
+    │                               ────────────────────────────────────┬───────────────────────────────────
+    │                                                                   ╰───────────────────────────────────── where clause
+    │
+ 29 │ pub five() -> Quorum = Sizes(n: 5, w: 2, r: 3)
+    │                        ───────────┬───────────
+    │                                   ╰───────────── refinement `result.w <= result.n and result.r <= result.n and result.r + result.w > result.n and 2 * result.w > result.n` is refuted
+    │
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `result.w <= result.n and result.r <= result.n and result.r + result.w > result.n and 2 * result.w > result.n` does not hold
+    │
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, result.w <= result.n and result.r <= result.n and result.r + result.w > result.n and 2 * result.w > result.n) else fail <Variant>`
+    │
+    │ Note 1: obligation ob-9106f6a8b9d4 (refinement) is refuted: result.w <= result.n and result.r <= result.n and result.r + result.w > result.n and 2 * result.w > result.n
+    │
+    │ Note 2: counterexample: result = Sizes#0, result.n = 5, result.r = 3, result.w = 2
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

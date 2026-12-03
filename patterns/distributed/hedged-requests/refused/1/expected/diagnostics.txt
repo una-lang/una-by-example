@@ -1,0 +1,2 @@
+error U5001 at src/prices.una:112:11: refinement `10 * Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).hedges <= Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).requests` is refuted
+  counterexample: delay = 0, found = "Ok", found.value = 0, room = true, spend = "Tally#0", spend (assigned) = "Tally#1", spend.hedges = 1, spend.requests = 1

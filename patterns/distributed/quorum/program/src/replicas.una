@@ -1,0 +1,222 @@
+module replicas
+
+--- The sizes of a replicated store: `n` replicas, a write that `w` of them must acknowledge,
+--- and a read that `r` of them must answer.
+pub kind Sizes
+  n: Int
+  w: Int
+  r: Int
+
+--- Sizes whose quorums work. A read quorum and a write quorum together hold more replicas than
+--- there are, so they share one; two write quorums share one too.
+pub kind Quorum = Sizes where it.w <= it.n and it.r <= it.n and it.r + it.w > it.n and 2 * it.w > it.n
+
+--- The fewest replicas that any read quorum shares with any write quorum: r of n and w of n
+--- leave at most n - r replicas outside the read, so at least w - (n - r) of the write are in it.
+pub overlap(q: Quorum) -> Int
+  ensures result >= 1
+=
+  q.r + q.w - q.n
+
+--- How many replicas may be down while a read and a write still reach their quorums.
+pub tolerated(q: Quorum) -> Int
+  ensures result >= 0
+  ensures result + q.r <= q.n and result + q.w <= q.n
+=
+  q.n - max(q.r, b: q.w)
+
+--- The cluster of this page: five replicas, three for a write and three for a read.
+pub five() -> Quorum = Sizes(n: 5, w: 3, r: 3)
+
+--- A value as a replica keeps it, with the version its writer gave it.
+pub kind Versioned
+  value: Text
+  version: Nat
+
+--- What a replica holds before any write.
+pub unwritten() -> Versioned = Versioned(value: "", version: 0)
+
+--- The newer of two copies: the one a read keeps.
+pub newest(a: Versioned, b: Versioned) -> Versioned
+  ensures result.version >= a.version and result.version >= b.version
+  ensures result == a or result == b
+=
+  if b.version > a.version then b else a
+
+--- `count` replicas, none written yet.
+copies(count: Nat) -> List[Versioned]
+  ensures result.len == count
+=
+  if count == 0 then [] else copies(count - 1).append(item: unwritten())
+
+--- The replicas of `q`, none written yet.
+pub blank(q: Quorum) -> List[Versioned]
+  ensures result.len == q.n
+=
+  copies(q.n)
+
+--- How a call to a replica fails.
+pub kind LinkError = | Unreachable
+
+--- The network between the client and the replicas: each call reaches one replica, or fails.
+pub capability Links
+  op reach(replica: Int) -> Unit
+    fails LinkError
+
+--- Why a read or a write did not reach its quorum.
+pub kind QuorumError = | TooFew
+
+--- Sends `entry` to every replica the network reaches, and gives how many have it. It passes
+--- only when at least `w` do; a replica it cannot reach keeps its older copy.
+pub write(entry: Versioned, q: Quorum, edit replicas: List[Versioned]) -> Int
+  requires replicas.len == q.n
+  ensures result >= q.w
+  ensures replicas.len == old(replicas).len
+  uses @links: Links[reach]
+  fails QuorumError
+=
+  var acked = 0
+  for replica in 0..<q.n
+    const reached = attempt @links.reach(replica)
+    if reached is Ok
+      edit replicas.set(index: replica, item: entry)
+      acked = acked + 1
+  if acked < q.w
+    fail TooFew
+  acked
+
+--- Asks the replicas the network reaches, in order, until `r` have answered, and keeps the
+--- newest copy among their answers. It fails when fewer than `r` answer.
+pub read(q: Quorum, replicas: List[Versioned]) -> Versioned
+  uses @links: Links[reach]
+  fails QuorumError
+=
+  var answered = 0
+  var kept = unwritten()
+  for replica in 0..<q.n
+    if answered < q.r
+      const reached = attempt @links.reach(replica)
+      if reached is Ok
+        kept = newest(kept, b: replicas.at(index: replica).or_else(default: unwritten()))
+        answered = answered + 1
+  if answered < q.r
+    fail TooFew
+  kept
+
+--- A stand-in for the network: the replicas of `down` do not answer, the others do.
+pub handler cut(down: List[Int]) for Links
+  op reach(replica) =
+    if down.contains(item: replica)
+      fail Unreachable
+    else
+      unit
+
+--- Writes `entry` to the five replicas of `five`, none written before, and gives how many
+--- acknowledged.
+pub first_write(entry: Versioned) -> Int
+  uses @links: Links[reach]
+  fails QuorumError
+=
+  const q = five()
+  var replicas = blank(q)
+  const acked = write(entry, q: q, edit replicas)
+    if error pass
+  acked
+
+--- Every set of at most two replicas out of `n`: none, each one, and each pair.
+pub outages(n: Int) -> List[List[Int]]
+=
+  var sets: List[List[Int]] = [[]]
+  for a in 0..<n
+    for b in a..<n
+      sets = sets.append(item: if a == b then [a] else [a, b])
+  sets
+
+--- One round: a first version written with every replica up, a second with `on_write` down,
+--- then a read with `on_read` down. True when the read gives the second version.
+round(q: Quorum, on_write: List[Int], on_read: List[Int]) -> Bool
+=
+  const first = Versioned(value: "first", version: 1)
+  const second = Versioned(value: "second", version: 2)
+  var replicas = blank(q)
+  const one = write(first, q: q, edit replicas) with @links = cut(down: [])
+    if error use 0
+  const two = write(second, q: q, edit replicas) with @links = cut(down: on_write)
+    if error use 0
+  const seen = attempt read(q, replicas: replicas) with @links = cut(down: on_read)
+  one >= q.w and two >= q.w and seen == Ok(second)
+
+--- How many rounds read the second version, over every outage on write and every outage on
+--- read of at most two replicas.
+pub rounds_seen(q: Quorum) -> Int
+=
+  var seen = 0
+  for on_write in outages(q.n)
+    for on_read in outages(q.n)
+      if round(q, on_write: on_write, on_read: on_read)
+        seen = seen + 1
+  seen
+
+--- The versions the replicas hold, in order.
+versions(replicas: List[Versioned]) -> List[Int] = replicas.map(each: fn(kept) -> kept.version)
+
+--- What a read came to, in words.
+answer(outcome: Result[Versioned, QuorumError]) -> Text
+=
+  when outcome
+    is Ok(kept) -> "{kept.value}, version {kept.version}"
+    is Err(failure) -> "fails, too few replicas answered"
+
+--- Two writes and two reads on five replicas, with some of them down, then every round.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const q = five()
+  @console.print("{q.n} replicas, a write needs {q.w}, a read needs {q.r}")
+  @console.print("a read meets a write on {overlap(q)} replica at least; {tolerated(q)} may be down")
+  var replicas = blank(q)
+  const first = write(Versioned(value: "price=10", version: 1), q: q,
+    edit replicas
+  ) with @links = cut(down: [])
+    if error use 0
+  @console.print("write price=10, none down: {first} acknowledged, versions {versions(replicas)}")
+  const second = write(Versioned(value: "price=12", version: 2), q: q,
+    edit replicas
+  ) with @links = cut(down: [3, 4])
+    if error use 0
+  @console.print("write price=12, 3 and 4 down: {second} acknowledged, versions {versions(replicas)}")
+  const seen = attempt read(q, replicas: replicas) with @links = cut(down: [0, 1])
+  @console.print("read, 0 and 1 down: {answer(seen)}")
+  const lost = attempt read(q, replicas: replicas) with @links = cut(down: [0, 1, 2])
+  @console.print("read, 0, 1 and 2 down: {answer(lost)}")
+  const count = outages(q.n).len
+  @console.print("{rounds_seen(q)} of {count * count} rounds with up to 2 down read the newest write")
+
+test "with up to two replicas down on write and on read, every read gives the newest write"
+  do rounds_seen(five())
+  expect result == 256
+
+test "a read with three of five replicas down fails"
+  given @links = cut(down: [0, 1, 2])
+  do read(five(), replicas: blank(five()))
+  expect fails TooFew
+
+test "a write with three of five replicas down fails"
+  given @links = cut(down: [2, 3, 4])
+  do first_write(Versioned(value: "price=10", version: 1))
+  expect fails TooFew
+
+test "a write with two of five replicas down passes on the other three"
+  given @links = cut(down: [0, 4])
+  do first_write(Versioned(value: "price=10", version: 1))
+  expect result == 3
+
+test "a read keeps the newest copy among those that answer"
+  given @links = cut(down: [0])
+  do read(five(),
+    replicas: [Versioned(value: "x", version: 9), Versioned(value: "a", version: 1),
+      Versioned(value: "b", version: 3), Versioned(value: "c", version: 2),
+      Versioned(value: "d", version: 1)
+    ]
+  )
+  expect result == Versioned(value: "b", version: 3)

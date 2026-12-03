@@ -1,0 +1,2 @@
+error U5001 at src/coordinator.una:41:33: postcondition of `combine` is refuted
+  counterexample: decision = "Commit", result = "Commit", vote = "Missing"

@@ -1,0 +1,42 @@
+[U5001] Error: postcondition of `receive` is refuted
+    ╭─[ src/clocks.una:17:3 ]
+    │
+ 14 │   ensures result > local
+    │           ───────┬──────
+    │                  ╰──────── ensures clause
+    │
+ 17 │   max(local, b: remote)
+    │   ──────────┬──────────
+    │             ╰──────────── postcondition of `receive` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result > local` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-9683d7e8a6fe (postcondition) is refuted: result > local
+    │
+    │ Note 2: counterexample: local = 1, remote = 0, result = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
+[U5001] Error: postcondition of `receive` is refuted
+    ╭─[ src/clocks.una:17:3 ]
+    │
+ 15 │   ensures result > remote
+    │           ───────┬───────
+    │                  ╰───────── ensures clause
+    │
+ 17 │   max(local, b: remote)
+    │   ──────────┬──────────
+    │             ╰──────────── postcondition of `receive` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result > remote` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-85351bc52812 (postcondition) is refuted: result > remote
+    │
+    │ Note 2: counterexample: local = 0, remote = 1, result = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

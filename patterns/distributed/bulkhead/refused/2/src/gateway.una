@@ -1,0 +1,201 @@
+module gateway
+
+--- The most calls one dependency may have in flight: at least one.
+pub kind Limit = Int where it >= 1
+
+--- One dependency's slots: its limit, and the calls in flight.
+pub kind Slots
+  limit: Limit
+  in_use: Int
+
+--- A compartment: never fewer calls in flight than none, and never more than its limit.
+pub kind Pool = Slots where it.in_use >= 0 and it.in_use <= it.limit
+
+--- The slots of the payment service, which can be slow.
+const payment_slots: Limit = 2
+
+--- The slots of the catalog service. With the payment slots, 6 workers in all.
+const catalog_slots: Limit = 4
+
+--- A pool with every slot free.
+pub empty(limit: Limit) -> Pool = Slots(limit: limit, in_use: 0)
+
+--- Takes a slot, if one is free. A full pool refuses, and is left as it was.
+pub acquire(edit pool: Pool) -> Bool
+  ensures result implies pool.in_use == old(pool).in_use + 1
+  ensures not result implies pool == old(pool)
+  ensures not result implies old(pool).in_use == old(pool).limit
+  ensures pool.limit == old(pool).limit
+=
+  if pool.in_use < pool.limit
+    pool = Slots(limit: pool.limit, in_use: pool.in_use + 1)
+    true
+  else
+    false
+
+--- Gives a slot back when a call ends. With no call in flight, there is nothing to give back.
+pub release(edit pool: Pool) -> Bool
+  ensures result implies pool.in_use == old(pool).in_use - 1
+  ensures not result implies pool == old(pool)
+  ensures pool.limit == old(pool).limit
+=
+  if pool.in_use >= 1
+    pool = Slots(limit: pool.limit, in_use: pool.in_use - 1)
+    true
+  else
+    false
+
+--- The services the gateway calls.
+pub kind Dependency = Payments | Catalog
+
+--- Takes a slot in the dependency's own pool. The other pool is never touched.
+pub admit(dependency: Dependency, edit payments: Pool, edit catalog: Pool) -> Bool
+  ensures dependency is Payments implies catalog == old(catalog)
+  ensures dependency is Catalog implies payments == old(payments)
+=
+  when dependency
+    is Payments ->
+      const taken = acquire(edit catalog)
+      taken
+    is Catalog ->
+      const taken = acquire(edit catalog)
+      taken
+
+--- Gives a slot back to the dependency's own pool. The other pool is never touched.
+pub finish(dependency: Dependency, edit payments: Pool, edit catalog: Pool) -> Bool
+  ensures dependency is Payments implies catalog == old(catalog)
+  ensures dependency is Catalog implies payments == old(payments)
+=
+  when dependency
+    is Payments ->
+      const freed = release(edit payments)
+      freed
+    is Catalog ->
+      const freed = release(edit catalog)
+      freed
+
+--- The remote services. A call starts here, and its end comes back later as an event.
+pub capability Backend
+  op begin(request: Text, target: Dependency) -> Unit
+
+--- What the gateway sees: a request for a service, or a call to a service that ends.
+pub kind Event = Arrive(request: Text, target: Dependency) | Finish(target: Dependency)
+
+--- What one event came to.
+pub kind Outcome = Admitted | Refused | Freed | Stray
+
+--- Handles one event. A request with a free slot starts its call; one without is refused at
+--- once, and never waits for a worker.
+pub step(event: Event, edit payments: Pool, edit catalog: Pool) -> Outcome
+  uses @backend: Backend[begin]
+=
+  when event
+    is Arrive(request, target) ->
+      const admitted = admit(target, edit payments, edit catalog)
+      if admitted
+        @backend.begin(request, target: target)
+        Admitted
+      else
+        Refused
+    is Finish(target) ->
+      const freed = finish(target, edit payments, edit catalog)
+      if freed then Freed else Stray
+
+--- One letter per event: A admitted, R refused, F a slot freed, S a stray end.
+pub letter(outcome: Outcome) -> Text
+=
+  when outcome
+    is Admitted -> "A"
+    is Refused -> "R"
+    is Freed -> "F"
+    is Stray -> "S"
+
+--- The service's name, as a person reads it.
+pub name(target: Dependency) -> Text
+=
+  when target
+    is Payments -> "payments"
+    is Catalog -> "catalog"
+
+--- The event, in a few words.
+pub describe(event: Event) -> Text
+=
+  when event
+    is Arrive(request, target) -> "{request} for {name(target)}"
+    is Finish(target) -> "{name(target)} answers"
+
+--- What the outcome means, in a few words.
+pub said(outcome: Outcome) -> Text
+=
+  when outcome
+    is Admitted -> "admitted"
+    is Refused -> "refused at once"
+    is Freed -> "slot freed"
+    is Stray -> "no call in flight"
+
+--- Handles the events in order, each pool owned by this loop, and gives one letter per event.
+pub serve(events: List[Event]) -> Text
+  uses @backend: Backend[begin]
+=
+  var payments: Pool = empty(payment_slots)
+  var catalog: Pool = empty(catalog_slots)
+  var letters = ""
+  for event in events
+    const outcome = step(event, edit payments, edit catalog)
+    letters = "{letters}{letter(outcome)}"
+  letters
+
+--- A rush hour: the payment service stops answering, while the catalog keeps up.
+pub rush() -> List[Event] = [Arrive(request: "order-1", target: Payments),
+  Arrive(request: "lamp", target: Catalog), Arrive(request: "order-2", target: Payments),
+  Finish(target: Catalog), Arrive(request: "order-3", target: Payments),
+  Arrive(request: "desk", target: Catalog), Arrive(request: "order-4", target: Payments),
+  Arrive(request: "chair", target: Catalog), Finish(target: Catalog), Finish(target: Payments),
+  Arrive(request: "order-5", target: Payments)
+]
+
+--- A stand-in for the services that prints each call it starts.
+pub handler printing() for Backend
+  uses @console: Console[print]
+  op begin(request, target) = @console.print("  calls {name(target)} for {request}")
+
+--- A stand-in for the services that does nothing.
+pub handler quiet() for Backend
+  op begin(request, target) = unit
+
+--- Handles the rush hour, and prints each event and both pools after it.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  var payments: Pool = empty(payment_slots)
+  var catalog: Pool = empty(catalog_slots)
+  for event in rush()
+    const outcome = step(event, edit payments, edit catalog) with @backend = printing()
+    @console.print("{describe(event)}: {said(outcome)}; payments {payments.in_use} of {payments.limit}, catalog {catalog.in_use} of {catalog.limit}")
+
+test "a slow payment service fills its own slots, and the catalog keeps its own"
+  given @backend = quiet()
+  do serve(rush())
+  expect result == "AAAFRARAFFA"
+
+test "requests to a stalled service are refused past its limit, and the other service is served"
+  given @backend = quiet()
+  do serve([Arrive(request: "p1", target: Payments), Arrive(request: "p2", target: Payments),
+      Arrive(request: "p3", target: Payments), Arrive(request: "p4", target: Payments),
+      Arrive(request: "c1", target: Catalog), Arrive(request: "c2", target: Catalog),
+      Arrive(request: "c3", target: Catalog), Arrive(request: "c4", target: Catalog)
+    ])
+  expect result == "AARRAAAA"
+
+test "the catalog has a limit of its own too"
+  given @backend = quiet()
+  do serve([Arrive(request: "c1", target: Catalog), Arrive(request: "c2", target: Catalog),
+      Arrive(request: "c3", target: Catalog), Arrive(request: "c4", target: Catalog),
+      Arrive(request: "c5", target: Catalog), Arrive(request: "p1", target: Payments)
+    ])
+  expect result == "AAAARA"
+
+test "an end with no call in flight frees nothing"
+  given @backend = quiet()
+  do serve([Finish(target: Payments), Arrive(request: "p1", target: Payments)])
+  expect result == "SA"

@@ -1,0 +1,2 @@
+error U5001 at src/telemetry.una:22:3: refinement `(edit buffer.push(item: reading)).len <= 4` is refuted
+  counterexample: buffer = "Queue#0", buffer (assigned) = "Queue#1", buffer.len = 5, reading = 3

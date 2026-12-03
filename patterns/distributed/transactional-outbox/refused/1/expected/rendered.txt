@@ -1,0 +1,23 @@
+[U5001] Error: postcondition of `place` is refuted
+    ╭─[ src/orders.una:35:3 ]
+    │
+ 32 │       ensures store.outbox.len == old(store).outbox.len + 1
+    │               ──────────────────────┬──────────────────────
+    │                                     ╰──────────────────────── ensures clause
+    │
+ 35 │ ╭─▶   store = Store(orders: store.orders.append(item: order), outbox: store.outbox,
+    ┆ ┆
+ 37 │ ├─▶   )
+    │ │
+    │ ╰───────── postcondition of `place` is refuted
+    │
+    │     Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `store.outbox.len == old(store).outbox.len + 1` holds
+    │
+    │     Help 2: repair 2: adjust the `ensures` clause
+    │
+    │     Note 1: obligation ob-dcc733b66384 (postcondition) is refuted: store.outbox.len == old(store).outbox.len + 1
+    │
+    │     Note 2: counterexample: store = Store#0, store.orders = List#1, store.outbox = List#0, store.outbox.len = 0, store.published = 0
+    │
+    │     Note 3: run `una explain U5001` for an explanation
+────╯

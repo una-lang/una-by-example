@@ -1,0 +1,4 @@
+error U5001 at src/clocks.una:17:3: postcondition of `receive` is refuted
+  counterexample: local = 1, remote = 0, result = 1
+error U5001 at src/clocks.una:17:3: postcondition of `receive` is refuted
+  counterexample: local = 0, remote = 1, result = 1

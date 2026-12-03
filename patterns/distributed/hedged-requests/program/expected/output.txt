@@ -1,0 +1,24 @@
+hedge after 44 ms
+  replica 1 answers
+LAMP-01: 1200 cents
+  replica 1 answers
+DESK-02: 1200 cents
+  replica 1 is down
+CUP-03: no price
+  replica 1 answers
+RUG-04: 1200 cents
+  replica 1 answers
+MAT-05: 1200 cents
+  replica 1 answers
+VASE-06: 1200 cents
+  replica 1 answers
+BOWL-07: 1200 cents
+  replica 1 answers
+SOFA-08: 1200 cents
+  replica 1 answers
+SHELF-09: 1200 cents
+  replica 1 is down
+  hedge sent after 44 ms
+  replica 2 answers
+CLOCK-10: 1200 cents
+10 requests, 1 hedge armed

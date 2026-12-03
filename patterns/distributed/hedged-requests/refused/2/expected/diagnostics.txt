@@ -1,0 +1,2 @@
+error U5001 at src/prices.una:60:22: postcondition of `hedge_after` is refuted
+  counterexample: recent = "List#0", recent.len = 1, result = 151, sorted.len = 1

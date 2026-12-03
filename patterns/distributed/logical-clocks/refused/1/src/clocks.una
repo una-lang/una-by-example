@@ -1,0 +1,143 @@
+module clocks
+
+--- A Lamport time: a count of events, from 0.
+pub kind Time = Int where it >= 0
+
+--- The Lamport time of the next event at a replica, a send included.
+pub tick(local: Time) -> Time
+  ensures result > local
+=
+  local + 1
+
+--- The Lamport time a replica takes when a message stamped `remote` arrives.
+pub receive(local: Time, remote: Time) -> Time
+  ensures result > local
+  ensures result > remote
+=
+  max(local, b: remote)
+
+--- The three replicas of a shared shopping list.
+pub kind Replica = North | South | East
+
+--- A vector clock: for each replica, how many of its events this stamp has seen.
+pub kind Vector
+  north: Time
+  south: Time
+  east: Time
+
+--- Whether every event that `x` has seen, `by` has seen too.
+pub predicate reflect seen(x: Vector,
+  by: Vector
+) -> Bool = x.north <= by.north and x.south <= by.south and x.east <= by.east
+
+--- Whether the event stamped `a` happened before the event stamped `b`.
+pub predicate reflect precedes(a: Vector, b: Vector) -> Bool = seen(a, by: b) and not seen(b, by: a)
+
+--- The vector clock of the next event at `at`: its own entry counts one more.
+pub step(clock: Vector, at: Replica) -> Vector
+  ensures precedes(clock, b: result)
+=
+  when at
+    is North -> Vector(north: clock.north + 1, south: clock.south, east: clock.east)
+    is South -> Vector(north: clock.north, south: clock.south + 1, east: clock.east)
+    is East -> Vector(north: clock.north, south: clock.south, east: clock.east + 1)
+
+--- What a replica has seen once a message arrives: the larger count of each entry.
+pub merge(local: Vector, remote: Vector) -> Vector
+  ensures seen(local, by: result)
+  ensures seen(remote, by: result)
+=
+  Vector(north: max(local.north, b: remote.north), south: max(local.south, b: remote.south),
+    east: max(local.east, b: remote.east)
+  )
+
+--- How two events stand in the happened-before order.
+pub kind Order = Before | After | Same | Concurrent
+
+--- How the event stamped `x` stands to the event stamped `y`.
+pub compare(x: Vector, y: Vector) -> Order
+  ensures (result is Before) == precedes(x, b: y)
+  ensures (result is After) == precedes(y, b: x)
+  ensures (result is Concurrent) == (not seen(y, by: x) and not seen(x, by: y))
+=
+  const forward = seen(x, by: y)
+  const backward = seen(y, by: x)
+  if forward and backward
+    Same
+  else if forward
+    Before
+  else if backward
+    After
+  else
+    Concurrent
+
+--- An event's two stamps: its Lamport time and its vector clock.
+pub kind Stamp
+  time: Time
+  clock: Vector
+
+--- A replica before its first event.
+pub const start: Stamp = Stamp(time: 0, clock: Vector(north: 0, south: 0, east: 0))
+
+--- The stamp of the next event at `at`, after the one stamped `last`.
+pub event(last: Stamp, at: Replica) -> Stamp
+  ensures result.time > last.time
+  ensures precedes(last.clock, b: result.clock)
+=
+  Stamp(time: tick(last.time), clock: step(last.clock, at: at))
+
+--- The stamp of the event at `at` that receives a message stamped `message`.
+pub deliver(last: Stamp, message: Stamp, at: Replica) -> Stamp
+  ensures result.time > last.time
+  ensures result.time > message.time
+  ensures precedes(last.clock, b: result.clock)
+  ensures precedes(message.clock, b: result.clock)
+=
+  Stamp(time: receive(last.time, remote: message.time),
+    clock: step(merge(last.clock, remote: message.clock), at: at)
+  )
+
+--- One event, for a person to read.
+pub show(name: Text, stamp: Stamp) -> Text
+=
+  const clock = stamp.clock
+  "{name}: time {stamp.time}, clock [{clock.north}, {clock.south}, {clock.east}]"
+
+--- North adds milk and sends its list to South. South, which had added eggs, receives it.
+--- East adds bread and hears from no one.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const milk = event(start, at: North)
+  const sent = event(milk, at: North)
+  const eggs = event(start, at: South)
+  const received = deliver(eggs, message: sent, at: South)
+  const bread = event(start, at: East)
+  @console.print(show("milk", stamp: milk))
+  @console.print(show("sent", stamp: sent))
+  @console.print(show("eggs", stamp: eggs))
+  @console.print(show("received", stamp: received))
+  @console.print(show("bread", stamp: bread))
+  @console.print("milk, received: {compare(milk.clock, y: received.clock)}")
+  @console.print("eggs, bread: {compare(eggs.clock, y: bread.clock)}")
+  @console.print("bread, received: {compare(bread.clock, y: received.clock)}")
+
+test "a message's receipt comes after its send"
+  do compare(event(start, at: North).clock,
+    y: deliver(start, message: event(start, at: North), at: South).clock
+  )
+  expect result == Before
+
+test "events at two replicas that never talked are concurrent"
+  do compare(event(start, at: South).clock, y: event(start, at: East).clock)
+  expect result == Concurrent
+
+test "a smaller Lamport time does not mean the event came first"
+  do compare(event(start, at: East).clock,
+    y: deliver(event(start, at: South), message: event(start, at: North), at: South).clock
+  )
+  expect result == Concurrent
+
+test "a merge keeps the larger count of each entry"
+  do merge(Vector(north: 2, south: 0, east: 5), remote: Vector(north: 1, south: 3, east: 5))
+  expect result == Vector(north: 2, south: 3, east: 5)

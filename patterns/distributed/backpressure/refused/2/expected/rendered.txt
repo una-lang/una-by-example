@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `offer` is refuted
+    ╭─[ src/telemetry.una:26:3 ]
+    │
+ 18 │   ensures result is Accepted implies buffer.len == old(buffer).len + 1
+    │           ──────────────────────────────┬─────────────────────────────
+    │                                         ╰─────────────────────────────── ensures clause
+    │
+ 26 │   Accepted
+    │   ────┬───
+    │       ╰───── postcondition of `offer` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result is Accepted implies buffer.len == old(buffer).len + 1` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-a5679fbd60de (postcondition) is refuted: result is Accepted implies buffer.len == old(buffer).len + 1
+    │
+    │ Note 2: counterexample: buffer = Queue#0, buffer.len = 4, reading = 5
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

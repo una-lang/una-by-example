@@ -1,0 +1,2 @@
+error U5001 at src/orders.una:35:3: postcondition of `place` is refuted
+  counterexample: store = "Store#0", store.orders = "List#1", store.outbox = "List#0", store.outbox.len = 0, store.published = 0

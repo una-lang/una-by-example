@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `merge` is refuted
+    ╭─[ src/clocks.una:50:3 ]
+    │
+ 47 │   ensures seen(local, by: result)
+    │           ───────────┬───────────
+    │                      ╰───────────── ensures clause
+    │
+ 50 │   remote
+    │   ───┬──
+    │      ╰──── postcondition of `merge` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `seen(local, by: result)` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-a4e5b451c221 (postcondition) is refuted: seen(local, by: result)
+    │
+    │ Note 2: counterexample: local = Vector#0, remote = Vector#1, result = Vector#1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

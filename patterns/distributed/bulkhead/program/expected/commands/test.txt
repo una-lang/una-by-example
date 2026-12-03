@@ -1,0 +1,7 @@
+$ una test .
+test gateway "a slow payment service fills its own slots, and the catalog keeps its own" ... ok
+test gateway "requests to a stalled service are refused past its limit, and the other service is served" ... ok
+test gateway "the catalog has a limit of its own too" ... ok
+test gateway "an end with no call in flight frees nothing" ... ok
+
+4 tests: 4 passed, 0 failed

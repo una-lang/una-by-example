@@ -1,0 +1,4 @@
+error U5001 at src/leader.una:57:3: postcondition of `write` is refuted
+  counterexample: store = "Store#0", store.fence = 0, store.value = "Text#0", token = 0, value = "Text#0"
+error U5001 at src/leader.una:57:3: postcondition of `write` is refuted
+  counterexample: store = "Store#0", store.fence = 0, store.value = "Text#0", token = 0, value = "Text#0"

@@ -1,0 +1,23 @@
+[U5001] Error: refinement `10 * Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).hedges <= Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).requests` is refuted
+     ╭─[ src/prices.una:112:11 ]
+     │
+  48 │     pub kind Spend = Tally where 10 * it.hedges <= it.requests
+     │                                  ──────────────┬──────────────
+     │                                                ╰──────────────── where clause
+     │
+ 112 │ ╭─▶   spend = Tally(requests: spend.requests + 1,
+     ┆ ┆
+ 114 │ ├─▶   )
+     │ │
+     │ ╰───────── refinement `10 * Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).hedges <= Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).requests` is refuted
+     │
+     │     Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `10 * Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).hedges <= Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).requests` does not hold
+     │
+     │     Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, 10 * Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).hedges <= Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).requests) else fail <Variant>`
+     │
+     │     Note 1: obligation ob-fe82de6590d7 (refinement) is refuted: 10 * Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).hedges <= Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).requests
+     │
+     │     Note 2: counterexample: delay = 0, found = Ok, found.value = 0, room = true, spend = Tally#0, spend (assigned) = Tally#1, spend.hedges = 1, spend.requests = 1
+     │
+     │     Note 3: run `una explain U5001` for an explanation
+─────╯

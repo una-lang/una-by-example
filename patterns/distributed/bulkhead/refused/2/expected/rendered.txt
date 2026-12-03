@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `admit` is refuted
+    ╭─[ src/gateway.una:59:7 ]
+    │
+ 53 │   ensures dependency is Payments implies catalog == old(catalog)
+    │           ───────────────────────────┬──────────────────────────
+    │                                      ╰──────────────────────────── ensures clause
+    │
+ 59 │       taken
+    │       ──┬──
+    │         ╰──── postcondition of `admit` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `dependency is Payments implies catalog == old(catalog)` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-46748d9504c0 (postcondition) is refuted: dependency is Payments implies catalog == old(catalog)
+    │
+    │ Note 2: counterexample: catalog = Slots#0, catalog.in_use = 0, catalog.limit = 1, dependency = Payments, payments = Slots#3, payments.in_use = 0, payments.limit = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

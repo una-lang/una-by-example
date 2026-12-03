@@ -1,0 +1,2 @@
+error U5001 at src/leader.una:25:3: postcondition of `acquire` is refuted
+  counterexample: holder = "Text#0", lease = "Lease#0", lease.expires = 3000, lease.holder = "Text#0", lease.token = 1, now = 0

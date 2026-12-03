@@ -1,0 +1,129 @@
+module shards
+
+--- The number of positions on the ring, 0 to 1023.
+pub const ring: Int = 1024
+
+--- The base of the polynomial hash of a name.
+pub const base: Int = 31
+
+--- An odd multiplier near 1024 times the golden ratio's fraction. Multiplying by it spreads
+--- names that differ only in their last letter, which the polynomial hash leaves side by side.
+pub const spread: Int = 633
+
+--- A position on the ring.
+pub kind Position = Int where it >= 0 and it < ring
+
+--- A cache node, and the position it sits at.
+pub kind Node
+  name: Text
+  at: Position
+
+--- A ring of at least one node, in no particular order.
+pub kind Ring
+  first: Node
+  rest: List[Node]
+
+--- One step of Horner's rule: the hash so far times the base, plus the next byte, on the ring.
+pub horner(hash: Position, byte: U8) -> Position = (hash * base + byte.to_int()) mod ring
+
+--- The position of a name: a polynomial hash of its bytes, then spread.
+pub position(name: Text) -> Position
+=
+  var hash: Position = 0
+  for byte in name.bytes()
+    hash = horner(hash, byte: byte)
+  (hash * spread) mod ring
+
+--- A node at the position of its name.
+pub node(name: Text) -> Node = Node(name: name, at: position(name))
+
+--- Whether a walk clockwise from `key` reaches `at` strictly before `other`: positions from
+--- `key` up come first, in order, then the positions below `key`, past the top back to 0.
+pub predicate reflect sooner(key: Int, at: Int,
+  other: Int
+) -> Bool = (at >= key and (other < key or at < other)) or (at < key and other < key and at < other)
+
+--- Of two nodes, the one a walk clockwise from `key` reaches first. On a tie, `first`.
+pub nearer(first: Node, second: Node, key: Position) -> Node
+  ensures not sooner(key, at: first.at, other: result.at)
+  ensures not sooner(key, at: second.at, other: result.at)
+  ensures result == first or (result == second and sooner(key, at: second.at, other: first.at))
+=
+  if sooner(key, at: second.at, other: first.at) then second else first
+
+--- The node that owns `key`: the first one clockwise from it, past the top back to 0.
+pub owner(nodes: Ring, key: Position) -> Node = nodes.rest.fold(initial: nodes.first,
+  step: fn(best, next) -> nearer(best, second: next, key: key)
+)
+
+--- The ring with one node more.
+pub grown(nodes: Ring, joined: Node) -> Ring = Ring(first: nodes.first,
+  rest: nodes.rest.append(item: joined)
+)
+
+--- The cache nodes, which hold the keys. Moving a key copies it over the network.
+pub capability Cluster
+  op move(key: Text, source: Text, target: Text) -> Unit
+
+--- Moves to `joined` the keys it takes over when it joins `nodes`, and gives how many moved.
+pub join(nodes: Ring, joined: Node, keys: List[Text]) -> Int
+  uses @cluster: Cluster[move]
+=
+  const after = grown(nodes, joined: joined)
+  var moved = 0
+  for key in keys
+    const was = owner(nodes, key: position(key))
+    const now = owner(after, key: position(key))
+    if now.name != was.name
+      @cluster.move(key, source: was.name, target: now.name)
+      moved = moved + 1
+  moved
+
+--- Three cache nodes.
+pub cluster() -> Ring = Ring(first: node("cache-a"), rest: [node("cache-b"), node("cache-c")])
+
+--- The keys of eight shopping carts.
+pub carts() -> List[Text] = ["cart:ana", "cart:ben", "cart:chloe", "cart:dev", "cart:eli",
+  "cart:fay", "cart:gus", "cart:hana"
+]
+
+--- A stand-in for the cluster that prints each move.
+pub handler printing() for Cluster
+  uses @console: Console[print]
+  op move(key, source, target) = @console.print("move {key} from {source} to {target}")
+
+--- A stand-in for the cluster that does nothing.
+pub handler quiet() for Cluster
+  op move(key, source, target) = unit
+
+--- Places the carts on three nodes, then a fourth node joins.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const nodes = cluster()
+  for name in ["cache-a", "cache-b", "cache-c"]
+    @console.print("{name} at {position(name)}")
+  for key in carts()
+    @console.print("{key} at {position(key)} on {owner(nodes, key: position(key)).name}")
+  const newcomer = node("cache-d")
+  @console.print("{newcomer.name} joins at {newcomer.at}")
+  const moved = join(nodes, joined: newcomer, keys: carts()) with @cluster = printing()
+  @console.print("{moved} of 8 keys moved")
+
+test "a join moves only the keys between the newcomer and the node before it"
+  given @cluster = quiet()
+  do join(cluster(), joined: node("cache-d"), keys: carts())
+  expect result == 3
+
+test "a node that joins where another sits takes nothing"
+  given @cluster = quiet()
+  do join(cluster(), joined: Node(name: "twin", at: position("cache-a")), keys: carts())
+  expect result == 0
+
+test "a key at a node's own position is that node's"
+  do owner(Ring(first: Node(name: "low", at: 10), rest: [Node(name: "high", at: 20)]), key: 20)
+  expect result.name == "high"
+
+test "a key past the last node goes round to the first"
+  do owner(Ring(first: Node(name: "low", at: 10), rest: [Node(name: "high", at: 20)]), key: 21)
+  expect result.name == "low"
