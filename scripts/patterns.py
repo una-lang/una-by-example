@@ -3,8 +3,8 @@
 problem, a data structure, an algorithm or a design pattern, with a program that is checked.
 
 An entry is `patterns/<group>/<slug>/`: a README.md with `pattern: 1` in its front matter and
-the six parts of PARTS in order (with HOW optional after the first, holding at most one checked
-`mermaid` diagram, see `diagrams`), the package `program/`, written in the newest edition of the
+the seven parts of PARTS in order (the second, HOW, holding one checked `mermaid` diagram, see
+`diagrams`), the package `program/`, written in the newest edition of the
 release, which checks clean, runs and passes its tests, and the overlays `refused/1`,
 `refused/2`, ... over it, each a change `una check` refuses with the diagnostic in its expected/. A package holds what a chapter's package holds
 and is checked in the same way (template2.package_rules, template2.check_packages), and every
@@ -32,11 +32,11 @@ GROUPS = ("structures-and-algorithms", "design", "distributed")
 FORMAT = "1"
 FRONT_MATTER = ("pattern", "title", "summary", "editions", "codes")
 SUMMARY_MAX = 160
-PARTS = ["## The problem", "## Una's form", "## The program", "## What is proven, tested and assumed",
+PARTS = ["## The problem", "## How it works", "## Una's form", "## The program", "## What is proven, tested and assumed",
          "## What it replaces elsewhere", "## Limits"]
 # The part that says what the pattern is and when to use it, with its diagram (una-by-example#115):
-# right after `## The problem`. Optional while the entries gain it, then required.
-HOW = "## How it works"
+# right after `## The problem`, in every entry.
+HOW = PARTS[1]
 # A diagram is one fenced `mermaid` block in that part, written by hand. It opens with one of
 # these kinds, and holds no directive (`%%{...}%%`), no link or callback (`click`, `href`,
 # `call`), no `;` (a statement separator in every kind) or `#` (an entity code), its second line `accTitle: ...` (the picture's text alternative), no HTML (`<`, `>` outside an arrow) and no style of its own: the site draws every
@@ -184,10 +184,8 @@ def check_page(root, group, slug, fields, body, packages, una_path, codes, failu
         failures.add(where, f"the title line must be `# {title}`")
     _, inside = template2.fences(body)
     headings = [line for n, line in enumerate(body.split("\n")) if n not in inside and re.match(r"^#{1,2} ", line)]
-    if [h for h in headings[1:] if h != HOW] != PARTS or len([h for h in headings if h.startswith("# ")]) != 1 \
-            or (HOW in headings and headings.index(HOW) != headings.index(PARTS[0]) + 1) or headings.count(HOW) > 1:
-        failures.add(where, f"the parts must be {PARTS}, in order, under one `# ` title, with `{HOW}` optional right after "
-                            f"`{PARTS[0]}`; found {headings}")
+    if headings[1:] != PARTS or len([h for h in headings if h.startswith("# ")]) != 1:
+        failures.add(where, f"the parts must be {PARTS}, in order, under one `# ` title; found {headings}")
     body = diagrams(body, where, failures)
     template2.markup(body, where, failures)
     blocks = template2.check_blocks(body, packages, entry_dir, where, failures, una_path, scratch)
@@ -199,7 +197,7 @@ def check_page(root, group, slug, fields, body, packages, una_path, codes, failu
 
 
 def diagrams(body, where, failures):
-    """Checks the `mermaid` blocks of a page: one at most, inside `## How it works`, as
+    """Checks the `mermaid` blocks of a page: exactly one, inside `## How it works`, as
     DIAGRAM_KINDS and DIAGRAM_REFUSED say. Returns the page with each such block's lines blank,
     so the include rules of the other blocks apply to the rest, at the same line numbers."""
     lines = body.split("\n")
@@ -211,8 +209,8 @@ def diagrams(body, where, failures):
         if line.startswith("## "):
             part = line
         starts[n + 1] = part
-    if len(found) > 1:
-        failures.add(where, "a page has one diagram, a ```mermaid block, at most")
+    if len(found) != 1:
+        failures.add(where, f"a page has one diagram, a ```mermaid block in `{HOW}`; it has {len(found)}")
     for block in found:
         at = f"{where}:{block.line}"
         if starts.get(block.line) != HOW:

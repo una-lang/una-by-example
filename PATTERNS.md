@@ -41,16 +41,15 @@ codes: [U5001]
 - `editions` lists the one edition the program is written in: the newest edition the release of `una.lock` serves.
 - `codes` lists the diagnostic codes the entry's packages show, and no others.
 
-After the title line and a lead of one or two sentences, the page has six parts, in this order and with these names:
+After the title line and a lead of one or two sentences, the page has seven parts, in this order and with these names:
 
 1. `## The problem`: the situation, in the terms of someone who has it. No Una yet, and no pattern vocabulary beyond the title.
-
-   Right after it, an entry may have `## How it works`: what the pattern is, in general terms, when to reach for it and when not, and one diagram of how it works in this entry's program. The entries gain it one by one; once all have it, it is required.
-2. `## Una's form`: which constructs of Una carry the solution, and what makes the form Una's own. It shows the few declarations that matter, and links the chapters of Learn that teach them.
-3. `## The program`: the whole program, what it prints, the points worth reading in it, and its tests passing.
-4. `## What is proven, tested and assumed`: a table of the entry's claims, each with its status and how it is established. Then each `refused/N`: the change as a diff, and what `una check` answers.
-5. `## What it replaces elsewhere`: how the problem is usually solved in other languages, and what differs. It names no language to disparage it.
-6. `## Limits`: where the form stops, what it costs, and what the verifier does not establish.
+2. `## How it works`: what the pattern is, in general terms, when to reach for it and when not, and one diagram of how it works in this entry's program.
+3. `## Una's form`: which constructs of Una carry the solution, and what makes the form Una's own. It shows the few declarations that matter, and links the chapters of Learn that teach them.
+4. `## The program`: the whole program, what it prints, the points worth reading in it, and its tests passing.
+5. `## What is proven, tested and assumed`: a table of the entry's claims, each with its status and how it is established. Then each `refused/N`: the change as a diff, and what `una check` answers.
+6. `## What it replaces elsewhere`: how the problem is usually solved in other languages, and what differs. It names no language to disparage it.
+7. `## Limits`: where the form stops, what it costs, and what the verifier does not establish.
 
 A status in the table is one of `proven` (a discharged obligation, or a rule of the checker), `tested` (a test, for the inputs it names), `assumed` (a fact about the world outside the program) or `by construction` (it follows from the shape of the code, and no tool states it). A claim nothing establishes is listed as `not checked`. They are never merged into one "verified".
 
@@ -77,8 +76,8 @@ For each entry, `scripts/check.py` checks that:
 - the entry holds only `README.md`, `program/` and `refused/`, with no symbolic link;
 - `program/` checks clean at tier 1, is in canonical form, prints `expected/output.txt` when run, and passes `una test .`;
 - each `refused/N` is reported by `una check` exactly as its `expected/diagnostics.txt` says, and rendered as its `expected/rendered.txt`;
-- the page has `pattern: 1`, the fields above and no others, its title line, the six parts in order (with `## How it works` optional after the first), and `codes` equal to the codes its packages show;
-- a diagram is in `## How it works`, one at most, and follows the rules above;
+- the page has `pattern: 1`, the fields above and no others, its title line, the seven parts in order, and `codes` equal to the codes its packages show;
+- the page has one diagram, in `## How it works`, and it follows the rules above;
 - every block is an include whose body is the included text, and every package is shown.
 
 The two index pages hold prose and links only, and a group's page links every entry of the group.
