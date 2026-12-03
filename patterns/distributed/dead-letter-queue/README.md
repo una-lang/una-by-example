@@ -14,6 +14,29 @@ A count of tries whose type stops at the last one, and a drain whose type says t
 
 A shop puts one message on a queue for each order: reserve so many units of a product. A consumer takes the messages off in order and asks the stock service to reserve. Most messages go through on the first try. Some fail for a moment, because the stock of a product is locked, and go through on the next try. A few never will: an order for no units is malformed, and a product whose stock stays locked fails every try. If the consumer retries such a message forever, every order behind it waits. If it drops the message, an order is lost and nobody knows. So after a few tries the message is set aside, with the reason and the number of tries, on a list a person reads: the dead-letter queue. Someone reading the consumer should be able to tell how many tries a message gets, and that no message is dropped on the way.
 
+## How it works
+
+A dead-letter queue is where a consumer puts a message it cannot process, after a set number of tries, together with the reason. The messages behind it then go on, and the failed one is kept for a person or a later job to look at, instead of being retried forever or dropped. It separates two kinds of failure: one that may pass on a later try, and one that never will, such as a malformed message. Reach for it on any queue whose consumer takes messages in order and must not stall on one bad message. It does not fit when the messages for one key must be processed strictly in order, since setting one aside lets the next overtake it; and a call that a caller waits on wants its error returned to the caller, with [retry with backoff](/patterns/distributed/retry-with-backoff/) for the failures that pass.
+
+The consumer of this entry tries each order up to 3 times, and every order it takes ends handled or set aside:
+
+```mermaid
+flowchart TD
+    accTitle: Each order is tried up to 3 times: a reservation that succeeds is handled, a malformed order is set aside at once, a transient failure is tried again until the third try and then set aside, and the drain takes the next order
+    T["Take the next order off the queue: try 1"] --> R["Ask the stock service to reserve, with the number of the try"]
+    R -->|reserved| H["Handled: keep its id, one more taken"]
+    R -->|Malformed| DM["Dead letter at once: the order, Malformed and the try, one more taken"]
+    R -->|Transient| L{"Was it try 3?"}
+    L -->|no| N["Try again at once, with the number plus 1"]
+    N --> R
+    L -->|yes| DT["Dead letter: the order, Transient and try 3, one more taken"]
+    H -->|next order| T
+    DM -->|next order| T
+    DT -->|next order| T
+```
+
+Here the tries follow each other with no wait, and the dead letters are a list the drain returns; a broker's dead-letter queue is usually a queue of its own, stored so that it survives a restart, and the consumer waits between tries.
+
 ## Una's form
 
 The count of tries is a refined kind: an `Int` from 1 to the last try allowed ([Kinds](/learn/kinds/)). Every try's number is a `Tries`, so a loop that would make a fourth try is refused by the verifier, not found in production:

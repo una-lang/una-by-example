@@ -14,6 +14,38 @@ A race of two tasks with `first of`, a hedge delay computed from the latencies s
 
 A shop's product page asks a catalog service for each product's price. The catalog runs on two replicas that hold the same prices. Nearly every answer comes in 10 to 40 ms, but now and then a replica stalls, on a pause of its runtime, a busy disk or a lost packet, and an answer takes half a second, or never comes. A page that waits for its slowest price is as slow as that stall. Asking both replicas every time would cut the tail, and double the load. The usual way between the two: ask one replica, and if it has not answered by the time almost every answer has come, ask the other too, and take whichever answers first. Someone reading the code should be able to tell how long the client waits before the second request, and how much extra load the second requests can add.
 
+## How it works
+
+A hedged request asks one replica, and if no answer has come after a short delay, asks a second replica the same thing and takes whichever answers first. The delay is set near a high percentile of the usual latencies, so only the slowest few requests send a second copy. It cuts the tail of the latencies, the rare stalls, for a small extra load that a budget keeps bounded. Reach for it on reads served by several replicas that hold the same data, when the slowest answers set the pace of a page. A request that changes something may be applied twice when it is hedged, so it needs a receiver that recognizes a repeat ([Idempotent receiver](/patterns/distributed/idempotent-receiver/)), and a service that is slow because it is overloaded only gets slower from more requests.
+
+A lookup of this entry hedges only when the budget has room for one more hedge, and then races the two replicas with `first of`:
+
+```mermaid
+sequenceDiagram
+    accTitle: A lookup with room in the budget asks the primary at once and the backup after the hedge delay of 44 ms, taking the first price, while a lookup without room asks only the primary
+    participant L as lookup
+    participant P as Primary replica
+    participant B as Backup replica
+    Note over L: hedge delay, the 95th percentile of 20 recent latencies, 44 ms
+    alt the budget has room, at most 1 hedge per 10 requests
+        par first of
+            L->>P: price(sku) within 300 ms
+            P-->>L: a price, or a failure that leaves the race to the backup
+        and
+            Note over L: the hedge task waits 44 ms
+            L->>B: price(sku) within 256 ms, the 300 ms deadline minus 44 ms
+            B-->>L: a price, or a failure
+        end
+        Note over L,B: the first price wins and the other task is canceled
+    else no room
+        L->>P: price(sku) within 300 ms
+        P-->>L: a price, or a failure
+    end
+    Note over L: the request is counted, the hedge too when one was armed, and a failure becomes None
+```
+
+The budget counts a hedge when it is armed, even when the primary answers before the delay and the backup is never asked; many clients count only the hedges they send.
+
 ## Una's form
 
 The race is `first of`: two branches run as tasks, the first to return wins, and the other is canceled ([Concurrency](/learn/concurrency/)). A branch that fails leaves the race to the other one, so a replica that is down costs nothing but its own try. The second branch waits before it asks:

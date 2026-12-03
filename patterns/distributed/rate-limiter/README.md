@@ -14,6 +14,28 @@ A token bucket that the sending loop owns as a value, with a refinement type tha
 
 A shop sends notices to its customers through a remote notification service. The service allows a burst of three calls, then one call every half second, and answers anything faster with an error, or blocks the shop's key for a while. In the morning the shop has five notices ready at once. It wants to send what the service allows, hold back the rest, and send again as the allowance refills. The count of calls left must never go below zero, or above the burst, whatever the times at which notices arrive.
 
+## How it works
+
+A token bucket limits how fast a client calls a service. The bucket holds up to a set number of tokens, the burst, and gains one token back for each period that passes. A call takes a token and goes out, and a call that finds the bucket empty is held back. The client stays inside the service's allowance on its own, instead of learning it from errors or a blocked key. Reach for it when the limit is known and one sender owns the calls; when the limit is the capacity of a consumer inside the system, slowing the producer down from the consumer's side fits better ([Backpressure](/patterns/distributed/backpressure/)).
+
+The sending loop of this entry starts with a full bucket of 3 at 0 ms, and takes each notice in order of time:
+
+```mermaid
+flowchart TD
+    accTitle: For each notice, the loop holds it back if it is older than the bucket's count, otherwise refills one token per whole 500 ms up to 3, and sends the notice with a token if one is left or holds it back
+    B[a full bucket, 3 tokens, counted at 0 ms] --> N[next notice, ready at its time]
+    N --> O{time before the bucket's count}
+    O -->|yes| H[held back, not sent]
+    O -->|no| R[add one token per whole 500 ms since the count, at most 3]
+    R --> T{at least 1 token}
+    T -->|yes| S[take a token, notify the customer]
+    T -->|no| H
+    S --> N
+    H --> N
+```
+
+A notice held back here is dropped, so dev and eli are never sent, where a real sender keeps a held notice in a queue and sends it once a token comes back.
+
 ## Una's form
 
 The bucket is a kind of its own, and its count of tokens has a refinement type: a value from 0 to 3 ([Kinds](/learn/kinds/), [Contracts](/learn/contracts/)). Every place that builds a bucket is an obligation that the count is in range:

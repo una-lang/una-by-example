@@ -14,6 +14,37 @@ A deadline written in milliseconds that the checker counts, a time-out that is a
 
 A checkout page shows a price in the customer's currency, and asks a remote exchange-rate service for the rate. Most of the time the service answers in a few milliseconds. Sometimes it hangs: the connection is open, and nothing comes back. A page that waits for it hangs too. The shop wants every call to the service to stop at a known time, and the page to say "no price" rather than spin. It wants the time limit to be clearly a duration, not a bare number someone may read as seconds, and it wants the case "too late" to be handled wherever the call is made, not discovered in production.
 
+## How it works
+
+A timeout bounds how long a caller waits for an answer. When the time is up, the caller stops waiting and treats the call as failed, with a failure of its own, distinct from the service saying no. It keeps one hung service from hanging every caller behind it. Reach for it on every call that crosses a network, with a deadline chosen from how long the answer is worth waiting for. A timeout does not undo what the service may already have done, and a call that fails often for long stretches wants a [Circuit breaker](/patterns/distributed/circuit-breaker/) in front of it as well.
+
+The call of this entry has three ends: an answer in time, a refusal, and no answer before the deadline:
+
+```mermaid
+sequenceDiagram
+    accTitle: shown asks price, which asks the rate service with a deadline of 250 ms, and the page shows the price, or no price with Unavailable or TimedOut
+    participant S as shown
+    participant P as price
+    participant R as Rates service
+    S->>P: price(amount, currency)
+    P->>R: rate(currency), within 250 ms
+    alt answer before 250 ms
+        R-->>P: cents
+        P-->>S: amount times cents
+        Note over S: shows the price in cents
+    else service refuses
+        R-->>P: Unavailable
+        P-->>S: Unavailable, passed on
+        Note over S: no price, Unavailable
+    else no answer before 250 ms
+        Note over P: within stops waiting, the failure is TimedOut
+        P-->>S: TimedOut, passed on
+        Note over S: no price, TimedOut
+    end
+```
+
+An answer at exactly 250 ms counts as late. Many clients fall back to a cached or default value after a timeout; this page shows no price instead.
+
 ## Una's form
 
 `within` puts a deadline on one statement ([Concurrency](/learn/concurrency/)). The deadline is an `Int of Millisecond`, a number with a unit of measure from `std.time`, so a bare `250` is refused. A `within` can always fail, so the line under it says what happens then, as for any call that can fail ([Results and failures](/learn/failure/)):

@@ -14,6 +14,29 @@ A pool of slots per remote service, whose count in use a refinement type keeps f
 
 A shop's gateway has 6 workers. Each request needs one of them for as long as its call to a remote service lasts: a payment service, or a catalog service. One evening the payment service stops answering. Its calls hang, every new payment takes another worker, and within a minute all 6 wait on payments. The catalog is healthy, but no worker is left to call it, so the whole shop goes down with one service. The gateway wants a fixed share for each service, 2 workers for payments and 4 for the catalog. A payment that finds its share full is refused at once, and the catalog keeps its 4 whatever payments does.
 
+## How it works
+
+A bulkhead splits a shared resource, such as workers, connections or threads, into fixed shares, one per dependency, so that trouble in one share cannot spread to the others. Each call takes a slot from its own share and gives it back when it ends, and a call that finds its share full is refused or made to wait, while the other shares go on as before. Reach for it when one server calls several remote services and one of them can turn slow, holding a worker for as long as it hangs. A server with a single dependency has nothing to separate, and fixed shares leave slots idle that a busy service could have used. A bulkhead limits what a failing service can hold, not whether it is called: a [circuit breaker](/patterns/distributed/circuit-breaker/) stops the calls, and a [timeout](/patterns/distributed/timeout/) bounds how long each one keeps its slot.
+
+Each event of this entry's gateway goes to its own service's pool, and the other pool is left as it was:
+
+```mermaid
+flowchart TD
+    accTitle: Each event touches one pool: a request takes a free slot of its own service and starts the call, or is refused at once, and the end of a call gives one slot back to that service's pool
+    E["An event, handled by the one loop that owns both pools"] --> K{"Which event, for which service?"}
+    K -->|"a request for payments"| P{"Fewer than 2 payment slots in use?"}
+    K -->|"a request for the catalog"| C{"Fewer than 4 catalog slots in use?"}
+    K -->|"a call to a service answers"| F{"At least 1 slot of that service in use?"}
+    P -->|yes| PA["Take a payment slot and begin the call: Admitted"]
+    C -->|yes| CA["Take a catalog slot and begin the call: Admitted"]
+    P -->|no| R["Refused at once, both pools left as they were"]
+    C -->|no| R
+    F -->|yes| FR["Give one slot back to that service's pool only: Freed"]
+    F -->|no| ST["Nothing to give back, the pools left as they were: Stray"]
+```
+
+Here a refused request is answered at once and dropped, and one loop owns the pools; many bulkheads are semaphores or thread pools that workers share under a lock, often with a short queue for calls that wait for a slot.
+
 ## Una's form
 
 A pool is a kind with a refinement over its two fields: the calls in flight never go below none or above the pool's limit ([Kinds](/learn/kinds/), [Contracts](/learn/contracts/)). Every place that builds a pool is an obligation that this holds:

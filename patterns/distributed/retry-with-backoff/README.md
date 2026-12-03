@@ -14,6 +14,27 @@ A loop that owns its count of tries, a wait that is a capability, and a schedule
 
 A shop asks a remote inventory service how many units of a product are on the shelf. Most days the service answers. Some days it is restarting, or busy, and a request fails with "unavailable"; a second try a moment later works. Other failures will never pass: a request the service refuses is refused again. So the shop wants to try again, but only after a failure that may pass, only a few times, and with a wait that grows after each failure, so that a service that is down is not flooded by every client at once. Someone reading the code should be able to tell which functions may wait, how long a wait can be, and how many tries there are.
 
+## How it works
+
+Retry with backoff answers a failure that may pass by trying the same request again after a wait, and makes each wait longer than the one before. The growing wait gives a busy or restarting service time to recover, and a cap on the number of tries makes the caller give up in a known number of steps. Reach for it when failures are brief and the request may safely be sent twice, such as a read. When a service stays down for a while, a [Circuit breaker](/patterns/distributed/circuit-breaker/) stops the calls instead of spacing them out. When a request changes something, a retry needs a receiver that recognizes a repeat ([Idempotent receiver](/patterns/distributed/idempotent-receiver/)).
+
+The loop of this entry decides after each try whether to stop, give up, or wait and try again:
+
+```mermaid
+flowchart TD
+    accTitle: Each try asks the service for the units. An answer is returned, Rejected fails at once, Unavailable waits and tries again until the fourth try, where it fails
+    A["Try number round, from 1 to 4"] --> B{"What did the service give?"}
+    B -->|units| C["Return the units"]
+    B -->|Rejected| D["Fail with Rejected, no more tries"]
+    B -->|Unavailable| E{"Is this try 4?"}
+    E -->|yes| F["Fail with Unavailable"]
+    E -->|no| G["Wait backoff of round: 100 ms, doubled each try, at most 800 ms"]
+    G --> H["Next try, round plus 1"]
+    H --> A
+```
+
+Common clients add a random part, jitter, to each wait; this schedule is fixed, and with four tries its waits are 100, 200 and 400 ms, so the cap of 800 ms is never reached.
+
 ## Una's form
 
 Three things of Una carry the form. The service is a capability whose operation says how it can fail, with `fails` ([Results and failures](/learn/failure/)). The wait is a capability too, so a public function that may wait says so in its header with `uses`, and a test installs a wait that takes no time ([Capabilities](/learn/capabilities/), [Testing](/learn/testing/)):

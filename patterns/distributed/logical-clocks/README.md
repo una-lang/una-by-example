@@ -14,6 +14,30 @@ Lamport times and vector clocks as small values with contracts, a merge proven t
 
 Three replicas of a shared shopping list, North, South and East, take edits on their own and send their lists to each other now and then. Their wall clocks drift, so a time of day does not say which edit came first. When two lists meet, a replica must know, for each pair of edits, whether one was made knowing of the other, or whether they were made side by side and conflict. A count that only grows can order every edit after the edits it knew of. Telling a conflict apart from an order takes one count per replica.
 
+## How it works
+
+Logical clocks order events by what each replica has seen, not by the time of day. A Lamport time is one count: every event adds one, and a replica that receives a message moves past the time the message carries. It orders every event after the events it could know of, but two events with different times may still be unrelated. A vector clock keeps one count per replica, so two stamps can also be found concurrent: neither has seen all of the other. Reach for them when replicas take writes on their own and must tell an ordered pair of edits from a conflict; when one server orders every write, a single sequence number is simpler, and a vector clock grows with the number of replicas.
+
+The run of this entry stamps five events at three replicas, with one message from North to South:
+
+```mermaid
+sequenceDiagram
+    accTitle: North makes two events and sends its list to South, South makes one event and then receives the list, East makes one event and hears from no one, each with its Lamport time and vector clock
+    participant N as North
+    participant S as South
+    participant E as East
+    Note over N: milk, time 1, clock [1, 0, 0]
+    Note over N: sent, time 2, clock [2, 0, 0]
+    Note over S: eggs, time 1, clock [0, 1, 0]
+    N->>S: the list, stamped time 2, clock [2, 0, 0]
+    Note over S: received, time 3, the larger of 1 and 2 plus 1
+    Note over S: clock [2, 2, 0], the larger of each entry, then South counts one more
+    Note over E: bread, time 1, clock [0, 0, 1]
+    Note over N,E: milk is before received, eggs and bread are concurrent, bread and received are concurrent
+```
+
+The replicas here are fixed, one field of the vector each, where many systems keep a map from replica to count that grows as replicas join, and the message carries only its stamp, not the list.
+
 ## Una's form
 
 A Lamport time is a count with a refinement type ([Kinds](/learn/kinds/)), and the two rules of the clock are contracts ([Contracts](/learn/contracts/)). A receipt takes the larger of the two times, plus one, so it comes after both:
