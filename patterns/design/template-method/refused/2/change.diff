@@ -1,0 +1,11 @@
+--- a/src/payroll.una
++++ b/src/payroll.una
+@@ -21,7 +21,7 @@
+   uses @rules: PayRules[gross, withheld]
+ =
+   const gross = @rules.gross(hours)
+-  const withheld = @rules.withheld(gross)
++  const withheld = @rules.withheld(hours)
+   Payslip(gross: gross, withheld: withheld, net: gross - withheld)
+ 
+ --- A fixed salary, with a fixed amount withheld above an allowance.

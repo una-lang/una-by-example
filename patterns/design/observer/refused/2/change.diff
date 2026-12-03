@@ -1,0 +1,11 @@
+--- a/src/stock.una
++++ b/src/stock.una
+@@ -62,7 +62,7 @@
+   const listeners = [Till, Buyer(name: "purchasing")]
+   const lamps = sell("lamp", stock: 12, count: 4, floor: 5) with @changes = to_all(listeners)
+   const more = append(listeners, item: Shelf(aisle: 3))
+-  const left = sell("lamp", stock: lamps, count: 4, floor: 5) with @changes = to_all(more)
++  const left = sell("lamp", stock: lamps, count: 10, floor: 5) with @changes = to_all(more)
+   @console.print("lamps left: {left}")
+ 
+ test "a sale takes the count off the stock"

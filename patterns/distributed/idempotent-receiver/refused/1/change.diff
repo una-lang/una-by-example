@@ -1,0 +1,10 @@
+--- a/src/payments.una
++++ b/src/payments.una
+@@ -20,7 +20,6 @@
+     false
+   else
+     @bank.debit(charge.key, cents: charge.cents)
+-    seen = seen.append(item: charge.key)
+     true
+ 
+ --- Handles every request of `inbox` in order, and gives the cents debited.

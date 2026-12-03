@@ -1,0 +1,11 @@
+--- a/src/prices.una
++++ b/src/prices.una
+@@ -57,7 +57,7 @@
+   const rank = (hedge_percentile * sorted.len + 99) / 100
+   when sorted.at(index: rank - 1)
+     is None -> latest_hedge
+-    is Some(slow) -> min(max(slow * millisecond, b: 1 * millisecond), b: latest_hedge)
++    is Some(slow) -> max(slow * millisecond, b: 1 * millisecond)
+ 
+ --- Asks one replica, and waits for it at most `limit`.
+ ask(replica: Int, sku: Text, limit: Delay) -> Int

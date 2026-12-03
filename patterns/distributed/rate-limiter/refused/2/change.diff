@@ -1,0 +1,11 @@
+--- a/src/notices.una
++++ b/src/notices.una
+@@ -19,7 +19,7 @@
+   ensures result.tokens >= bucket.tokens
+ =
+   const earned = (now - bucket.counted) / 500
+-  const tokens = if bucket.tokens + earned > 3 then 3 else bucket.tokens + earned
++  const tokens = bucket.tokens + earned
+   Bucket(tokens: tokens, counted: bucket.counted + earned * 500)
+ 
+ --- Takes a token at time `now`, if one is left. Holds back the call otherwise.

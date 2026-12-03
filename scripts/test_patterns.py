@@ -18,6 +18,7 @@ import unittest  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import check  # noqa: E402
+import overlay  # noqa: E402
 import patterns  # noqa: E402
 import test_template2 as shared  # noqa: E402
 from test_template2 import edit, write  # noqa: E402
@@ -106,6 +107,7 @@ def entry(root, group="design", slug="strategy"):
     lines = RULES.split("\n")
     lines[4] = "  BAD"
     write(os.path.join(refused, "src", "rules.una"), "\n".join(lines))
+    overlay.main(["record", refused])
     write(os.path.join(refused, "expected", "diagnostics.txt"), "error U3007 at src/rules.una:5:3: `parse_order` can fail\n")
     write(os.path.join(refused, "expected", "rendered.txt"),
           "[U3007] Error: `parse_order` can fail\n    ╭─[ src/rules.una:5:3 ]\n 5 │  BAD\n    │ Note: in src/rules.una\n────╯\n")
@@ -386,6 +388,9 @@ class Patterns(shared.Base):
     def test_fill(self):
         source = os.path.join(self.entry, "program", "src", "rules.una")
         write(source, check.read(source) + "-- one more line\n")
+        # The refused copy is now stale (una-by-example#124); refresh carries the base's change over.
+        self.assertFails("a stale copy")
+        self.assertEqual(overlay.main(["refresh", os.path.join(self.entry, "refused", "1")]), 0)
         self.assertFails("the block is not the text of include=program/src/rules.una")
         changed, problems = patterns.fill(self.root)
         self.assertEqual((changed, problems), (["patterns/design/strategy/README.md"], []))

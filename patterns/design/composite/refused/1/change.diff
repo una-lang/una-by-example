@@ -1,0 +1,11 @@
+--- a/src/disk.una
++++ b/src/disk.una
+@@ -22,7 +22,7 @@
+ whole_blocks(bytes: Nat) -> Nat
+   ensures result >= bytes and result < bytes + block
+ =
+-  (bytes + block - 1) / block * block
++  bytes / block * block
+ 
+ --- What a file or a whole directory holds, and the space it takes. A file takes whole
+ --- blocks; a directory takes its own block and what its entries take. Prints a line for each

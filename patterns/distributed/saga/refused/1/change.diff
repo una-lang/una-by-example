@@ -1,0 +1,10 @@
+--- a/src/checkout.una
++++ b/src/checkout.una
+@@ -14,6 +14,7 @@
+   op charge(key: Text, cents: Int) -> Int
+     fails StepError
+   op refund(receipt: Int) -> Unit
++    fails StepError
+ 
+ --- The remote carrier: ships an order, and gives its tracking number.
+ pub capability Carrier

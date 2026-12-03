@@ -1,0 +1,11 @@
+--- a/src/suppliers.una
++++ b/src/suppliers.una
+@@ -78,6 +78,8 @@
+       1200
+     else if supplier == "south"
+       1150
++    else if supplier == "west"
++      0
+     else
+       fail Unavailable
+ 

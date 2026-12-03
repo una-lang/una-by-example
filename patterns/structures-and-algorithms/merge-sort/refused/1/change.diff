@@ -1,0 +1,14 @@
+--- a/src/sorting.una
++++ b/src/sorting.una
+@@ -19,10 +19,7 @@
+   ensures result.len == a.len + b.len
+ =
+   when a.at(index: i)
+-    is None ->
+-      when b.at(index: j)
+-        is None -> acc
+-        is Some(y) -> merge(a, b, i, j: j + 1, acc: acc.append(item: y))
++    is None -> acc
+     is Some(x) ->
+       when b.at(index: j)
+         is None -> merge(a, b, i: i + 1, j, acc: acc.append(item: x))

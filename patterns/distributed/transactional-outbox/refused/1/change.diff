@@ -1,0 +1,14 @@
+--- a/src/orders.una
++++ b/src/orders.una
+@@ -32,9 +32,8 @@
+   ensures store.outbox.len == old(store).outbox.len + 1
+   ensures store.published == old(store).published
+ =
+-  const message = Message(id: store.outbox.len, order: order.key, cents: order.cents)
+-  store = Store(orders: store.orders.append(item: order),
+-    outbox: store.outbox.append(item: message), published: store.published
++  store = Store(orders: store.orders.append(item: order), outbox: store.outbox,
++    published: store.published
+   )
+ 
+ --- Why the broker did not confirm a message.

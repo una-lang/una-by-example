@@ -1,0 +1,13 @@
+--- a/src/rates.una
++++ b/src/rates.una
+@@ -3,8 +3,8 @@
+ import std.testing (elapse)
+ import std.time (Millisecond, millisecond)
+ 
+---- How a quote can fail: the service said no, or it did not answer in time.
+-pub kind QuoteError = Unavailable | TimedOut
++--- How a quote can fail: the service said no.
++pub kind QuoteError = | Unavailable
+ 
+ --- A wait, in milliseconds, of at least zero.
+ pub kind Delay = Int of Millisecond where it >= 0

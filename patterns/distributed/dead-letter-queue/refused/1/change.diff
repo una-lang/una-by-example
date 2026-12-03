@@ -1,0 +1,11 @@
+--- a/src/reservations.una
++++ b/src/reservations.una
+@@ -66,7 +66,7 @@
+       handled: drain.handled.append(item: order.id), dead: drain.dead
+     )
+     is DeadLettered(reason, tries) -> Drain(taken: drain.taken + 1, handled: drain.handled,
+-      dead: drain.dead.append(item: Letter(order: order, reason: reason, tries: tries))
++      dead: drain.dead
+     )
+ 
+ --- Takes every message off `queue`, in order. A message that keeps failing is set aside, so

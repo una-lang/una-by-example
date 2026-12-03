@@ -19,7 +19,7 @@ patterns/
 
 The groups are `structures-and-algorithms`, `design` and `distributed`. A group's directory exists once it has an entry. `<slug>` is the entry's name in lower case, words joined by hyphens: `template-method`.
 
-A package holds the files a package of a template 2 chapter holds, and nothing else. `program/` is whole: its `expected/output.txt` is what `una run .` prints, byte for byte, and `expected/commands/test.txt` shows `una test .`. A `refused/N` is an overlay: `base.txt` holds the one line `program`, and beside it are only the files that differ.
+A package holds the files a package of a template 2 chapter holds, and nothing else. `program/` is whole: its `expected/output.txt` is what `una run .` prints, byte for byte, and `expected/commands/test.txt` shows `una test .`. A `refused/N` is an overlay: `base.txt` holds the one line `program`, and beside it are only the files that differ, as full copies a reader can read, and `change.diff`, the change they make: a unified diff of the copies against `program/`, as `python3 -B scripts/overlay.py record refused/N` writes it. Each copy must be its `program/` file with `change.diff` applied exactly, so a copy cannot drift from the program. After a change to `program/`, `overlay.py refresh` rewrites the copies from the diffs, and reports a diff that no longer applies, whose intent must be looked at again.
 
 ## The page
 
@@ -76,6 +76,7 @@ For each entry, `scripts/check.py` checks that:
 - the entry holds only `README.md`, `program/` and `refused/`, with no symbolic link;
 - `program/` checks clean at tier 1, is in canonical form, prints `expected/output.txt` when run, and passes `una test .`;
 - each `refused/N` is reported by `una check` exactly as its `expected/diagnostics.txt` says, and rendered as its `expected/rendered.txt`;
+- each `refused/N` copy is its `program/` file with `change.diff` applied, hunk by hunk at the lines it names, with no fuzz, and `change.diff` is in the form `overlay.py record` writes;
 - the page has `pattern: 1`, the fields above and no others, its title line, the seven parts in order, and `codes` equal to the codes its packages show;
 - the page has one diagram, in `## How it works`, and it follows the rules above;
 - every block is an include whose body is the included text, and every package is shown.

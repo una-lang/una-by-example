@@ -1,0 +1,10 @@
+--- a/src/approvals.una
++++ b/src/approvals.una
+@@ -14,7 +14,6 @@
+ --- The first approver of the chain whose limit covers the amount.
+ pub approver_for(chain: Chain, amount: Nat) -> Approver
+   ensures amount <= result.limit
+-  fails Unapproved
+ =
+   if chain is End
+     fail NoApprovers

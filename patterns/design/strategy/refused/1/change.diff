@@ -1,0 +1,10 @@
+--- a/src/checkout.una
++++ b/src/checkout.una
+@@ -72,3 +72,7 @@
+   given @otherwise = flat(price: 900)
+   do seasonal_total(Parcel(weight: 2300, value: 2000))
+   expect result == 2900
++
++--- A voucher that pays the customer to take the parcel.
++handler voucher(amount: Int) for Shipping
++  op cost(parcel) = 0 - amount

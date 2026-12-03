@@ -1,0 +1,34 @@
+--- a/src/breaker.una
++++ b/src/breaker.una
+@@ -29,20 +29,17 @@
+   ensures now < old(breaker).open_until implies breaker == old(breaker)
+   uses @inventory: Inventory[units]
+ =
+-  if now < breaker.open_until
+-    Refused
+-  else
+-    const found = attempt @inventory.units(sku, sent: now)
+-    when found
+-      is Ok(units) ->
+-        breaker = Breaker(failures: 0, open_until: breaker.open_until)
+-        Answered(units)
+-      is Err(failure) ->
+-        breaker = if breaker.failures == 2
+-          Breaker(failures: 0, open_until: now + 1000)
+-        else
+-          Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
+-        Failed
++  const found = attempt @inventory.units(sku, sent: now)
++  when found
++    is Ok(units) ->
++      breaker = Breaker(failures: 0, open_until: breaker.open_until)
++      Answered(units)
++    is Err(failure) ->
++      breaker = if breaker.failures == 2
++        Breaker(failures: 0, open_until: now + 1000)
++      else
++        Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
++      Failed
+ 
+ --- One letter per call: A answered, F failed, R refused without a call.
+ pub letter(outcome: Outcome) -> Text

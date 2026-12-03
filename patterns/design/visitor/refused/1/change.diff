@@ -1,0 +1,13 @@
+--- a/src/quotes.una
++++ b/src/quotes.una
+@@ -11,9 +11,7 @@
+   when quote
+     is Item(cents) -> cents
+     is Both(a, b) -> amount(a) + amount(b)
+-    is Off(by, of) ->
+-      const before = amount(of)
+-      if before > by then before - by else 0
++    is Off(by, of) -> amount(of) - by
+ 
+ --- How many items the quote names.
+ pub items(quote: Quote) -> Int

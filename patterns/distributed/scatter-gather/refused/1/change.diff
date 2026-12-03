@@ -1,0 +1,12 @@
+--- a/src/suppliers.una
++++ b/src/suppliers.una
+@@ -34,7 +34,9 @@
+   ensures result.len == suppliers.len
+   uses @quotes: Quotes[price]
+ =
++  var asked = 0
+   const offers = together for supplier in suppliers
++    asked = asked + 1
+     ask(supplier, sku: sku)
+   offers
+ 

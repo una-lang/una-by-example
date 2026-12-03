@@ -1,0 +1,14 @@
+--- a/src/payroll.una
++++ b/src/payroll.una
+@@ -41,6 +41,11 @@
+   op gross(hours) = if hours <= 160 then month else month + overtime
+   op withheld(gross) = 0
+ 
++--- A fixed fee withheld from every payslip, whatever it holds.
++handler union(salary: Nat, fee: Nat) for PayRules
++  op gross(hours) = salary
++  op withheld(gross) = fee
++
+ --- One line of the payroll.
+ pub line(slip: Payslip) -> Text = "gross {slip.gross}, withheld {slip.withheld}, net {slip.net}"
+ 

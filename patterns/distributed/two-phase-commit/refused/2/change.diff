@@ -1,0 +1,15 @@
+--- a/src/coordinator.una
++++ b/src/coordinator.una
+@@ -27,10 +27,8 @@
+ pub vote_of(name: Text, txn: Int) -> Vote
+   uses @participants: Participants[prepare]
+ =
+-  const answer = attempt @participants.prepare(name, txn: txn)
+-  when answer
+-    is Ok(ready) -> if ready then Yes else No
+-    is Err(failure) -> Missing
++  const ready = @participants.prepare(name, txn: txn)
++  if ready then Yes else No
+ 
+ --- Folds one more vote into the decision so far. Only a yes keeps a commit, and nothing
+ --- turns an abort back into a commit.

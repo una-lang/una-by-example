@@ -1,0 +1,16 @@
+--- a/src/tower.una
++++ b/src/tower.una
+@@ -50,8 +50,11 @@
+ --- speak on the radio.
+ pub landing(flight: Text, at: Int) -> Request = Request(flight, movement: Landing, earliest: at)
+ 
+---- An aircraft's call to take off, data as well.
+-pub takeoff(flight: Text, at: Int) -> Request = Request(flight, movement: Takeoff, earliest: at)
++--- An aircraft's call to take off, which also tells the others on the radio when it means to go.
++pub takeoff(flight: Text, at: Int) -> Request
++=
++  @radio.clear(flight, movement: Takeoff, minute: at)
++  Request(flight, movement: Takeoff, earliest: at)
+ 
+ --- The tower: it takes the requests in the order they called, clears each one on the radio,
+ --- and answers the runway after the last movement.

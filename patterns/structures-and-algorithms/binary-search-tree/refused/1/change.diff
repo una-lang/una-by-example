@@ -1,0 +1,12 @@
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -44,8 +44,7 @@
+ --- `prices` with `price` in it, in the ordered set of `std.collections`.
+ pub stock(prices: Set[Int], price: Int) -> Set[Int]
+   ensures result.has(item: price)
+-  ensures prices.has(item: price) implies result.len == prices.len
+-  ensures not prices.has(item: price) implies result.len == prices.len + 1
++  ensures result.len == prices.len + 1
+ =
+   prices.with(item: price)
+ 

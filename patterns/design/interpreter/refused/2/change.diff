@@ -1,0 +1,13 @@
+--- a/src/formulas.una
++++ b/src/formulas.una
+@@ -1,7 +1,8 @@
+ module formulas
+ 
+---- The four operations of whole numbers. Division rounds down, as Una's `/` does.
+-pub kind Arith = Plus | Minus | Times | Over
++--- The four operations of whole numbers, and the remainder of a division. Division rounds
++--- down, as Una's `/` does.
++pub kind Arith = Plus | Minus | Times | Over | Rest
+ 
+ --- A pricing formula, as a tree: a number, a value of the order read by its name, one
+ --- operation on two formulas, or `let`, which names a value for the formula under it.

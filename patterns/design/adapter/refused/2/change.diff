@@ -1,0 +1,17 @@
+--- a/src/shipping.una
++++ b/src/shipping.una
+@@ -34,6 +34,14 @@
+     else
+       @carrier.rate(pounds)
+ 
++--- A flat price: any parcel at the carrier's price for one pound, less the 1.50 the shop pays
++--- toward each delivery.
++handler flat_discounted() for Shipping
++  uses @carrier: CarrierRates[rate]
++  op cost(grams) =
++    const full = @carrier.rate(1)
++    full - 150
++
+ --- The shop's prices, through the carrier.
+ pub priced(value: Nat, grams: Nat) -> Int
+   uses @carrier: CarrierRates[rate]

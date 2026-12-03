@@ -1,0 +1,11 @@
+--- a/src/sheet.una
++++ b/src/sheet.una
+@@ -31,7 +31,7 @@
+ =
+   const known = pool.index.get(key: text)
+     if none use -1
+-  if 0 <= known and known < pool.texts.len
++  if known >= 0
+     known
+   else
+     const id = pool.texts.len

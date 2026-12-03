@@ -1,0 +1,11 @@
+--- a/src/home.una
++++ b/src/home.una
+@@ -25,7 +25,7 @@
+   const room = command.room
+   when command.act
+     is On -> Command(room, act: Off)
+-    is Off -> Command(room, act: On)
++    is Off -> Command(room, act: Off)
+     is Dim(level, was) -> Command(room, act: Dim(level: was, was: level))
+ 
+ --- Carries out one command. The only function here that touches the lights.

@@ -1,0 +1,13 @@
+--- a/src/orders.una
++++ b/src/orders.una
+@@ -2,6 +2,10 @@
+ 
+ import logging (Log)
+ import payments (Gateway)
++
++--- The logger an order needs, kept in a record as constructor injection keeps it.
++pub kind OrderDesk
++  log: Log
+ 
+ --- Places an order and charges for it. It names the two services it needs, and neither provider.
+ pub place(item: Text, cents: Nat) -> Nat

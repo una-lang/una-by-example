@@ -1,0 +1,11 @@
+--- a/src/styles.una
++++ b/src/styles.una
+@@ -33,7 +33,7 @@
+   if steps == 0
+     size
+   else
+-    const next = min((size * 5 + 2) / 4, b: largest)
++    const next = (size * 5 + 2) / 4
+     scaled(next, steps: steps - 1)
+ 
+ --- A heading of a level from 1, the largest, to 4: the style it is given, larger, bold and with

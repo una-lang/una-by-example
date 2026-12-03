@@ -1,0 +1,13 @@
+--- a/src/disk.una
++++ b/src/disk.una
+@@ -37,9 +37,7 @@
+       var total: Usage = Footprint(bytes: 0, allocated: block)
+       for entry in entries
+         const part = usage(entry, path: here)
+-        total = Footprint(bytes: total.bytes + part.bytes,
+-          allocated: total.allocated + part.allocated
+-        )
++        total = Footprint(bytes: total.bytes + part.bytes, allocated: total.allocated + block)
+       @console.print("{total.allocated / kib}K\t{total.bytes}\t{here}")
+       total
+ 

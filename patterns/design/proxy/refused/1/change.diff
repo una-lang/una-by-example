@@ -1,0 +1,14 @@
+--- a/src/records.una
++++ b/src/records.una
+@@ -32,10 +32,7 @@
+   op request(id) =
+     const document = @archive.fetch(id)
+       if error pass
+-    if releasable(document.level)
+-      document
+-    else
+-      fail Withheld(id)
++    document
+ 
+ --- A stand-in for the archive: the documents of a list, each found by its position.
+ pub handler shelf(documents: List[Document]) for Archive

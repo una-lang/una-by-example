@@ -1,0 +1,13 @@
+--- a/src/clocks.una
++++ b/src/clocks.una
+@@ -47,9 +47,7 @@
+   ensures seen(local, by: result)
+   ensures seen(remote, by: result)
+ =
+-  Vector(north: max(local.north, b: remote.north), south: max(local.south, b: remote.south),
+-    east: max(local.east, b: remote.east)
+-  )
++  remote
+ 
+ --- How two events stand in the happened-before order.
+ pub kind Order = Before | After | Same | Concurrent

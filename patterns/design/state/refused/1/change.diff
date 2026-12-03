@@ -1,0 +1,11 @@
+--- a/src/orders.una
++++ b/src/orders.una
+@@ -1,7 +1,7 @@
+ module orders
+ 
+ --- Where an order is. Each state carries what is known in it, and nothing else.
+-pub kind Order = Cart(items: Nat) | Paid(cents: Nat) | Shipped(cents: Nat) | Cancelled(refund: Nat)
++pub kind Order = Cart(items: Nat) | Paid(cents: Nat) | Shipped(cents: Nat) | Cancelled(refund: Nat) | Returned(refund: Nat)
+ 
+ --- What a customer or the warehouse asks of an order.
+ pub kind Action = Add | Pay(cents: Nat) | Ship | Cancel

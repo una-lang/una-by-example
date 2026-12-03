@@ -1,0 +1,11 @@
+--- a/src/gateway.una
++++ b/src/gateway.una
+@@ -55,7 +55,7 @@
+ =
+   when dependency
+     is Payments ->
+-      const taken = acquire(edit payments)
++      const taken = acquire(edit catalog)
+       taken
+     is Catalog ->
+       const taken = acquire(edit catalog)

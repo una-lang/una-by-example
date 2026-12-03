@@ -1,0 +1,16 @@
+--- a/src/stock.una
++++ b/src/stock.una
+@@ -45,6 +45,13 @@
+     is Sold(item, left) -> "{item} x{left}"
+     is Low(item) -> "{item} low"
+ 
++--- Listeners as callbacks, kept in a list as a subject would keep them.
++handler to_callbacks(callbacks: List[fn(Change) -> Unit uses @console: Console[print]]) for Changes
++  uses @console: Console[print]
++  op announce(change) =
++    for callback in callbacks
++      callback(change)
++
+ --- Hands every change to every listener of the list, in order.
+ handler to_all(listeners: List[Listener]) for Changes
+   uses @console: Console[print]

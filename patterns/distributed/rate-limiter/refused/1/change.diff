@@ -1,0 +1,17 @@
+--- a/src/notices.una
++++ b/src/notices.una
+@@ -29,12 +29,8 @@
+   ensures result implies bucket.tokens < 3
+ =
+   const ready = refill(bucket, now: now)
+-  if ready.tokens >= 1
+-    bucket = Bucket(tokens: ready.tokens - 1, counted: ready.counted)
+-    true
+-  else
+-    bucket = ready
+-    false
++  bucket = Bucket(tokens: ready.tokens - 1, counted: ready.counted)
++  true
+ 
+ --- The remote notification service, which allows a few calls per second.
+ pub capability Api
