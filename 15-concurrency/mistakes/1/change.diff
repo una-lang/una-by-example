@@ -5,8 +5,8 @@
    fails StockError
  =
 -  together for line in lines
-+  let edit asked = 0
-+  let found = together for line in lines
++  var asked = 0
++  const found = together for line in lines
 +    asked = asked + 1
      availability(line)
        if error pass

@@ -5,8 +5,8 @@
    fails StockError
  =
 -  together for sku in skus
-+  let lines = together for sku in skus
-     let units = total(sku)
++  const lines = together for sku in skus
+     const units = total(sku)
        if error pass
      "{sku}: {units} units"
 +  lines.append(item: "{lines.len} SKUs asked")

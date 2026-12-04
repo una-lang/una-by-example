@@ -1,11 +1,11 @@
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -44,7 +44,7 @@
-     if dry_run
-       @console.print(planned_line(item, sale))
-     else
--      print_tag(item.name, cents: sale) with @console = @console
-+      print_tag(item.name, cents: sale)
-   saved
- 
- --- A price list that keeps nothing, for the tests.
+@@ -21,7 +21,7 @@
+ --- Takes `percent` off the price of one item, and gives back its sale price. A dry run changes
+ --- no price.
+ pub apply_sale(item: Item, percent: Percent, dry_run: Bool) -> Int
+-  uses @prices: PriceList[set_price where not dry_run]
++  uses @prices: PriceList[set_price]
+ =
+   const sale = sale_price(item.cents, percent)
+   if not dry_run

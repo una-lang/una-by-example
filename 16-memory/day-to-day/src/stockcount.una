@@ -31,9 +31,9 @@ pub apply(edit ledger: Ledger, movement: Movement) -> Text
   ensures ledger.applied == old(ledger).applied + 1
   fails CountError
 =
-  let left = ledger.counts.get(key: movement.sku)
+  const left = ledger.counts.get(key: movement.sku)
     if none fail UnknownSku(sku: movement.sku)
-  let next = left + movement.change
+  const next = left + movement.change
   if next < 0
     fail Oversold(sku: movement.sku, wanted: -movement.change, left: left)
   ledger.counts = ledger.counts.with(key: movement.sku, value: next)
@@ -50,17 +50,17 @@ pub reason(failure: CountError) -> Text
 --- Closes the ledger: the report keeps its counts, and nothing can update the ledger after.
 pub close(take ledger: Ledger, lines: List[Text]) -> Report
 =
-  let rejected = lines.len - ledger.applied
-  let summary = "{ledger.site}: {ledger.applied} applied, {rejected} rejected"
+  const rejected = lines.len - ledger.applied
+  const summary = "{ledger.site}: {ledger.applied} applied, {rejected} rejected"
   Report(summary: summary, lines: lines, closing: ledger.counts)
 
 --- Replays one site's day, movement by movement.
 pub close_day(day: Day) -> Report
 =
-  let edit ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
-  let edit lines: List[Text] = []
+  var ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
+  var lines: List[Text] = []
   for movement in day.movements
-    let line = apply(edit ledger, movement: movement)
+    const line = apply(edit ledger, movement: movement)
       if error use "rejected: {reason(error)}"
     lines = lines.append(item: line)
   close(take ledger, lines: lines)
@@ -80,21 +80,23 @@ pub delivery(sku: Text, units: Int) -> Movement = Movement(sku: sku, change: uni
 --- The north site's day, as its tills recorded it.
 north_day() -> Day
 =
-  let opening = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
-  let movements = [sale("LAMP-01", units: 1), sale("DESK-02", units: 2), delivery("LAMP-01", units: 6)]
+  const opening = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
+  const movements = [sale("LAMP-01", units: 1), sale("DESK-02", units: 2),
+    delivery("LAMP-01", units: 6)
+  ]
   Day(site: "north", opening: opening, movements: movements)
 
 --- The south site's day.
 south_day() -> Day
 =
-  let opening = empty_map().with(key: "LAMP-01", value: 2)
-  let movements = [sale("CHAIR-09", units: 1), sale("LAMP-01", units: 2)]
+  const opening = empty_map().with(key: "LAMP-01", value: 2)
+  const movements = [sale("CHAIR-09", units: 1), sale("LAMP-01", units: 2)]
   Day(site: "south", opening: opening, movements: movements)
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let reports = close_all([north_day(), south_day()])
+  const reports = close_all([north_day(), south_day()])
   for report in reports
     @console.print(report.summary)
     for line in report.lines
@@ -102,31 +104,35 @@ pub main() -> Unit
     @console.print("  closing {report.closing}")
 
 --- A north ledger that counts `units` of LAMP-01 and nothing else, for the examples.
-lamps(units: Int) -> Ledger = Ledger(site: "north", counts: empty_map().with(key: "LAMP-01", value: units), applied: 0)
+lamps(units: Int) -> Ledger = Ledger(site: "north",
+  counts: empty_map().with(key: "LAMP-01", value: units), applied: 0
+)
 
 --- `apply` through a copy, since a `do` line cannot pass `edit`.
 applied(ledger: Ledger, movement: Movement) -> Ledger
   fails CountError
 =
-  let edit copy = ledger
-  let receipt = apply(edit copy, movement: movement)
+  var copy = ledger
+  const receipt = apply(edit copy, movement: movement)
     if error pass
   copy
 
-example "a sale lowers the count of its SKU"
+test "a sale lowers the count of its SKU"
   do applied(lamps(4), movement: sale("LAMP-01", units: 1))
   expect result.counts.get(key: "LAMP-01") == Some(3)
   expect result.applied == 1
 
-example "selling more than is counted is Oversold"
+test "selling more than is counted is Oversold"
   do applied(lamps(4), movement: sale("LAMP-01", units: 9))
   expect fails Oversold
 
-example "a rejected movement leaves the counts as they were"
-  do close_day(Day(site: "south", opening: empty_map().with(key: "LAMP-01", value: 2), movements: [sale("LAMP-01", units: 5)]))
+test "a rejected movement leaves the counts as they were"
+  do close_day(Day(site: "south", opening: empty_map().with(key: "LAMP-01", value: 2),
+      movements: [sale("LAMP-01", units: 5)]
+    ))
   expect result.closing == empty_map().with(key: "LAMP-01", value: 2)
   expect result.summary == "south: 0 applied, 1 rejected"
 
-example "closing every day at once gives the reports in site order"
+test "closing every day at once gives the reports in site order"
   do close_all([north_day(), south_day()])
   expect result == [close_day(north_day()), close_day(south_day())]

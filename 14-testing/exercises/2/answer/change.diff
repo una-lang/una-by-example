@@ -1,38 +1,41 @@
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -79,7 +79,9 @@
+@@ -79,7 +79,11 @@
        is Err(problem) ->
          release_all(lines)
          when problem
 -          is Refused -> fail Declined(cents)
 +          is Refused ->
-+            @mailer.send(email, body: "Your card was declined for {cents} cents. Nothing was charged.")
++            @mailer.send(email,
++              body: "Your card was declined for {cents} cents. Nothing was charged."
++            )
 +            fail Declined(cents)
            is Unreachable -> fail PaymentDown
  
  --- What the store's log says about a checkout.
-@@ -156,14 +158,13 @@
+@@ -160,7 +164,7 @@
    expect fails OutOfStock
    expect not performed @payments.charge
  
--example "a declined card releases the stock and mails nothing"
-+example "a declined card releases the stock"
+-test "a declined card releases the stock and mails nothing"
++test "a declined card releases the stock"
    given @inventory = shelf(empty_map().with(key: "DESK-02", value: 1))
    given @payments = card(limit: 10000)
    given @mailer = outbox()
-   do checkout([Line(sku: "DESK-02", quantity: 1, unit_cents: 24900)], email: "buyer@example.invalid")
+@@ -169,7 +173,6 @@
+   )
    expect fails Declined
    expect performed @inventory.release
 -  expect not performed @mailer.send
  
- example "a card processor that does not answer is PaymentDown"
+ test "a card processor that does not answer is PaymentDown"
    given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
-@@ -172,3 +173,11 @@
+@@ -178,3 +181,11 @@
    do checkout([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)], email: "buyer@example.invalid")
    expect fails PaymentDown
    expect performed @inventory.release
 +
-+example "a declined card mails the customer"
++test "a declined card mails the customer"
 +  given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
 +  given @payments = card(limit: 1000)
 +  given @mailer = outbox()

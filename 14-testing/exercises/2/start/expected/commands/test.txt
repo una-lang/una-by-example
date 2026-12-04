@@ -1,12 +1,12 @@
 $ una test .
-example checkout "a cart under 50.00 pays shipping" ... ok
-example checkout "a cart of two lamps is charged and mailed" ... ok
-example checkout "an empty cart asks nobody anything" ... ok
-example checkout "a cart the warehouse cannot hold is never charged" ... ok
-example checkout "a declined card releases the stock and mails nothing" ... ok
-example checkout "a card processor that does not answer is PaymentDown" ... ok
-example checkout "a declined card mails the customer" ... FAILED
-  src/checkout.una:182: expect performed @mailer.send
+test checkout "a cart under 50.00 pays shipping" ... ok
+test checkout "a cart of two lamps is charged and mailed" ... ok
+test checkout "an empty cart asks nobody anything" ... ok
+test checkout "a cart the warehouse cannot hold is never charged" ... ok
+test checkout "a declined card releases the stock and mails nothing" ... ok
+test checkout "a card processor that does not answer is PaymentDown" ... ok
+test checkout "a declined card mails the customer" ... FAILED
+  src/checkout.una:188: expect performed @mailer.send
   the trace has no `@mailer.send`
 
-7 examples: 6 passed, 1 failed
+7 tests: 6 passed, 1 failed

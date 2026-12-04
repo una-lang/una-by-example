@@ -2,9 +2,9 @@
 +++ b/src/forms.una
 @@ -25,9 +25,7 @@
    together
-     let in_north = @north.on_hand(sku)
+     const in_north = @north.on_hand(sku)
        if error pass
--    let in_south = @south.on_hand(sku)
+-    const in_south = @south.on_hand(sku)
 -      if error pass
 -  in_north + in_south
 +  in_north

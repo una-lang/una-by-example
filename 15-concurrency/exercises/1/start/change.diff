@@ -10,11 +10,11 @@
  
  --- The units of the line's SKU in the three warehouses together.
  pub held(found: Availability) -> Int = found.north + found.south + found.east
-@@ -175,3 +178,7 @@
- example "the reason names the warehouse"
+@@ -183,3 +186,7 @@
+ test "the reason names the warehouse"
    do reason(Offline("east"))
    expect result == "the east warehouse did not answer; check again later"
 +
-+example "the SKUs come in the order of the lines"
++test "the SKUs come in the order of the lines"
 +  do skus_of([OrderLine(sku: "LAMP-01", quantity: 5), OrderLine(sku: "DESK-02", quantity: 2)])
 +  expect result == ["LAMP-01", "DESK-02"]

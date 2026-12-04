@@ -30,7 +30,9 @@ pub capability Mailer
     fails ServiceError
 
 --- The text of a shipping notice. Pure: it has no `uses`, so it cannot reach any service.
-pub notice(customer: Customer, shipment: Shipment) -> Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
+pub notice(customer: Customer,
+  shipment: Shipment
+) -> Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
 
 --- Finds the customer of a shipment and emails them the notice. Returns the address it wrote to.
 pub notify(shipment: Shipment) -> Text
@@ -38,13 +40,15 @@ pub notify(shipment: Shipment) -> Text
   uses @mailer: Mailer[send]
   fails NoticeError
 =
-  let customer = @customers.find(shipment.customer)
+  const customer = @customers.find(shipment.customer)
     if error fail DirectoryDown
     if none fail UnknownCustomer(id: shipment.customer)
   if not customer.wants_notices
     fail OptedOut(id: customer.id)
   else
-    @mailer.send(customer.email, subject: "Order {shipment.order} has shipped", body: notice(customer, shipment: shipment))
+    @mailer.send(customer.email, subject: "Order {shipment.order} has shipped",
+      body: notice(customer, shipment: shipment)
+    )
       if error fail MailDown
     customer.email
 
@@ -71,7 +75,7 @@ pub dispatch(shipments: List[Shipment]) -> Unit
   uses @log: Console[print]
 =
   for shipment in shipments
-    let outcome = attempt notify(shipment)
+    const outcome = attempt notify(shipment)
     @log.print(log_line(shipment, outcome: outcome))
 
 --- A directory held in memory, for this run and for tests.
@@ -102,21 +106,33 @@ handler printed(prefix: Text) for Mailer
 --- The customers of this run and of the examples. Every address is fictional.
 pub sample_customers() -> Map[Text, Customer]
 =
-  let c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true)
-  let c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid", wants_notices: true)
-  let c21 = Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid", wants_notices: false)
-  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id, value: c21)
+  const c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
+    wants_notices: true
+  )
+  const c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid",
+    wants_notices: true
+  )
+  const c21 = Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid",
+    wants_notices: false
+  )
+  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id,
+    value: c21
+  )
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let customers = sample_customers()
-  let morning = [Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"), Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"), Shipment(order: "A-1003", customer: "C-99", carrier: "Parcelo"), Shipment(order: "A-1004", customer: "C-21", carrier: "Parcelo")]
+  const customers = sample_customers()
+  const morning = [Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"),
+    Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"),
+    Shipment(order: "A-1003", customer: "C-99", carrier: "Parcelo"),
+    Shipment(order: "A-1004", customer: "C-21", carrier: "Parcelo")
+  ]
   dispatch(morning) with @customers = directory(customers), @mailer = outbox(), @log = @console
-  let late = [Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida")]
+  const late = [Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida")]
   dispatch(late) with @customers = directory(customers), @mailer = mail_down(), @log = @console
 
-example "a skipped shipment still writes a log line"
+test "a skipped shipment still writes a log line"
   given @customers = directory(sample_customers())
   given @mailer = mail_down()
   given @log = quiet()
@@ -124,7 +140,7 @@ example "a skipped shipment still writes a log line"
   expect performed @log.print
   expect performed @mailer.send
 
-example "a notice goes out through a mail service that prints"
+test "a notice goes out through a mail service that prints"
   given @customers = directory(sample_customers())
   given @console = quiet()
   given @mailer = printed("[mail]")

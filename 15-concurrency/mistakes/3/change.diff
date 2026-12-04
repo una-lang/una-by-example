@@ -5,7 +5,7 @@
    fails StockError
  =
 -  together
-+  let counts = together
-     let north = @north.on_hand(line.sku)
++  const counts = together
+     const north = @north.on_hand(line.sku)
        if error pass
-     let south = @south.on_hand(line.sku)
+     const south = @south.on_hand(line.sku)

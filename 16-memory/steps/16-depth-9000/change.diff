@@ -7,7 +7,7 @@
 ---- so the call depth stays the same however many labels there are.
 -labels(count: Int) -> List[Text]
 -=
--  let edit made: List[Text] = []
+-  var made: List[Text] = []
 -  for n in 1..count
 -    made = made.append(item: "SKU-{n}")
 -  made
@@ -17,9 +17,9 @@
  pub main() -> Unit
    uses @console: Console[print]
  =
--  let printed = labels(20000)
--  let last = printed.at(index: 19999)
-+  let printed = labels(9000)
-+  let last = printed.at(index: 8999)
+-  const printed = labels(20000)
+-  const last = printed.at(index: 19999)
++  const printed = labels(9000)
++  const last = printed.at(index: 8999)
      if none use "none"
    @console.print("{printed.len} labels, the last {last}")

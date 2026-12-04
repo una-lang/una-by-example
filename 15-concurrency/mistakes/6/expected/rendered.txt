@@ -1,9 +1,9 @@
-[U0103] Error: `await` is not supported; use `together`
-    ╭─[ src/availability.una:42:17 ]
+[U0103] Error: `await` is not supported; use `tasks` and `start`, or `together`
+    ╭─[ src/availability.una:42:19 ]
     │
- 42 │     let north = await @north.on_hand(line.sku)
-    │                 ──┬──
-    │                   ╰──── `await` is not supported; use `together`
+ 42 │     const north = await @north.on_hand(line.sku)
+    │                   ──┬──
+    │                     ╰──── `await` is not supported; use `tasks` and `start`, or `together`
     │
     │ Note: run `una explain U0103` for an explanation
 ────╯

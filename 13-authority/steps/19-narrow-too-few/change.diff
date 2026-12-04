@@ -8,4 +8,4 @@
 +  show_price("LAMP-01") with @prices = @prices[set_price]
    if not dry_run
      raise_price("LAMP-01", cents: 100) with @prices = @prices[price, set_price]
-   let sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price]
+   const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price]

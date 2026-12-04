@@ -1,10 +1,10 @@
 ---
 learn: "13"
 title: Limits on authority
-editions: ["0.2", "0.3"]
-codes: [U0101, U3002, U3020, U3021, U3023, U5001, U7002]
+editions: ["0.5"]
+codes: [U0101, U3002, U3020, U3021, U3023, U5001, U7008]
 time: 50
-builds: A price sale with a dry run, whose authority is locked in una.toml and whose tag printer has a ceiling
+builds: A price sale with a dry run, whose authority is locked in ita.una and whose tag printer has a ceiling
 prerequisites: ["11", "12"]
 template: 2
 nav: ["Conditions on operations", "Boundaries", "Locking a contract", "Day-to-day: a price sale", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
@@ -12,7 +12,7 @@ nav: ["Conditions on operations", "Boundaries", "Locking a contract", "Day-to-da
 
 # 13 Limits on authority
 
-[Chapter 12](/learn/capabilities/) showed how a header says what a function may do: print, look a customer up, send a mail. Three questions remain open in a working program. May the function do it on every call, or only in some, such as never in a dry run? Who notices when an edit widens a header? And how much may code that the store did not write, copied into `src/`, ever receive? This chapter answers each one with a rule that `una check` enforces: a condition on an operation, a lock on a header in `una.toml`, and a ceiling for a module. You end with a price sale that rehearses before it changes any price.
+[Chapter 12](/learn/capabilities/) showed how a header says what a function may do: print, look a customer up, send a mail. Three questions remain open in a working program. May the function do it on every call, or only in some, such as never in a dry run? Who notices when an edit widens a header? And how much may code that the store did not write, copied into `src/`, ever receive? This chapter answers each one with a rule that `una check` enforces: a condition on an operation, a lock on a header in `ita.una`, and a ceiling for a module. You end with a price sale that rehearses before it changes any price.
 
 ## What you'll build
 
@@ -38,9 +38,8 @@ The sale took 6278 cents off
 You will learn to:
 
 - write a condition on an operation, `set_price where not dry_run`, and read the proof the verifier makes of it;
-- choose edition `0.3`, a preview, in `una.toml`;
 - give a module from outside the store a ceiling, so that every call into it shows what it receives, and grant it less than you hold, `with @x = @y[ops]`;
-- lock the `uses` of a public function in `una.toml`, so that an edit of the code alone cannot widen it;
+- lock the `uses` of a public function in `ita.una`, so that an edit of the code alone cannot widen it;
 - test a dry run's price with a stand-in price list.
 :::
 
@@ -52,12 +51,12 @@ A second risk is the edit itself. The verifier proves that a body keeps its head
 
 A third risk is code the store did not write. A label printer's module, copied into the package, declares its own `uses`. A new version of it can ask for more, the clock today and the files tomorrow, and the store's code passes it what it asks for by name.
 
-Una gives each risk a rule that the checker enforces. A condition puts "never in a dry run" into the header, where the verifier proves it on every path. A lock in `una.toml` keeps a copy of a header, so that widening it needs a change to the manifest, which a reviewer sees. A boundary gives a module a ceiling, and every call into it must grant each capability by hand, within that ceiling.
+Una gives each risk a rule that the checker enforces. A condition puts "never in a dry run" into the header, where the verifier proves it on every path. A lock in `ita.una` keeps a copy of a header, so that widening it needs a change to the manifest, which a reviewer sees. A boundary gives a module a ceiling, and every call into it must grant each capability by hand, within that ceiling.
 
 > [!KEY]
-> In edition `0.3`, a header can say when a function may act, `una.toml` can lock what a header allows, and a module from outside can receive no more than its ceiling.
+> A header can say when a function may act, `ita.una` can lock what a header allows, and a module from outside can receive no more than its ceiling.
 
-## 13.1 Conditions on operations (edition 0.3)
+## 13.1 Conditions on operations
 
 ### What a condition on an operation is
 
@@ -65,24 +64,22 @@ A store gives a new employee a key to the stockroom, with one rule: during a fir
 
 The verifier, the part of `una` that proves facts about your code before it runs ([chapter 5](/learn/contracts/#s5-1)), then proves the rule: at every place where the order can be placed, it shows that `dry_run` is false there. A function that could place an order during a dry run does not check.
 
-### Edition 0.3: a preview, chosen in `una.toml`
+### The edition of this chapter
 
-An **edition** is the version of the Una language that a package is written in, named by the line `edition` in the `[package]` table of `una.toml` ([chapter 1](/learn/hello/#making-the-package)). Every chapter before this one uses edition `0.2`. Conditions on operations, boundaries and locks exist only in edition `0.3`. Every package of this chapter opts in with one line, `edition = "0.3"`:
+Every package of this chapter is written in edition `0.5`, the newest edition, which is a preview, and names it in `ita.una` as in [chapter 1](/learn/hello/#making-the-package):
 
-```toml include="steps/01-conditions/una.toml" title="steps/01-conditions/una.toml"
-[package]
-name = "restock"
-version = "0.1.0"
-edition = "0.3"
+```una include="steps/01-conditions/ita.una" title="steps/01-conditions/ita.una"
+ita restock
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "restock"
-grants = ["console"]
+run
+  entry restock
+  grants
+    console
 ```
 
-Edition `0.3` is a **preview** until every rule planned for it has landed. Until then, a later release of `una` may add obligations or errors to a package of edition `0.3`, so a package that checks today may need a change after an update. The edition only gets stricter, and stricter concerns the programs that edition `0.2` can express: such a program keeps its result, or gains an obligation or an error. A later release may also accept a new construct that earlier releases reject as a syntax error, such as the condition on an operation of this section, but only a construct that narrows what a program may do: without it, the program is one that edition `0.2` accepts, with no fewer allowed behaviors. It may also accept refined type arguments, a refined kind inside the brackets of another type such as `List[Percent]`, which edition `0.2` rejects. Editions `0.1` and `0.2` are stable: a later release does not change what they accept, except to fix a security or soundness error. Edition `0.3` has every rule of edition `0.2`, so all you learned so far still holds, with one word changed: the declaration that [chapter 1](/learn/hello/#s1-7) writes `example` is written `test` in edition `0.3`, with the same `given`, `do` and `expect` lines and the same meaning. An `example` in an edition `0.3` package is U0103, and `una fix .` rewrites the word. Besides this chapter, only some packages of [chapter 19, Editions](/learn/editions/), use edition `0.3`; every other chapter of this book stays on `0.2`.
-
-Edition `0.3` adds three things to authority, one per section of this chapter: conditions on operations, here; boundaries, with a narrower kind of rebinding, `with @x = @y[ops]` ([section 13.2](#s13-2)); and locked contracts ([section 13.3](#s13-3)).
+Conditions on operations, narrowed rebindings, and the `boundaries` and `contracts` sections of the manifest need edition `0.3` or later, as [chapter 19](/learn/editions/) explains; in an older package they do not check. This chapter adds three things to authority, one per section: conditions on operations, here; boundaries, with a narrower kind of rebinding, `with @x = @y[ops]` ([section 13.2](#s13-2)); and locked contracts ([section 13.3](#s13-3)).
 
 ### Why an operation needs a condition
 
@@ -165,7 +162,7 @@ reorder(sku: Text, units: Int, dry_run: Bool) -> Unit
 restock(sku: Text, units: Int, dry_run: Bool) -> Int
   uses @supplier: Supplier[quote, order where not dry_run and units <= 50]
 =
-  let cost = @supplier.quote(sku, units)
+  const cost = @supplier.quote(sku, units)
   if not dry_run and units <= 50
     @supplier.order(sku, units)
   cost
@@ -192,11 +189,13 @@ pub main() -> Unit
 =
   reorder("LAMP-01", units: 20, dry_run: true) with @supplier = printed(quiet: false)
   reorder("LAMP-01", units: 20, dry_run: false) with @supplier = printed(quiet: false)
-  let small = restock("DESK-02", units: 5, dry_run: false) with @supplier = printed(quiet: false)
+  const small = restock("DESK-02", units: 5, dry_run: false) with @supplier = printed(quiet: false)
   @console.print("5 desks cost {small}")
-  let large = restock("RUG-07", units: 80, dry_run: false) with @supplier = printed(quiet: false)
+  const large = restock("RUG-07", units: 80, dry_run: false) with @supplier = printed(quiet: false)
   @console.print("80 rugs would cost {large}, too many to order at once")
-  reorder_pair("CHAIR-09", second: "SHELF-04", dry_run: false) with @supplier = printed(quiet: false)
+  reorder_pair("CHAIR-09", second: "SHELF-04",
+    dry_run: false
+  ) with @supplier = printed(quiet: false)
   reorder("CHAIR-09", units: 10, dry_run: false) with @supplier = printed(quiet: true)
 ```
 
@@ -296,10 +295,6 @@ A private function without `uses` gets its `uses` inferred from its body ([chapt
 
 A function can usually be passed to another function as an argument ([chapter 10](/learn/collections/#s10-2)). A function whose `uses` carry a condition cannot: the function that receives it could not prove the condition, so using its name as a value is U3006. A lambda that calls it can be passed, as any lambda can.
 
-#### Only in edition 0.3
-
-In editions `0.1` and `0.2`, `where` inside the brackets of `uses` is a syntax error, U0101, as [A condition in an edition 0.2 package](#a-condition-in-an-edition-02-package-u0101) shows.
-
 ### A condition, a guard or a narrower header
 
 :::decide
@@ -357,7 +352,7 @@ The verifier checks a call against the callee's header, not its body. The header
 
 When a store lets a contractor in to service the label printer, it gives them a badge that opens the stockroom and nothing else. Whatever the contractor brings, the badge decides which doors open.
 
-A **boundary** is such a badge for a module, written in `una.toml`. It marks a module, usually **vendored** code, a supplier's code copied into the package's `src/` ([chapter 11](/learn/packages/#s11-3)), and gives it a **ceiling**: the most the rest of the package may ever grant it, as a list of capabilities and operations. A call into the module that would grant more fails the check, and every call into it must grant each capability by hand, with `with`.
+A **boundary** is such a badge for a module, written in `ita.una`. It marks a module, usually **vendored** code, a supplier's code copied into the package's `src/` ([chapter 11](/learn/packages/#s11-3)), and gives it a **ceiling**: the most the rest of the package may ever grant it, as a list of capabilities and operations. A call into the module that would grant more fails the check, and every call into it must grant each capability by hand, with `with`.
 
 ### Why give a module a ceiling
 
@@ -372,21 +367,22 @@ The store copied a label printer's module into `src/vendor/labels.una`. A new ve
 @@ -5,0 +6 @@
 +  uses @clock: Clock[now]
 @@ -6,0 +8 @@
-+  let printed_at = @clock.now()
++  const printed_at = @clock.now()
 ```
 
-This package has no boundary yet. The store accepts the new version with two small edits of its own: `main` declares that it holds the clock, and `una.toml` grants it. Without the first, `una check` reports U3001 at the call; without the second, `una check` and `una run` report U3012 ([chapter 12](/learn/capabilities/#s12-2)).
+This package has no boundary yet. The store accepts the new version with two small edits of its own: `main` declares that it holds the clock, and `ita.una` grants it. Without the first, `una check` reports U3001 at the call; without the second, `una check` and `una run` report U3012 ([chapter 12](/learn/capabilities/#s12-2)).
 
-```diff include="steps/05-boundary..steps/06-unbounded:una.toml" context="0" title="una.toml"
---- a/una.toml
-+++ b/una.toml
-@@ -8,5 +8 @@
--grants = ["console"]
+```diff include="steps/05-boundary..steps/06-unbounded:ita.una" context="0" title="ita.una"
+--- a/ita.una
++++ b/ita.una
+@@ -4,5 +3,0 @@
 -
--# Code from the label printer's supplier: the most the store may ever grant it.
--[boundaries]
--"vendor.labels" = ["Console[print]"]
-+grants = ["console", "clock"]
+--- Code from the label printer's supplier: the most the store may ever grant it.
+-boundaries
+-  vendor.labels
+-    may Console[print]
+@@ -13,0 +9 @@
++    clock
 ```
 
 ```una include="steps/06-unbounded/src/store/app.una" title="steps/06-unbounded/src/store/app.una" verified="check, run"
@@ -407,28 +403,29 @@ pub main() -> Unit
 
 The package checks and runs, and the label looks as before. The call itself did not change: `print_label` takes the clock by name, as any call passes the capabilities its callee needs ([chapter 12](/learn/capabilities/#s12-4)). Nothing at the call says where the clock goes, and once the store's code holds a capability for a job of its own, a later version of the supplier's module can start using it with no change at all in the store's code. With access to files, the same change could read data it was never meant to see. A boundary makes every such grant visible at the call, and turns one beyond the ceiling into an error.
 
-### How to write `[boundaries]`
+### How to write `boundaries`
 
 :::steps
-```toml include="steps/05-boundary/una.toml" title="steps/05-boundary/una.toml"
-[package]
-name = "store"
-version = "0.1.0"
-edition = "0.3"
+```una include="steps/05-boundary/ita.una" title="steps/05-boundary/ita.una"
+ita store
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "store.app"
-grants = ["console"]
+-- Code from the label printer's supplier: the most the store may ever grant it.
+boundaries
+  vendor.labels
+    may Console[print]
 
-# Code from the label printer's supplier: the most the store may ever grant it.
-[boundaries]
-"vendor.labels" = ["Console[print]"]
+run
+  entry store.app
+  grants
+    console
 ```
 
-1. **`edition = "0.3"`.** `[boundaries]` exists only in edition `0.3`.
-2. **`[boundaries]`.** The table of boundaries.
-3. **`"vendor.labels"`.** The key: the module path of a module of the package, in quotes, since it holds a dot. It also covers every module below it, by whole parts of the path: `vendor.labels` covers `vendor.labels.fonts`, but not `vendor.labelsmith`.
-4. **`["Console[print]"]`.** The ceiling: an array of texts, each a capability with the operations it may receive, `Capability[operation, …]`, with at least one operation. It names no binding and no condition: a ceiling names capabilities and operations only.
+1. **`-- Code from the label printer's supplier`.** A comment: in `ita.una`, as in code, a line that starts with `--` is for the reader.
+2. **`boundaries`.** The section of boundaries, between the head and `run`.
+3. **`vendor.labels`.** One boundary, indented under the section: the module path of a module of the package. It also covers every module below it, by whole parts of the path: `vendor.labels` covers `vendor.labels.fonts`, but not `vendor.labelsmith`.
+4. **`may Console[print]`.** The ceiling, indented under the module: one `may` line for each capability the module may receive, with its operations, `Capability[operation, …]`. It names no binding and no condition: a ceiling names capabilities and operations only.
 :::
 
 ### Printing labels through a boundary
@@ -520,12 +517,12 @@ pub main() -> Unit
 ```
 
 ```text include="steps/08-over-ceiling/expected/rendered.txt"
-[U3021] Error: the call of `print_label` grants `Clock[now]` to `vendor.labels`, whose ceiling in `una.toml` allows no operation of `Clock`
+[U3021] Error: the call of `print_label` grants `Clock[now]` to `vendor.labels`, whose ceiling in `ita.una` allows no operation of `Clock`
    ╭─[ src/store/app.una:9:3 ]
    │
  9 │   print_label("LAMP-01", price: "19.90") with @console = @console, @clock = @clock
    │   ───────────────────┬──────────────────
-   │                      ╰──────────────────── the call of `print_label` grants `Clock[now]` to `vendor.labels`, whose ceiling in `una.toml` allows no operation of `Clock`
+   │                      ╰──────────────────── the call of `print_label` grants `Clock[now]` to `vendor.labels`, whose ceiling in `ita.una` allows no operation of `Clock`
    │
    │ Help: repair 1: no grant of a binding keeps both: the callee declares `Clock[now]`, and the ceiling of `vendor.labels` allows no operation of `Clock`; install a handler for `Clock` whose own `uses` lie within the ceiling: `with @clock = <handler>(...)`, where `handler <handler>(...) for Clock` is written outside the boundary, or the consumer decides between this module and its ceiling
    │
@@ -533,19 +530,19 @@ pub main() -> Unit
 ───╯
 ```
 
-The call grants `Clock[now]`, and the ceiling allows no operation of `Clock`. The help under the message says that no grant of the store's clock fits: the callee declares `Clock[now]`, the store's clock permits it, and the ceiling withholds it, so the choice between the new version and the ceiling belongs to the store. To accept the new version, someone must widen the ceiling in `una.toml`, which a reviewer sees, or the store keeps the old version. `una fix .` never makes that choice, since it never edits `una.toml`. The help also names a handler: one for `Clock` with no `uses` of its own, written outside the boundary, would lie within the ceiling too, as [What counts against the ceiling](#what-counts-against-the-ceiling) explains, but it hands the module a stand-in clock, not the store's.
+The call grants `Clock[now]`, and the ceiling allows no operation of `Clock`. The help under the message says that no grant of the store's clock fits: the callee declares `Clock[now]`, the store's clock permits it, and the ceiling withholds it, so the choice between the new version and the ceiling belongs to the store. To accept the new version, someone must widen the ceiling in `ita.una`, which a reviewer sees, or the store keeps the old version. `una fix .` never makes that choice, since it never edits `ita.una`. The help also names a handler: one for `Clock` with no `uses` of its own, written outside the boundary, would lie within the ceiling too, as [What counts against the ceiling](#what-counts-against-the-ceiling) explains, but it hands the module a stand-in clock, not the store's.
 
 #### What counts against the ceiling
 
 Each binding that the callee's `uses` name counts, with every operation it permits. A handler installed for the call counts with its own `uses` too. A binding of the `with` that the callee does not ask for counts for nothing, since the callee can never use it. A boundary module can never be one of the package's trusted modules, so it can never release labeled data ([chapter 17](/learn/information-flow/)).
 
-#### What a boundary key may say (U7002)
+#### What a boundary may say (U7008)
 
-Each of these is U7002, at the key in `una.toml`: a key that is not a module of the package, a key inside another key's modules, a malformed ceiling, a capability named twice in one ceiling, an unknown capability or operation, a module that `[trusted]` lists ([chapter 17](/learn/information-flow/)) inside a boundary, and the `[run] entry` inside a boundary.
+Each of these is U7008, at its line in `ita.una`: a module path that is not a module of the package, a module inside another boundary's modules, a malformed ceiling, a capability named twice in one ceiling, an unknown capability or operation, a module that the `trusted` section lists ([chapter 17](/learn/information-flow/)) inside a boundary, and the `entry` of `run` inside a boundary.
 
 ### Granting less at the call: `with @x = @y[ops]`
 
-[Chapter 12](/learn/capabilities/#narrowing-a-greeting-that-may-only-look-up) showed one way authority narrows: a callee's header limits what it may use, whatever binding it receives. A ceiling does not stop at the callee's header, though. It counts every operation that the granted binding permits. So at a boundary, the caller must hand over less, and edition `0.3` lets it say so at the call.
+[Chapter 12](/learn/capabilities/#narrowing-a-greeting-that-may-only-look-up) showed one way authority narrows: a callee's header limits what it may use, whatever binding it receives. A ceiling does not stop at the callee's header, though. It counts every operation that the granted binding permits. So at a boundary, the caller must hand over less, and it can say so at the call.
 
 #### What a narrowed rebinding is
 
@@ -574,23 +571,25 @@ pub print_price_tag(sku: Text) -> Unit
   uses @prices: PriceList[price]
   uses @console: Console[print]
 =
-  let cents = @prices.price(sku)
+  const cents = @prices.price(sku)
   @console.print("[{sku} | {cents} cents]")
 ```
 
-```toml include="steps/09-narrow-wide/una.toml" title="steps/09-narrow-wide/una.toml"
-[package]
-name = "store"
-version = "0.1.0"
-edition = "0.3"
+```una include="steps/09-narrow-wide/ita.una" title="steps/09-narrow-wide/ita.una"
+ita store
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "store.app"
-grants = ["console"]
+-- Code from the label printer's supplier: the most the store may ever grant it.
+boundaries
+  vendor.labels
+    may Console[print]
+    may PriceList[price]
 
-# Code from the label printer's supplier: the most the store may ever grant it.
-[boundaries]
-"vendor.labels" = ["Console[print]", "PriceList[price]"]
+run
+  entry store.app
+  grants
+    console
 ```
 
 The ceiling allows `PriceList[price]`. `reprice` holds `PriceList[price, set_price]`, since it sets a price, and grants its whole binding to the label module:
@@ -606,7 +605,7 @@ reprice(sku: Text, cents: Int) -> Unit
 ```
 
 ```text include="steps/09-narrow-wide/expected/rendered.txt#L1"
-[U3021] Error: the call of `print_price_tag` grants `PriceList[price, set_price]` to `vendor.labels`, whose ceiling in `una.toml` allows `PriceList[price]`
+[U3021] Error: the call of `print_price_tag` grants `PriceList[price, set_price]` to `vendor.labels`, whose ceiling in `ita.una` allows `PriceList[price]`
 ```
 
 The label module asks only for `price`, but the binding it receives permits `set_price` too, so the call would grant more than the ceiling. This time a grant exists that keeps both: the callee declares only `PriceList[price]`, which the ceiling allows. The help under the message names it, as a description that `una fix` does not apply, and the next part writes it.
@@ -649,22 +648,22 @@ show_price(sku: Text) -> Unit
   uses @prices: PriceList[price]
   uses @console: Console[print]
 =
-  let cents = @prices.price(sku)
+  const cents = @prices.price(sku)
   @console.print("{sku} costs {cents}")
 
 --- Raises the price of a SKU by `cents`.
 raise_price(sku: Text, cents: Int) -> Unit
   uses @prices: PriceList[price, set_price]
 =
-  let current = @prices.price(sku)
+  const current = @prices.price(sku)
   @prices.set_price(sku, cents: current + cents)
 
 --- Takes 10 percent off a SKU, and gives back the new price. A dry run sets no price.
 mark_down(sku: Text, dry_run: Bool) -> Int
   uses @prices: PriceList[price, set_price where not dry_run]
 =
-  let cents = @prices.price(sku)
-  let sale = cents - cents / 10
+  const cents = @prices.price(sku)
+  const sale = cents - cents / 10
   if not dry_run
     @prices.set_price(sku, cents: sale)
   sale
@@ -678,7 +677,7 @@ review(dry_run: Bool) -> Unit
   show_price("LAMP-01") with @prices = @prices[price]
   if not dry_run
     raise_price("LAMP-01", cents: 100) with @prices = @prices[price, set_price]
-  let sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price]
+  const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price]
   @console.print("DESK-02 goes to {sale}")
   if not dry_run
     @prices.remove("RUG-07")
@@ -728,7 +727,7 @@ The dry run reads two prices and sets none. The review sets two prices and remov
 - **The callee gets only the bracketed operations.** A callee that needs another operation of the binding gets U3002 at the call, as for any binding with too few operations, as [Check yourself: narrowing](#check-yourself-narrowing) shows.
 - **Names only.** The brackets hold names of operations and nothing else: no `where` and no condition, as [A condition inside the narrowing brackets](#a-condition-inside-the-narrowing-brackets-u0101) shows.
 - **Conditions stay.** The narrowed binding runs as the caller's binding, and every condition that binding carries still applies, as the guard around `raise_price` shows.
-- **Any call, in edition 0.3.** A narrowed rebinding is allowed at any call, not only at a boundary. In editions `0.1` and `0.2` the brackets are a syntax error, U0101.
+- **Any call.** A narrowed rebinding is allowed at any call, not only at a boundary.
 
 #### When to narrow outside a boundary
 
@@ -742,8 +741,8 @@ Outside a boundary, the callee's header already limits what it may use, so narro
 | The code… | Use |
 | --- | --- |
 | Is yours, and its header is reviewed with it | Nothing more: the header and the verifier suffice |
-| Is yours, and a header must not widen without a review of `una.toml` | A lock in `[contracts]` ([section 13.3](#s13-3)) |
-| Comes from a supplier, copied into `src/` | `[boundaries]`, with the least ceiling it needs |
+| Is yours, and a header must not widen without a review of `ita.una` | A lock in `contracts` ([section 13.3](#s13-3)) |
+| Comes from a supplier, copied into `src/` | `boundaries`, with the least ceiling it needs |
 | Comes from a supplier, and you also want its public functions' headers fixed | Both: a boundary for the module, and locks for its functions |
 | Receives a binding that permits more than it should get, at a boundary or where you want the call to show it | A narrowed rebinding at the call, `with @x = @y[ops]` |
 :::
@@ -775,7 +774,7 @@ pub main() -> Unit
   print_large("LAMP-01")
 ```
 
-`una.toml` is the one of [How to write `[boundaries]`](#how-to-write-boundaries), with the key `vendor.labels` only. Does the package check?
+`ita.una` is the one of [How to write `boundaries`](#how-to-write-boundaries), with the boundary `vendor.labels` only. Does the package check?
 
 :::answer Show the answer
 It does not:
@@ -784,7 +783,7 @@ It does not:
 [U3020] Error: `print_large` is in the boundary `vendor.labels` and needs `@console: Console[print]`, which a call into it grants only with `with`
 ```
 
-The key `vendor.labels` covers every module below it, so `vendor.labels.fonts` is in the boundary too, and a call into it grants its capabilities only with `with`. Write `print_large("LAMP-01") with @console = @console`, or let `una fix .` write the repair, `with @console = @console[print]`, which grants the same here.
+The boundary `vendor.labels` covers every module below it, so `vendor.labels.fonts` is in the boundary too, and a call into it grants its capabilities only with `with`. Write `print_large("LAMP-01") with @console = @console`, or let `una fix .` write the repair, `with @console = @console[print]`, which grants the same here.
 :::
 
 ### Check yourself: narrowing
@@ -811,11 +810,11 @@ error U3002 at src/pricing.una:40:3: `show_price` needs `@prices` to permit `pri
 `show_price` reads a price, so its header needs `@prices` to permit `price`. The narrowed binding permits only `set_price`, so the call gives `show_price` too few operations, which is U3002 at the call. Narrow to what the callee's header lists: `@prices[price]`.
 :::
 
-## 13.3 Locking a contract: `[contracts]`
+## 13.3 Locking a contract: `contracts`
 
 ### What a locked contract is
 
-When a store signs an agreement with a courier, each side keeps a copy. If someone later edits the agreement on one side, the copies disagree, and the change is noticed. A **locked contract** is such a copy for one function. The function's header says what it may do; `una.toml` keeps a copy of that, under `[contracts]`; and the checker fails when the header allows more than the copy.
+When a store signs an agreement with a courier, each side keeps a copy. If someone later edits the agreement on one side, the copies disagree, and the change is noticed. A **locked contract** is such a copy for one function. The function's header says what it may do; `ita.una` keeps a copy of that, under `contracts`; and the checker fails when the header allows more than the copy.
 
 ### Why lock a header
 
@@ -829,14 +828,14 @@ A header is code, and an edit to the code can change it. Here is a sale function
 -  uses @prices: PriceList[set_price where not dry_run]
 +  uses @prices: PriceList[set_price]
  =
-   let sale = cents - cents * percent / 100
+   const sale = cents - cents * percent / 100
 -  if not dry_run
 -    @prices.set_price(sku, cents: sale)
 +  @prices.set_price(sku, cents: sale)
    sale
 ```
 
-This package has no `[contracts]` table yet: it is the situation a lock prevents. The body keeps its header, so the package checks clean. `una run .` prints:
+This package has no `contracts` section yet: it is the situation a lock prevents. The body keeps its header, so the package checks clean. `una run .` prints:
 
 ```text include="steps/13-unlocked/expected/output.txt"
 set DESK-02 to 19920
@@ -847,57 +846,60 @@ the sale applied 1791
 
 The first line is a price change during a dry run, which the doc comment still says cannot happen. The verifier proved that the body keeps its header, but the header itself changed, and no rule said it should not. A reviewer must notice that a line of the header disappeared, in a change that may touch many files.
 
-Locking moves the decision out of the code. With the condition copied into `una.toml`, the header can lose it only if the manifest changes too, and a change to `una.toml` is easy to see, and easy to require a review for.
+Locking moves the decision out of the code. With the condition copied into `ita.una`, the header can lose it only if the manifest changes too, and a change to `ita.una` is easy to see, and easy to require a review for.
 
-### How to write `[contracts]`
+### How to write `contracts`
 
-A lock is one line under `[contracts]`:
+A lock is a function's name under `contracts`, with its `uses` clauses below it:
 
 :::steps
-```toml include="steps/12-locked/una.toml" title="steps/12-locked/una.toml"
-[package]
-name = "store"
-version = "0.1.0"
-edition = "0.3"
+```una include="steps/12-locked/ita.una" title="steps/12-locked/ita.una"
+ita store
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "store.app"
-grants = ["console"]
+-- What `store.sale.apply_sale` may do with the price list, and when.
+contracts
+  store.sale.apply_sale
+    @prices: PriceList[set_price where not dry_run]
 
-# What `store.sale.apply_sale` may do with the price list, and when.
-[contracts]
-"store.sale.apply_sale" = ["@prices: PriceList[set_price where not dry_run]"]
+run
+  entry store.app
+  grants
+    console
 ```
 
-1. **`[contracts]`.** The table of locks. Like `[boundaries]`, it exists only in edition `0.3`.
-2. **`"store.sale.apply_sale"`.** The key: the **qualified name** of a public function of the package, its module path, a dot, and its name. It is in quotes, since it holds dots.
-3. **`["…"]`.** The value: an array of `uses` clauses, each a text written as the header writes it, without the word `uses`.
-4. **`@prices: PriceList[set_price where not dry_run]`.** One clause: the binding, its capability, and in brackets the operations the function may perform, each with its condition when it has one.
+1. **`contracts`.** The section of locks, after `boundaries` when the package has both, and before `run`.
+2. **`store.sale.apply_sale`.** One lock, indented under the section: the **qualified name** of a public function of the package, its module path, a dot, and its name.
+3. **`@prices: PriceList[set_price where not dry_run]`.** Indented under the name, one line for each `uses` clause, written as the header writes it, without the word `uses`: the binding, its capability, and in brackets the operations the function may perform, each with its condition when it has one.
 :::
 
 #### Several bindings, and operations without a condition
 
 A lock lists every binding the header has, and an operation may be listed with or without a condition. This step locks two functions:
 
-```toml include="steps/14-lock-forms/una.toml" title="steps/14-lock-forms/una.toml"
-[package]
-name = "store"
-version = "0.1.0"
-edition = "0.3"
+```una include="steps/14-lock-forms/ita.una" title="steps/14-lock-forms/ita.una"
+ita store
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "store.app"
-grants = ["console"]
+-- Reading a price may only read the price list.
+-- A sale may read prices, set them only outside a dry run, and record to the audit log.
+contracts
+  store.sale.apply_sale
+    @prices: PriceList[price, set_price where not dry_run]
+    @audit: Audit[record]
+  store.sale.show_price
+    @prices: PriceList[price]
 
-# Reading a price may only read the price list.
-# A sale may read prices, set them only outside a dry run, and record to the audit log.
-[contracts]
-"store.sale.apply_sale" = ["@prices: PriceList[price, set_price where not dry_run]", "@audit: Audit[record]"]
-"store.sale.show_price" = ["@prices: PriceList[price]"]
+run
+  entry store.app
+  grants
+    console
 ```
 
 - `show_price` may only read prices: its lock lists `price` with no condition.
-- `apply_sale` has two bindings, so its lock has two texts. `price` has no condition, and `set_price` has one.
+- `apply_sale` has two bindings, so its lock has two lines. `price` has no condition, and `set_price` has one.
 
 The module writes the same clauses in the headers:
 
@@ -924,8 +926,8 @@ pub apply_sale(sku: Text, percent: Int, dry_run: Bool) -> Int
   uses @prices: PriceList[price, set_price where not dry_run]
   uses @audit: Audit[record]
 =
-  let cents = @prices.price(sku)
-  let sale = cents - cents * percent / 100
+  const cents = @prices.price(sku)
+  const sale = cents - cents * percent / 100
   if not dry_run
     @prices.set_price(sku, cents: sale)
   @audit.record("{sku}: {cents} to {sale}")
@@ -951,9 +953,11 @@ handler printed() for Audit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let shown = show_price("LAMP-01") with @prices = flat(1990)
+  const shown = show_price("LAMP-01") with @prices = flat(1990)
   @console.print("LAMP-01 costs {shown}")
-  let planned = apply_sale("LAMP-01", percent: 10, dry_run: true) with @prices = flat(1990), @audit = printed()
+  const planned = apply_sale("LAMP-01", percent: 10,
+    dry_run: true
+  ) with @prices = flat(1990), @audit = printed()
   @console.print("a dry run plans {planned}")
 ```
 
@@ -967,7 +971,7 @@ The dry run reads the price and writes the audit line, and sets no price.
 
 ### A sale that cannot lose its dry run
 
-Back to the sale of [Why lock a header](#why-lock-a-header), with its condition, its guard, and the lock of [How to write `[contracts]`](#how-to-write-contracts):
+Back to the sale of [Why lock a header](#why-lock-a-header), with its condition, its guard, and the lock of [How to write `contracts`](#how-to-write-contracts):
 
 ```una include="steps/12-locked/src/store/sale.una" title="steps/12-locked/src/store/sale.una" verified="check"
 module store.sale
@@ -980,7 +984,7 @@ pub capability PriceList
 pub apply_sale(sku: Text, cents: Int, percent: Int, dry_run: Bool) -> Int
   uses @prices: PriceList[set_price where not dry_run]
 =
-  let sale = cents - cents * percent / 100
+  const sale = cents - cents * percent / 100
   if not dry_run
     @prices.set_price(sku, cents: sale)
   sale
@@ -999,9 +1003,13 @@ handler printed() for PriceList
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let planned = apply_sale("DESK-02", cents: 24900, percent: 20, dry_run: true) with @prices = printed()
+  const planned = apply_sale("DESK-02", cents: 24900, percent: 20,
+    dry_run: true
+  ) with @prices = printed()
   @console.print("a dry run plans {planned}")
-  let applied = apply_sale("LAMP-01", cents: 1990, percent: 10, dry_run: false) with @prices = printed()
+  const applied = apply_sale("LAMP-01", cents: 1990, percent: 10,
+    dry_run: false
+  ) with @prices = printed()
   @console.print("the sale applied {applied}")
 ```
 
@@ -1035,17 +1043,17 @@ Give `show_price` the right to set prices too:
 
 ```text include="steps/15-extra-op/expected/rendered.txt"
 [U3023] Error: the header of `show_price` lets `@prices.set_price` run, which its lock in `una.toml` does not list
-    ╭─[ src/store/sale.una:14:34 ]
+    ╭─[ ita.una:12:5 ]
+    │
+ 12 │     @prices: PriceList[price]
+    │     ────────────┬────────────
+    │                 ╰────────────── the lock
+    │
+    ├─[ src/store/sale.una:14:34 ]
     │
  14 │   uses @prices: PriceList[price, set_price]
     │                                  ────┬────
     │                                      ╰────── the header of `show_price` lets `@prices.set_price` run, which its lock in `una.toml` does not list
-    │
-    ├─[ una.toml:14:28 ]
-    │
- 14 │ "store.sale.show_price" = ["@prices: PriceList[price]"]
-    │                            ─────────────┬─────────────
-    │                                         ╰─────────────── the lock
     │
     │ Help: repair 1: list only the operations of the lock in the header's `@prices`
     │
@@ -1053,7 +1061,7 @@ Give `show_price` the right to set prices too:
 ────╯
 ```
 
-The first mark points at the operation in the header, and the second at the lock it breaks. The repair lists only the operations of the lock.
+The first mark points at the lock in `ita.una`, and the second at the operation in the header that breaks it. The message still names `una.toml`, the manifest of editions before `0.4`; the lock it means is the one in `ita.una`. The repair lists only the operations of the lock.
 
 #### Weakening a locked header (U3023)
 
@@ -1069,20 +1077,20 @@ Now delete the condition from the header of `apply_sale`, and keep the guard:
 
 ```text include="steps/16-weakened/expected/rendered.txt#L1-L14,L18"
 [U3023] Error: the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `una.toml` locks
-    ╭─[ src/store/sale.una:9:27 ]
-    │
-  9 │   uses @prices: PriceList[set_price]
-    │                           ────┬────
-    │                               ╰────── the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `una.toml` locks
-    │
-    ├─[ una.toml:12:28 ]
-    │
- 12 │ "store.sale.apply_sale" = ["@prices: PriceList[set_price where not dry_run]"]
-    │                            ────────────────────────┬────────────────────────
-    │                                                    ╰────────────────────────── lock
-    │
-    │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it; edit src/store/sale.una:9:36..9:36 to " where not dry_run"
-    │ Note 2: counterexample: dry_run = true
+   ╭─[ ita.una:8:5 ]
+   │
+ 8 │     @prices: PriceList[set_price where not dry_run]
+   │     ───────────────────────┬───────────────────────
+   │                            ╰───────────────────────── lock
+   │
+   ├─[ src/store/sale.una:9:27 ]
+   │
+ 9 │   uses @prices: PriceList[set_price]
+   │                           ────┬────
+   │                               ╰────── the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `una.toml` locks
+   │
+   │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it; edit src/store/sale.una:9:36..9:36 to " where not dry_run"
+   │ Note 2: counterexample: dry_run = true
 ```
 
 The header now allows what the lock forbids, and the counterexample says when: `dry_run = true`. The body would still behave, since its guard is still there, but the promise the header makes is weaker than the lock, and that is what U3023 reports. The repair writes the condition back, and `una fix .` applies it:
@@ -1092,11 +1100,11 @@ $ una fix --dry-run .
 fixed src/store/sale.una:9:36 U3023 restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it
 ```
 
-The repair changes the module, never `una.toml`. To weaken the contract, someone must change `una.toml`, and that change is what a reviewer sees.
+The repair changes the module, never `ita.una`. To weaken the contract, someone must change `ita.una`, and that change is what a reviewer sees.
 
-#### What a lock may say (U7002)
+#### What a lock may say (U7008)
 
-Each of these is U7002, at the lock's line: a key that names no public function of the package; a text that does not parse, or lists no operation; one binding locked twice; a capability that the function's module does not see; an operation that the capability does not declare; and a condition that is not a `Bool` over the function's parameters. A handler is never locked: its operations are checked against its own header.
+Each of these is U7008, at its line in `ita.una`: a name that is no public function of the package; a clause that does not parse, or lists no operation; one binding locked twice; a capability that the function's module does not see; an operation that the capability does not declare; and a condition that is not a `Bool` over the function's parameters. A handler is never locked: its operations are checked against its own header.
 
 ### When to lock a contract
 
@@ -1106,8 +1114,8 @@ Each of these is U7002, at the lock's line: a key that names no public function 
 | You want… | Use |
 | --- | --- |
 | A function to keep what its body does, as its header says | Nothing more: the verifier already proves it |
-| A header that cannot widen in a code change alone | A lock in `[contracts]` |
-| To keep a supplier's module within what you grant it | A ceiling in `[boundaries]` ([section 13.2](#s13-2)) |
+| A header that cannot widen in a code change alone | A lock in `contracts` |
+| To keep a supplier's module within what you grant it | A ceiling in `boundaries` ([section 13.2](#s13-2)) |
 | The same rule on every call of a function | Its header; a lock only guards the header |
 :::
 
@@ -1132,11 +1140,17 @@ The header of `apply_sale` now asks for a stronger condition than its lock, and 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let planned = apply_sale("DESK-02", cents: 24900, percent: 20, dry_run: true) with @prices = printed()
+  const planned = apply_sale("DESK-02", cents: 24900, percent: 20,
+    dry_run: true
+  ) with @prices = printed()
   @console.print("a dry run plans {planned}")
-  let applied = apply_sale("LAMP-01", cents: 1990, percent: 10, dry_run: false) with @prices = printed()
+  const applied = apply_sale("LAMP-01", cents: 1990, percent: 10,
+    dry_run: false
+  ) with @prices = printed()
   @console.print("the sale applied {applied}")
-  let kept = apply_sale("RUG-07", cents: 4500, percent: 0, dry_run: false) with @prices = printed()
+  const kept = apply_sale("RUG-07", cents: 4500, percent: 0,
+    dry_run: false
+  ) with @prices = printed()
   @console.print("a sale of 0 percent keeps {kept}")
 ```
 
@@ -1164,36 +1178,39 @@ Twice a year the store runs a sale: a percentage off every product on a list. Be
 Three rules must hold, and each one gets a rule of this chapter:
 
 - A dry run never sets a price: a condition on `set_price`.
-- No edit of the code alone can drop that rule: a lock in `una.toml`.
+- No edit of the code alone can drop that rule: a lock in `ita.una`.
 - The tag printer's module, which the store copied from the printer's maker, receives nothing but the console: a boundary.
 
 The package has three modules: `vendor.tags`, the tag printer's code; `store.sale`, the sale itself; and `store.app`, which runs it.
 
 ### The manifest: a lock and a boundary
 
-```toml include="day-to-day/una.toml" title="day-to-day/una.toml"
-[package]
-name = "store"
-version = "0.1.0"
-edition = "0.3"
+```una include="day-to-day/ita.una" title="day-to-day/ita.una"
+ita store
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "store.app"
-grants = ["console"]
+-- Code from the maker of the tag printer: the most the store may ever grant it.
+boundaries
+  vendor.tags
+    may Console[print]
 
-# What the sale may do with the price list, and when.
-[contracts]
-"store.sale.apply_sale" = ["@prices: PriceList[set_price where not dry_run]"]
-"store.sale.run_sale" = ["@prices: PriceList[set_price where not dry_run]", "@console: Console[print]"]
+-- What the sale may do with the price list, and when.
+contracts
+  store.sale.apply_sale
+    @prices: PriceList[set_price where not dry_run]
+  store.sale.run_sale
+    @prices: PriceList[set_price where not dry_run]
+    @console: Console[print]
 
-# Code from the maker of the tag printer: the most the store may ever grant it.
-[boundaries]
-"vendor.tags" = ["Console[print]"]
+run
+  entry store.app
+  grants
+    console
 ```
 
-- `edition = "0.3"` turns on the tables below it.
-- `[contracts]` locks the two functions that may set prices, `apply_sale` and `run_sale`, with the condition `not dry_run`. `run_sale` also prints, so its lock lists `@console` too: every binding of a locked header must be in its lock.
-- `[boundaries]` gives `vendor.tags` the ceiling `Console[print]`.
+- `boundaries` gives `vendor.tags` the ceiling `Console[print]`.
+- `contracts` locks the two functions that may set prices, `apply_sale` and `run_sale`, with the condition `not dry_run`. `run_sale` also prints, so its lock lists `@console` too: every binding of a locked header must be in its lock.
 
 ### The tag printer, a vendored module
 
@@ -1201,14 +1218,14 @@ grants = ["console"]
 module vendor.tags
 
 --- Prints a price tag for a shelf. This module comes from the maker of the tag printer, and
---- `una.toml` lists it as a boundary.
+--- `ita.una` lists it as a boundary.
 pub print_tag(name: Text, cents: Int) -> Unit
   uses @console: Console[print]
 =
   @console.print("  tag: [{name} | {cents} cents]")
 ```
 
-The module is ordinary Una, and knows nothing of the boundary: its header asks for the console, as any public function that prints does. The boundary is the store's decision, in the store's `una.toml`.
+The module is ordinary Una, and knows nothing of the boundary: its header asks for the console, as any public function that prints does. The boundary is the store's decision, in the store's `ita.una`.
 
 ### The price of one item
 
@@ -1245,7 +1262,7 @@ pub sale_price(cents: Int, percent: Percent) -> Int = cents - cents * percent / 
 pub apply_sale(item: Item, percent: Percent, dry_run: Bool) -> Int
   uses @prices: PriceList[set_price where not dry_run]
 =
-  let sale = sale_price(item.cents, percent)
+  const sale = sale_price(item.cents, percent)
   if not dry_run
     @prices.set_price(item.sku, cents: sale)
   sale
@@ -1257,7 +1274,9 @@ Its header allows `set_price` only where `not dry_run` holds, and its body guard
 
 ```una include="day-to-day/src/store/sale.una#planned_line..run_sale" title="day-to-day/src/store/sale.una" caption="the line of a dry run, and the whole sale"
 --- The line a dry run prints for one item.
-pub planned_line(item: Item, sale: Int) -> Text = "  {item.sku} would go from {item.cents} to {sale}"
+pub planned_line(item: Item,
+  sale: Int
+) -> Text = "  {item.sku} would go from {item.cents} to {sale}"
 
 --- Runs the sale over every item, and gives back the cents taken off in all. A dry run prints
 --- what it would do, and changes no price; a real run sets each price and prints its tag.
@@ -1265,9 +1284,9 @@ pub run_sale(items: List[Item], percent: Percent, dry_run: Bool) -> Int
   uses @prices: PriceList[set_price where not dry_run]
   uses @console: Console[print]
 =
-  let edit saved = 0
+  var saved = 0
   for item in items
-    let sale = apply_sale(item, percent, dry_run)
+    const sale = apply_sale(item, percent, dry_run)
     saved = saved + item.cents - sale
     if dry_run
       @console.print(planned_line(item, sale))
@@ -1276,7 +1295,7 @@ pub run_sale(items: List[Item], percent: Percent, dry_run: Bool) -> Int
   saved
 ```
 
-`run_sale` walks the list with `for`, and keeps the total taken off in `saved`, a name that changes with `let edit` ([chapter 9](/learn/loops/#s9-2)). Two calls in its loop are checked by this chapter's rules:
+`run_sale` walks the list with `for`, and keeps the total taken off in `saved`, a name made with `var`, so that it can change ([chapter 9](/learn/loops/#s9-2)). Two calls in its loop are checked by this chapter's rules:
 
 - **`apply_sale(item, percent, dry_run)`.** A call of a function with a condition. `apply_sale` may set a price where `not dry_run` holds of the `dry_run` it receives, which is `run_sale`'s own, so the condition of `run_sale` covers the call.
 - **`print_tag(item.name, cents: sale) with @console = @console`.** A call into the boundary: it grants the console by hand, and the console is within the ceiling. It sits in the `else` branch, so a dry run prints a planned line instead of a tag.
@@ -1296,21 +1315,21 @@ handler printed() for PriceList
 --- The products of the spring sale.
 spring_items() -> List[Item]
 =
-  let lamp = Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990)
-  let desk = Item(sku: "DESK-02", name: "Oak desk", cents: 24900)
-  let rug = Item(sku: "RUG-07", name: "Wool rug", cents: 4500)
+  const lamp = Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990)
+  const desk = Item(sku: "DESK-02", name: "Oak desk", cents: 24900)
+  const rug = Item(sku: "RUG-07", name: "Wool rug", cents: 4500)
   [lamp, desk, rug]
 
 --- Rehearses the spring sale, then runs it.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let items = spring_items()
+  const items = spring_items()
   @console.print("Dry run: 20 percent off")
-  let planned = run_sale(items, percent: 20, dry_run: true) with @prices = printed()
+  const planned = run_sale(items, percent: 20, dry_run: true) with @prices = printed()
   @console.print("The dry run plans {planned} cents off")
   @console.print("Sale: 20 percent off")
-  let saved = run_sale(items, percent: 20, dry_run: false) with @prices = printed()
+  const saved = run_sale(items, percent: 20, dry_run: false) with @prices = printed()
   @console.print("The sale took {saved} cents off")
 ```
 
@@ -1373,13 +1392,15 @@ pub sale_price(cents: Int, percent: Percent) -> Int = cents - cents * percent / 
 pub apply_sale(item: Item, percent: Percent, dry_run: Bool) -> Int
   uses @prices: PriceList[set_price where not dry_run]
 =
-  let sale = sale_price(item.cents, percent)
+  const sale = sale_price(item.cents, percent)
   if not dry_run
     @prices.set_price(item.sku, cents: sale)
   sale
 
 --- The line a dry run prints for one item.
-pub planned_line(item: Item, sale: Int) -> Text = "  {item.sku} would go from {item.cents} to {sale}"
+pub planned_line(item: Item,
+  sale: Int
+) -> Text = "  {item.sku} would go from {item.cents} to {sale}"
 
 --- Runs the sale over every item, and gives back the cents taken off in all. A dry run prints
 --- what it would do, and changes no price; a real run sets each price and prints its tag.
@@ -1387,9 +1408,9 @@ pub run_sale(items: List[Item], percent: Percent, dry_run: Bool) -> Int
   uses @prices: PriceList[set_price where not dry_run]
   uses @console: Console[print]
 =
-  let edit saved = 0
+  var saved = 0
   for item in items
-    let sale = apply_sale(item, percent, dry_run)
+    const sale = apply_sale(item, percent, dry_run)
     saved = saved + item.cents - sale
     if dry_run
       @console.print(planned_line(item, sale))
@@ -1436,9 +1457,9 @@ test "the line of a dry run names the old and the new price"
 
 ### The price rule, at its edges
 
-`sale_price` is pure, so its tests are the simple ones of [chapter 1](/learn/hello/#s1-7), written `test` in edition `0.3`: a call and its result. They cover an ordinary discount, the two ends of `Percent`, and a discount that is not a whole number of cents:
+`sale_price` is pure, so its tests are the simple ones of [chapter 1](/learn/hello/#s1-7): a call and its result. They cover an ordinary discount, the two ends of `Percent`, and a discount that is not a whole number of cents:
 
-```una include="day-to-day/src/store/sale.una#L54-L68" title="day-to-day/src/store/sale.una" caption="the price rule"
+```una include="day-to-day/src/store/sale.una#L56-L70" title="day-to-day/src/store/sale.una" caption="the price rule"
 test "20 percent off a desk lamp"
   do sale_price(1990, percent: 20)
   expect result == 1592
@@ -1460,7 +1481,7 @@ test "a discount that is not whole cents is rounded down"
 
 `apply_sale` uses the price list, so a test of it needs a price list to call. `given @prices = ignored()` installs the handler `ignored`, which keeps nothing, for one test, as in [chapter 12](/learn/capabilities/#s12-6). Both tests check the price that comes back, in a dry run and in a real one:
 
-```una include="day-to-day/src/store/sale.una#L70-L78" title="day-to-day/src/store/sale.una" caption="a dry run and a real run"
+```una include="day-to-day/src/store/sale.una#L72-L80" title="day-to-day/src/store/sale.una" caption="a dry run and a real run"
 test "a dry run gives the sale price"
   given @prices = ignored()
   do apply_sale(Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990), percent: 20, dry_run: true)
@@ -1482,7 +1503,7 @@ That a dry run sets no price is not a test's job here. The condition on `set_pri
 
 `run_sale` prints, and its tests would need a stand-in for the console too ([chapter 14](/learn/testing/#s14-3)). A test outside the boundary also cannot call `print_tag`: a test's `do` line takes no `with`, so it can call into a boundary only a function with no `uses`. The text that a dry run prints for each item is the pure `planned_line`, which has its own test:
 
-```una include="day-to-day/src/store/sale.una#L80-L82" title="day-to-day/src/store/sale.una" caption="the line of a dry run"
+```una include="day-to-day/src/store/sale.una#L82-L84" title="day-to-day/src/store/sale.una" caption="the line of a dry run"
 test "the line of a dry run names the old and the new price"
   do planned_line(Item(sku: "RUG-07", name: "Wool rug", cents: 4500), sale: 3600)
   expect result == "  RUG-07 would go from 4500 to 3600"
@@ -1515,7 +1536,7 @@ Drop the guard of `apply_sale` in the day-to-day program, and set the price on e
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
 @@ -26,4 +26,3 @@
-   let sale = sale_price(item.cents, percent)
+   const sale = sale_price(item.cents, percent)
 -  if not dry_run
 -    @prices.set_price(item.sku, cents: sale)
 +  @prices.set_price(item.sku, cents: sale)
@@ -1543,58 +1564,26 @@ Drop the guard of `apply_sale` in the day-to-day program, and set the price on e
 *Fix:* the first repair, a guard: `if not dry_run` around the operation, as the program has it. See [U5001](/docs/errors/U5001/).
 :::
 
-### A condition in an edition 0.2 package (U0101)
-
-:::mistake
-Leave the restock step of [section 13.1](#s13-1) on edition `0.2`:
-
-```diff include="steps/01-conditions..mistakes/2:una.toml" context="1" title="una.toml"
---- a/una.toml
-+++ b/una.toml
-@@ -3,3 +3,3 @@
- version = "0.1.0"
--edition = "0.3"
-+edition = "0.2"
- 
-```
-
-```text include="mistakes/2/expected/rendered.txt"
-[U0101] Error: unexpected keyword `where`, expected `,` or `]`
-   ╭─[ src/restock.una:9:34 ]
-   │
- 9 │   uses @supplier: Supplier[order where not dry_run]
-   │                                  ──┬──
-   │                                    ╰──── unexpected keyword `where`, expected `,` or `]`
-   │
-   │ Note: run `una explain U0101` for an explanation
-───╯
-```
-
-*Why:* edition `0.2` has no conditions on operations, so in its grammar the brackets of `uses` hold only names of operations, separated by commas. The word `where` there is a syntax error, and the marks point at it. Nothing in the code is wrong; the edition is.
-
-*Fix:* write `edition = "0.3"` in `una.toml`, if the package may follow a preview edition, or remove the condition and keep the rule in a guard. See [U0101](/docs/errors/U0101/).
-:::
-
 ### Calling into a boundary by name (U3020)
 
 :::mistake
 Call the tag printer as you would call any function, without `with`:
 
-```diff include="day-to-day..mistakes/3:src/store/sale.una" context="1" title="src/store/sale.una"
+```diff include="day-to-day..mistakes/2:src/store/sale.una" context="1" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -46,3 +46,3 @@
+@@ -48,3 +48,3 @@
      else
 -      print_tag(item.name, cents: sale) with @console = @console
 +      print_tag(item.name, cents: sale)
    saved
 ```
 
-```text include="mistakes/3/expected/rendered.txt"
+```text include="mistakes/2/expected/rendered.txt"
 [U3020] Error: `print_tag` is in the boundary `vendor.tags` and needs `@console: Console[print]`, which a call into it grants only with `with`
-    ╭─[ src/store/sale.una:47:7 ]
+    ╭─[ src/store/sale.una:49:7 ]
     │
- 47 │       print_tag(item.name, cents: sale)
+ 49 │       print_tag(item.name, cents: sale)
     │       ────────────────┬────────────────
     │                       ╰────────────────── `print_tag` is in the boundary `vendor.tags` and needs `@console: Console[print]`, which a call into it grants only with `with`
     │
@@ -1604,7 +1593,7 @@ Call the tag printer as you would call any function, without `with`:
     │   ──────────────┬──────────────
     │                 ╰──────────────── the boundary's requirement
     │
-    │ Help: repair 1: grant `with @console = @console[print]`, narrowed to the operations the callee declares, which lie within the ceiling of `vendor.tags`; edit src/store/sale.una:47:40..47:40 to " with @console = @console[print]"
+    │ Help: repair 1: grant `with @console = @console[print]`, narrowed to the operations the callee declares, which lie within the ceiling of `vendor.tags`; edit src/store/sale.una:49:40..49:40 to " with @console = @console[print]"
     │
     │ Note: run `una explain U3020` for an explanation
 ────╯
@@ -1621,7 +1610,7 @@ Call the tag printer as you would call any function, without `with`:
 :::mistake
 Delete the condition from the header of `apply_sale`, and keep its guard:
 
-```diff include="day-to-day..mistakes/4:src/store/sale.una" context="1" title="src/store/sale.una"
+```diff include="day-to-day..mistakes/3:src/store/sale.una" context="1" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
 @@ -23,3 +23,3 @@
@@ -1631,83 +1620,51 @@ Delete the condition from the header of `apply_sale`, and keep its guard:
  =
 ```
 
-```text include="mistakes/4/expected/rendered.txt#L1,L14,L18,L22,L29,L33,L39"
+```text include="mistakes/3/expected/rendered.txt#L1,L14,L18,L22,L29,L33,L39"
 [U3023] Error: the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `una.toml` locks
     │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it; edit src/store/sale.una:24:36..24:36 to " where not dry_run"
     │ Note 2: counterexample: dry_run = true, percent = 4
 [U5001] Error: `@prices.set_price` may run where `not dry_run` is not proven
- 42 │     let sale = apply_sale(item, percent, dry_run)
+ 44 │     const sale = apply_sale(item, percent, dry_run)
     │ Help 1: repair 1: write the condition in the `uses` of `apply_sale`, as `set_price where ...`: `not dry_run` with each parameter of this function replaced by the parameter of `apply_sale` it is passed as; `apply_sale` then proves it where it runs `set_price`
     │ Note 2: counterexample: dry_run = true, items = List#0, items.len = 1, percent = 0, saved = 0
 ```
 
-*Why:* two rules see the change. The header no longer keeps its lock in `una.toml`, which is U3023 at the header. And `run_sale`, whose condition still says `not dry_run`, calls a function whose header may now set a price on every call, which is U5001 at the call: the verifier reads the callee's header, not its guard.
+*Why:* two rules see the change. The header no longer keeps its lock in `ita.una`, which is U3023 at the header. And `run_sale`, whose condition still says `not dry_run`, calls a function whose header may now set a price on every call, which is U5001 at the call: the verifier reads the callee's header, not its guard.
 
 *Fix:* write the condition back, as the U3023 repair says; `una fix .` makes that edit, and both diagnostics go away. See [U3023](/docs/errors/U3023/).
 :::
 
-### A lock key without its module (U7002)
+### A lock without its module (U7008)
 
 :::mistake
 Name the locked function by its short name:
 
-```diff include="day-to-day..mistakes/5:una.toml" context="1" title="una.toml"
---- a/una.toml
-+++ b/una.toml
+```diff include="day-to-day..mistakes/4:ita.una" context="1" title="ita.una"
+--- a/ita.una
++++ b/ita.una
 @@ -11,3 +11,3 @@
- [contracts]
--"store.sale.apply_sale" = ["@prices: PriceList[set_price where not dry_run]"]
-+"apply_sale" = ["@prices: PriceList[set_price where not dry_run]"]
- "store.sale.run_sale" = ["@prices: PriceList[set_price where not dry_run]", "@console: Console[print]"]
+ contracts
+-  store.sale.apply_sale
++  apply_sale
+     @prices: PriceList[set_price where not dry_run]
 ```
 
-```text include="mistakes/5/expected/rendered.txt"
-[U7002] Error: [contracts] locks `apply_sale`, which is not a public function of this package
-    ╭─[ una.toml:12:1 ]
+```text include="mistakes/4/expected/rendered.txt"
+[U7008] Error: [contracts] locks `apply_sale`, which is not a public function of this package
+    ╭─[ ita.una:12:3 ]
     │
- 12 │ "apply_sale" = ["@prices: PriceList[set_price where not dry_run]"]
-    │ ──────┬─────
-    │       ╰─────── [contracts] locks `apply_sale`, which is not a public function of this package
+ 12 │   apply_sale
+    │   ─────┬────
+    │        ╰────── [contracts] locks `apply_sale`, which is not a public function of this package
     │
-    │ Note: run `una explain U7002` for an explanation
+    │ Note: run `una explain U7008` for an explanation
 ────╯
 ```
 
-*Why:* a key of `[contracts]` is the qualified name of a public function: its module path, a dot, and its name. `apply_sale` alone names no function that una can find, so the lock guards nothing, and una refuses it rather than ignore it.
+*Why:* a lock under `contracts` names a public function by its qualified name: its module path, a dot, and its name. `apply_sale` alone names no function that una can find, so the lock guards nothing, and una refuses it rather than ignore it. The message calls the section `[contracts]`, its name in `una.toml`.
 
-*Fix:* write `"store.sale.apply_sale"`. See [U7002](/docs/errors/U7002/).
-:::
-
-### A 0.3 table in an edition 0.2 package (U7002)
-
-:::mistake
-Leave the boundary step of [section 13.2](#s13-2) on edition `0.2`:
-
-```diff include="steps/05-boundary..mistakes/6:una.toml" context="1" title="una.toml"
---- a/una.toml
-+++ b/una.toml
-@@ -3,3 +3,3 @@
- version = "0.1.0"
--edition = "0.3"
-+edition = "0.2"
- 
-```
-
-```text include="mistakes/6/expected/rendered.txt"
-[U7002] Error: unknown table [boundaries] in una.toml
-    ╭─[ una.toml:11:2 ]
-    │
- 11 │ [boundaries]
-    │  ─────┬────
-    │       ╰────── unknown table [boundaries] in una.toml
-    │
-    │ Note: run `una explain U7002` for an explanation
-────╯
-```
-
-*Why:* `[boundaries]` and `[contracts]` exist only in edition `0.3`. In edition `0.2`, each is a table una does not know, and an unknown table is an error, not a setting that is silently ignored: a ceiling that una skipped would give no protection. The mark points at the table's name.
-
-*Fix:* set `edition = "0.3"` if you want the preview's rules, or remove the table. See [U7002](/docs/errors/U7002/).
+*Fix:* write `store.sale.apply_sale`. See [U7008](/docs/errors/U7008/).
 :::
 
 ### A condition inside the narrowing brackets (U0101)
@@ -1715,21 +1672,21 @@ Leave the boundary step of [section 13.2](#s13-2) on edition `0.2`:
 :::mistake
 In the step of [Several operations, and calls outside a boundary](#several-operations-and-calls-outside-a-boundary), restate the caller's condition when you narrow the binding for `mark_down`:
 
-```diff include="steps/18-narrow-forms..mistakes/7:src/pricing.una" context="0" title="src/pricing.una"
+```diff include="steps/18-narrow-forms..mistakes/5:src/pricing.una" context="0" title="src/pricing.una"
 --- a/src/pricing.una
 +++ b/src/pricing.una
 @@ -43 +43 @@
--  let sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price]
-+  let sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price where not dry_run]
+-  const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price]
++  const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price where not dry_run]
 ```
 
-```text include="mistakes/7/expected/rendered.txt"
+```text include="mistakes/5/expected/rendered.txt"
 [U0101] Error: unexpected keyword `where`, expected `,` or `]`
-    ╭─[ src/pricing.una:43:84 ]
+    ╭─[ src/pricing.una:43:86 ]
     │
- 43 │   let sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price where not dry_run]
-    │                                                                                    ──┬──
-    │                                                                                      ╰──── unexpected keyword `where`, expected `,` or `]`
+ 43 │   const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price where not dry_run]
+    │                                                                                      ──┬──
+    │                                                                                        ╰──── unexpected keyword `where`, expected `,` or `]`
     │
     │ Note: run `una explain U0101` for an explanation
 ────╯
@@ -1749,14 +1706,14 @@ The exercises come with the chapter's download, `13-authority.tar.gz`. Each star
 ::::exercise
 At the end of a season, the store halves the price of some products. A product of 1000 cents or less is cheap already, and keeps its price. The start package adds `clearance`, whose header allows `set_price` only where `not dry_run and item.cents > 1000` holds, and three tests:
 
-```una include="exercises/1/start/src/store/sale.una#L84-L107" title="exercises/1/start/src/store/sale.una"
+```una include="exercises/1/start/src/store/sale.una#L86-L109" title="exercises/1/start/src/store/sale.una"
 --- Halves the price of an item at the end of a season, and gives back its new price. An item of
 --- 1000 cents or less is cheap already, and keeps its price. A dry run changes no price. Exercise 1:
 --- make the body keep its header.
 pub clearance(item: Item, dry_run: Bool) -> Int
   uses @prices: PriceList[set_price where not dry_run and item.cents > 1000]
 =
-  let half = item.cents / 2
+  const half = item.cents / 2
   @prices.set_price(item.sku, cents: half)
   half
 
@@ -1779,7 +1736,7 @@ test "a cheap item keeps its price"
 `una check .` reports:
 
 ```text include="exercises/1/start/expected/diagnostics.txt"
-error U5001 at src/store/sale.una:91:3: `@prices.set_price` may run where `not dry_run and item.cents > 1000` is not proven
+error U5001 at src/store/sale.una:93:3: `@prices.set_price` may run where `not dry_run and item.cents > 1000` is not proven
   counterexample: dry_run = true, half = 500, item = "Item#0", item.cents = 1001, item.sku = "Text#0"
 ```
 
@@ -1797,21 +1754,21 @@ Keep a cheap item's price, and guard the operation in the branch that halves it:
 ```diff include="exercises/1/start..exercises/1/answer:src/store/sale.una" context="1" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -84,4 +84,3 @@
+@@ -86,4 +86,3 @@
  --- Halves the price of an item at the end of a season, and gives back its new price. An item of
 ---- 1000 cents or less is cheap already, and keeps its price. A dry run changes no price. Exercise 1:
 ---- make the body keep its header.
 +--- 1000 cents or less is cheap already, and keeps its price. A dry run changes no price.
  pub clearance(item: Item, dry_run: Bool) -> Int
-@@ -89,5 +88,9 @@
+@@ -91,5 +90,9 @@
  =
--  let half = item.cents / 2
+-  const half = item.cents / 2
 -  @prices.set_price(item.sku, cents: half)
 -  half
 +  if item.cents <= 1000
 +    item.cents
 +  else
-+    let half = item.cents / 2
++    const half = item.cents / 2
 +    if not dry_run
 +      @prices.set_price(item.sku, cents: half)
 +    half
@@ -1825,32 +1782,37 @@ Inside the `else`, `item.cents > 1000` holds, and inside the guard `not dry_run`
 ### Exercise 2: honor a lock
 
 ::::exercise
-The start package adds `end_sale`, which puts an item's old price back and gives back that price, and a lock for it in `una.toml`:
+The start package adds `end_sale`, which puts an item's old price back and gives back that price, and a lock for it in `ita.una`:
 
-```toml include="exercises/2/start/una.toml" title="exercises/2/start/una.toml"
-[package]
-name = "store"
-version = "0.1.0"
-edition = "0.3"
+```una include="exercises/2/start/ita.una" title="exercises/2/start/ita.una"
+ita store
+  version 0.1.0
+  edition 0.5
 
-[run]
-entry = "store.app"
-grants = ["console"]
+-- Code from the maker of the tag printer: the most the store may ever grant it.
+boundaries
+  vendor.tags
+    may Console[print]
 
-# What the sale may do with the price list, and when.
-[contracts]
-"store.sale.apply_sale" = ["@prices: PriceList[set_price where not dry_run]"]
-"store.sale.end_sale" = ["@prices: PriceList[set_price where not dry_run]"]
-"store.sale.run_sale" = ["@prices: PriceList[set_price where not dry_run]", "@console: Console[print]"]
+-- What the sale may do with the price list, and when.
+contracts
+  store.sale.apply_sale
+    @prices: PriceList[set_price where not dry_run]
+  store.sale.end_sale
+    @prices: PriceList[set_price where not dry_run]
+  store.sale.run_sale
+    @prices: PriceList[set_price where not dry_run]
+    @console: Console[print]
 
-# Code from the maker of the tag printer: the most the store may ever grant it.
-[boundaries]
-"vendor.tags" = ["Console[print]"]
+run
+  entry store.app
+  grants
+    console
 ```
 
-```una include="exercises/2/start/src/store/sale.una#L84-L100" title="exercises/2/start/src/store/sale.una"
+```una include="exercises/2/start/src/store/sale.una#L86-L102" title="exercises/2/start/src/store/sale.una"
 --- Puts back the price an item had before the sale, and gives back that price. A dry run changes
---- no price. Exercise 2: honor the lock in `una.toml`.
+--- no price. Exercise 2: honor the lock in `ita.una`.
 pub end_sale(item: Item, dry_run: Bool) -> Int
   uses @prices: PriceList[set_price]
 =
@@ -1871,11 +1833,11 @@ test "the end of a sale gives the old price back"
 `una check .` reports that the header lets `set_price` run when `dry_run` is true:
 
 ```text include="exercises/2/start/expected/diagnostics.txt"
-error U3023 at src/store/sale.una:87:27: the header of `end_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `una.toml` locks
+error U3023 at src/store/sale.una:89:27: the header of `end_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `una.toml` locks
   counterexample: dry_run = true
 ```
 
-Change `end_sale` so that a dry run sets no price, and its header keeps the lock. Do not change `una.toml`.
+Change `end_sale` so that a dry run sets no price, and its header keeps the lock. Do not change `ita.una`.
 
 :::hint
 *Hint:* copy the condition from the lock into the header. The verifier then asks for the guard that makes the header true:
@@ -1894,9 +1856,9 @@ Write the locked condition in the header, and guard the operation to match it:
 ```diff include="exercises/2/start..exercises/2/answer:src/store/sale.una" context="1" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -84,7 +84,8 @@
+@@ -86,7 +86,8 @@
  --- Puts back the price an item had before the sale, and gives back that price. A dry run changes
----- no price. Exercise 2: honor the lock in `una.toml`.
+---- no price. Exercise 2: honor the lock in `ita.una`.
 +--- no price.
  pub end_sale(item: Item, dry_run: Bool) -> Int
 -  uses @prices: PriceList[set_price]
@@ -1917,7 +1879,7 @@ The header now keeps the lock, and the body keeps the header: two separate proof
 ::::exercise
 The start package adds `put_back`, which sets one item back to its old price, and `end_all`, which calls it for every item and counts them. `end_all` promises that a dry run sets no price, but its loop calls `put_back` on every turn:
 
-```una include="exercises/3/start/src/store/sale.una#L84-L109" title="exercises/3/start/src/store/sale.una"
+```una include="exercises/3/start/src/store/sale.una#L86-L115" title="exercises/3/start/src/store/sale.una"
 --- Sets one item back to its price before the sale.
 pub put_back(item: Item) -> Unit
   uses @prices: PriceList[set_price]
@@ -1929,7 +1891,7 @@ pub put_back(item: Item) -> Unit
 pub end_all(items: List[Item], dry_run: Bool) -> Int
   uses @prices: PriceList[set_price where not dry_run]
 =
-  let edit count = 0
+  var count = 0
   for item in items
     put_back(item)
     count = count + 1
@@ -1937,19 +1899,23 @@ pub end_all(items: List[Item], dry_run: Bool) -> Int
 
 test "a dry run counts the prices"
   given @prices = ignored()
-  do end_all([Item(sku: "RUG-07", name: "Wool rug", cents: 4500), Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990)], dry_run: true)
+  do end_all([Item(sku: "RUG-07", name: "Wool rug", cents: 4500),
+      Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990)
+    ], dry_run: true)
   expect result == 2
 
 test "the end of the sale counts every price it puts back"
   given @prices = ignored()
-  do end_all([Item(sku: "RUG-07", name: "Wool rug", cents: 4500), Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990)], dry_run: false)
+  do end_all([Item(sku: "RUG-07", name: "Wool rug", cents: 4500),
+      Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990)
+    ], dry_run: false)
   expect result == 2
 ```
 
 `una check .` reports:
 
 ```text include="exercises/3/start/expected/diagnostics.txt"
-error U5001 at src/store/sale.una:97:5: `@prices.set_price` may run where `not dry_run` is not proven
+error U5001 at src/store/sale.una:99:5: `@prices.set_price` may run where `not dry_run` is not proven
   counterexample: count = 0, dry_run = true, items = "List#0", items.len = 1
 ```
 
@@ -1967,12 +1933,12 @@ Guard the call, and count on every turn:
 ```diff include="exercises/3/start..exercises/3/answer:src/store/sale.una" context="1" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -90,3 +90,3 @@
+@@ -92,3 +92,3 @@
  --- Ends the sale for every item, and gives back how many prices it puts back. A dry run only
 ---- counts them. Exercise 3: make the dry run set no price.
 +--- counts them.
  pub end_all(items: List[Item], dry_run: Bool) -> Int
-@@ -96,3 +96,4 @@
+@@ -98,3 +98,4 @@
    for item in items
 -    put_back(item)
 +    if not dry_run
@@ -1989,19 +1955,19 @@ A call of a function that may perform the operation is checked as the operation 
 ### For agents
 
 :::agents
-`una --json check .` reports a broken condition as U5001, an `effect_condition` obligation with a counterexample and the condition as a related span. A weakened locked condition is U3023, a `contract_lock` obligation with a counterexample; an operation or binding the lock omits is U3023 with no obligation. `una fix .` restores a locked condition (U3023) and writes a caller's condition into a private callee of the same module (U5001 at a call); it never edits `una.toml`. U3020 carries an exact edit when the caller holds the binding and the grant narrowed to the operations the callee declares, `with @x = @x[ops]`, lies within the ceiling; otherwise it carries a description, such as a handler whose own `uses` lie within the ceiling. U3021 carries a description and no edit: the narrowed grant to write when one lies within the ceiling, or that the consumer must choose between the module and its ceiling. U7002 carries no edit. The compact rule: *in edition `0.3`, an operation with `where` runs only where its condition holds; a header never grants more than its lock; a call into a boundary grants everything with `with`, within the ceiling.*
+`una --json check .` reports a broken condition as U5001, an `effect_condition` obligation with a counterexample and the condition as a related span. A weakened locked condition is U3023, a `contract_lock` obligation with a counterexample; an operation or binding the lock omits is U3023 with no obligation. `una fix .` restores a locked condition (U3023) and writes a caller's condition into a private callee of the same module (U5001 at a call); it never edits `ita.una`. U3020 carries an exact edit when the caller holds the binding and the grant narrowed to the operations the callee declares, `with @x = @x[ops]`, lies within the ceiling; otherwise it carries a description, such as a handler whose own `uses` lie within the ceiling. U3021 carries a description and no edit: the narrowed grant to write when one lies within the ceiling, or that the consumer must choose between the module and its ceiling. U7008 carries no edit. The compact rule: *an operation with `where` runs only where its condition holds; a header never grants more than its lock; a call into a boundary grants everything with `with`, within the ceiling.*
 :::
 
 ### Recap
 
 :::recap
-- Conditions, boundaries and locks need `edition = "0.3"`, a preview; in edition `0.2` they are U0101 or U7002.
+- Conditions, narrowed rebindings, boundaries and locks need edition `0.3` or later.
 - `PriceList[set_price where not dry_run]` allows `set_price` only where `dry_run` is false; guard it with `if not dry_run` (U5001).
 - A call is checked as an operation is: the callee's header condition must imply the caller's.
-- `[boundaries]` gives a module and those below it a ceiling; calls into it grant with `with` (U3020), within it (U3021).
+- `boundaries` gives a module and those below it a ceiling; calls into it grant with `with` (U3020), within it (U3021).
 - `with @x = @y[ops]` grants only the named operations, which the caller must hold (U3002); names only, and the caller's conditions still apply.
-- `[contracts]` locks a public function's `uses`; its header may grant less, never more (U3023).
-- `una fix .` restores a locked condition and writes the `with` a call into a boundary lacks (U3020), and never edits `una.toml`.
+- `contracts` locks a public function's `uses`; its header may grant less, never more (U3023).
+- `una fix .` restores a locked condition and writes the `with` a call into a boundary lacks (U3020), and never edits `ita.una`.
 - Test a dry run's result with a stand-in handler; the condition, which the verifier proves, keeps it from setting a price.
 :::
 
@@ -2009,8 +1975,8 @@ A call of a function that may perform the operation is checked as the operation 
 
 :::reference
 - Construct pages: [`uses`](/docs/language/capabilities/uses/), [`capability` and `op`](/docs/language/capabilities/capability/), [`handler`](/docs/language/capabilities/handler/), [`with`](/docs/language/capabilities/with/), [`where`](/docs/language/types/where/), [`test`](/docs/language/examples/test/)
-- Configuration: [`[package] edition`](/docs/configure/package/edition/), [`[boundaries]`](/docs/configure/boundaries/), [`una.toml`](/docs/configure/)
+- Configuration: [`ita.una`](/docs/configure/ita/manifest/), [`boundaries`](/docs/configure/boundaries/), [`contracts`](/docs/configure/contracts/), [editions](/docs/configure/package/edition/)
 - Commands: [`una check`](/docs/cli/check/), [`una fix`](/docs/cli/fix/), [`una test`](/docs/cli/test/)
-- Diagnostics: [U0101](/docs/errors/U0101/), [U3002](/docs/errors/U3002/), [U3006](/docs/errors/U3006/), [U3020](/docs/errors/U3020/), [U3021](/docs/errors/U3021/), [U3023](/docs/errors/U3023/), [U5001](/docs/errors/U5001/), [U7002](/docs/errors/U7002/)
+- Diagnostics: [U0101](/docs/errors/U0101/), [U3002](/docs/errors/U3002/), [U3006](/docs/errors/U3006/), [U3020](/docs/errors/U3020/), [U3021](/docs/errors/U3021/), [U3023](/docs/errors/U3023/), [U5001](/docs/errors/U5001/), [U7008](/docs/errors/U7008/)
 - Specification: [capabilities and effects](/docs/spec/05-capabilities-and-effects/), [verification](/docs/spec/12-verification/), [diagnostics, the command line and project files](/docs/spec/13-diagnostics-and-abi/), [grammar](/docs/spec/02-grammar/)
 :::

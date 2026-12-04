@@ -7,11 +7,13 @@ kind Shelf
   reserved: Int
 
 --- The shelf with `units` more set aside for an order: a new value, which the caller must keep.
-reserved(shelf: Shelf, units: Int) -> Shelf = Shelf(sku: shelf.sku, units: shelf.units, reserved: shelf.reserved + units)
+reserved(shelf: Shelf, units: Int) -> Shelf = Shelf(sku: shelf.sku, units: shelf.units,
+  reserved: shelf.reserved + units
+)
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let edit lamps = Shelf(sku: "LAMP-01", units: 5, reserved: 0)
-  let updated = reserved(lamps, units: 2)
+  var lamps = Shelf(sku: "LAMP-01", units: 5, reserved: 0)
+  const updated = reserved(lamps, units: 2)
   @console.print("{lamps.reserved} of {lamps.units} reserved")

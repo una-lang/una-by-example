@@ -1,11 +1,11 @@
 [U1001] Error: capability `Mailer` has no operation `sent`
-     ╭─[ src/checkout.una:139:28 ]
+     ╭─[ src/checkout.una:141:28 ]
      │
- 139 │   expect performed @mailer.sent
+ 141 │   expect performed @mailer.sent
      │                            ──┬─
      │                              ╰─── capability `Mailer` has no operation `sent`
      │
-     │ Help: repair 1: write `send`; edit src/checkout.una:139:28..139:32 to "send"
+     │ Help: repair 1: write `send`; edit src/checkout.una:141:28..141:32 to "send"
      │
      │ Note: run `una explain U1001` for an explanation
 ─────╯

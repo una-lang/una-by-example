@@ -6,7 +6,7 @@ labels(count: Int) -> List[Text] = if count == 0 then [] else labels(count - 1).
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let printed = labels(9000)
-  let last = printed.at(index: 8999)
+  const printed = labels(9000)
+  const last = printed.at(index: 8999)
     if none use "none"
   @console.print("{printed.len} labels, the last {last}")

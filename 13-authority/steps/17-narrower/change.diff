@@ -1,10 +1,12 @@
 --- a/src/store/app.una
 +++ b/src/store/app.una
-@@ -14,3 +14,5 @@
-   @console.print("a dry run plans {planned}")
-   let applied = apply_sale("LAMP-01", cents: 1990, percent: 10, dry_run: false) with @prices = printed()
+@@ -18,3 +18,7 @@
+     dry_run: false
+   ) with @prices = printed()
    @console.print("the sale applied {applied}")
-+  let kept = apply_sale("RUG-07", cents: 4500, percent: 0, dry_run: false) with @prices = printed()
++  const kept = apply_sale("RUG-07", cents: 4500, percent: 0,
++    dry_run: false
++  ) with @prices = printed()
 +  @console.print("a sale of 0 percent keeps {kept}")
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
@@ -15,7 +17,7 @@
 -  uses @prices: PriceList[set_price where not dry_run]
 +  uses @prices: PriceList[set_price where not dry_run and percent > 0]
  =
-   let sale = cents - cents * percent / 100
+   const sale = cents - cents * percent / 100
 -  if not dry_run
 +  if not dry_run and percent > 0
      @prices.set_price(sku, cents: sale)

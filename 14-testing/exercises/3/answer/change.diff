@@ -12,9 +12,9 @@
 +  uses @inventory: Inventory[reserve, release]
    fails CheckoutError
  =
-+  let edit reserved: List[Line] = []
++  var reserved: List[Line] = []
    for line in lines
-     let held = @inventory.reserve(line.sku, quantity: line.quantity)
+     const held = @inventory.reserve(line.sku, quantity: line.quantity)
      if not held
 +      release_all(reserved)
        fail OutOfStock(sku: line.sku)
@@ -22,23 +22,27 @@
  
  --- Hands the units of every line back to the warehouse.
  release_all(lines: List[Line]) -> Unit
-@@ -172,3 +176,19 @@
+@@ -178,3 +182,23 @@
    do checkout([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)], email: "buyer@example.invalid")
    expect fails PaymentDown
    expect performed @inventory.release
 +
-+example "a line out of stock releases the lines reserved before it"
++test "a line out of stock releases the lines reserved before it"
 +  given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
 +  given @payments = card(limit: 100000)
 +  given @mailer = outbox()
-+  do checkout([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990), Line(sku: "DESK-02", quantity: 1, unit_cents: 24900)], email: "buyer@example.invalid")
++  do checkout([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990),
++      Line(sku: "DESK-02", quantity: 1, unit_cents: 24900)
++    ], email: "buyer@example.invalid")
 +  expect fails OutOfStock
 +  expect performed @inventory.release
 +
-+example "a first line out of stock releases nothing"
++test "a first line out of stock releases nothing"
 +  given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
 +  given @payments = card(limit: 100000)
 +  given @mailer = outbox()
-+  do checkout([Line(sku: "DESK-02", quantity: 1, unit_cents: 24900), Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)], email: "buyer@example.invalid")
++  do checkout([Line(sku: "DESK-02", quantity: 1, unit_cents: 24900),
++      Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)
++    ], email: "buyer@example.invalid")
 +  expect fails OutOfStock
 +  expect not performed @inventory.release

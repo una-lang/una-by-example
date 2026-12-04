@@ -5,7 +5,7 @@
    expect not result
    expect not performed @mailer.send
 +
-+example "three units left mails the buyer"
++test "three units left mails the buyer"
 +  given @stock = flat_stock(3)
 +  given @mailer = outbox()
 +  do warn_if_low("LAMP-01")

@@ -5,5 +5,5 @@ pub print_label(sku: Text, price: Text) -> Unit
   uses @console: Console[print]
   uses @clock: Clock[now]
 =
-  let printed_at = @clock.now()
+  const printed_at = @clock.now()
   @console.print("[{sku} | {price}]")

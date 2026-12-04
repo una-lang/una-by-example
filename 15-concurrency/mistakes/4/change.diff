@@ -1,9 +1,9 @@
 --- a/src/availability.una
 +++ b/src/availability.una
 @@ -44,7 +44,6 @@
-     let south = @south.on_hand(line.sku)
+     const south = @south.on_hand(line.sku)
        if error pass
-     let east = @east.on_hand(line.sku)
+     const east = @east.on_hand(line.sku)
 -      if error pass
    Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
  

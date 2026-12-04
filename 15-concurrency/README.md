@@ -1,7 +1,7 @@
 ---
 learn: "15"
 title: Concurrency and parallelism
-editions: ["0.2"]
+editions: ["0.5"]
 codes: [U0101, U0103, U1001, U2023, U2024, U3007]
 time: 50
 builds: A stock check that asks three warehouses at once about every line of an order
@@ -93,18 +93,18 @@ total(sku: Text) -> Int
   uses @south: Warehouse[on_hand]
   fails StockError
 =
-  let in_north = @north.on_hand(sku)
+  const in_north = @north.on_hand(sku)
     if error pass
-  let in_south = @south.on_hand(sku)
+  const in_south = @south.on_hand(sku)
     if error pass
   in_north + in_south
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let north = empty_map().with(key: "LAMP-01", value: 4)
-  let south = empty_map().with(key: "LAMP-01", value: 2)
-  let units = total("LAMP-01") with @north = shelves(north), @south = shelves(south)
+  const north = empty_map().with(key: "LAMP-01", value: 4)
+  const south = empty_map().with(key: "LAMP-01", value: 2)
+  const units = total("LAMP-01") with @north = shelves(north), @south = shelves(south)
     if error use 0
   @console.print("LAMP-01: {units} units")
 ```
@@ -115,7 +115,7 @@ pub main() -> Unit
 LAMP-01: 6 units
 ```
 
-The two `let` lines of `total` run in order: first the north warehouse is asked, and only when it has answered, the south one. To ask both at the same time, put the two `let` lines under `together`:
+The two `const` lines of `total` run in order: first the north warehouse is asked, and only when it has answered, the south one. To ask both at the same time, put the two `const` lines under `together`:
 
 :::steps
 ```diff include="steps/01-one-after-another..steps/02-together:src/stock.una" title="src/stock.una"
@@ -132,24 +132,24 @@ The two `let` lines of `total` run in order: first the north warehouse is asked,
    uses @south: Warehouse[on_hand]
    fails StockError
  =
--  let in_north = @north.on_hand(sku)
+-  const in_north = @north.on_hand(sku)
 -    if error pass
--  let in_south = @south.on_hand(sku)
+-  const in_south = @south.on_hand(sku)
 -    if error pass
 +  together
-+    let in_north = @north.on_hand(sku)
++    const in_north = @north.on_hand(sku)
 +      if error pass
-+    let in_south = @south.on_hand(sku)
++    const in_south = @south.on_hand(sku)
 +      if error pass
    in_north + in_south
  
  pub main() -> Unit
 ```
 
-1. **`together`.** The keyword, alone on its line, opens the block. The block is a statement: a step of the body, like a `let` line.
-2. **`let in_north = @north.on_hand(sku)`.** Each `let` line indented under `together` is a **branch**, and its expression is a task. This task asks the north warehouse.
-3. **`if error pass`.** A branch keeps its handling clause, under it, as the same `let` would outside the block ([chapter 7](/learn/failure/#s7-3)).
-4. **`let in_south = @south.on_hand(sku)`.** The second branch, a second task. The two tasks start together.
+1. **`together`.** The keyword, alone on its line, opens the block. The block is a statement: a step of the body, like a `const` line.
+2. **`const in_north = @north.on_hand(sku)`.** Each `const` line indented under `together` is a **branch**, and its expression is a task. This task asks the north warehouse.
+3. **`if error pass`.** A branch keeps its handling clause, under it, as the same `const` would outside the block ([chapter 7](/learn/failure/#s7-3)).
+4. **`const in_south = @south.on_hand(sku)`.** The second branch, a second task. The two tasks start together.
 5. **`in_north + in_south`.** The first line after the block. It runs only when both tasks have ended, and both names are bound by then.
 :::
 
@@ -191,9 +191,9 @@ total(sku: Text) -> Int
   fails StockError
 =
   together
-    let in_north = @north.on_hand(sku)
+    const in_north = @north.on_hand(sku)
       if error pass
-    let in_south = @south.on_hand(sku)
+    const in_south = @south.on_hand(sku)
       if error pass
   in_north + in_south
 
@@ -205,11 +205,11 @@ three_sites(sku: Text) -> Text
   fails StockError
 =
   together
-    let in_north = @north.on_hand(sku)
+    const in_north = @north.on_hand(sku)
       if error pass
-    let in_south = @south.on_hand(sku)
+    const in_south = @south.on_hand(sku)
       if error pass
-    let in_east = @east.on_hand(sku)
+    const in_east = @east.on_hand(sku)
       if error pass
   "{in_north} + {in_south} + {in_east} = {in_north + in_south + in_east}"
 
@@ -226,9 +226,9 @@ two_stores(sku: Text, harbor: Map[Text, Int], market: Map[Text, Int]) -> Int
   fails StockError
 =
   together
-    let at_harbor = units_of(sku) with @warehouse = shelves(harbor)
+    const at_harbor = units_of(sku) with @warehouse = shelves(harbor)
       if error pass
-    let at_market = units_of(sku) with @warehouse = shelves(market)
+    const at_market = units_of(sku) with @warehouse = shelves(market)
       if error pass
   at_harbor + at_market
 
@@ -238,28 +238,28 @@ estimate(sku: Text) -> Int
   uses @south: Warehouse[on_hand]
 =
   together
-    let in_north = @north.on_hand(sku)
+    const in_north = @north.on_hand(sku)
       if error use 0
-    let in_south = @south.on_hand(sku)
+    const in_south = @south.on_hand(sku)
       if error use 0
   in_north + in_south
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let north = empty_map().with(key: "LAMP-01", value: 4)
-  let south = empty_map().with(key: "LAMP-01", value: 2)
-  let east = empty_map().with(key: "DESK-02", value: 3)
-  let units = total("LAMP-01") with @north = shelves(north), @south = shelves(south)
+  const north = empty_map().with(key: "LAMP-01", value: 4)
+  const south = empty_map().with(key: "LAMP-01", value: 2)
+  const east = empty_map().with(key: "DESK-02", value: 3)
+  const units = total("LAMP-01") with @north = shelves(north), @south = shelves(south)
     if error use 0
   @console.print("two branches: {units}")
-  let line = three_sites("LAMP-01") with @north = shelves(north), @south = shelves(south), @east = shelves(east)
+  const line = three_sites("LAMP-01") with @north = shelves(north), @south = shelves(south), @east = shelves(east)
     if error use "no count"
   @console.print("three branches: {line}")
-  let stores = two_stores("LAMP-01", harbor: north, market: south)
+  const stores = two_stores("LAMP-01", harbor: north, market: south)
     if error use 0
   @console.print("a handler per branch: {stores}")
-  let rough = estimate("LAMP-01") with @north = shelves(north), @south = shelves(south)
+  const rough = estimate("LAMP-01") with @north = shelves(north), @south = shelves(south)
   @console.print("a clause per branch: {rough}")
 ```
 
@@ -278,7 +278,7 @@ a clause per branch: 6
 
 #### Three branches or more
 
-`three_sites` asks three warehouses, `@north`, `@south` and `@east`, at once. A block may have as many branches as you need, each on its own `let` line, and they all may run at the same time. After the block, the three names are bound, and the last line puts them in a text.
+`three_sites` asks three warehouses, `@north`, `@south` and `@east`, at once. A block may have as many branches as you need, each on its own `const` line, and they all may run at the same time. After the block, the three names are bound, and the last line puts them in a text.
 
 #### A branch that installs a handler: `with`
 
@@ -290,23 +290,23 @@ a clause per branch: 6
 
 #### What a branch may hold
 
-The expression of a branch is any expression a `let` takes: a call of an operation, a call of your own function, an arithmetic expression, a text. Usually it is a call that waits for something, since that is what is worth running at the same time. A branch may also call a function that has its own `together` inside: tasks may hold tasks.
+The expression of a branch is any expression a `const` takes: a call of an operation, a call of your own function, an arithmetic expression, a text. Usually it is a call that waits for something, since that is what is worth running at the same time. A branch may also call a function that has its own `together` inside: tasks may hold tasks.
 
 ### How `together` behaves
 
 #### A branch sees what came before the block, not its siblings
 
-The expression of a branch sees every name bound before the block: the parameters, and the `let` lines above `together`. It does not see the names of the other branches, its **siblings**, since they are computed at the same time and do not exist yet. Here a third branch tries to add the other two:
+The expression of a branch sees every name bound before the block: the parameters, and the `const` and `var` lines above `together`. It does not see the names of the other branches, its **siblings**, since they are computed at the same time and do not exist yet. Here a third branch tries to add the other two:
 
 ```diff include="steps/03-together-forms..steps/04-sibling:src/forms.una" title="src/forms.una"
 --- a/src/forms.una
 +++ b/src/forms.una
 @@ -27,7 +27,8 @@
        if error pass
-     let in_south = @south.on_hand(sku)
+     const in_south = @south.on_hand(sku)
        if error pass
 -  in_north + in_south
-+    let both = in_north + in_south
++    const both = in_north + in_south
 +  both
  
  --- Three branches: the units of `sku` in three warehouses, as a text.
@@ -315,20 +315,20 @@ The expression of a branch sees every name bound before the block: the parameter
 
 ```text include="steps/04-sibling/expected/rendered.txt"
 [U1001] Error: cannot find name `in_north` in this module, its imports or the prelude
-    ╭─[ src/forms.una:30:16 ]
+    ╭─[ src/forms.una:30:18 ]
     │
- 30 │     let both = in_north + in_south
-    │                ────┬───
-    │                    ╰───── cannot find name `in_north` in this module, its imports or the prelude
+ 30 │     const both = in_north + in_south
+    │                  ────┬───
+    │                      ╰───── cannot find name `in_north` in this module, its imports or the prelude
     │
     │ Note: run `una explain U1001` for an explanation
 ────╯
 [U1001] Error: cannot find name `in_south` in this module, its imports or the prelude
-    ╭─[ src/forms.una:30:27 ]
+    ╭─[ src/forms.una:30:29 ]
     │
- 30 │     let both = in_north + in_south
-    │                           ────┬───
-    │                               ╰───── cannot find name `in_south` in this module, its imports or the prelude
+ 30 │     const both = in_north + in_south
+    │                             ────┬───
+    │                                 ╰───── cannot find name `in_south` in this module, its imports or the prelude
     │
     │ Note: run `una explain U1001` for an explanation
 ────╯
@@ -336,18 +336,18 @@ The expression of a branch sees every name bound before the block: the parameter
 
 The message is the one for a name that does not exist at all, U1001, once for each sibling the branch reads. The marks point at the two names. Inside the block, `in_north` and `in_south` do not exist yet; after the block, they do. The repair is the one `total` already uses: compute the sum on the first line after the block.
 
-#### At least two branches, and only `let` lines
+#### At least two branches, and only `const` or `var` lines
 
-A block of one branch would run one task while the function waits for it, which is what a plain `let` already does. So Una refuses it:
+A block of one branch would run one task while the function waits for it, which is what a plain `const` already does. So Una refuses it:
 
 ```diff include="steps/03-together-forms..steps/05-one-branch:src/forms.una" title="src/forms.una"
 --- a/src/forms.una
 +++ b/src/forms.una
 @@ -25,9 +25,7 @@
    together
-     let in_north = @north.on_hand(sku)
+     const in_north = @north.on_hand(sku)
        if error pass
--    let in_south = @south.on_hand(sku)
+-    const in_south = @south.on_hand(sku)
 -      if error pass
 -  in_north + in_south
 +  in_north
@@ -357,22 +357,22 @@ A block of one branch would run one task while the function waits for it, which 
 ```
 
 ```text include="steps/05-one-branch/expected/rendered.txt"
-[U2024] Error: `together` needs at least two `let` branches; with one, write a plain `let`
+[U2024] Error: `together` needs at least two branches; with one, write a plain `const`
     ╭─[ src/forms.una:25:3 ]
     │
  25 │   together
     │   ────┬───
-    │       ╰───── `together` needs at least two `let` branches; with one, write a plain `let`
+    │       ╰───── `together` needs at least two branches; with one, write a plain `const`
     │
     │ Note: run `una explain U2024` for an explanation
 ────╯
 ```
 
-The message gives the repair: with one task, write a plain `let`. The same code, U2024, reports a block that holds a line other than a `let`, such as a call standing on its own: every line under `together` is a branch, and a branch is a `let` line. A step that needs several lines goes into a function, and the branch calls it.
+The message gives the repair: with one task, write a plain `const`. The same code, U2024, reports a block that holds a line other than a `const` or a `var`, such as a call standing on its own: every line under `together` is a branch, and a branch is a `const` or a `var` line. A `var` branch binds a name that later lines may change, after the block, as a `var` outside it would. A step that needs several lines goes into a function, and the branch calls it.
 
 #### After the block, the names come in order
 
-When every task has ended, the names of the branches are bound in the order of the branches, as consecutive `let` lines would bind them. Each name has the type its `let` would give it outside the block, and the verifier knows about it what it would know after that `let`.
+When every task has ended, the names of the branches are bound in the order of the branches, as consecutive `const` lines would bind them. Each name has the type its `const` would give it outside the block, and the verifier knows about it what it would know after that `const`.
 
 #### The block ends when every task has ended
 
@@ -380,13 +380,13 @@ The line after the block runs only when all its tasks have ended. A task cannot 
 
 #### `together` is a step, not a value
 
-`together` with branches is a statement: it binds names and gives no value of its own. So it cannot stand after `let`, and it cannot be the last line of a body, the line that gives the function's result. Both are U0101, and [Common mistakes](#s15-6) shows each one. To build a list of results, use `together for` ([section 15.2](#s15-2)).
+`together` with branches is a statement: it binds names and gives no value of its own. So it cannot stand after `const` or `var`, and it cannot be the last line of a body, the line that gives the function's result. Both are U0101, and [Common mistakes](#s15-6) shows each one. To build a list of results, use `together for` ([section 15.2](#s15-2)).
 
 #### Edition `0.2` and later
 
-`together` is a keyword from edition `0.2` on, the edition of every package in this book. In a package of edition `0.1`, it is a reserved word ([chapter 19](/learn/editions/)).
+`together` is a keyword from edition `0.2` on, so it is one in edition `0.5`, the edition of this chapter's packages. In a package of edition `0.1`, it is a reserved word ([chapter 19](/learn/editions/)).
 
-### `together` or plain `let` lines
+### `together` or plain `const` lines
 
 :::decide
 **Which to use:**
@@ -394,8 +394,8 @@ The line after the block runs only when all its tasks have ended. A task cannot 
 | You want… | Use |
 | --- | --- |
 | Two or more calls that wait on services and do not need each other's answers | `together`, one branch per call |
-| A call that needs the result of an earlier one | plain `let` lines, in order |
-| One call | a plain `let` |
+| A call that needs the result of an earlier one | plain `const` lines, in order |
+| One call | a plain `const` |
 | A failure of one service to fail the whole step | `if error pass` on that branch |
 | A failure of one service to count as a default | `if error use` on that branch |
 | One result for each element of a list | `together for` ([section 15.2](#s15-2)) |
@@ -430,9 +430,9 @@ estimate(sku: Text) -> Int
   uses @south: Warehouse[on_hand]
 =
   together
-    let in_north = @north.on_hand(sku)
+    const in_north = @north.on_hand(sku)
       if error use 0
-    let in_south = @south.on_hand(sku)
+    const in_south = @south.on_hand(sku)
       if error use 0
   in_north + in_south
 
@@ -443,19 +443,19 @@ total(sku: Text) -> Int
   fails StockError
 =
   together
-    let in_north = @north.on_hand(sku)
+    const in_north = @north.on_hand(sku)
       if error pass
-    let in_south = @south.on_hand(sku)
+    const in_south = @south.on_hand(sku)
       if error pass
   in_north + in_south
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let north = empty_map().with(key: "LAMP-01", value: 4)
-  let rough = estimate("LAMP-01") with @north = shelves(north), @south = offline("south")
+  const north = empty_map().with(key: "LAMP-01", value: 4)
+  const rough = estimate("LAMP-01") with @north = shelves(north), @south = offline("south")
   @console.print("estimate: {rough}")
-  let exact = total("LAMP-01") with @north = shelves(north), @south = offline("south")
+  const exact = total("LAMP-01") with @north = shelves(north), @south = offline("south")
     if error use -1
   @console.print("total: {exact}")
 ```
@@ -477,7 +477,7 @@ In `estimate`, each branch handles its own failure, so the south branch gives 0 
 
 `together` suits a few pieces of work you can name one by one. Often the pieces come from a list: one question per line of an order, one label per SKU. `together for` runs one task for each element of a list, or for each number of a range, all of them concurrent, and gives the list of their results.
 
-It reads like the `for` loop of [chapter 9](/learn/loops/#s9-1), with one difference that matters. A `for` loop takes its turns one after another, and a turn may change a name declared before the loop with `let edit`. The tasks of `together for` run concurrently, and each one gives back a value. `together for` builds a list: one element per task, in the order of the list it walks.
+It reads like the `for` loop of [chapter 9](/learn/loops/#s9-1), with one difference that matters. A `for` loop takes its turns one after another, and a turn may change a name declared before the loop with `var`. The tasks of `together for` run concurrently, and each one gives back a value. `together for` builds a list: one element per task, in the order of the list it walks.
 
 ### Why one task per element
 
@@ -490,11 +490,11 @@ The module `labels` has one function for each form:
 ```una include="steps/07-together-for-forms/src/labels.una" title="steps/07-together-for-forms/src/labels.una" verified="check, run"
 module labels
 
---- A shelf label for each SKU: a `together for` over a list, as the value of a `let`.
+--- A shelf label for each SKU: a `together for` over a list, as the value of a `const`.
 labels(skus: List[Text]) -> List[Text]
   ensures result.len == skus.len
 =
-  let made = together for sku in skus
+  const made = together for sku in skus
     "label {sku}"
   made
 
@@ -510,8 +510,8 @@ last_days(weeks: Int) -> List[Int]
 sizes(skus: List[Text]) -> List[Text]
 =
   together for sku in skus
-    let size = sku.len
-    let word = if size == 1 then "character" else "characters"
+    const size = sku.len
+    const word = if size == 1 then "character" else "characters"
     "{sku}: {size} {word}"
 
 --- A `together for` inside a `together for`: the label of each SKU of each order.
@@ -523,16 +523,16 @@ order_labels(orders: List[List[Text]]) -> List[List[Text]]
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let skus = ["LAMP-01", "DESK-02", "RUG-07"]
+  const skus = ["LAMP-01", "DESK-02", "RUG-07"]
   @console.print("{labels(skus)}")
   @console.print("{labels([])}")
   @console.print("{last_days(3)}")
   @console.print("{last_days(0)}")
   @console.print("{sizes(skus)}")
-  let lamps = ["LAMP-01"]
-  let desks = ["DESK-02", "DESK-05"]
+  const lamps = ["LAMP-01"]
+  const desks = ["DESK-02", "DESK-05"]
   @console.print("{order_labels([lamps, desks])}")
-  let edit shelf: List[Text] = []
+  var shelf: List[Text] = []
   shelf = together for sku in desks
     "shelf {sku}"
   @console.print("{shelf}")
@@ -560,15 +560,15 @@ pub main() -> Unit
 
 #### A body of several lines
 
-The body of `sizes` has three lines. The first two are `let` lines of the task's own, and the last line is the task's value. A name made in the body is the task's own: each task has its own `size` and its own `word`.
+The body of `sizes` has three lines. The first two are `const` lines of the task's own, and the last line is the task's value. A name made in the body is the task's own: each task has its own `size` and its own `word`.
 
-#### Where it stands: after `let`, as the last line, or in an assignment
+#### Where it stands: after `const`, as the last line, or in an assignment
 
 `together for` gives a value, so it stands where a value goes:
 
-- after `let`, as in `labels`: `let made = together for sku in skus`;
+- after `const`, as in `labels`: `const made = together for sku in skus`, or after `var`;
 - as the last line of a body, as in `last_days` and `sizes`, where it is the function's result;
-- after `=` in an assignment to a `let edit` name ([chapter 9](/learn/loops/#s9-2)), as `shelf = together for sku in desks` in `main`.
+- after `=` in an assignment to a `var` name ([chapter 9](/learn/loops/#s9-2)), as `shelf = together for sku in desks` in `main`.
 
 #### One inside another
 
@@ -601,9 +601,9 @@ total(sku: Text) -> Int
   fails StockError
 =
   together
-    let in_north = @north.on_hand(sku)
+    const in_north = @north.on_hand(sku)
       if error pass
-    let in_south = @south.on_hand(sku)
+    const in_south = @south.on_hand(sku)
       if error pass
   in_north + in_south
 
@@ -614,16 +614,18 @@ stock_lines(skus: List[Text]) -> List[Text]
   fails StockError
 =
   together for sku in skus
-    let units = total(sku)
+    const units = total(sku)
       if error pass
     "{sku}: {units} units"
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let north = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 3)
-  let south = empty_map().with(key: "LAMP-01", value: 2)
-  let lines = stock_lines(["LAMP-01", "DESK-02", "CHAIR-09"]) with @north = shelves(north), @south = shelves(south)
+  const north = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 3)
+  const south = empty_map().with(key: "LAMP-01", value: 2)
+  const lines = stock_lines(["LAMP-01", "DESK-02",
+      "CHAIR-09"
+    ]) with @north = shelves(north), @south = shelves(south)
     if error use ["a warehouse did not answer"]
   for line in lines
     @console.print(line)
@@ -631,7 +633,7 @@ pub main() -> Unit
 
 1. **`total`, with a `together` of its own.** Tasks inside tasks: `total` asks the two warehouses at the same time, and each task of `stock_lines` calls it. Three SKUs, two warehouses each: six questions, which may all be in progress at once.
 2. **`together for sku in skus`.** One task per SKU, as the last line of the body, so the list it builds is the function's result.
-3. **`let units = total(sku)`, then `if error pass`.** A line of the body that can fail takes a clause, as in any block. A failure of `total` makes its task fail, and the task's failure makes `stock_lines` fail.
+3. **`const units = total(sku)`, then `if error pass`.** A line of the body that can fail takes a clause, as in any block. A failure of `total` makes its task fail, and the task's failure makes `stock_lines` fail.
 4. **`"{sku}: {units} units"`.** The last line, the task's value.
 5. **`with @north = shelves(north), @south = shelves(south)`.** The bindings in tasks. Each task uses `@north` and `@south`, the bindings of the `uses` lines of `stock_lines`. `main` installs both handlers for the one call, and every task of that call sees them.
 :::
@@ -662,13 +664,13 @@ The verifier knows that length too. `labels` promises `ensures result.len == sku
 
 #### It gives a value, so it ends a block or names one
 
-A `together for` that is neither named by a `let`, nor assigned, nor the last line of its block would build a list and lose it. Here `stock_lines` gets a line after it:
+A `together for` that is neither named by a `const` or a `var`, nor assigned, nor the last line of its block would build a list and lose it. Here `stock_lines` gets a line after it:
 
 ```diff include="steps/08-stock-of-each..steps/09-for-statement:src/stock.una" title="src/stock.una"
 --- a/src/stock.una
 +++ b/src/stock.una
 @@ -35,6 +35,7 @@
-     let units = total(sku)
+     const units = total(sku)
        if error pass
      "{sku}: {units} units"
 +  ["no SKUs asked"]
@@ -678,18 +680,18 @@ A `together for` that is neither named by a `let`, nor assigned, nor the last li
 ```
 
 ```text include="steps/09-for-statement/expected/rendered.txt"
-[U0101] Error: a `together for` must be the last line of its block or the value of a `let` or of an assignment
+[U0101] Error: a `together for` must be the last line of its block or the value of a `const` or of an assignment
     ╭─[ src/stock.una:34:3 ]
     │
  34 │   together for sku in skus
     │   ────┬───
-    │       ╰───── a `together for` must be the last line of its block or the value of a `let` or of an assignment
+    │       ╰───── a `together for` must be the last line of its block or the value of a `const` or of an assignment
     │
     │ Note: run `una explain U0101` for an explanation
 ────╯
 ```
 
-The message says where a `together for` may stand: as the last line of its block, as the value of a `let`, or as the value of an assignment to a `let edit` name, as in `main` above. Name the list, or make it the last line.
+The message says where a `together for` may stand: as the last line of its block, as the value of a `const`, or as the value of an assignment to a `var` name, as in `main` above. It may also be the value of a `var`, which the message leaves out. Name the list, or make it the last line.
 
 #### It builds a list, not a total
 
@@ -704,7 +706,7 @@ A task cannot change a name declared outside it, so a `together for` cannot add 
 | --- | --- |
 | One result per element, each from a call that waits on a service | `together for` |
 | One result per element, from a short pure computation | `map` ([chapter 10](/learn/collections/#s10-3)), or `together for` |
-| A running total, or a turn that reads what the turn before it left | a `for` loop with `let edit` ([chapter 9](/learn/loops/#s9-2)) |
+| A running total, or a turn that reads what the turn before it left | a `for` loop with `var` ([chapter 9](/learn/loops/#s9-2)) |
 | A few different pieces of work, each with its own name | `together` with branches ([section 15.1](#s15-1)) |
 | A step for each element that only prints | a `for` loop: printing in order is what you want |
 :::
@@ -722,14 +724,14 @@ module restock
 plan(skus: List[Text], stock: Map[Text, Int]) -> List[Text]
 =
   together for sku in skus
-    let units = stock.get(key: sku).or_else(default: 0)
+    const units = stock.get(key: sku).or_else(default: 0)
     if units < 3 then "order {sku}" else "{sku} ok"
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let stock = empty_map().with(key: "DESK-02", value: 1).with(key: "LAMP-01", value: 8)
-  let skus = ["RUG-07", "LAMP-01", "DESK-02"]
+  const stock = empty_map().with(key: "DESK-02", value: 1).with(key: "LAMP-01", value: 8)
+  const skus = ["RUG-07", "LAMP-01", "DESK-02"]
   @console.print("{plan(skus, stock: stock)}")
 ```
 
@@ -763,7 +765,7 @@ The result of a `together` block, and of a `together for`, is the result of runn
 
 ### Rule 1: tasks share nothing that changes
 
-A task **captures** the values of the names around it that it reads: it gets their values as they are when the block starts, as a lambda does ([chapter 10](/learn/collections/#s10-2)). It cannot change a name declared outside it. Here `stock_lines` counts the SKUs it was asked about in an outer `let edit` name:
+A task **captures** the values of the names around it that it reads: it gets their values as they are when the block starts, as a lambda does ([chapter 10](/learn/collections/#s10-2)). It cannot change a name declared outside it. Here `stock_lines` counts the SKUs it was asked about in an outer `var` name:
 
 ```diff include="steps/08-stock-of-each..steps/11-shared-counter:src/stock.una" title="src/stock.una"
 --- a/src/stock.una
@@ -773,10 +775,10 @@ A task **captures** the values of the names around it that it reads: it gets the
    fails StockError
  =
 -  together for sku in skus
-+  let edit asked = 0
-+  let lines = together for sku in skus
++  var asked = 0
++  const lines = together for sku in skus
 +    asked = asked + 1
-     let units = total(sku)
+     const units = total(sku)
        if error pass
      "{sku}: {units} units"
 +  lines.append(item: "{asked} SKUs asked")
@@ -807,8 +809,8 @@ The marks point at `asked`, the name being assigned. The three tasks run at the 
    fails StockError
  =
 -  together for sku in skus
-+  let lines = together for sku in skus
-     let units = total(sku)
++  const lines = together for sku in skus
+     const units = total(sku)
        if error pass
      "{sku}: {units} units"
 +  lines.append(item: "{lines.len} SKUs asked")
@@ -824,7 +826,7 @@ CHAIR-09: 0 units
 3 SKUs asked
 ```
 
-Passing an outer name to a function that changes it for its caller (`edit`, [section 16.2](/learn/memory/#s16-2)) or takes it over (`take`, [section 16.3](/learn/memory/#s16-3)) is U2023 too. A task's own names, made in its body, are its own: it may declare them `let edit` and change them, as any block may.
+Passing an outer name to a function that changes it for its caller (`edit`, [section 16.2](/learn/memory/#s16-2)) or takes it over (`take`, [section 16.3](/learn/memory/#s16-3)) is U2023 too. A task's own names, made in its body, are its own: it may declare them with `var` and change them, as any block may.
 
 ### Rule 2: the first failure in order wins
 
@@ -863,22 +865,22 @@ total(sku: Text) -> Int
   fails StockError
 =
   together
-    let in_north = @north.on_hand(sku)
+    const in_north = @north.on_hand(sku)
       if error pass
-    let in_south = @south.on_hand(sku)
+    const in_south = @south.on_hand(sku)
       if error pass
   in_north + in_south
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let north = empty_map().with(key: "LAMP-01", value: 4)
-  let south_down = attempt total("LAMP-01") with @north = shelves(north), @south = offline("south")
+  const north = empty_map().with(key: "LAMP-01", value: 4)
+  const south_down = attempt total("LAMP-01") with @north = shelves(north), @south = offline("south")
   @console.print("south offline: {south_down}")
-  let both_down = attempt total("LAMP-01") with @north = offline("north"), @south = offline("south")
+  const both_down = attempt total("LAMP-01") with @north = offline("north"), @south = offline("south")
   @console.print("both offline: {both_down}")
 
-example "the north warehouse is asked even though the south one fails"
+test "the north warehouse is asked even though the south one fails"
   given @north = shelves(empty_map().with(key: "LAMP-01", value: 4))
   given @south = offline("south")
   do total("LAMP-01")
@@ -893,15 +895,15 @@ south offline: Err(Offline("south"))
 both offline: Err(Offline("north"))
 ```
 
-With both warehouses offline, both tasks fail, perhaps the south one first. The block still fails with `Offline("north")`, the failure of the first branch, as a run one after another would. The example checks the second point of the list: when the south warehouse fails, the north one, the branch before it, was still asked. `una test .` prints:
+With both warehouses offline, both tasks fail, perhaps the south one first. The block still fails with `Offline("north")`, the failure of the first branch, as a run one after another would. The test checks the second point of the list: when the south warehouse fails, the north one, the branch before it, was still asked. `una test .` prints:
 
 ```text include="steps/13-failures/expected/commands/test.txt#L2-L4"
-example failures "the north warehouse is asked even though the south one fails" ... ok
+test failures "the north warehouse is asked even though the south one fails" ... ok
 
-1 example: 1 passed, 0 failed
+1 test: 1 passed, 0 failed
 ```
 
-Under `una test`, which runs the tasks one after another, a task after a failing one never starts, so an example could state that its warehouse was not asked, and pass every time. But that is the interpreter's schedule, not a promise of the language: in an executable, that task may have asked its warehouse before it was canceled. So `expect performed` and `expect not performed` belong on the tasks before a failing one, and on blocks that do not fail ([chapter 14](/learn/testing/#s14-3)).
+Under `una test`, which runs the tasks one after another, a task after a failing one never starts, so a test could state that its warehouse was not asked, and pass every time. But that is the interpreter's schedule, not a promise of the language: in an executable, that task may have asked its warehouse before it was canceled. So `expect performed` and `expect not performed` belong on the tasks before a failing one, and on blocks that do not fail ([chapter 14](/learn/testing/#s14-3)).
 
 ### Rule 3: effects are recorded in task order
 
@@ -923,7 +925,7 @@ announce(skus: List[Text]) -> List[Int]
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lengths = announce(["LAMP-01", "RUG-07", "DESK-02"])
+  const lengths = announce(["LAMP-01", "RUG-07", "DESK-02"])
   @console.print("lengths: {lengths}")
 ```
 
@@ -946,7 +948,7 @@ lengths: [7, 6, 7]
 
 ### What Una leaves out
 
-In edition `0.2`, which this book uses, `together` and `together for` are the whole of concurrency. There are no task values to keep and wait for later, no race between tasks to take the first answer and no timeouts: edition `0.4`, a preview, adds these three ([chapter 19](/learn/editions/)). In no edition is there a task that runs on after its block, or a channel for tasks to send each other messages. `async` and `await`, which some languages use for waiting on a service, are not part of Una: `una check` answers U0103, "not supported; use `together`" ([Writing `await` (U0103)](#writing-await-u0103)). A task that never ends keeps its block from ending: Una does not check that a task ends.
+This chapter teaches `together` and `together for`, which exist from edition `0.2` and are the whole of concurrency there. Edition `0.4` adds tasks that only have effects (`tasks` and `start`), a time limit (`within`) and a race to take the first answer (`first of`), and edition `0.5`, the edition of this chapter's packages, keeps them; this chapter does not use them ([chapter 19](/learn/editions/)). No value stands for a task, to keep and wait for later, no task runs on after the code that started it, and there is no channel for tasks to send each other messages. `async` and `await`, which some languages use for waiting on a service, are not part of Una: `una check` answers U0103, "not supported; use `tasks` and `start`, or `together`" ([Writing `await` (U0103)](#writing-await-u0103)). A task that never ends keeps its block from ending: Una does not check that a task ends.
 
 ### Code whose result does not depend on timing
 
@@ -959,7 +961,7 @@ In edition `0.2`, which this book uses, `together` and `together for` are the wh
 | One service failure to fail everything | `if error pass` in the task: the first failure in order wins |
 | To go on without a service that fails | `if error use` in the task, or `attempt` ([chapter 7](/learn/failure/#s7-4)) |
 | Lines printed in a fixed order | print after the block, from its results |
-| An example about the services a block asked | `expect performed` on tasks before the failing one, or on a block that does not fail |
+| A test about the services a block asked | `expect performed` on tasks before the failing one, or on a block that does not fail |
 :::
 
 ### Check yourself: the first failure
@@ -989,8 +991,8 @@ close_sites(sites: List[Text], counted: Map[Text, Int]) -> List[Int]
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let counted = empty_map().with(key: "north", value: 12)
-  let outcome = attempt close_sites(["north", "south", "east"], counted: counted)
+  const counted = empty_map().with(key: "north", value: 12)
+  const outcome = attempt close_sites(["north", "south", "east"], counted: counted)
   @console.print("{outcome}")
 ```
 
@@ -1010,7 +1012,7 @@ The block fails with the failure of the first task, in list order, that fails: `
 
 A store keeps its stock in three warehouses, north, south and east. When an order comes in, the store needs to know, for each line, how many units of the SKU each warehouse holds, whether the three together hold enough, and whether the whole order can ship. The warehouses are services, and asking each one takes time, so the check should ask all three at once, and check all the lines of the order at once. When a warehouse does not answer, the check stops, and says which warehouse to try again.
 
-The program is one module, `availability`. Its warehouses are handlers inside the program, so the whole check runs with no network, and its examples replace each warehouse with a fake.
+The program is one module, `availability`. Its warehouses are handlers inside the program, so the whole check runs with no network, and its tests replace each warehouse with a fake.
 
 ### The kinds and the warehouses
 
@@ -1058,11 +1060,11 @@ pub availability(line: OrderLine) -> Availability
   fails StockError
 =
   together
-    let north = @north.on_hand(line.sku)
+    const north = @north.on_hand(line.sku)
       if error pass
-    let south = @south.on_hand(line.sku)
+    const south = @south.on_hand(line.sku)
       if error pass
-    let east = @east.on_hand(line.sku)
+    const east = @east.on_hand(line.sku)
       if error pass
   Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
 ```
@@ -1101,8 +1103,8 @@ pub ships_whole(found: List[Availability]) -> Bool = found.filter(keep: fn(line)
 --- One line of the report: the SKU, what each warehouse holds, and whether it ships.
 pub report_line(found: Availability) -> Text
 =
-  let counts = "{found.north} + {found.south} + {found.east} = {held(found)}"
-  let verdict = if can_ship(found) then "ships" else "short by {found.wanted - held(found)}"
+  const counts = "{found.north} + {found.south} + {found.east} = {held(found)}"
+  const verdict = if can_ship(found) then "ships" else "short by {found.wanted - held(found)}"
   "{found.sku}: {found.wanted} wanted, {counts} on hand, {verdict}"
 
 --- What a person reads when a warehouse did not answer.
@@ -1118,13 +1120,19 @@ Everything else is pure: it uses no service and runs no task. `held` adds the th
 
 ```una include="day-to-day/src/availability.una#north_stock..main" title="day-to-day/src/availability.una" caption="the stock and the report" verified="check, run"
 --- The stock of the north warehouse.
-pub north_stock() -> Map[Text, Int] = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
+pub north_stock() -> Map[Text, Int] = empty_map().with(key: "LAMP-01",
+  value: 4
+).with(key: "DESK-02", value: 1)
 
 --- The stock of the south warehouse.
-pub south_stock() -> Map[Text, Int] = empty_map().with(key: "LAMP-01", value: 2).with(key: "RUG-07", value: 3)
+pub south_stock() -> Map[Text, Int] = empty_map().with(key: "LAMP-01", value: 2).with(key: "RUG-07",
+  value: 3
+)
 
 --- The stock of the east warehouse.
-pub east_stock() -> Map[Text, Int] = empty_map().with(key: "DESK-02", value: 1).with(key: "RUG-07", value: 5)
+pub east_stock() -> Map[Text, Int] = empty_map().with(key: "DESK-02", value: 1).with(key: "RUG-07",
+  value: 5
+)
 
 --- Prints the report of one order, or why it could not be checked.
 pub print_report(order: Text, outcome: Result[List[Availability], StockError]) -> Unit
@@ -1135,7 +1143,7 @@ pub print_report(order: Text, outcome: Result[List[Availability], StockError]) -
     is Ok(found) ->
       for line in found
         @console.print("  {report_line(line)}")
-      let whole = if ships_whole(found) then "the whole order ships" else "the order waits for stock"
+      const whole = if ships_whole(found) then "the whole order ships" else "the order waits for stock"
       @console.print("  {whole}")
     is Err(failure) -> @console.print("  {reason(failure)}")
 
@@ -1143,13 +1151,13 @@ pub print_report(order: Text, outcome: Result[List[Availability], StockError]) -
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamps = [OrderLine(sku: "LAMP-01", quantity: 5), OrderLine(sku: "DESK-02", quantity: 2)]
-  let rugs = [OrderLine(sku: "RUG-07", quantity: 6), OrderLine(sku: "LAMP-01", quantity: 9)]
-  let first = attempt check_order(lamps) with @north = shelves(north_stock()), @south = shelves(south_stock()), @east = shelves(east_stock())
+  const lamps = [OrderLine(sku: "LAMP-01", quantity: 5), OrderLine(sku: "DESK-02", quantity: 2)]
+  const rugs = [OrderLine(sku: "RUG-07", quantity: 6), OrderLine(sku: "LAMP-01", quantity: 9)]
+  const first = attempt check_order(lamps) with @north = shelves(north_stock()), @south = shelves(south_stock()), @east = shelves(east_stock())
   print_report("1042", outcome: first)
-  let second = attempt check_order(rugs) with @north = shelves(north_stock()), @south = shelves(south_stock()), @east = shelves(east_stock())
+  const second = attempt check_order(rugs) with @north = shelves(north_stock()), @south = shelves(south_stock()), @east = shelves(east_stock())
   print_report("1043", outcome: second)
-  let retry = attempt check_order(lamps) with @north = shelves(north_stock()), @south = shelves(south_stock()), @east = offline("east")
+  const retry = attempt check_order(lamps) with @north = shelves(north_stock()), @south = shelves(south_stock()), @east = offline("east")
   print_report("1042, again", outcome: retry)
 ```
 
@@ -1225,11 +1233,11 @@ pub availability(line: OrderLine) -> Availability
   fails StockError
 =
   together
-    let north = @north.on_hand(line.sku)
+    const north = @north.on_hand(line.sku)
       if error pass
-    let south = @south.on_hand(line.sku)
+    const south = @south.on_hand(line.sku)
       if error pass
-    let east = @east.on_hand(line.sku)
+    const east = @east.on_hand(line.sku)
       if error pass
   Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
 
@@ -1256,8 +1264,8 @@ pub ships_whole(found: List[Availability]) -> Bool = found.filter(keep: fn(line)
 --- One line of the report: the SKU, what each warehouse holds, and whether it ships.
 pub report_line(found: Availability) -> Text
 =
-  let counts = "{found.north} + {found.south} + {found.east} = {held(found)}"
-  let verdict = if can_ship(found) then "ships" else "short by {found.wanted - held(found)}"
+  const counts = "{found.north} + {found.south} + {found.east} = {held(found)}"
+  const verdict = if can_ship(found) then "ships" else "short by {found.wanted - held(found)}"
   "{found.sku}: {found.wanted} wanted, {counts} on hand, {verdict}"
 
 --- What a person reads when a warehouse did not answer.
@@ -1267,13 +1275,19 @@ pub reason(failure: StockError) -> Text
     is Offline(site) -> "the {site} warehouse did not answer; check again later"
 
 --- The stock of the north warehouse.
-pub north_stock() -> Map[Text, Int] = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
+pub north_stock() -> Map[Text, Int] = empty_map().with(key: "LAMP-01",
+  value: 4
+).with(key: "DESK-02", value: 1)
 
 --- The stock of the south warehouse.
-pub south_stock() -> Map[Text, Int] = empty_map().with(key: "LAMP-01", value: 2).with(key: "RUG-07", value: 3)
+pub south_stock() -> Map[Text, Int] = empty_map().with(key: "LAMP-01", value: 2).with(key: "RUG-07",
+  value: 3
+)
 
 --- The stock of the east warehouse.
-pub east_stock() -> Map[Text, Int] = empty_map().with(key: "DESK-02", value: 1).with(key: "RUG-07", value: 5)
+pub east_stock() -> Map[Text, Int] = empty_map().with(key: "DESK-02", value: 1).with(key: "RUG-07",
+  value: 5
+)
 
 --- Prints the report of one order, or why it could not be checked.
 pub print_report(order: Text, outcome: Result[List[Availability], StockError]) -> Unit
@@ -1284,7 +1298,7 @@ pub print_report(order: Text, outcome: Result[List[Availability], StockError]) -
     is Ok(found) ->
       for line in found
         @console.print("  {report_line(line)}")
-      let whole = if ships_whole(found) then "the whole order ships" else "the order waits for stock"
+      const whole = if ships_whole(found) then "the whole order ships" else "the order waits for stock"
       @console.print("  {whole}")
     is Err(failure) -> @console.print("  {reason(failure)}")
 
@@ -1292,23 +1306,23 @@ pub print_report(order: Text, outcome: Result[List[Availability], StockError]) -
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamps = [OrderLine(sku: "LAMP-01", quantity: 5), OrderLine(sku: "DESK-02", quantity: 2)]
-  let rugs = [OrderLine(sku: "RUG-07", quantity: 6), OrderLine(sku: "LAMP-01", quantity: 9)]
-  let first = attempt check_order(lamps) with @north = shelves(north_stock()), @south = shelves(south_stock()), @east = shelves(east_stock())
+  const lamps = [OrderLine(sku: "LAMP-01", quantity: 5), OrderLine(sku: "DESK-02", quantity: 2)]
+  const rugs = [OrderLine(sku: "RUG-07", quantity: 6), OrderLine(sku: "LAMP-01", quantity: 9)]
+  const first = attempt check_order(lamps) with @north = shelves(north_stock()), @south = shelves(south_stock()), @east = shelves(east_stock())
   print_report("1042", outcome: first)
-  let second = attempt check_order(rugs) with @north = shelves(north_stock()), @south = shelves(south_stock()), @east = shelves(east_stock())
+  const second = attempt check_order(rugs) with @north = shelves(north_stock()), @south = shelves(south_stock()), @east = shelves(east_stock())
   print_report("1043", outcome: second)
-  let retry = attempt check_order(lamps) with @north = shelves(north_stock()), @south = shelves(south_stock()), @east = offline("east")
+  const retry = attempt check_order(lamps) with @north = shelves(north_stock()), @south = shelves(south_stock()), @east = offline("east")
   print_report("1042, again", outcome: retry)
 
-example "each warehouse's count goes into its own field"
+test "each warehouse's count goes into its own field"
   given @north = shelves(north_stock())
   given @south = shelves(south_stock())
   given @east = shelves(east_stock())
   do availability(OrderLine(sku: "LAMP-01", quantity: 5))
   expect result == Availability(sku: "LAMP-01", wanted: 5, north: 4, south: 2, east: 0)
 
-example "the lines come back in the order of the order"
+test "the lines come back in the order of the order"
   given @north = shelves(north_stock())
   given @south = shelves(south_stock())
   given @east = shelves(east_stock())
@@ -1316,7 +1330,7 @@ example "the lines come back in the order of the order"
   expect result.len == 2
   expect result.first() == Some(Availability(sku: "RUG-07", wanted: 1, north: 0, south: 3, east: 5))
 
-example "an empty order asks no warehouse"
+test "an empty order asks no warehouse"
   given @north = shelves(north_stock())
   given @south = shelves(south_stock())
   given @east = shelves(east_stock())
@@ -1324,14 +1338,14 @@ example "an empty order asks no warehouse"
   expect result == []
   expect not performed @north.on_hand
 
-example "a warehouse that does not answer fails the line"
+test "a warehouse that does not answer fails the line"
   given @north = shelves(north_stock())
   given @south = shelves(south_stock())
   given @east = offline("east")
   do availability(OrderLine(sku: "LAMP-01", quantity: 5))
   expect fails Offline
 
-example "the warehouses before the one that fails are still asked"
+test "the warehouses before the one that fails are still asked"
   given @north = shelves(north_stock())
   given @south = offline("south")
   given @east = shelves(east_stock())
@@ -1339,26 +1353,28 @@ example "the warehouses before the one that fails are still asked"
   expect fails Offline
   expect performed @north.on_hand
 
-example "one line that cannot be checked fails the whole order"
+test "one line that cannot be checked fails the whole order"
   given @north = shelves(north_stock())
   given @south = offline("south")
   given @east = shelves(east_stock())
   do check_order([OrderLine(sku: "LAMP-01", quantity: 5), OrderLine(sku: "DESK-02", quantity: 2)])
   expect fails Offline
 
-example "a line short of stock says by how much"
+test "a line short of stock says by how much"
   do report_line(Availability(sku: "LAMP-01", wanted: 9, north: 4, south: 2, east: 0))
   expect result == "LAMP-01: 9 wanted, 4 + 2 + 0 = 6 on hand, short by 3"
 
-example "an order ships whole only when every line can ship"
-  do ships_whole([Availability(sku: "LAMP-01", wanted: 5, north: 4, south: 2, east: 0), Availability(sku: "RUG-07", wanted: 9, north: 0, south: 3, east: 5)])
+test "an order ships whole only when every line can ship"
+  do ships_whole([Availability(sku: "LAMP-01", wanted: 5, north: 4, south: 2, east: 0),
+      Availability(sku: "RUG-07", wanted: 9, north: 0, south: 3, east: 5)
+    ])
   expect not result
 
-example "an empty order ships whole"
+test "an empty order ships whole"
   do ships_whole([])
   expect result
 
-example "the reason names the warehouse"
+test "the reason names the warehouse"
   do reason(Offline("east"))
   expect result == "the east warehouse did not answer; check again later"
 ```
@@ -1367,19 +1383,19 @@ example "the reason names the warehouse"
 
 ### Fakes for each warehouse
 
-The examples install each warehouse with a `given` line, as [chapter 14](/learn/testing/#s14-3) shows: `shelves` with a stock list for a warehouse that answers, and `offline` for one that does not. The handlers are part of the program, so the examples need no network and give the same answer on every run. Every example of a function that asks the warehouses gives all three bindings a `given` line.
+The tests install each warehouse with a `given` line, as [chapter 14](/learn/testing/#s14-3) shows: `shelves` with a stock list for a warehouse that answers, and `offline` for one that does not. The handlers are part of the program, so the tests need no network and give the same answer on every run. Every test of a function that asks the warehouses gives all three bindings a `given` line.
 
 ### The counts, and the order of the results
 
-```una include="day-to-day/src/availability.una#L118-L139" title="day-to-day/src/availability.una" caption="the happy paths"
-example "each warehouse's count goes into its own field"
+```una include="day-to-day/src/availability.una#L124-L145" title="day-to-day/src/availability.una" caption="the happy paths"
+test "each warehouse's count goes into its own field"
   given @north = shelves(north_stock())
   given @south = shelves(south_stock())
   given @east = shelves(east_stock())
   do availability(OrderLine(sku: "LAMP-01", quantity: 5))
   expect result == Availability(sku: "LAMP-01", wanted: 5, north: 4, south: 2, east: 0)
 
-example "the lines come back in the order of the order"
+test "the lines come back in the order of the order"
   given @north = shelves(north_stock())
   given @south = shelves(south_stock())
   given @east = shelves(east_stock())
@@ -1387,7 +1403,7 @@ example "the lines come back in the order of the order"
   expect result.len == 2
   expect result.first() == Some(Availability(sku: "RUG-07", wanted: 1, north: 0, south: 3, east: 5))
 
-example "an empty order asks no warehouse"
+test "an empty order asks no warehouse"
   given @north = shelves(north_stock())
   given @south = shelves(south_stock())
   given @east = shelves(east_stock())
@@ -1396,19 +1412,19 @@ example "an empty order asks no warehouse"
   expect not performed @north.on_hand
 ```
 
-The first example checks that each warehouse's count lands in its own field. The second checks the guarantee of `together for`: the lines come back in the order of the order, whatever order their tasks finish in. The third checks the edge: an empty order starts no task, so no warehouse is asked, which `expect not performed` states.
+The first test checks that each warehouse's count lands in its own field. The second checks the guarantee of `together for`: the lines come back in the order of the order, whatever order their tasks finish in. The third checks the edge: an empty order starts no task, so no warehouse is asked, which `expect not performed` states.
 
 ### The failure paths
 
-```una include="day-to-day/src/availability.una#L141-L161" title="day-to-day/src/availability.una" caption="the failure paths"
-example "a warehouse that does not answer fails the line"
+```una include="day-to-day/src/availability.una#L147-L167" title="day-to-day/src/availability.una" caption="the failure paths"
+test "a warehouse that does not answer fails the line"
   given @north = shelves(north_stock())
   given @south = shelves(south_stock())
   given @east = offline("east")
   do availability(OrderLine(sku: "LAMP-01", quantity: 5))
   expect fails Offline
 
-example "the warehouses before the one that fails are still asked"
+test "the warehouses before the one that fails are still asked"
   given @north = shelves(north_stock())
   given @south = offline("south")
   given @east = shelves(east_stock())
@@ -1416,7 +1432,7 @@ example "the warehouses before the one that fails are still asked"
   expect fails Offline
   expect performed @north.on_hand
 
-example "one line that cannot be checked fails the whole order"
+test "one line that cannot be checked fails the whole order"
   given @north = shelves(north_stock())
   given @south = offline("south")
   given @east = shelves(east_stock())
@@ -1424,31 +1440,31 @@ example "one line that cannot be checked fails the whole order"
   expect fails Offline
 ```
 
-One warehouse offline fails the line, and one line that fails fails the whole order. The second example states the rule of the first failure from the other side: the south warehouse fails, and the north one, the branch before it, was still asked.
+One warehouse offline fails the line, and one line that fails fails the whole order. The second test states the rule of the first failure from the other side: the south warehouse fails, and the north one, the branch before it, was still asked.
 
 ### What not to test: what timing decides
 
-No example states whether the east warehouse was asked when the south one failed. Under `una test`, the east branch never starts, since the tasks run one after another. But the language does not promise that: in an executable, the east branch, which comes after the failing one, may have asked its warehouse before it was canceled. An example that states it would test the interpreter's schedule, not the guarantee. Test what the guarantee fixes: the result, the failure, and the effects of the tasks before a failing one.
+No test states whether the east warehouse was asked when the south one failed. Under `una test`, the east branch never starts, since the tasks run one after another. But the language does not promise that: in an executable, the east branch, which comes after the failing one, may have asked its warehouse before it was canceled. A test that states it would test the interpreter's schedule, not the guarantee. Test what the guarantee fixes: the result, the failure, and the effects of the tasks before a failing one.
 
 ### The pure functions
 
-The last four examples test `report_line`, `ships_whole` and `reason` with plain values, without fakes. An empty order ships whole, since none of its lines is short.
+The last four tests check `report_line`, `ships_whole` and `reason` with plain values, without fakes. An empty order ships whole, since none of its lines is short.
 
-### Running the examples
+### Running the tests
 
 ```text include="day-to-day/expected/commands/test.txt#L2-L13"
-example availability "each warehouse's count goes into its own field" ... ok
-example availability "the lines come back in the order of the order" ... ok
-example availability "an empty order asks no warehouse" ... ok
-example availability "a warehouse that does not answer fails the line" ... ok
-example availability "the warehouses before the one that fails are still asked" ... ok
-example availability "one line that cannot be checked fails the whole order" ... ok
-example availability "a line short of stock says by how much" ... ok
-example availability "an order ships whole only when every line can ship" ... ok
-example availability "an empty order ships whole" ... ok
-example availability "the reason names the warehouse" ... ok
+test availability "each warehouse's count goes into its own field" ... ok
+test availability "the lines come back in the order of the order" ... ok
+test availability "an empty order asks no warehouse" ... ok
+test availability "a warehouse that does not answer fails the line" ... ok
+test availability "the warehouses before the one that fails are still asked" ... ok
+test availability "one line that cannot be checked fails the whole order" ... ok
+test availability "a line short of stock says by how much" ... ok
+test availability "an order ships whole only when every line can ship" ... ok
+test availability "an empty order ships whole" ... ok
+test availability "the reason names the warehouse" ... ok
 
-10 examples: 10 passed, 0 failed
+10 tests: 10 passed, 0 failed
 ```
 
 ## 15.6 Common mistakes
@@ -1458,7 +1474,7 @@ Each mistake is a small change to `day-to-day/src/availability.una`, followed by
 ### Counting in a shared name inside `together for` (U2023)
 
 :::mistake
-Count the lines checked in an outer `let edit` name:
+Count the lines checked in an outer `var` name:
 
 ```diff include="day-to-day..mistakes/1:src/availability.una" context="1"
 --- a/src/availability.una
@@ -1466,8 +1482,8 @@ Count the lines checked in an outer `let edit` name:
 @@ -56,5 +56,8 @@
  =
 -  together for line in lines
-+  let edit asked = 0
-+  let found = together for line in lines
++  var asked = 0
++  const found = together for line in lines
 +    asked = asked + 1
      availability(line)
        if error pass
@@ -1508,27 +1524,27 @@ Indent the line that builds the record, so that it stands under `together`:
 ```
 
 ```text include="mistakes/2/expected/rendered.txt#L1-L13"
-[U2024] Error: the body of `together` holds only `let` statements, one per branch; call a function from a branch's `let` for more steps
+[U2024] Error: the body of `together` holds only `const` or `var` statements, one per branch; call a function from a branch's `const` for more steps
     ╭─[ src/availability.una:41:3 ]
     │
  41 │   together
     │   ────┬───
-    │       ╰───── the body of `together` holds only `let` statements, one per branch; call a function from a branch's `let` for more steps
+    │       ╰───── the body of `together` holds only `const` or `var` statements, one per branch; call a function from a branch's `const` for more steps
     │
  48 │     Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
     │     ─────────────────────────────────────────────┬────────────────────────────────────────────
-    │                                                  ╰────────────────────────────────────────────── not a `let`
+    │                                                  ╰────────────────────────────────────────────── not a `const` or `var` statement
     │
     │ Note: run `una explain U2024` for an explanation
 ────╯
 ```
 
-*Why:* every line under `together` belongs to the block, and the block holds only `let` lines, one per task. The marks point at `together` and at the line that is not a `let`. Three more diagnostics follow, U1001 at `north`, `south` and `east`: the names that the block's tasks bind exist only after the block, so a line inside it cannot read them.
+*Why:* every line under `together` belongs to the block, and the block holds only `const` and `var` lines, one per task. The marks point at `together` and at the line that is not a `const` or `var` statement. Three more diagnostics follow, U1001 at `north`, `south` and `east`: the names that the block's tasks bind exist only after the block, so a line inside it cannot read them.
 
 *Fix:* write the line that uses the branches' names after the block, at the indentation of `together`. See [U2024](/docs/errors/U2024/).
 :::
 
-### Naming a `together` block with `let` (U0101)
+### Naming a `together` block with `const` (U0101)
 
 :::mistake
 Give the block a name, as if it were a value:
@@ -1539,17 +1555,17 @@ Give the block a name, as if it were a value:
 @@ -40,3 +40,3 @@
  =
 -  together
-+  let counts = together
-     let north = @north.on_hand(line.sku)
++  const counts = together
+     const north = @north.on_hand(line.sku)
 ```
 
 ```text include="mistakes/3/expected/rendered.txt"
 [U0101] Error: `together` with branches is a statement; write `together for` to build a list
-    ╭─[ src/availability.una:41:16 ]
+    ╭─[ src/availability.una:41:18 ]
     │
- 41 │   let counts = together
-    │                ────┬───
-    │                    ╰───── `together` with branches is a statement; write `together for` to build a list
+ 41 │   const counts = together
+    │                  ────┬───
+    │                      ╰───── `together` with branches is a statement; write `together for` to build a list
     │
     │ Note: run `una explain U0101` for an explanation
 ────╯
@@ -1557,7 +1573,7 @@ Give the block a name, as if it were a value:
 
 *Why:* `together` with branches is a statement. Its results are the names of its branches, `north`, `south` and `east`, so there is no single value for `counts` to hold. The message also names the form that does give a value, `together for`, for a list of results.
 
-*Fix:* remove `let counts =`, and use the names of the branches after the block. See [U0101](/docs/errors/U0101/).
+*Fix:* remove `const counts =`, and use the names of the branches after the block. See [U0101](/docs/errors/U0101/).
 :::
 
 ### A branch without its clause (U3007)
@@ -1569,24 +1585,24 @@ Leave out the clause of the east branch:
 --- a/src/availability.una
 +++ b/src/availability.una
 @@ -46,3 +46,2 @@
-     let east = @east.on_hand(line.sku)
+     const east = @east.on_hand(line.sku)
 -      if error pass
    Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
 ```
 
 ```text include="mistakes/4/expected/rendered.txt"
 [U3007] Error: `@east.on_hand` can fail with `StockError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
-    ╭─[ src/availability.una:46:16 ]
+    ╭─[ src/availability.una:46:18 ]
     │
- 46 │     let east = @east.on_hand(line.sku)
-    │                ───────────┬───────────
-    │                           ╰───────────── `@east.on_hand` can fail with `StockError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
+ 46 │     const east = @east.on_hand(line.sku)
+    │                  ───────────┬───────────
+    │                             ╰───────────── `@east.on_hand` can fail with `StockError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
     │
     │ Note: run `una explain U3007` for an explanation
 ────╯
 ```
 
-*Why:* a branch is a `let` line, and handles its failures as that `let` would outside the block. `@east.on_hand` can fail, so its line needs a clause, as every call that can fail does ([chapter 7](/learn/failure/#s7-3)). The other two branches still have theirs; each branch is checked on its own.
+*Why:* a branch is a `const` line, and handles its failures as that `const` would outside the block. `@east.on_hand` can fail, so its line needs a clause, as every call that can fail does ([chapter 7](/learn/failure/#s7-3)). The other two branches still have theirs; each branch is checked on its own.
 
 *Fix:* put the clause back under the branch, `if error pass`, or choose another, such as `if error use 0` for a count that may miss a warehouse. See [U3007](/docs/errors/U3007/).
 :::
@@ -1599,7 +1615,7 @@ Print the lines of the report with `together for`, to print them all at once:
 ```diff include="day-to-day..mistakes/5:src/availability.una" context="1"
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -98,3 +98,3 @@
+@@ -104,3 +104,3 @@
      is Ok(found) ->
 -      for line in found
 +      together for line in found
@@ -1607,18 +1623,18 @@ Print the lines of the report with `together for`, to print them all at once:
 ```
 
 ```text include="mistakes/5/expected/rendered.txt"
-[U0101] Error: a `together for` must be the last line of its block or the value of a `let` or of an assignment
-    ╭─[ src/availability.una:99:7 ]
-    │
- 99 │       together for line in found
-    │       ────┬───
-    │           ╰───── a `together for` must be the last line of its block or the value of a `let` or of an assignment
-    │
-    │ Note: run `una explain U0101` for an explanation
-────╯
+[U0101] Error: a `together for` must be the last line of its block or the value of a `const` or of an assignment
+     ╭─[ src/availability.una:105:7 ]
+     │
+ 105 │       together for line in found
+     │       ────┬───
+     │           ╰───── a `together for` must be the last line of its block or the value of a `const` or of an assignment
+     │
+     │ Note: run `una explain U0101` for an explanation
+─────╯
 ```
 
-*Why:* `together for` builds a list, so it must stand where its value is used: named by a `let`, assigned to a `let edit` name, or as the last line of its block. Here it is neither, since the summary line follows it. Even where it is allowed, printing from tasks would print the lines in an order that timing decides.
+*Why:* `together for` builds a list, so it must stand where its value is used: named by a `const` or a `var`, assigned to a `var` name, or as the last line of its block. Here it is neither, since the summary line follows it. Even where it is allowed, printing from tasks would print the lines in an order that timing decides.
 
 *Fix:* keep the plain `for` loop. Printing after the check, in order, is what a report wants. See [U0101](/docs/errors/U0101/).
 :::
@@ -1633,44 +1649,44 @@ Wait for the warehouse with `await`, as some other languages do:
 +++ b/src/availability.una
 @@ -41,3 +41,3 @@
    together
--    let north = @north.on_hand(line.sku)
-+    let north = await @north.on_hand(line.sku)
+-    const north = @north.on_hand(line.sku)
++    const north = await @north.on_hand(line.sku)
        if error pass
 ```
 
 ```text include="mistakes/6/expected/rendered.txt"
-[U0103] Error: `await` is not supported; use `together`
-    ╭─[ src/availability.una:42:17 ]
+[U0103] Error: `await` is not supported; use `tasks` and `start`, or `together`
+    ╭─[ src/availability.una:42:19 ]
     │
- 42 │     let north = await @north.on_hand(line.sku)
-    │                 ──┬──
-    │                   ╰──── `await` is not supported; use `together`
+ 42 │     const north = await @north.on_hand(line.sku)
+    │                   ──┬──
+    │                     ╰──── `await` is not supported; use `tasks` and `start`, or `together`
     │
     │ Note: run `una explain U0103` for an explanation
 ────╯
 ```
 
-*Why:* in Una, every call already waits for its answer, and work that should wait at the same time goes in a `together` block. `await` and `async` are reserved words that Una does not use, so the check reports them and names the construct to use.
+*Why:* in Una, every call already waits for its answer, and work that should wait at the same time goes in a `together` block. `await` and `async` are reserved words that Una does not use, so the check reports them and names the constructs to use: `together`, and `tasks` and `start`, which this chapter does not cover.
 
 *Fix:* remove `await`. The branch already runs at the same time as its siblings. See [U0103](/docs/errors/U0103/).
 :::
 
 ## 15.7 Exercises
 
-The exercises come with the chapter's download, `15-concurrency.tar.gz`. Each one starts from `exercises/N/start`: the day-to-day program with the exercise's example added, and a stub of the function to write, a header with a placeholder body. `una test .` fails there until the exercise is done. Check your work with `una check .` and `una test .`.
+The exercises come with the chapter's download, `15-concurrency.tar.gz`. Each one starts from `exercises/N/start`: the day-to-day program with the exercise's test added, and a stub of the function to write, a header with a placeholder body. `una test .` fails there until the exercise is done. Check your work with `una check .` and `una test .`.
 
 ### Exercise 1: the SKUs of an order
 
 ::::exercise
-Write `skus_of(lines)`, which gives back the SKU of each line of an order, in the order of the lines, with `together for`. The start package has the stub and its example:
+Write `skus_of(lines)`, which gives back the SKU of each line of an order, in the order of the lines, with `together for`. The start package has the stub and its test:
 
 ```una include="exercises/1/start/src/availability.una#skus_of" title="exercises/1/start/src/availability.una"
 --- The SKU of each line of an order, in the order of the lines.
 pub skus_of(lines: List[OrderLine]) -> List[Text] = []
 ```
 
-```una include="exercises/1/start/src/availability.una#L182-L184" title="exercises/1/start/src/availability.una"
-example "the SKUs come in the order of the lines"
+```una include="exercises/1/start/src/availability.una#L190-L192" title="exercises/1/start/src/availability.una"
+test "the SKUs come in the order of the lines"
   do skus_of([OrderLine(sku: "LAMP-01", quantity: 5), OrderLine(sku: "DESK-02", quantity: 2)])
   expect result == ["LAMP-01", "DESK-02"]
 ```
@@ -1682,11 +1698,11 @@ example "the SKUs come in the order of the lines"
 On the start package, `una test .` reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L12-L16"
-example availability "the SKUs come in the order of the lines" ... FAILED
-  src/availability.una:184: expect result == ["LAMP-01", "DESK-02"]
+test availability "the SKUs come in the order of the lines" ... FAILED
+  src/availability.una:192: expect result == ["LAMP-01", "DESK-02"]
   it is false, with `result` = `[]`
 
-11 examples: 10 passed, 1 failed
+11 tests: 10 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/1/answer`).
@@ -1712,7 +1728,7 @@ The function is pure, and asks no warehouse. For a short computation like this o
 ### Exercise 2: counts that record a silent warehouse as none
 
 ::::exercise
-A clerk wants to see what each warehouse holds of a line's SKU, even when one of them does not answer. Write `partial(line)`, which asks the three warehouses at the same time and gives back an `Availability`, as `availability` does, but records 0 in the field of a warehouse that does not answer instead of failing. The start package has the stub, and an example in which the south warehouse is offline:
+A clerk wants to see what each warehouse holds of a line's SKU, even when one of them does not answer. Write `partial(line)`, which asks the three warehouses at the same time and gives back an `Availability`, as `availability` does, but records 0 in the field of a warehouse that does not answer instead of failing. The start package has the stub, and a test in which the south warehouse is offline:
 
 ```una include="exercises/2/start/src/availability.una#partial" title="exercises/2/start/src/availability.una"
 --- What each warehouse holds of a line's SKU, all three asked at the same time. A warehouse
@@ -1725,8 +1741,8 @@ pub partial(line: OrderLine) -> Availability
   Availability(sku: line.sku, wanted: line.quantity, north: 0, south: 0, east: 0)
 ```
 
-```una include="exercises/2/start/src/availability.una#L188-L193" title="exercises/2/start/src/availability.una"
-example "a warehouse that does not answer is recorded as holding none"
+```una include="exercises/2/start/src/availability.una#L196-L201" title="exercises/2/start/src/availability.una"
+test "a warehouse that does not answer is recorded as holding none"
   given @north = shelves(north_stock())
   given @south = offline("south")
   given @east = shelves(east_stock())
@@ -1741,11 +1757,11 @@ example "a warehouse that does not answer is recorded as holding none"
 On the start package, `una test .` reports:
 
 ```text include="exercises/2/start/expected/commands/test.txt#L12-L16"
-example availability "a warehouse that does not answer is recorded as holding none" ... FAILED
-  src/availability.una:193: expect result == Availability(sku: "DESK-02", wanted: 2, north: 1, south: 0, east: 1)
+test availability "a warehouse that does not answer is recorded as holding none" ... FAILED
+  src/availability.una:201: expect result == Availability(sku: "DESK-02", wanted: 2, north: 1, south: 0, east: 1)
   it is false, with `result` = `Availability(sku: "DESK-02", wanted: 2, north: 0, south: 0, east: 0)`
 
-11 examples: 10 passed, 1 failed
+11 tests: 10 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/2/answer`).
@@ -1758,11 +1774,11 @@ A `together` block with a clause per branch that gives a default, then the recor
  =
 -  Availability(sku: line.sku, wanted: line.quantity, north: 0, south: 0, east: 0)
 +  together
-+    let north = @north.on_hand(line.sku)
++    const north = @north.on_hand(line.sku)
 +      if error use 0
-+    let south = @south.on_hand(line.sku)
++    const south = @south.on_hand(line.sku)
 +      if error use 0
-+    let east = @east.on_hand(line.sku)
++    const east = @east.on_hand(line.sku)
 +      if error use 0
 +  Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
  
@@ -1775,7 +1791,7 @@ A `together` block with a clause per branch that gives a default, then the recor
 ### Exercise 3: every order of the day at once
 
 ::::exercise
-At the end of the day, the store checks every open order at once. Write `check_day(orders)`, which gives back, for each order, whether it ships whole, in the order of the orders. Every order is checked at the same time, and a warehouse that does not answer fails the whole day. The start package has the stub and its example:
+At the end of the day, the store checks every open order at once. Write `check_day(orders)`, which gives back, for each order, whether it ships whole, in the order of the orders. Every order is checked at the same time, and a warehouse that does not answer fails the whole day. The start package has the stub and its test:
 
 ```una include="exercises/3/start/src/availability.una#check_day" title="exercises/3/start/src/availability.una"
 --- For each order of the day, whether it ships whole: every order checked at the same time.
@@ -1788,8 +1804,8 @@ pub check_day(orders: List[List[OrderLine]]) -> List[Bool]
   []
 ```
 
-```una include="exercises/3/start/src/availability.una#L188-L193" title="exercises/3/start/src/availability.una"
-example "each order of the day gets its own answer, in order"
+```una include="exercises/3/start/src/availability.una#L196-L201" title="exercises/3/start/src/availability.una"
+test "each order of the day gets its own answer, in order"
   given @north = shelves(north_stock())
   given @south = shelves(south_stock())
   given @east = shelves(east_stock())
@@ -1798,7 +1814,7 @@ example "each order of the day gets its own answer, in order"
 ```
 
 :::hint
-*Hint:* a `together for` over the orders, whose body checks one order with `check_order` and then calls `ships_whole`. `check_order` can fail, so its line needs a `let` and a clause.
+*Hint:* a `together for` over the orders, whose body checks one order with `check_order` and then calls `ships_whole`. `check_order` can fail, so its line needs a `const` and a clause.
 :::
 
 Check your answer with `una test .`.
@@ -1813,7 +1829,7 @@ One task per order, and inside it, `check_order`'s own tasks:
  =
 -  []
 +  together for order in orders
-+    let found = check_order(order)
++    const found = check_order(order)
 +      if error pass
 +    ships_whole(found)
  
@@ -1828,16 +1844,16 @@ The first order wants 5 lamps, and the warehouses hold 6: it ships. The second w
 ### For agents
 
 :::agents
-`una --json check .` prints each diagnostic of this chapter with its `code`, `message` and `primary` span; none carries a repair edit, so the document reports `"fixable":0`, and `una fix` changes nothing. U2023 marks the outer name a task assigns; U2024 marks `together`, with each line of the block that is not a `let`; U0101 marks `together` or `together for` where it stands; U0103 marks `async` or `await`. In `una --json test .`, an example's `trace` lists the events of a block's tasks in task order, each event with its task's path in `task`. The compact rule: *a `together` block or a `together for` gives the result of running its tasks one after another, in order, stopping at the first failure; a task reads outer names and never assigns them.*
+`una --json check .` prints each diagnostic of this chapter with its `code`, `message` and `primary` span; none carries a repair edit, so the document reports `"fixable":0`, and `una fix` changes nothing. U2023 marks the outer name a task assigns; U2024 marks `together`, with each line of the block that is not a `const` or `var` statement; U0101 marks `together` or `together for` where it stands; U0103 marks `async` or `await`. In `una --json test .`, a test's `trace` lists the events of a block's tasks in task order, each event with its task's path in `task`. The compact rule: *a `together` block or a `together for` gives the result of running its tasks one after another, in order, stopping at the first failure; a task reads outer names and never assigns them.*
 :::
 
 ### Recap
 
 :::recap
-- `together` with two or more `let` branches runs them as tasks, and binds their names after the block, in order.
+- `together` with two or more `const` or `var` branches runs them as tasks, and binds their names after the block, in order.
 - A branch sees the names bound before the block, never its siblings, and keeps its own clause.
 - `together for x in xs` runs one task per element and gives their values in list order.
-- `together` is a statement; `together for` is a value: after `let`, in an assignment, or last in a block.
+- `together` is a statement; `together for` is a value: after `const` or `var`, in an assignment, or last in a block.
 - A task never assigns an outer name (U2023): return a value, and combine the list after the block.
 - The first failure in order wins; later tasks are canceled, earlier ones run on.
 - Effects are recorded in task order, but printed lines may appear in any order: print after the block.
@@ -1846,7 +1862,7 @@ The first order wants 5 lamps, and the warehouses hold 6: it ships. The second w
 ### Reference
 
 :::reference
-- Construct pages: [`together`](/docs/language/control-flow/together/), [`for`](/docs/language/control-flow/for/), [`let edit`](/docs/language/control-flow/let-edit/), [`if error`](/docs/language/errors/if-error/), [`uses`](/docs/language/capabilities/uses/), [`example`](/docs/language/examples/example/)
+- Construct pages: [`together`](/docs/language/control-flow/together/), [`for`](/docs/language/control-flow/for/), [`var` and `edit` parameters](/docs/language/control-flow/let-edit/), [`if error`](/docs/language/errors/if-error/), [`uses`](/docs/language/capabilities/uses/), [`test`](/docs/language/examples/test/)
 - Commands: [`una run`](/docs/cli/run/), [`una test`](/docs/cli/test/), [`una build`](/docs/cli/build/)
 - Diagnostics: [U0101](/docs/errors/U0101/), [U0103](/docs/errors/U0103/), [U1001](/docs/errors/U1001/), [U2023](/docs/errors/U2023/), [U2024](/docs/errors/U2024/), [U3007](/docs/errors/U3007/)
 - Specification: [structured concurrency](/docs/spec/19-structured-concurrency/), [dynamic semantics](/docs/spec/11-dynamic-semantics/), [the native backend](/docs/spec/16-native-backend/), [capabilities and effects](/docs/spec/05-capabilities-and-effects/), [errors](/docs/spec/06-errors/)

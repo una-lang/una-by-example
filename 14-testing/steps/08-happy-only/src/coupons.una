@@ -9,10 +9,10 @@ pub apply_coupon(code: Text, cents: Int) -> Int = cents - cents * percent_off(co
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let spring = apply_coupon("SPRING10", cents: 5000)
-  let winter = apply_coupon("WINTER5", cents: 5000)
+  const spring = apply_coupon("SPRING10", cents: 5000)
+  const winter = apply_coupon("WINTER5", cents: 5000)
   @console.print("SPRING10: {spring}, WINTER5: {winter}")
 
-example "SPRING10 takes 10 percent off"
+test "SPRING10 takes 10 percent off"
   do apply_coupon("SPRING10", cents: 5000)
   expect result == 4500

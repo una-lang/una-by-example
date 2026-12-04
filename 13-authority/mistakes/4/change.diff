@@ -1,11 +1,11 @@
---- a/src/store/sale.una
-+++ b/src/store/sale.una
-@@ -21,7 +21,7 @@
- --- Takes `percent` off the price of one item, and gives back its sale price. A dry run changes
- --- no price.
- pub apply_sale(item: Item, percent: Percent, dry_run: Bool) -> Int
--  uses @prices: PriceList[set_price where not dry_run]
-+  uses @prices: PriceList[set_price]
- =
-   let sale = sale_price(item.cents, percent)
-   if not dry_run
+--- a/ita.una
++++ b/ita.una
+@@ -9,7 +9,7 @@
+ 
+ -- What the sale may do with the price list, and when.
+ contracts
+-  store.sale.apply_sale
++  apply_sale
+     @prices: PriceList[set_price where not dry_run]
+   store.sale.run_sale
+     @prices: PriceList[set_price where not dry_run]

@@ -23,13 +23,15 @@ pub sale_price(cents: Int, percent: Percent) -> Int = cents - cents * percent / 
 pub apply_sale(item: Item, percent: Percent, dry_run: Bool) -> Int
   uses @prices: PriceList[set_price where not dry_run]
 =
-  let sale = sale_price(item.cents, percent)
+  const sale = sale_price(item.cents, percent)
   if not dry_run
     @prices.set_price(item.sku, cents: sale)
   sale
 
 --- The line a dry run prints for one item.
-pub planned_line(item: Item, sale: Int) -> Text = "  {item.sku} would go from {item.cents} to {sale}"
+pub planned_line(item: Item,
+  sale: Int
+) -> Text = "  {item.sku} would go from {item.cents} to {sale}"
 
 --- Runs the sale over every item, and gives back the cents taken off in all. A dry run prints
 --- what it would do, and changes no price; a real run sets each price and prints its tag.
@@ -37,9 +39,9 @@ pub run_sale(items: List[Item], percent: Percent, dry_run: Bool) -> Int
   uses @prices: PriceList[set_price where not dry_run]
   uses @console: Console[print]
 =
-  let edit saved = 0
+  var saved = 0
   for item in items
-    let sale = apply_sale(item, percent, dry_run)
+    const sale = apply_sale(item, percent, dry_run)
     saved = saved + item.cents - sale
     if dry_run
       @console.print(planned_line(item, sale))
@@ -92,7 +94,7 @@ pub put_back(item: Item) -> Unit
 pub end_all(items: List[Item], dry_run: Bool) -> Int
   uses @prices: PriceList[set_price where not dry_run]
 =
-  let edit count = 0
+  var count = 0
   for item in items
     if not dry_run
       put_back(item)
@@ -101,10 +103,14 @@ pub end_all(items: List[Item], dry_run: Bool) -> Int
 
 test "a dry run counts the prices"
   given @prices = ignored()
-  do end_all([Item(sku: "RUG-07", name: "Wool rug", cents: 4500), Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990)], dry_run: true)
+  do end_all([Item(sku: "RUG-07", name: "Wool rug", cents: 4500),
+      Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990)
+    ], dry_run: true)
   expect result == 2
 
 test "the end of the sale counts every price it puts back"
   given @prices = ignored()
-  do end_all([Item(sku: "RUG-07", name: "Wool rug", cents: 4500), Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990)], dry_run: false)
+  do end_all([Item(sku: "RUG-07", name: "Wool rug", cents: 4500),
+      Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990)
+    ], dry_run: false)
   expect result == 2

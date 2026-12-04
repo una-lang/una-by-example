@@ -1,7 +1,7 @@
 ---
 learn: "16"
 title: Memory
-editions: ["0.2"]
+editions: ["0.5"]
 codes: [U2001, U2012, U2017, U2018, U2019, U2020, U3013]
 time: 35
 builds: An end-of-day stock count that replays each site's movements and closes every site at once
@@ -48,8 +48,8 @@ Most languages let two parts of a program hold the same object. A function that 
 Una takes another route. Three rules do it:
 
 :::steps
-1. **Values are values.** There are no references. A `let` binding is a value, and copying it into another binding gives that binding its own value.
-2. **Change is local and visible.** A binding declared `let edit` can be rebound, and a parameter declared `edit` passes a value in and out. The call says `edit` too, so a reader sees at the call which bindings it may change. A call that fails changes none of them.
+1. **Values are values.** There are no references. A `const` binding is a value, and copying it into another binding gives that binding its own value.
+2. **Change is local and visible.** A binding declared `var` can be rebound, and a parameter declared `edit` passes a value in and out. The call says `edit` too, so a reader sees at the call which bindings it may change. A call that fails changes none of them.
 3. **A value given up stays given up.** A parameter declared `take` uses its argument up, and the checker refuses every later use of the caller's binding.
 :::
 
@@ -63,13 +63,13 @@ The price is that two parts of a program never share a changing value: one of th
 
 ### What a value is
 
-A **value** is a piece of data: the number 4, the text `"LAMP-01"`, a list `[4, 0, 7]`, or a record such as a shelf with its SKU and its units. A **binding** is a name for a value, made with `let` ([section 2.1](/learn/numbers/#s2-1)) or `let edit` ([section 9.2](/learn/loops/#s9-2)), and a parameter is a binding too. You have used values and bindings since chapter 2. This section says what happens when one binding is made from another.
+A **value** is a piece of data: the number 4, the text `"LAMP-01"`, a list `[4, 0, 7]`, or a record such as a shelf with its SKU and its units. A **binding** is a name for a value, made with `const` ([section 2.1](/learn/numbers/#s2-1)) or `var` ([section 9.2](/learn/loops/#s9-2)), and a parameter is a binding too. You have used values and bindings since chapter 2. This section says what happens when one binding is made from another.
 
-Think of a stock sheet on paper. When a clerk photocopies it and writes on the copy, the original does not change: the copy is a sheet of its own. Una's values work like the photocopy. Writing `let snapshot = current` gives `snapshot` its own copy of `current`'s value, and nothing that later happens to `current` reaches it.
+Think of a stock sheet on paper. When a clerk photocopies it and writes on the copy, the original does not change: the copy is a sheet of its own. Una's values work like the photocopy. Writing `const snapshot = current` gives `snapshot` its own copy of `current`'s value, and nothing that later happens to `current` reaches it.
 
 Many languages work like a shared whiteboard instead. There, a name holds a **reference**, an address where the data lives, and two names can hold the same address. Two such names share the data: write through one, and the other sees the change. Una has no references, so two bindings never share a value that changes. To **mutate** a value, meaning to change it after it was made, you rebind a name that you declared editable, and only that name sees the change.
 
-Each example of this chapter is a package, made as [chapter 2](/learn/numbers/#each-step-is-a-package) explains, and the chapter's download, `16-memory.tar.gz`, holds them all. Every package of this chapter uses edition `0.2`, the edition that brings `let edit`, loops and the parameter modes `edit` and `take`; a package of edition `0.1` has none of them ([chapter 19](/learn/editions/) covers editions).
+Each example of this chapter is a package, made as [chapter 2](/learn/numbers/#each-step-is-a-package) explains, and the chapter's download, `16-memory.tar.gz`, holds them all. Every package of this chapter uses edition `0.5`. Editable bindings, loops and the parameter modes `edit` and `take` came with edition `0.2`, and a package of edition `0.1` has none of them; edition `0.5` writes an editable binding with `var` ([chapter 19](/learn/editions/) covers editions).
 
 ### Why Una has no shared references
 
@@ -89,22 +89,22 @@ kind Shelf
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let opening = Shelf(sku: "LAMP-01", units: 4)
-  let edit current = opening
+  const opening = Shelf(sku: "LAMP-01", units: 4)
+  var current = opening
   current.units = current.units + 6
-  let snapshot = current
+  const snapshot = current
   current.units = current.units - 3
-  let edit counts = [4, 0, 7]
+  var counts = [4, 0, 7]
   edit counts.set(index: 1, item: 12)
   @console.print("opening {opening.units}, snapshot {snapshot.units}, now {current.units}")
   @console.print("counts {counts}")
   @console.print("{current}")
 ```
 
-1. **`let opening = Shelf(…)`.** A plain `let` binds a value for good. Assigning `opening` later is U2019, the code of an assignment to a binding that is not editable.
-2. **`let edit current = opening`.** An editable binding, as in [section 9.2](/learn/loops/#s9-2), starts as a copy of `opening`'s value. Its type is fixed by that first value: it stays a `Shelf`.
+1. **`const opening = Shelf(…)`.** A `const` binds a value for good. Assigning `opening` later is U2019, the code of an assignment to a binding that is not editable.
+2. **`var current = opening`.** An editable binding, as in [section 9.2](/learn/loops/#s9-2), starts as a copy of `opening`'s value. Its type is fixed by that first value: it stays a `Shelf`.
 3. **`current.units = current.units + 6`.** Assigning a field of an editable record rebinds `current` to a record with that field changed. `opening` keeps its own value, since it is another binding.
-4. **`let snapshot = current`.** The snapshot is the value `current` has on this line. The next assignment to `current` does not reach it.
+4. **`const snapshot = current`.** The snapshot is the value `current` has on this line. The next assignment to `current` does not reach it.
 5. **`edit counts.set(index: 1, item: 12)`.** A list element changes through `set`, never by assignment, and the call says `edit`, as in [section 10.1](/learn/collections/#s10-1). `set` requires an index inside the list, and the verifier proves it here from the list's length.
 :::
 
@@ -116,7 +116,7 @@ counts [4, 12, 7]
 Shelf(sku: "LAMP-01", units: 7)
 ```
 
-Three numbers, three values: the opening count, 4; the snapshot, 10; and the shelf now, 7. In a language where `current`, `opening` and `snapshot` were references to one shelf, all three would print 7. The last line prints the whole record: in edition `0.2`, interpolation writes out a whole record, list or map, a record of several fields as its name and the names and values of its fields, as here.
+Three numbers, three values: the opening count, 4; the snapshot, 10; and the shelf now, 7. In a language where `current`, `opening` and `snapshot` were references to one shelf, all three would print 7. The last line prints the whole record: in edition `0.5`, as in `0.2`, interpolation writes out a whole record, list or map, a record of several fields as its name and the names and values of its fields, as here.
 
 ### How to change a binding
 
@@ -137,18 +137,20 @@ kind Customer
   points: Int
 ```
 
-```una include="steps/02-places/src/places.una#L23-L35" title="steps/02-places/src/places.una" caption="main"
+```una include="steps/02-places/src/places.una#L23-L37" title="steps/02-places/src/places.una" caption="main"
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let edit points = 120
+  var points = 120
   points = points + 30
   @console.print("points: {points}")
-  let edit customer = Customer(number: "C-1042", address: Address(street: "1 Elm Row", city: "Porto"), points: points)
+  var customer = Customer(number: "C-1042", address: Address(street: "1 Elm Row", city: "Porto"),
+    points: points
+  )
   customer.points = customer.points + 10
   customer.address.city = "Braga"
   @console.print("customer: {customer.points} points, ships to {customer.address.city}")
-  let edit shelves = [4, 0, 7]
+  var shelves = [4, 0, 7]
   edit shelves.set(index: 1, item: 12)
   @console.print("shelves: {shelves}")
 ```
@@ -175,11 +177,11 @@ A list has no assignable positions: `shelves[1] = 12` is not Una. The prelude fu
 
 #### A copy is its own value
 
-`let snapshot = current` copies, and so does passing a value to a function, putting it in a list, or storing it in a record. After the copy, the two are separate: assigning one never changes the other, as the snapshot of [Why Una has no shared references](#why-una-has-no-shared-references) showed.
+`const snapshot = current` copies, and so does passing a value to a function, putting it in a list, or storing it in a record. After the copy, the two are separate: assigning one never changes the other, as the snapshot of [Why Una has no shared references](#why-una-has-no-shared-references) showed.
 
 #### An editable binding keeps its type
 
-A `let edit` binding takes its type from its first value, and every later value must have that type, as [section 9.2](/learn/loops/#an-editable-name-keeps-its-type) showed for a number. The rule holds for every place, a field included. Assign a text to `points`:
+A `var` binding takes its type from its first value, and every later value must have that type, as [section 9.2](/learn/loops/#an-editable-name-keeps-its-type) showed for a number. The rule holds for every place, a field included. Assign a text to `points`:
 
 ```diff include="steps/02-places..steps/03-fixed-type:src/places.una" context="0" title="src/places.una"
 --- a/src/places.una
@@ -201,11 +203,11 @@ A `let edit` binding takes its type from its first value, and every later value 
 ────╯
 ```
 
-The mark points at the new value: the binding is an `Int`, and the value is a `Text`. A binding that holds a refined kind, such as `Cents` of [chapter 5](/learn/contracts/#s5-3), keeps its condition only when you write the type: `let edit total: Cents = 0`, as [section 9.3](/learn/loops/#keeping-a-fact-through-the-loop-a-refined-type) did with `Units`. Without it, the binding is a plain `Int`.
+The mark points at the new value: the binding is an `Int`, and the value is a `Text`. A binding that holds a refined kind, such as `Cents` of [chapter 5](/learn/contracts/#s5-3), keeps its condition only when you write the type: `var total: Cents = 0`, as [section 9.3](/learn/loops/#keeping-a-fact-through-the-loop-a-refined-type) did with `Units`. Without it, the binding is a plain `Int`.
 
 #### Only an editable binding changes
 
-Assigning a plain `let` binding, a parameter declared without `edit`, the variable of a `for` loop or, inside a lambda, a binding it captured is U2019 ([section 9.2](/learn/loops/#s9-2); [Assigning a plain `let`](/learn/loops/#assigning-a-plain-let-u2019) shows the message). A lambda keeps a copy of each value it captures when it is made ([section 10.2](/learn/collections/#s10-2)), so a later assignment outside it does not reach it either.
+Assigning a `const` binding, a parameter declared without `edit`, the variable of a `for` loop or, inside a lambda, a binding it captured is U2019 ([section 9.2](/learn/loops/#s9-2); [a mistake of chapter 9](/learn/loops/#assigning-a-const-u2019) shows the message). For a `const` or a parameter, the message names the repair: `` `opening` is not editable; declare it `var opening`, or the parameter `edit opening` ``. A lambda keeps a copy of each value it captures when it is made ([section 10.2](/learn/collections/#s10-2)), so a later assignment outside it does not reach it either.
 
 #### No `+=` and no `while`
 
@@ -216,20 +218,20 @@ There are no compound assignments such as `+=`: write `points = points + 30`. An
 > [!NOTE] A copy is a rule about results.
 > The rules of this section say what a program computes: each binding has its own value. They do not say how una lays out the memory. The specification lets una share a value's memory between bindings and update a value in place when nothing else holds it. None of this is observable: the output is always the output of the copies.
 
-### `let` or `let edit`
+### `const` or `var`
 
 :::decide
 **Which to use:**
 
 | You want… | Use |
 | --- | --- |
-| A name for a value that never changes | `let` |
-| A running total, a list built step by step, or a record updated field by field | `let edit` |
-| The value a binding had at some point, kept while it changes | A plain `let` copy, as `snapshot` |
-| To change one element of a list | `let edit` for the list, then `edit list.set(index: …, item: …)` |
+| A name for a value that never changes | `const` |
+| A running total, a list built step by step, or a record updated field by field | `var` |
+| The value a binding had at some point, kept while it changes | A `const` copy, as `snapshot` |
+| To change one element of a list | `var` for the list, then `edit list.set(index: …, item: …)` |
 :::
 
-Prefer `let`. A reader who sees `let` knows the value never changes; `let edit` asks them to follow every assignment.
+Prefer `const`. A reader who sees `const` knows the value never changes; `var` asks them to follow every assignment.
 
 ### Check yourself: copies
 
@@ -239,9 +241,9 @@ Prefer `let`. A reader who sees `let` knows the value never changes; `let edit` 
 --- The price on a tag, before and after a markdown of 500 cents.
 markdown() -> Text
 =
-  let edit price = 1990
-  let tag = "LAMP-01 at {price}"
-  let original = price
+  var price = 1990
+  const tag = "LAMP-01 at {price}"
+  const original = price
   price = price - 500
   "{tag}; was {original}; now {price}"
 ```
@@ -263,7 +265,7 @@ LAMP-01 at 1990; was 1990; now 1490
 
 You hand a clerk your shopping list and ask them to add what is missing. They write on it and hand it back. If they cannot finish, they hand back your list exactly as you gave it. An `edit` parameter works the same way.
 
-A **parameter** declared `edit` is passed in and out: the function receives the caller's value, works on it as on a `let edit` binding, and when it returns, the caller's binding receives the final value. The caller writes `edit` at the call too, so the change is visible where it happens. When the function fails ([chapter 7, Results and failures](/learn/failure/#s7-2)), the caller's binding keeps the value it had before the call.
+A **parameter** declared `edit` is passed in and out: the function receives the caller's value, works on it as on a `var` binding, and when it returns, the caller's binding receives the final value. The caller writes `edit` at the call too, so the change is visible where it happens. When the function fails ([chapter 7, Results and failures](/learn/failure/#s7-2)), the caller's binding keeps the value it had before the call.
 
 ### Why a function needs to change its caller's value
 
@@ -279,13 +281,15 @@ kind Shelf
   reserved: Int
 
 --- The shelf with `units` more set aside for an order: a new value, which the caller must keep.
-reserved(shelf: Shelf, units: Int) -> Shelf = Shelf(sku: shelf.sku, units: shelf.units, reserved: shelf.reserved + units)
+reserved(shelf: Shelf, units: Int) -> Shelf = Shelf(sku: shelf.sku, units: shelf.units,
+  reserved: shelf.reserved + units
+)
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let edit lamps = Shelf(sku: "LAMP-01", units: 5, reserved: 0)
-  let updated = reserved(lamps, units: 2)
+  var lamps = Shelf(sku: "LAMP-01", units: 5, reserved: 0)
+  const updated = reserved(lamps, units: 2)
   @console.print("{lamps.reserved} of {lamps.units} reserved")
 ```
 
@@ -325,7 +329,7 @@ kind PickError = | Short(sku: Text, wanted: Int, left: Int)
 receive(edit shelf: Shelf, units: Int) -> Int
   ensures shelf.units == old(shelf).units + units
 =
-  let before = shelf.units
+  const before = shelf.units
   shelf.units = shelf.units + units
   before
 ```
@@ -335,7 +339,7 @@ receive(edit shelf: Shelf, units: Int) -> Int
 3. **`ensures shelf.units == old(shelf).units + units`.** A promise about what the call did to `shelf`, which the next part explains.
 :::
 
-The call writes `edit` before the argument: `let before = receive(edit front, units: 4)`. The argument must be an editable binding, here a `let edit`. When the call returns, `front` holds the shelf with 4 more units, and `before` holds the result.
+The call writes `edit` before the argument: `const before = receive(edit front, units: 4)`. The argument must be an editable binding, here a `var`. When the call returns, `front` holds the shelf with 4 more units, and `before` holds the result.
 
 #### Naming the value on entry: `old`
 
@@ -345,7 +349,7 @@ An `ensures` clause ([section 5.2](/learn/contracts/#s5-2)) states what is true 
 - `old(shelf).units` is the units the caller passed in;
 - so `shelf.units == old(shelf).units + units` promises the caller exactly `units` more, and the verifier proves it from the body, as it proves every `ensures`.
 
-`old` has three rules. It is allowed only in an `ensures` clause; in the body, the parameter is simply its current value, and a binding made at the start, such as `let before = shelf.units`, keeps the entry value. It applies only to an `edit` parameter, since a plain parameter has one value (on a plain parameter, U2012 says "`old` applies only to an `edit` parameter, as in `old(xs)`"). And a `requires` clause reads the values on entry already, so `old` is not allowed there. Anywhere else, `old(…)` is U2012, which [`old` outside `ensures`](#old-outside-ensures-u2012) shows.
+`old` has three rules. It is allowed only in an `ensures` clause; in the body, the parameter is simply its current value, and a binding made at the start, such as `const before = shelf.units`, keeps the entry value. It applies only to an `edit` parameter, since a plain parameter has one value (on a plain parameter, U2012 says "`old` applies only to an `edit` parameter, as in `old(xs)`"). And a `requires` clause reads the values on entry already, so `old` is not allowed there. Anywhere else, `old(…)` is U2012, which [`old` outside `ensures`](#old-outside-ensures-u2012) shows.
 
 #### The method form
 
@@ -377,16 +381,16 @@ An `edit` argument may be a field of an editable binding: `receive(edit spot.bac
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let edit front = Shelf(sku: "LAMP-01", units: 2)
-  let edit back = Shelf(sku: "LAMP-01", units: 10)
-  let before = receive(edit front, units: 4)
+  var front = Shelf(sku: "LAMP-01", units: 2)
+  var back = Shelf(sku: "LAMP-01", units: 10)
+  const before = receive(edit front, units: 4)
   @console.print("front had {before}, now {front.units}")
-  let earlier = edit front.receive(units: 1)
+  const earlier = edit front.receive(units: 1)
   @console.print("front had {earlier}, now {front.units}")
   move(edit back, target: edit front, units: 3)
   @console.print("front {front.units}, back {back.units}")
-  let edit spot = Spot(front: front, back: back)
-  let back_before = receive(edit spot.back, units: 5)
+  var spot = Spot(front: front, back: back)
+  const back_before = receive(edit spot.back, units: 5)
   @console.print("the stockroom had {back_before}, now {spot.back.units}")
 ```
 
@@ -421,7 +425,7 @@ reserve(edit shelf: Shelf, units: Int) -> Unit
   ensures shelf.reserved == old(shelf).reserved + units
   fails ReserveError
 =
-  let free = shelf.units - shelf.reserved
+  const free = shelf.units - shelf.reserved
   if units > free
     fail NotEnough(sku: shelf.sku, wanted: units, free: free)
   shelf.reserved = shelf.reserved + units
@@ -429,7 +433,7 @@ reserve(edit shelf: Shelf, units: Int) -> Unit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let edit lamps = Shelf(sku: "LAMP-01", units: 5, reserved: 0)
+  var lamps = Shelf(sku: "LAMP-01", units: 5, reserved: 0)
   edit lamps.reserve(units: 2)
     if error use unit
   reserve(edit lamps, units: 9)
@@ -496,7 +500,7 @@ The first mark is the first `edit` argument, and the second is the other use of 
 
 #### One call per line
 
-A call with an `edit` argument, or a `take` argument ([section 16.3](#s16-3)), is the whole expression of its statement or `let`, as a call that can fail is ([section 7.3](/learn/failure/#s7-3)). So it cannot be nested in another call or in a text, and it cannot be wrapped in `attempt` (U3013, [Wrapping an `edit` call in `attempt`](#wrapping-an-edit-call-in-attempt-u3013)). A statement call whose result is not `Unit` binds its result with `let`, as `let before = receive(…)` does.
+A call with an `edit` argument, or a `take` argument ([section 16.3](#s16-3)), is the whole expression of its statement, or of a `const` or `var`, as a call that can fail is ([section 7.3](/learn/failure/#s7-3)). So it cannot be nested in another call or in a text, and it cannot be wrapped in `attempt` (U3013, [Wrapping an `edit` call in `attempt`](#wrapping-an-edit-call-in-attempt-u3013)). A statement call whose result is not `Unit` binds its result with `const`, as `const before = receive(…)` does.
 
 #### Where `edit` is allowed
 
@@ -532,7 +536,7 @@ pick(edit shelf: Shelf, units: Int) -> Unit
 --- What is left on a shelf of 5 rugs after the orders ask for each number of `wanted` in turn.
 after_picks(wanted: List[Int]) -> Int
 =
-  let edit shelf = Shelf(sku: "RUG-07", units: 5)
+  var shelf = Shelf(sku: "RUG-07", units: 5)
   for units in wanted
     pick(edit shelf, units: units)
       if error use unit
@@ -562,15 +566,17 @@ A cart that has been checked out should not take more items, or the order and th
 
 ```una include="steps/08-no-take/src/checkout.una#checkout..main" title="steps/08-no-take/src/checkout.una"
 --- Turns the cart into an order. The caller keeps the cart, and can still add to it.
-checkout(cart: Cart, number: Int) -> Order = Order(number: number, customer: cart.customer, lines: cart.skus.len, cents: cart.cents)
+checkout(cart: Cart, number: Int) -> Order = Order(number: number, customer: cart.customer,
+  lines: cart.skus.len, cents: cart.cents
+)
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let edit cart = Cart(customer: "C-1042", skus: [], cents: 0)
+  var cart = Cart(customer: "C-1042", skus: [], cents: 0)
   edit cart.add(sku: "LAMP-01", cents: 1990)
   edit cart.add(sku: "DESK-02", cents: 12900)
-  let order = checkout(cart, number: 1001)
+  const order = checkout(cart, number: 1001)
   edit cart.add(sku: "RUG-07", cents: 4500)
   @console.print("order {order.number}: {order.lines} lines, {order.cents} cents")
   @console.print("the cart: {cart.skus.len} lines, {cart.cents} cents")
@@ -601,32 +607,32 @@ redeem(take voucher: Voucher) -> Int = voucher.cents
 --- Redeems a voucher and says so. It takes its parameter, and passes it on with `take`.
 redeem_text(take voucher: Voucher) -> Text
 =
-  let code = voucher.code
-  let cents = redeem(take voucher)
+  const code = voucher.code
+  const cents = redeem(take voucher)
   "{code}: {cents} off"
 
 --- Redeems one voucher for each code: each turn makes its own voucher and takes it.
 redeem_codes(codes: List[Text]) -> Int
 =
-  let edit total = 0
+  var total = 0
   for code in codes
-    let voucher = Voucher(code: code, cents: 200)
-    let cents = redeem(take voucher)
+    const voucher = Voucher(code: code, cents: 200)
+    const cents = redeem(take voucher)
     total = total + cents
   total
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let gift = Voucher(code: "GIFT-10", cents: 1000)
-  let first = redeem(take gift)
+  const gift = Voucher(code: "GIFT-10", cents: 1000)
+  const first = redeem(take gift)
   @console.print("first: {first} off")
-  let edit spare = Voucher(code: "SPRING-5", cents: 500)
-  let second = redeem(take spare)
+  var spare = Voucher(code: "SPRING-5", cents: 500)
+  const second = redeem(take spare)
   spare = Voucher(code: "SUMMER-5", cents: 500)
-  let third = redeem_text(take spare)
+  const third = redeem_text(take spare)
   @console.print("second: {second} off, then {third}")
-  let codes = ["A-1", "A-2", "A-3"]
+  const codes = ["A-1", "A-2", "A-3"]
   @console.print("three codes: {redeem_codes(codes)} off")
 ```
 
@@ -642,11 +648,11 @@ three codes: 600 off
 
 #### Any local binding can be taken
 
-A plain `let` (`gift`), a `let edit` (`spare`) and a parameter can each be taken. `redeem_text` takes its own parameter and passes it on to `redeem` with `take`, after reading the code it needs.
+A `const` (`gift`), a `var` (`spare`) and a parameter can each be taken. `redeem_text` takes its own parameter and passes it on to `redeem` with `take`, after reading the code it needs.
 
 #### A new value revives a binding
 
-`spare = Voucher(…)` gives a taken `let edit` binding a new value, and it can be used again: `redeem_text(take spare)` redeems the new voucher. A plain `let` binding cannot be assigned, so once taken, it stays taken.
+`spare = Voucher(…)` gives a taken `var` binding a new value, and it can be used again: `redeem_text(take spare)` redeems the new voucher. A `const` binding cannot be assigned, so once taken, it stays taken: assigning `gift` after `redeem(take gift)` is U2019, and the message proposes `var gift`.
 
 #### A binding declared inside a loop
 
@@ -681,15 +687,17 @@ add(edit cart: Cart, sku: Text, cents: Int) -> Unit
   cart.cents = cart.cents + cents
 
 --- Turns the cart into an order. It takes the cart, so nothing can add to it afterwards.
-checkout(take cart: Cart, number: Int) -> Order = Order(number: number, customer: cart.customer, lines: cart.skus.len, cents: cart.cents)
+checkout(take cart: Cart, number: Int) -> Order = Order(number: number, customer: cart.customer,
+  lines: cart.skus.len, cents: cart.cents
+)
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let edit cart = Cart(customer: "C-1042", skus: [], cents: 0)
+  var cart = Cart(customer: "C-1042", skus: [], cents: 0)
   edit cart.add(sku: "LAMP-01", cents: 1990)
   edit cart.add(sku: "DESK-02", cents: 12900)
-  let order = checkout(take cart, number: 1001)
+  const order = checkout(take cart, number: 1001)
   cart = Cart(customer: "C-1042", skus: [], cents: 0)
   @console.print("order {order.number}: {order.lines} lines, {order.cents} cents")
   @console.print("the new cart has {cart.skus.len} lines")
@@ -697,7 +705,7 @@ pub main() -> Unit
 
 1. **`add(edit cart: Cart, sku: Text, cents: Int)`.** Adding to the cart changes it, so the cart is an `edit` parameter. Its `ensures` promises one more SKU.
 2. **`checkout(take cart: Cart, number: Int) -> Order`.** The cart goes in and an order comes out. `take` states that the cart is used up.
-3. **`let order = checkout(take cart, number: 1001)`.** The call writes `take`, as `edit` is written for an `edit` parameter. From here on, `cart` is taken.
+3. **`const order = checkout(take cart, number: 1001)`.** The call writes `take`, as `edit` is written for an `edit` parameter. From here on, `cart` is taken.
 4. **`cart = Cart(…)`.** The customer starts a new cart: an assignment revives the binding.
 :::
 
@@ -720,10 +728,10 @@ A binding taken in one branch of an `if` or a `when` counts as taken after it, s
 --- a/src/vouchers.una
 +++ b/src/vouchers.una
 @@ -32,2 +32,5 @@
--  let first = redeem(take gift)
+-  const first = redeem(take gift)
 -  @console.print("first: {first} off")
-+  let order_cents = 4500
-+  let edit first = 0
++  const order_cents = 4500
++  var first = 0
 +  if order_cents >= 3000
 +    first = redeem(take gift)
 +  @console.print("first: {first} off, with {gift.code}")
@@ -748,7 +756,7 @@ The first mark is where the binding was taken, and the second where it is used. 
 
 #### In a loop
 
-A binding taken in a loop body is taken in every turn after the first. So a binding taken in a loop body must get a new value before the body ends, or be declared inside it, as in `redeem_codes`.
+A binding taken in a loop body is taken in every turn after the first. So a binding taken in a loop body must get a new value before the body ends, which only a `var` declared before the loop can, or be declared inside it, as in `redeem_codes`.
 
 #### What `take` means at run time
 
@@ -782,11 +790,11 @@ This version of `redeem_codes` makes one voucher before the loop:
 +--- Redeems a voucher for each code.
  redeem_codes(codes: List[Text]) -> Int
  =
-+  let voucher = Voucher(code: "A-1", cents: 200)
-   let edit total = 0
++  const voucher = Voucher(code: "A-1", cents: 200)
+   var total = 0
    for code in codes
--    let voucher = Voucher(code: code, cents: 200)
-     let cents = redeem(take voucher)
+-    const voucher = Voucher(code: code, cents: 200)
+     const cents = redeem(take voucher)
 ```
 
 Does it check? If not, which line does `una check .` point at?
@@ -796,11 +804,11 @@ It does not:
 
 ```text include="steps/12-taken-loop/expected/rendered.txt"
 [U2017] Error: `voucher` is taken in every iteration of this loop; give it a new value before the end of the body, or declare it inside the loop
-    ╭─[ src/vouchers.una:24:29 ]
+    ╭─[ src/vouchers.una:24:31 ]
     │
- 24 │     let cents = redeem(take voucher)
-    │                             ───┬───
-    │                                ╰───── `voucher` is taken in every iteration of this loop; give it a new value before the end of the body, or declare it inside the loop
+ 24 │     const cents = redeem(take voucher)
+    │                               ───┬───
+    │                                  ╰───── `voucher` is taken in every iteration of this loop; give it a new value before the end of the body, or declare it inside the loop
     │
     │ Note: run `una explain U2017` for an explanation
 ────╯
@@ -827,7 +835,9 @@ module restock
 
 --- How many weeks `stock` units last when `per_week` units sell each week. It stops only when
 --- the stock is exactly 0.
-weeks_left(stock: Int, per_week: Int) -> Int = if stock == 0 then 0 else 1 + weeks_left(stock - per_week, per_week)
+weeks_left(stock: Int,
+  per_week: Int
+) -> Int = if stock == 0 then 0 else 1 + weeks_left(stock - per_week, per_week)
 
 pub main() -> Unit
   uses @console: Console[print]
@@ -840,7 +850,7 @@ With 12 units at 3 a week, the stock reaches 0. With 10 units, it goes 10, 7, 4,
 
 ```text include="steps/13-runaway/expected/commands/run.txt"
 $ una --json run .
-{"schema":"una.run/1","tier":1,"status":"aborted","output":["12 units at 3 a week: 4 weeks"],"failure":null,"diagnostics":[{"schema":"una.diagnostic/1","code":"U6003","severity":"error","domain":"runtime","message":"this call exceeds the maximum call depth of 10000","primary":{"file":"src/restock.una","start":{"line":5,"col":78},"end":{"line":5,"col":116}},"related":[],"repairs":[],"explain":"una explain U6003"}],"trace":[{"seq":1,"instance":"host:Console","capability":"Console","op":"print","args":{"line":"\"12 units at 3 a week: 4 weeks\""},"outcome":{"kind":"ok","value":"unit"}}]}
+{"schema":"una.run/1","tier":1,"status":"aborted","output":["12 units at 3 a week: 4 weeks"],"failure":null,"diagnostics":[{"schema":"una.diagnostic/1","code":"U6003","severity":"error","domain":"runtime","message":"this call exceeds the maximum call depth of 10000","primary":{"file":"src/restock.una","start":{"line":7,"col":42},"end":{"line":7,"col":80}},"related":[],"repairs":[],"explain":"una explain U6003"}],"trace":[{"seq":1,"instance":"host:Console","capability":"Console","op":"print","args":{"line":"\"12 units at 3 a week: 4 weeks\""},"outcome":{"kind":"ok","value":"unit"}}]}
 ```
 
 The first line was printed, and then `status` is `aborted`, with U6003 at the call that went one level too deep. Without the limit, the program would use memory until the machine ran out. The limit turns that into a clear stop, at the line that caused it. The fix is the base case of [chapter 9](/learn/loops/#una-has-no-while): `if stock < per_week then 0`, with the `requires per_week >= 1` that keeps every call moving toward it.
@@ -869,7 +879,7 @@ module labels
 --- so the call depth stays the same however many labels there are.
 labels(count: Int) -> List[Text]
 =
-  let edit made: List[Text] = []
+  var made: List[Text] = []
   for n in 1..count
     made = made.append(item: "SKU-{n}")
   made
@@ -877,8 +887,8 @@ labels(count: Int) -> List[Text]
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let printed = labels(20000)
-  let last = printed.at(index: 19999)
+  const printed = labels(20000)
+  const last = printed.at(index: 19999)
     if none use "none"
   @console.print("{printed.len} labels, the last {last}")
 ```
@@ -903,7 +913,7 @@ The same labels built by recursion need one call in progress per label. The prog
 ---- so the call depth stays the same however many labels there are.
 -labels(count: Int) -> List[Text]
 -=
--  let edit made: List[Text] = []
+-  var made: List[Text] = []
 -  for n in 1..count
 -    made = made.append(item: "SKU-{n}")
 -  made
@@ -935,7 +945,7 @@ The memory budget is checked at each call and at each turn of a loop. A run over
 
 #### Why the checker cannot see the limits
 
-The checker cannot see either limit: how deep a recursion goes, and how much a run holds, depend on the values the program meets when it runs. So U6003 is never a diagnostic of `una check`. Under `una test`, an example whose `do` line crosses a limit fails, and its report says that the `do` line aborted.
+The checker cannot see either limit: how deep a recursion goes, and how much a run holds, depend on the values the program meets when it runs. So U6003 is never a diagnostic of `una check`. Under `una test`, a test whose `do` line crosses a limit fails, and its report says that the `do` line aborted.
 
 #### In tasks
 
@@ -952,7 +962,7 @@ Each task of a `together` block ([chapter 15](/learn/concurrency/)) counts its c
 | You want… | Use |
 | --- | --- |
 | One step per element of a list, or per number of a range | A `for` loop: no depth at all |
-| A long list built step by step | A `for` loop with `let edit` |
+| A long list built step by step | A `for` loop with `var` |
 | To walk a shallow structure, such as categories inside categories | Recursion |
 | To repeat until something happens, with no limit known in advance | Recursion, with a base case every path reaches, and fewer steps than the call depth (10,000 by default) |
 :::
@@ -965,8 +975,8 @@ The recursive `labels` of [Recursion that goes too deep](#recursion-that-goes-to
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let printed = labels(9000)
-  let last = printed.at(index: 8999)
+  const printed = labels(9000)
+  const last = printed.at(index: 8999)
     if none use "none"
   @console.print("{printed.len} labels, the last {last}")
 ```
@@ -1033,9 +1043,9 @@ pub apply(edit ledger: Ledger, movement: Movement) -> Text
   ensures ledger.applied == old(ledger).applied + 1
   fails CountError
 =
-  let left = ledger.counts.get(key: movement.sku)
+  const left = ledger.counts.get(key: movement.sku)
     if none fail UnknownSku(sku: movement.sku)
-  let next = left + movement.change
+  const next = left + movement.change
   if next < 0
     fail Oversold(sku: movement.sku, wanted: -movement.change, left: left)
   ledger.counts = ledger.counts.with(key: movement.sku, value: next)
@@ -1047,7 +1057,7 @@ The function changes two fields, `counts` and `applied`, and returns a line for 
 
 ### Replaying a day
 
-`close_day` keeps the ledger and the report's lines in two `let edit` bindings, and replays the movements in order. A rejected movement becomes a line of its own: `if error use` gives the statement's value when the call fails, and `error` is the `CountError` that `reason` turns into words.
+`close_day` keeps the ledger and the report's lines in two `var` bindings, and replays the movements in order. A rejected movement becomes a line of its own: `if error use` gives the statement's value when the call fails, and `error` is the `CountError` that `reason` turns into words.
 
 ```una include="day-to-day/src/stockcount.una#reason..close_day" title="day-to-day/src/stockcount.una"
 --- What a person reads for a movement that was not applied.
@@ -1060,17 +1070,17 @@ pub reason(failure: CountError) -> Text
 --- Closes the ledger: the report keeps its counts, and nothing can update the ledger after.
 pub close(take ledger: Ledger, lines: List[Text]) -> Report
 =
-  let rejected = lines.len - ledger.applied
-  let summary = "{ledger.site}: {ledger.applied} applied, {rejected} rejected"
+  const rejected = lines.len - ledger.applied
+  const summary = "{ledger.site}: {ledger.applied} applied, {rejected} rejected"
   Report(summary: summary, lines: lines, closing: ledger.counts)
 
 --- Replays one site's day, movement by movement.
 pub close_day(day: Day) -> Report
 =
-  let edit ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
-  let edit lines: List[Text] = []
+  var ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
+  var lines: List[Text] = []
   for movement in day.movements
-    let line = apply(edit ledger, movement: movement)
+    const line = apply(edit ledger, movement: movement)
       if error use "rejected: {reason(error)}"
     lines = lines.append(item: line)
   close(take ledger, lines: lines)
@@ -1110,21 +1120,23 @@ pub delivery(sku: Text, units: Int) -> Movement = Movement(sku: sku, change: uni
 --- The north site's day, as its tills recorded it.
 north_day() -> Day
 =
-  let opening = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
-  let movements = [sale("LAMP-01", units: 1), sale("DESK-02", units: 2), delivery("LAMP-01", units: 6)]
+  const opening = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
+  const movements = [sale("LAMP-01", units: 1), sale("DESK-02", units: 2),
+    delivery("LAMP-01", units: 6)
+  ]
   Day(site: "north", opening: opening, movements: movements)
 
 --- The south site's day.
 south_day() -> Day
 =
-  let opening = empty_map().with(key: "LAMP-01", value: 2)
-  let movements = [sale("CHAIR-09", units: 1), sale("LAMP-01", units: 2)]
+  const opening = empty_map().with(key: "LAMP-01", value: 2)
+  const movements = [sale("CHAIR-09", units: 1), sale("LAMP-01", units: 2)]
   Day(site: "south", opening: opening, movements: movements)
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let reports = close_all([north_day(), south_day()])
+  const reports = close_all([north_day(), south_day()])
   for report in reports
     @console.print(report.summary)
     for line in report.lines
@@ -1176,9 +1188,9 @@ pub apply(edit ledger: Ledger, movement: Movement) -> Text
   ensures ledger.applied == old(ledger).applied + 1
   fails CountError
 =
-  let left = ledger.counts.get(key: movement.sku)
+  const left = ledger.counts.get(key: movement.sku)
     if none fail UnknownSku(sku: movement.sku)
-  let next = left + movement.change
+  const next = left + movement.change
   if next < 0
     fail Oversold(sku: movement.sku, wanted: -movement.change, left: left)
   ledger.counts = ledger.counts.with(key: movement.sku, value: next)
@@ -1195,17 +1207,17 @@ pub reason(failure: CountError) -> Text
 --- Closes the ledger: the report keeps its counts, and nothing can update the ledger after.
 pub close(take ledger: Ledger, lines: List[Text]) -> Report
 =
-  let rejected = lines.len - ledger.applied
-  let summary = "{ledger.site}: {ledger.applied} applied, {rejected} rejected"
+  const rejected = lines.len - ledger.applied
+  const summary = "{ledger.site}: {ledger.applied} applied, {rejected} rejected"
   Report(summary: summary, lines: lines, closing: ledger.counts)
 
 --- Replays one site's day, movement by movement.
 pub close_day(day: Day) -> Report
 =
-  let edit ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
-  let edit lines: List[Text] = []
+  var ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
+  var lines: List[Text] = []
   for movement in day.movements
-    let line = apply(edit ledger, movement: movement)
+    const line = apply(edit ledger, movement: movement)
       if error use "rejected: {reason(error)}"
     lines = lines.append(item: line)
   close(take ledger, lines: lines)
@@ -1225,21 +1237,23 @@ pub delivery(sku: Text, units: Int) -> Movement = Movement(sku: sku, change: uni
 --- The north site's day, as its tills recorded it.
 north_day() -> Day
 =
-  let opening = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
-  let movements = [sale("LAMP-01", units: 1), sale("DESK-02", units: 2), delivery("LAMP-01", units: 6)]
+  const opening = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
+  const movements = [sale("LAMP-01", units: 1), sale("DESK-02", units: 2),
+    delivery("LAMP-01", units: 6)
+  ]
   Day(site: "north", opening: opening, movements: movements)
 
 --- The south site's day.
 south_day() -> Day
 =
-  let opening = empty_map().with(key: "LAMP-01", value: 2)
-  let movements = [sale("CHAIR-09", units: 1), sale("LAMP-01", units: 2)]
+  const opening = empty_map().with(key: "LAMP-01", value: 2)
+  const movements = [sale("CHAIR-09", units: 1), sale("LAMP-01", units: 2)]
   Day(site: "south", opening: opening, movements: movements)
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let reports = close_all([north_day(), south_day()])
+  const reports = close_all([north_day(), south_day()])
   for report in reports
     @console.print(report.summary)
     for line in report.lines
@@ -1247,32 +1261,36 @@ pub main() -> Unit
     @console.print("  closing {report.closing}")
 
 --- A north ledger that counts `units` of LAMP-01 and nothing else, for the examples.
-lamps(units: Int) -> Ledger = Ledger(site: "north", counts: empty_map().with(key: "LAMP-01", value: units), applied: 0)
+lamps(units: Int) -> Ledger = Ledger(site: "north",
+  counts: empty_map().with(key: "LAMP-01", value: units), applied: 0
+)
 
 --- `apply` through a copy, since a `do` line cannot pass `edit`.
 applied(ledger: Ledger, movement: Movement) -> Ledger
   fails CountError
 =
-  let edit copy = ledger
-  let receipt = apply(edit copy, movement: movement)
+  var copy = ledger
+  const receipt = apply(edit copy, movement: movement)
     if error pass
   copy
 
-example "a sale lowers the count of its SKU"
+test "a sale lowers the count of its SKU"
   do applied(lamps(4), movement: sale("LAMP-01", units: 1))
   expect result.counts.get(key: "LAMP-01") == Some(3)
   expect result.applied == 1
 
-example "selling more than is counted is Oversold"
+test "selling more than is counted is Oversold"
   do applied(lamps(4), movement: sale("LAMP-01", units: 9))
   expect fails Oversold
 
-example "a rejected movement leaves the counts as they were"
-  do close_day(Day(site: "south", opening: empty_map().with(key: "LAMP-01", value: 2), movements: [sale("LAMP-01", units: 5)]))
+test "a rejected movement leaves the counts as they were"
+  do close_day(Day(site: "south", opening: empty_map().with(key: "LAMP-01", value: 2),
+      movements: [sale("LAMP-01", units: 5)]
+    ))
   expect result.closing == empty_map().with(key: "LAMP-01", value: 2)
   expect result.summary == "south: 0 applied, 1 rejected"
 
-example "closing every day at once gives the reports in site order"
+test "closing every day at once gives the reports in site order"
   do close_all([north_day(), south_day()])
   expect result == [close_day(north_day()), close_day(south_day())]
 ```
@@ -1281,64 +1299,68 @@ example "closing every day at once gives the reports in site order"
 
 ### Reaching `apply` through a copy
 
-An example's `do` line cannot pass `edit`: it is not a statement, and it has no editable binding of its own. So the examples reach `apply` through a small private function, `applied`, which copies the ledger into a `let edit` binding, applies the movement and returns the copy. `lamps` builds the ledger the examples start from.
+A test's `do` line cannot pass `edit`: it is not a statement, and it has no editable binding of its own. So the tests reach `apply` through a small private function, `applied`, which copies the ledger into a `var` binding, applies the movement and returns the copy. `lamps` builds the ledger the tests start from.
 
-```una include="day-to-day/src/stockcount.una#L104-L132" title="day-to-day/src/stockcount.una" caption="the examples"
+```una include="day-to-day/src/stockcount.una#L106-L138" title="day-to-day/src/stockcount.una" caption="the tests"
 --- A north ledger that counts `units` of LAMP-01 and nothing else, for the examples.
-lamps(units: Int) -> Ledger = Ledger(site: "north", counts: empty_map().with(key: "LAMP-01", value: units), applied: 0)
+lamps(units: Int) -> Ledger = Ledger(site: "north",
+  counts: empty_map().with(key: "LAMP-01", value: units), applied: 0
+)
 
 --- `apply` through a copy, since a `do` line cannot pass `edit`.
 applied(ledger: Ledger, movement: Movement) -> Ledger
   fails CountError
 =
-  let edit copy = ledger
-  let receipt = apply(edit copy, movement: movement)
+  var copy = ledger
+  const receipt = apply(edit copy, movement: movement)
     if error pass
   copy
 
-example "a sale lowers the count of its SKU"
+test "a sale lowers the count of its SKU"
   do applied(lamps(4), movement: sale("LAMP-01", units: 1))
   expect result.counts.get(key: "LAMP-01") == Some(3)
   expect result.applied == 1
 
-example "selling more than is counted is Oversold"
+test "selling more than is counted is Oversold"
   do applied(lamps(4), movement: sale("LAMP-01", units: 9))
   expect fails Oversold
 
-example "a rejected movement leaves the counts as they were"
-  do close_day(Day(site: "south", opening: empty_map().with(key: "LAMP-01", value: 2), movements: [sale("LAMP-01", units: 5)]))
+test "a rejected movement leaves the counts as they were"
+  do close_day(Day(site: "south", opening: empty_map().with(key: "LAMP-01", value: 2),
+      movements: [sale("LAMP-01", units: 5)]
+    ))
   expect result.closing == empty_map().with(key: "LAMP-01", value: 2)
   expect result.summary == "south: 0 applied, 1 rejected"
 
-example "closing every day at once gives the reports in site order"
+test "closing every day at once gives the reports in site order"
   do close_all([north_day(), south_day()])
   expect result == [close_day(north_day()), close_day(south_day())]
 ```
 
-### What each example checks
+### What each test checks
 
-Each example checks one fact of the chapter:
+Each test checks one fact of the chapter:
 
 - **"a sale lowers the count of its SKU"** checks `apply` through `applied`: the count and the number of applied movements.
-- **"selling more than is counted is Oversold"** expects the failure with `expect fails Oversold`. `applied` passes the failure on with `if error pass`, so the example sees it.
+- **"selling more than is counted is Oversold"** expects the failure with `expect fails Oversold`. `applied` passes the failure on with `if error pass`, so the test sees it.
 - **"a rejected movement leaves the counts as they were"** closes a day whose only movement fails, and checks that the closing counts are the opening counts.
-- **"closing every day at once gives the reports in site order"** compares `close_all` with closing the days one after another. This is the guarantee of `together for` ([section 15.3](/learn/concurrency/#s15-3)), stated as an example.
+- **"closing every day at once gives the reports in site order"** compares `close_all` with closing the days one after another. This is the guarantee of `together for` ([section 15.3](/learn/concurrency/#s15-3)), stated as a test.
 
 ### No fakes needed
 
-None of the examples needs a fake service: the program has no capability but the console, and the console is used only in `main`. Every function under test takes its input as values and returns its result, which is what makes each one easy to check on its own.
+None of the tests needs a fake service: the program has no capability but the console, and the console is used only in `main`. Every function under test takes its input as values and returns its result, which is what makes each one easy to check on its own.
 
-### Running the examples
+### Running the tests
 
 `una test .` prints:
 
 ```text include="day-to-day/expected/commands/test.txt#L2-L7"
-example stockcount "a sale lowers the count of its SKU" ... ok
-example stockcount "selling more than is counted is Oversold" ... ok
-example stockcount "a rejected movement leaves the counts as they were" ... ok
-example stockcount "closing every day at once gives the reports in site order" ... ok
+test stockcount "a sale lowers the count of its SKU" ... ok
+test stockcount "selling more than is counted is Oversold" ... ok
+test stockcount "a rejected movement leaves the counts as they were" ... ok
+test stockcount "closing every day at once gives the reports in site order" ... ok
 
-4 examples: 4 passed, 0 failed
+4 tests: 4 passed, 0 failed
 ```
 
 ## 16.7 Common mistakes
@@ -1355,20 +1377,20 @@ Write `apply(ledger, …)` in `close_day`:
 +++ b/src/stockcount.una
 @@ -62,3 +62,3 @@
    for movement in day.movements
--    let line = apply(edit ledger, movement: movement)
-+    let line = apply(ledger, movement: movement)
+-    const line = apply(edit ledger, movement: movement)
++    const line = apply(ledger, movement: movement)
        if error use "rejected: {reason(error)}"
 ```
 
 ```text include="mistakes/1/expected/rendered.txt"
 [U2020] Error: parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`
-    ╭─[ src/stockcount.una:63:22 ]
+    ╭─[ src/stockcount.una:63:24 ]
     │
- 63 │     let line = apply(ledger, movement: movement)
-    │                      ───┬──
-    │                         ╰──── parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`
+ 63 │     const line = apply(ledger, movement: movement)
+    │                        ───┬──
+    │                           ╰──── parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`
     │
-    │ Help: repair 1: write `edit ledger`; edit src/stockcount.una:63:22..63:28 to "edit ledger"
+    │ Help: repair 1: write `edit ledger`; edit src/stockcount.una:63:24..63:30 to "edit ledger"
     │
     │ Note: run `una explain U2020` for an explanation
 ────╯
@@ -1382,36 +1404,36 @@ Write `apply(ledger, …)` in `close_day`:
 See [U2020](/docs/errors/U2020/).
 :::
 
-### Passing a plain `let` as `edit` (U2019)
+### Passing a `const` as `edit` (U2019)
 
 :::mistake
-Declare the ledger with `let` instead of `let edit`:
+Declare the ledger with `const` instead of `var`:
 
 ```diff include="day-to-day..mistakes/2:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
 @@ -59,3 +59,3 @@
  =
--  let edit ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
-+  let ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
-   let edit lines: List[Text] = []
+-  var ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
++  const ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
+   var lines: List[Text] = []
 ```
 
 ```text include="mistakes/2/expected/rendered.txt"
-[U2019] Error: `ledger` is not editable; declare it `let edit ledger`, or the parameter `edit ledger`
-    ╭─[ src/stockcount.una:63:27 ]
+[U2019] Error: `ledger` is not editable; declare it `var ledger`, or the parameter `edit ledger`
+    ╭─[ src/stockcount.una:63:29 ]
     │
- 63 │     let line = apply(edit ledger, movement: movement)
-    │                           ───┬──
-    │                              ╰──── `ledger` is not editable; declare it `let edit ledger`, or the parameter `edit ledger`
+ 63 │     const line = apply(edit ledger, movement: movement)
+    │                             ───┬──
+    │                                ╰──── `ledger` is not editable; declare it `var ledger`, or the parameter `edit ledger`
     │
     │ Note: run `una explain U2019` for an explanation
 ────╯
 ```
 
-*Why:* an `edit` argument is assigned when the call returns, and a plain `let` binding is never assigned.
+*Why:* an `edit` argument is assigned when the call returns, and a `const` binding is never assigned.
 
-*Fix:* `let edit ledger = …`. The diagnostic points at the argument, and the fix is at the declaration.
+*Fix:* `var ledger = …`, as the message says. The diagnostic points at the argument, and the fix is at the declaration.
 
 See [U2019](/docs/errors/U2019/).
 :::
@@ -1427,7 +1449,7 @@ Read the ledger's counts after closing it:
 @@ -65,3 +65,4 @@
      lines = lines.append(item: line)
 -  close(take ledger, lines: lines)
-+  let report = close(take ledger, lines: lines)
++  const report = close(take ledger, lines: lines)
 +  Report(summary: report.summary, lines: report.lines, closing: ledger.counts)
  
 ```
@@ -1436,9 +1458,9 @@ Read the ledger's counts after closing it:
 [U2017] Error: `ledger` was passed by `take`, so it cannot be used afterwards
     ╭─[ src/stockcount.una:67:65 ]
     │
- 66 │   let report = close(take ledger, lines: lines)
-    │                           ───┬──
-    │                              ╰──── passed by `take` here
+ 66 │   const report = close(take ledger, lines: lines)
+    │                             ───┬──
+    │                                ╰──── passed by `take` here
  67 │   Report(summary: report.summary, lines: report.lines, closing: ledger.counts)
     │                                                                 ───┬──
     │                                                                    ╰──── `ledger` was passed by `take`, so it cannot be used afterwards
@@ -1464,20 +1486,20 @@ Keep the outcome of `apply` as a `Result`:
 +++ b/src/stockcount.una
 @@ -62,4 +62,4 @@
    for movement in day.movements
--    let line = apply(edit ledger, movement: movement)
+-    const line = apply(edit ledger, movement: movement)
 -      if error use "rejected: {reason(error)}"
-+    let outcome = attempt apply(edit ledger, movement: movement)
-+    let line = if outcome.is_ok() then "applied" else "rejected"
++    const outcome = attempt apply(edit ledger, movement: movement)
++    const line = if outcome.is_ok() then "applied" else "rejected"
      lines = lines.append(item: line)
 ```
 
 ```text include="mistakes/4/expected/rendered.txt"
-[U3013] Error: `apply` is called with `edit` or `take`, so the call must be the whole expression of a statement or `let`; `attempt` cannot wrap it, so make the call itself the whole expression of a statement or `let`, and handle a failure with `if error`
-    ╭─[ src/stockcount.una:63:27 ]
+[U3013] Error: `apply` is called with `edit` or `take`, so the call must be the whole expression of a statement, or of a `const` or `var`; `attempt` cannot wrap it, so make the call itself the whole expression of a statement, or of a `const` or `var`, and handle a failure with `if error`
+    ╭─[ src/stockcount.una:63:29 ]
     │
- 63 │     let outcome = attempt apply(edit ledger, movement: movement)
-    │                           ───────────────────┬──────────────────
-    │                                              ╰──────────────────── `apply` is called with `edit` or `take`, so the call must be the whole expression of a statement or `let`; `attempt` cannot wrap it, so make the call itself the whole expression of a statement or `let`, and handle a failure with `if error`
+ 63 │     const outcome = attempt apply(edit ledger, movement: movement)
+    │                             ───────────────────┬──────────────────
+    │                                                ╰──────────────────── `apply` is called with `edit` or `take`, so the call must be the whole expression of a statement, or of a `const` or `var`; `attempt` cannot wrap it, so make the call itself the whole expression of a statement, or of a `const` or `var`, and handle a failure with `if error`
     │
     │ Note: run `una explain U3013` for an explanation
 ────╯
@@ -1519,19 +1541,19 @@ Use `old(ledger)` in the body of `apply`:
 
 *Why:* `old` names the value on entry for the promise in the header. In the body, the parameter is simply its current value, so the mark points at `old(ledger)`.
 
-*Fix:* write `ledger.applied + 1`. To keep the entry value for later in the body, bind it first: `let before = ledger.applied`.
+*Fix:* write `ledger.applied + 1`. To keep the entry value for later in the body, bind it first: `const before = ledger.applied`.
 
 See [U2012](/docs/errors/U2012/).
 :::
 
 ## 16.8 Exercises
 
-Each exercise starts from `exercises/N/start`: the day-to-day program with the exercise's example added, and a stub of what to write. `una test .` fails there until the exercise is done. Run `una fmt .` before `una check .`: canonical form, for example, puts a body of one line on the header line.
+Each exercise starts from `exercises/N/start`: the day-to-day program with the exercise's test added, and a stub of what to write. `una test .` fails there until the exercise is done. Run `una fmt .` before `una check .`: canonical form, for example, puts a body of one line on the header line.
 
 ### Exercise 1: a recount
 
 ::::exercise
-A stocktake finds 7 lamps on the shelf where the ledger says 4. Write the body of `recount`, which sets the count of a SKU to what was counted. A recount is not a movement, so `applied` does not change, and the header promises it. The start package has the stub, a function for the example, and the example:
+A stocktake finds 7 lamps on the shelf where the ledger says 4. Write the body of `recount`, which sets the count of a SKU to what was counted. A recount is not a movement, so `applied` does not change, and the header promises it. The start package has the stub, a function for the test, and the test:
 
 ```una include="exercises/1/start/src/stockcount.una#recount..recounted" title="exercises/1/start/src/stockcount.una"
 --- A stocktake correction: sets the count of `sku` to the `units` counted on the shelf.
@@ -1544,14 +1566,16 @@ pub recount(edit ledger: Ledger, sku: Text, units: Int) -> Unit
 --- `recount` through a copy, for the example.
 recounted(ledger: Ledger, sku: Text, units: Int) -> Ledger
 =
-  let edit copy = ledger
+  var copy = ledger
   recount(edit copy, sku: sku, units: units)
   copy
 ```
 
-```una include="exercises/1/start/src/stockcount.una#L148-L151" title="exercises/1/start/src/stockcount.una"
-example "a recount sets the count and is not a movement"
-  do recounted(Ledger(site: "north", counts: empty_map().with(key: "LAMP-01", value: 4), applied: 2), sku: "LAMP-01", units: 7)
+```una include="exercises/1/start/src/stockcount.una#L154-L159" title="exercises/1/start/src/stockcount.una"
+test "a recount sets the count and is not a movement"
+  do recounted(Ledger(site: "north", counts: empty_map().with(key: "LAMP-01", value: 4),
+      applied: 2
+    ), sku: "LAMP-01", units: 7)
   expect result.counts.get(key: "LAMP-01") == Some(7)
   expect result.applied == 2
 ```
@@ -1563,11 +1587,11 @@ example "a recount sets the count and is not a movement"
 Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L6-L10"
-example stockcount "a recount sets the count and is not a movement" ... FAILED
-  src/stockcount.una:150: expect result.counts.get(key: "LAMP-01") == Some(7)
+test stockcount "a recount sets the count and is not a movement" ... FAILED
+  src/stockcount.una:158: expect result.counts.get(key: "LAMP-01") == Some(7)
   it is false, with `result` = `Ledger(site: "north", counts: {"LAMP-01": 4}, applied: 2)`
 
-5 examples: 4 passed, 1 failed
+5 tests: 4 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/1/answer`).
@@ -1576,12 +1600,12 @@ Replace the body:
 ```diff include="exercises/1/start..exercises/1/answer:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -134,3 +134,3 @@
+@@ -140,3 +140,3 @@
  --- A stocktake correction: sets the count of `sku` to the `units` counted on the shelf.
 ---- It is not a movement, so `applied` does not change. Exercise 1: write the body.
 +--- It is not a movement, so `applied` does not change.
  pub recount(edit ledger: Ledger, sku: Text, units: Int) -> Unit
-@@ -138,3 +138,3 @@
+@@ -144,3 +144,3 @@
  =
 -  unit
 +  ledger.counts = ledger.counts.with(key: sku, value: units)
@@ -1593,7 +1617,7 @@ Replace the body:
 ### Exercise 2: a delivery note, all or nothing
 
 ::::exercise
-A delivery note lists several movements, and the warehouse accepts it whole or not at all. Write the body of `apply_note`, which applies every movement of a note to the ledger and gives one line per movement, and fails when any movement fails. The start package has the stub, a function for the examples, and two examples:
+A delivery note lists several movements, and the warehouse accepts it whole or not at all. Write the body of `apply_note`, which applies every movement of a note to the ledger and gives one line per movement, and fails when any movement fails. The start package has the stub, a function for the tests, and two tests:
 
 ```una include="exercises/2/start/src/stockcount.una#apply_note..after_note" title="exercises/2/start/src/stockcount.una"
 --- Applies a delivery note, every movement or none, and gives one line per movement.
@@ -1606,31 +1630,31 @@ pub apply_note(edit ledger: Ledger, movements: List[Movement]) -> List[Text]
 --- `apply_note` through a copy, for the examples: the ledger after the note, or before it.
 after_note(ledger: Ledger, movements: List[Movement]) -> Ledger
 =
-  let edit copy = ledger
-  let lines = apply_note(edit copy, movements: movements)
+  var copy = ledger
+  const lines = apply_note(edit copy, movements: movements)
     if error use []
   copy
 ```
 
-```una include="exercises/2/start/src/stockcount.una#L149-L157" title="exercises/2/start/src/stockcount.una"
-example "a note whose movements all apply applies all of them"
+```una include="exercises/2/start/src/stockcount.una#L155-L163" title="exercises/2/start/src/stockcount.una"
+test "a note whose movements all apply applies all of them"
   do after_note(lamps(4), movements: [delivery("LAMP-01", units: 6), sale("LAMP-01", units: 2)])
   expect result.counts.get(key: "LAMP-01") == Some(8)
   expect result.applied == 2
 
-example "a note with one bad movement applies none of them"
+test "a note with one bad movement applies none of them"
   do after_note(lamps(4), movements: [delivery("LAMP-01", units: 6), sale("DESK-02", units: 1)])
   expect result.counts.get(key: "LAMP-01") == Some(4)
   expect result.applied == 0
 ```
 
-The second example passes on the stub, which applies nothing. Your answer must keep it passing.
+The second test passes on the stub, which applies nothing. Your answer must keep it passing.
 
 :::hint
 *Hint:* a `for` loop that calls `apply` with `if error pass`. You do not need to undo anything: when `apply_note` fails, the caller's ledger is left as it was before the call.
 :::
 
-Check your answer with `una test .`. An answer that skips the bad movement with `if error use` fails the second example.
+Check your answer with `una test .`. An answer that skips the bad movement with `if error use` fails the second test.
 
 :::answer Answer (*check, run, test*; `exercises/2/answer`).
 Replace the body:
@@ -1638,16 +1662,16 @@ Replace the body:
 ```diff include="exercises/2/start..exercises/2/answer:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -134,3 +134,2 @@
+@@ -140,3 +140,2 @@
  --- Applies a delivery note, every movement or none, and gives one line per movement.
 ---- Exercise 2: write the body.
  pub apply_note(edit ledger: Ledger, movements: List[Movement]) -> List[Text]
-@@ -138,3 +137,8 @@
+@@ -144,3 +143,8 @@
  =
 -  []
-+  let edit lines: List[Text] = []
++  var lines: List[Text] = []
 +  for movement in movements
-+    let line = apply(edit ledger, movement: movement)
++    const line = apply(edit ledger, movement: movement)
 +      if error pass
 +    lines = lines.append(item: line)
 +  lines
@@ -1671,10 +1695,10 @@ pub kind CloseError = | Short(site: Text, cause: CountError)
 pub strict_day(day: Day) -> Report
   fails CountError
 =
-  let edit ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
-  let edit lines: List[Text] = []
+  var ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
+  var lines: List[Text] = []
   for movement in day.movements
-    let line = apply(edit ledger, movement: movement)
+    const line = apply(edit ledger, movement: movement)
       if error pass
     lines = lines.append(item: line)
   close(take ledger, lines: lines)
@@ -1688,7 +1712,7 @@ pub close_strict(days: List[Day]) -> List[Report]
 --- The site that `close_strict` blames, or "none".
 blamed(days: List[Day]) -> Text
 =
-  let outcome = attempt close_strict(days)
+  const outcome = attempt close_strict(days)
   when outcome
     is Ok -> "none"
     is Err(failure) -> site_of(failure)
@@ -1699,17 +1723,19 @@ site_of(failure: CloseError) -> Text
     is Short(site, cause) -> site
 ```
 
-```una include="exercises/3/start/src/stockcount.una#L168-L174" title="exercises/3/start/src/stockcount.una"
-example "a strict close blames the first short site in list order"
+```una include="exercises/3/start/src/stockcount.una#L174-L182" title="exercises/3/start/src/stockcount.una"
+test "a strict close blames the first short site in list order"
   do blamed([Day(site: "east", opening: empty_map(), movements: []), south_day(), north_day()])
   expect result == "south"
 
-example "a strict close of days that all apply blames no site"
-  do blamed([Day(site: "east", opening: empty_map().with(key: "LAMP-01", value: 1), movements: [sale("LAMP-01", units: 1)])])
+test "a strict close of days that all apply blames no site"
+  do blamed([Day(site: "east", opening: empty_map().with(key: "LAMP-01", value: 1),
+        movements: [sale("LAMP-01", units: 1)]
+      )])
   expect result == "none"
 ```
 
-In the first example, both the south and the north days fail. The close must name `south`, the first of them in the list.
+In the first test, both the south and the north days fail. The close must name `south`, the first of them in the list.
 
 :::hint
 *Hint:* one task per day, as in `close_all`, with `strict_day` in each, and a clause that translates its failure into `Short` with the day's site. You do not need to find the first failure yourself.
@@ -1723,12 +1749,12 @@ Replace the body:
 ```diff include="exercises/3/start..exercises/3/answer:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -148,3 +148,3 @@
+@@ -154,3 +154,3 @@
  
 ---- Closes every day at once, strictly. Exercise 3: use `strict_day`, one task per day.
 +--- Closes every day at once, strictly: one task per day.
  pub close_strict(days: List[Day]) -> List[Report]
-@@ -152,3 +152,5 @@
+@@ -158,3 +158,5 @@
  =
 -  close_all(days)
 +  together for day in days
@@ -1749,7 +1775,7 @@ Two tasks fail, and the block fails with the failure of the lowest-indexed one, 
 `una --json check .` gives each diagnostic of this chapter with its code and exact place. For [Leaving out `edit` at the call](#leaving-out-edit-at-the-call-u2020):
 
 ```json include="mistakes/1/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2020","severity":"error","domain":"types","message":"parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`","primary":{"file":"src/stockcount.una","start":{"line":63,"col":22},"end":{"line":63,"col":28}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `edit ledger`","edit":{"file":"src/stockcount.una","start":{"line":63,"col":22},"end":{"line":63,"col":28},"replacement":"edit ledger"}}],"explain":"una explain U2020"}],"fixable":1}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2020","severity":"error","domain":"types","message":"parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`","primary":{"file":"src/stockcount.una","start":{"line":63,"col":24},"end":{"line":63,"col":30}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `edit ledger`","edit":{"file":"src/stockcount.una","start":{"line":63,"col":24},"end":{"line":63,"col":30},"replacement":"edit ledger"}}],"explain":"una explain U2020"}],"fixable":1}
 ```
 
 The repair carries an `edit` that `una fix .` applies, so the document reports `"fixable":1`. U2012, U2017, U2019 and U3013 carry no edit: the right change depends on intent. `una --json run .` reports U6003 with `"status":"aborted"`, as in [section 16.4](#s16-4). The compact rule: *a call that changes a binding names it with `edit`, on a line of its own; a binding given with `take` is not used again until it is assigned; `old(x)` appears only in `ensures`, on an `edit` parameter.*
@@ -1758,8 +1784,8 @@ The repair carries an `edit` that `una fix .` applies, so the document reports `
 ### Recap
 
 :::recap
-- A `let` binding is a value, and a copy is a value of its own.
-- `let edit` makes a binding editable: assign it or its fields with `=`, and a list element with `edit xs.set(…)`.
+- A `const` binding is a value, and a copy is a value of its own.
+- `var` makes a binding editable: assign it or its fields with `=`, and a list element with `edit xs.set(…)`.
 - An `edit` parameter passes a value in and out. The call writes `edit`, and a failed call leaves the argument unchanged.
 - `old(x)` is an `edit` parameter's value on entry, and only `ensures` may use it.
 - After `take x`, `x` is not used again until it is assigned.
@@ -1770,7 +1796,7 @@ The repair carries an `edit` that `una fix .` applies, so the document reports `
 ### Reference
 
 :::reference
-- Construct pages: [`let edit` and `edit` parameters](/docs/language/control-flow/let-edit/), [`take`](/docs/language/control-flow/take/), [`for`](/docs/language/control-flow/for/), [`ensures`](/docs/language/functions/ensures/), [`attempt`](/docs/language/errors/attempt/), [`capability` and `op`](/docs/language/capabilities/capability/), [`handler`](/docs/language/capabilities/handler/), [`example`](/docs/language/examples/example/)
+- Construct pages: [`var` and `edit` parameters](/docs/language/control-flow/let-edit/), [`take`](/docs/language/control-flow/take/), [`for`](/docs/language/control-flow/for/), [`ensures`](/docs/language/functions/ensures/), [`attempt`](/docs/language/errors/attempt/), [`capability` and `op`](/docs/language/capabilities/capability/), [`handler`](/docs/language/capabilities/handler/), [`test`](/docs/language/examples/test/)
 - Prelude: [`set`, `append`, `Map` and `with`](/docs/std/)
 - Diagnostics: [U2012](/docs/errors/U2012/), [U2017](/docs/errors/U2017/), [U2018](/docs/errors/U2018/), [U2019](/docs/errors/U2019/), [U2020](/docs/errors/U2020/), [U2021](/docs/errors/U2021/), [U3013](/docs/errors/U3013/), and at run time [U6003](/docs/errors/U6003/) (call depth or memory)
 - Command line: [`una run`](/docs/cli/run/), [`una test`](/docs/cli/test/), [`una build`](/docs/cli/build/)

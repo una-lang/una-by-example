@@ -1,6 +1,6 @@
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -80,3 +80,31 @@
+@@ -82,3 +82,31 @@
  test "the line of a dry run names the old and the new price"
    do planned_line(Item(sku: "RUG-07", name: "Wool rug", cents: 4500), sale: 3600)
    expect result == "  RUG-07 would go from 4500 to 3600"
@@ -13,7 +13,7 @@
 +  if item.cents <= 1000
 +    item.cents
 +  else
-+    let half = item.cents / 2
++    const half = item.cents / 2
 +    if not dry_run
 +      @prices.set_price(item.sku, cents: half)
 +    half

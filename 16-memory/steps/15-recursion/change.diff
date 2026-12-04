@@ -7,7 +7,7 @@
 ---- so the call depth stays the same however many labels there are.
 -labels(count: Int) -> List[Text]
 -=
--  let edit made: List[Text] = []
+-  var made: List[Text] = []
 -  for n in 1..count
 -    made = made.append(item: "SKU-{n}")
 -  made

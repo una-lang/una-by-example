@@ -23,7 +23,7 @@ total(sku: Text) -> Int
   fails StockError
 =
   together
-    let in_north = @north.on_hand(sku)
+    const in_north = @north.on_hand(sku)
       if error pass
   in_north
 
@@ -35,11 +35,11 @@ three_sites(sku: Text) -> Text
   fails StockError
 =
   together
-    let in_north = @north.on_hand(sku)
+    const in_north = @north.on_hand(sku)
       if error pass
-    let in_south = @south.on_hand(sku)
+    const in_south = @south.on_hand(sku)
       if error pass
-    let in_east = @east.on_hand(sku)
+    const in_east = @east.on_hand(sku)
       if error pass
   "{in_north} + {in_south} + {in_east} = {in_north + in_south + in_east}"
 
@@ -56,9 +56,9 @@ two_stores(sku: Text, harbor: Map[Text, Int], market: Map[Text, Int]) -> Int
   fails StockError
 =
   together
-    let at_harbor = units_of(sku) with @warehouse = shelves(harbor)
+    const at_harbor = units_of(sku) with @warehouse = shelves(harbor)
       if error pass
-    let at_market = units_of(sku) with @warehouse = shelves(market)
+    const at_market = units_of(sku) with @warehouse = shelves(market)
       if error pass
   at_harbor + at_market
 
@@ -68,26 +68,26 @@ estimate(sku: Text) -> Int
   uses @south: Warehouse[on_hand]
 =
   together
-    let in_north = @north.on_hand(sku)
+    const in_north = @north.on_hand(sku)
       if error use 0
-    let in_south = @south.on_hand(sku)
+    const in_south = @south.on_hand(sku)
       if error use 0
   in_north + in_south
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let north = empty_map().with(key: "LAMP-01", value: 4)
-  let south = empty_map().with(key: "LAMP-01", value: 2)
-  let east = empty_map().with(key: "DESK-02", value: 3)
-  let units = total("LAMP-01") with @north = shelves(north), @south = shelves(south)
+  const north = empty_map().with(key: "LAMP-01", value: 4)
+  const south = empty_map().with(key: "LAMP-01", value: 2)
+  const east = empty_map().with(key: "DESK-02", value: 3)
+  const units = total("LAMP-01") with @north = shelves(north), @south = shelves(south)
     if error use 0
   @console.print("two branches: {units}")
-  let line = three_sites("LAMP-01") with @north = shelves(north), @south = shelves(south), @east = shelves(east)
+  const line = three_sites("LAMP-01") with @north = shelves(north), @south = shelves(south), @east = shelves(east)
     if error use "no count"
   @console.print("three branches: {line}")
-  let stores = two_stores("LAMP-01", harbor: north, market: south)
+  const stores = two_stores("LAMP-01", harbor: north, market: south)
     if error use 0
   @console.print("a handler per branch: {stores}")
-  let rough = estimate("LAMP-01") with @north = shelves(north), @south = shelves(south)
+  const rough = estimate("LAMP-01") with @north = shelves(north), @south = shelves(south)
   @console.print("a clause per branch: {rough}")

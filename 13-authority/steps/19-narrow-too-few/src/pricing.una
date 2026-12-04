@@ -11,22 +11,22 @@ show_price(sku: Text) -> Unit
   uses @prices: PriceList[price]
   uses @console: Console[print]
 =
-  let cents = @prices.price(sku)
+  const cents = @prices.price(sku)
   @console.print("{sku} costs {cents}")
 
 --- Raises the price of a SKU by `cents`.
 raise_price(sku: Text, cents: Int) -> Unit
   uses @prices: PriceList[price, set_price]
 =
-  let current = @prices.price(sku)
+  const current = @prices.price(sku)
   @prices.set_price(sku, cents: current + cents)
 
 --- Takes 10 percent off a SKU, and gives back the new price. A dry run sets no price.
 mark_down(sku: Text, dry_run: Bool) -> Int
   uses @prices: PriceList[price, set_price where not dry_run]
 =
-  let cents = @prices.price(sku)
-  let sale = cents - cents / 10
+  const cents = @prices.price(sku)
+  const sale = cents - cents / 10
   if not dry_run
     @prices.set_price(sku, cents: sale)
   sale
@@ -40,7 +40,7 @@ review(dry_run: Bool) -> Unit
   show_price("LAMP-01") with @prices = @prices[set_price]
   if not dry_run
     raise_price("LAMP-01", cents: 100) with @prices = @prices[price, set_price]
-  let sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price]
+  const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price]
   @console.print("DESK-02 goes to {sale}")
   if not dry_run
     @prices.remove("RUG-07")

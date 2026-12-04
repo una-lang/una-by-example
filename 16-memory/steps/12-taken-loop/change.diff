@@ -1,17 +1,17 @@
 --- a/src/vouchers.una
 +++ b/src/vouchers.una
 @@ -15,12 +15,12 @@
-   let cents = redeem(take voucher)
+   const cents = redeem(take voucher)
    "{code}: {cents} off"
  
 ---- Redeems one voucher for each code: each turn makes its own voucher and takes it.
 +--- Redeems a voucher for each code.
  redeem_codes(codes: List[Text]) -> Int
  =
-+  let voucher = Voucher(code: "A-1", cents: 200)
-   let edit total = 0
++  const voucher = Voucher(code: "A-1", cents: 200)
+   var total = 0
    for code in codes
--    let voucher = Voucher(code: code, cents: 200)
-     let cents = redeem(take voucher)
+-    const voucher = Voucher(code: code, cents: 200)
+     const cents = redeem(take voucher)
      total = total + cents
    total

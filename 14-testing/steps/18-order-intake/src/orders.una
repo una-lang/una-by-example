@@ -6,7 +6,9 @@ pub kind Order
   quantity: Int
 
 --- Why an order line was rejected. Each variant carries what a person needs to act on it.
-pub kind OrderError = Malformed(line: Text) | BadQuantity(line: Text) | UnknownSku(sku: Text) | OutOfStock(sku: Text, wanted: Int, left: Int) | Unavailable(sku: Text)
+pub kind OrderError = Malformed(line: Text) | BadQuantity(line: Text) | UnknownSku(sku: Text) | OutOfStock(sku: Text,
+  wanted: Int, left: Int
+) | Unavailable(sku: Text)
 
 --- How the inventory service can fail.
 pub kind StoreError = | Timeout
@@ -21,10 +23,10 @@ pub capability Inventory
 pub parse_order(line: Text) -> Order
   fails OrderError
 =
-  let comma = line.find(text: ",")
+  const comma = line.find(text: ",")
     if none fail Malformed(line)
-  let sku = line.slice(start: 0, end: comma).trim
-  let quantity = line.slice(start: comma + 1, end: line.len).trim.to_int()
+  const sku = line.slice(start: 0, end: comma).trim
+  const quantity = line.slice(start: comma + 1, end: line.len).trim.to_int()
     if none fail BadQuantity(line)
   if quantity < 1
     fail BadQuantity(line)
@@ -36,7 +38,7 @@ pub check_stock(order: Order) -> Order
   uses @inventory: Inventory[on_hand]
   fails OrderError
 =
-  let left = @inventory.on_hand(order.sku)
+  const left = @inventory.on_hand(order.sku)
     if error fail Unavailable(sku: order.sku)
     if none fail UnknownSku(sku: order.sku)
   if order.quantity > left
@@ -49,7 +51,7 @@ pub accept(line: Text) -> Order
   uses @inventory: Inventory[on_hand]
   fails OrderError
 =
-  let order = parse_order(line)
+  const order = parse_order(line)
     if error pass
   check_stock(order)
     if error pass
@@ -58,9 +60,9 @@ pub accept(line: Text) -> Order
 pub process(lines: List[Text]) -> List[Result[Order, OrderError]]
   uses @inventory: Inventory[on_hand]
 =
-  let edit results: List[Result[Order, OrderError]] = []
+  var results: List[Result[Order, OrderError]] = []
   for line in lines
-    let outcome = attempt accept(line)
+    const outcome = attempt accept(line)
     results = results.append(item: outcome)
   results
 
@@ -93,39 +95,39 @@ handler offline() for Inventory
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let stock = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
-  let lines = ["LAMP-01, 2", "DESK-02, 3", "CHAIR-09, 1", "LAMP-01, two", "LAMP-01"]
-  let results = process(lines) with @inventory = warehouse(stock)
+  const stock = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 1)
+  const lines = ["LAMP-01, 2", "DESK-02, 3", "CHAIR-09, 1", "LAMP-01, two", "LAMP-01"]
+  const results = process(lines) with @inventory = warehouse(stock)
   for outcome in results
     @console.print(describe(outcome))
 
-example "a line in stock is accepted"
+test "a line in stock is accepted"
   given @inventory = warehouse(empty_map().with(key: "LAMP-01", value: 4))
   do accept("LAMP-01, 2")
   expect result.quantity == 2
 
-example "too many units are out of stock"
+test "too many units are out of stock"
   given @inventory = warehouse(empty_map().with(key: "LAMP-01", value: 4))
   do accept("LAMP-01, 9")
   expect fails OutOfStock
 
-example "a malformed line never reaches the inventory"
+test "a malformed line never reaches the inventory"
   given @inventory = offline()
   do accept("LAMP-01")
   expect fails Malformed
   expect not performed @inventory.on_hand
 
-example "an inventory that does not answer is Unavailable"
+test "an inventory that does not answer is Unavailable"
   given @inventory = offline()
   do accept("LAMP-01, 1")
   expect fails Unavailable
 
-example "a SKU the inventory does not know is UnknownSku"
+test "a SKU the inventory does not know is UnknownSku"
   given @inventory = warehouse(empty_map().with(key: "LAMP-01", value: 4))
   do accept("CHAIR-09, 1")
   expect fails UnknownSku
 
-example "a quantity that is not a number is BadQuantity, before the inventory is asked"
+test "a quantity that is not a number is BadQuantity, before the inventory is asked"
   given @inventory = offline()
   do accept("LAMP-01, two")
   expect fails BadQuantity

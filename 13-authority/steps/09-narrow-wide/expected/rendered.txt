@@ -1,9 +1,9 @@
-[U3021] Error: the call of `print_price_tag` grants `PriceList[price, set_price]` to `vendor.labels`, whose ceiling in `una.toml` allows `PriceList[price]`
+[U3021] Error: the call of `print_price_tag` grants `PriceList[price, set_price]` to `vendor.labels`, whose ceiling in `ita.una` allows `PriceList[price]`
     ╭─[ src/store/app.una:18:3 ]
     │
  18 │   print_price_tag(sku) with @console = @console, @prices = @prices
     │   ──────────┬─────────
-    │             ╰─────────── the call of `print_price_tag` grants `PriceList[price, set_price]` to `vendor.labels`, whose ceiling in `una.toml` allows `PriceList[price]`
+    │             ╰─────────── the call of `print_price_tag` grants `PriceList[price, set_price]` to `vendor.labels`, whose ceiling in `ita.una` allows `PriceList[price]`
     │
     │ Help: repair 1: narrow the grant to what the callee declares, `PriceList[price]`, which lies within the ceiling: `with @prices = @prices[price]`, or a handler whose own `uses` lie within `PriceList[price]`
     │

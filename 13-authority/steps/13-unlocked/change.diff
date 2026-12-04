@@ -1,13 +1,17 @@
---- a/una.toml
-+++ b/una.toml
-@@ -6,7 +6,3 @@
- [run]
- entry = "store.app"
- grants = ["console"]
+--- a/ita.una
++++ b/ita.una
+@@ -1,11 +1,6 @@
+ ita store
+   version 0.1.0
+   edition 0.5
 -
--# What `store.sale.apply_sale` may do with the price list, and when.
--[contracts]
--"store.sale.apply_sale" = ["@prices: PriceList[set_price where not dry_run]"]
+--- What `store.sale.apply_sale` may do with the price list, and when.
+-contracts
+-  store.sale.apply_sale
+-    @prices: PriceList[set_price where not dry_run]
+ 
+ run
+   entry store.app
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
 @@ -6,9 +6,8 @@
@@ -17,7 +21,7 @@
 -  uses @prices: PriceList[set_price where not dry_run]
 +  uses @prices: PriceList[set_price]
  =
-   let sale = cents - cents * percent / 100
+   const sale = cents - cents * percent / 100
 -  if not dry_run
 -    @prices.set_price(sku, cents: sale)
 +  @prices.set_price(sku, cents: sale)

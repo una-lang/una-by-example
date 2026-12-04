@@ -10,7 +10,11 @@ handler printed() for PriceList
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let planned = apply_sale("DESK-02", cents: 24900, percent: 20, dry_run: true) with @prices = printed()
+  const planned = apply_sale("DESK-02", cents: 24900, percent: 20,
+    dry_run: true
+  ) with @prices = printed()
   @console.print("a dry run plans {planned}")
-  let applied = apply_sale("LAMP-01", cents: 1990, percent: 10, dry_run: false) with @prices = printed()
+  const applied = apply_sale("LAMP-01", cents: 1990, percent: 10,
+    dry_run: false
+  ) with @prices = printed()
   @console.print("the sale applied {applied}")

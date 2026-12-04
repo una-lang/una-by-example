@@ -1,7 +1,7 @@
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -130,3 +130,22 @@
- example "closing every day at once gives the reports in site order"
+@@ -136,3 +136,24 @@
+ test "closing every day at once gives the reports in site order"
    do close_all([north_day(), south_day()])
    expect result == [close_day(north_day()), close_day(south_day())]
 +
@@ -15,11 +15,13 @@
 +--- `recount` through a copy, for the example.
 +recounted(ledger: Ledger, sku: Text, units: Int) -> Ledger
 +=
-+  let edit copy = ledger
++  var copy = ledger
 +  recount(edit copy, sku: sku, units: units)
 +  copy
 +
-+example "a recount sets the count and is not a movement"
-+  do recounted(Ledger(site: "north", counts: empty_map().with(key: "LAMP-01", value: 4), applied: 2), sku: "LAMP-01", units: 7)
++test "a recount sets the count and is not a movement"
++  do recounted(Ledger(site: "north", counts: empty_map().with(key: "LAMP-01", value: 4),
++      applied: 2
++    ), sku: "LAMP-01", units: 7)
 +  expect result.counts.get(key: "LAMP-01") == Some(7)
 +  expect result.applied == 2

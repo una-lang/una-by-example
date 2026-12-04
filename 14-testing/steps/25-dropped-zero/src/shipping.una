@@ -19,10 +19,10 @@ pub main() -> Unit
 =
   @console.print("49.99 pays {shipping_fee(4999)}, 50.00 pays {shipping_fee(5000)}")
 
-example "an order of 49.99 pays 4.90"
+test "an order of 49.99 pays 4.90"
   do shipping_fee(4999)
   expect result == 490
 
-example "an order of exactly 50.00 ships for free"
+test "an order of exactly 50.00 ships for free"
   do shipping_fee(5000)
   expect result == 0

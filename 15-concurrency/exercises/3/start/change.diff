@@ -16,12 +16,12 @@
  
  --- The units of the line's SKU in the three warehouses together.
  pub held(found: Availability) -> Int = found.north + found.south + found.east
-@@ -175,3 +184,10 @@
- example "the reason names the warehouse"
+@@ -183,3 +192,10 @@
+ test "the reason names the warehouse"
    do reason(Offline("east"))
    expect result == "the east warehouse did not answer; check again later"
 +
-+example "each order of the day gets its own answer, in order"
++test "each order of the day gets its own answer, in order"
 +  given @north = shelves(north_stock())
 +  given @south = shelves(south_stock())
 +  given @east = shelves(east_stock())
