@@ -1918,10 +1918,20 @@ The first 21 characters of the rug's name end with a space, `Wool rug, 120 by 18
 
 ## 3.9 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-`una --json check .` prints each diagnostic with its `code`, `message`, `primary` span and `repairs`; a refuted obligation, U5001, also carries its `obligation` and a `counterexample`, and its repairs, from a guard to a `requires`, are descriptions only. U0007 carries an exact edit, which `una fix .` applies; the U0101s, U0006 and U2001 are repaired by hand, since the right form is the author's choice. The compact rule: *join texts with interpolation, never `+`; name a text literal before it goes in braces; a condition is a `Bool`, and comparisons do not chain; a one-line `if` has `else` and branches of one type; guard a `slice` or a division with `if` or `and`.*
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. U0007 carries an exact edit, which `una fix` applies, and so does the U0101 of a `then` at the end of a line ([section 3.4](#s3-4)). The other U0101s, U0006 and U2001 are repaired by hand, since the right form is the author's choice. A refuted obligation, U5001, carries its `obligation`, a `counterexample` and repairs that are descriptions only.
+
+A rule to paste into the agent's instructions: *join texts with interpolation, never `+`; a condition is a `Bool`, and comparisons do not chain; a one-line `if` has `else` and branches of one type; guard a `slice` or a division with `if` or `and`.*
+
+Not for the agent to decide alone: two of the repairs U5001 offers in [Cutting a text without a guard](#cutting-a-text-without-a-guard-u5001). A refined parameter type changes the header, so every caller must then prove it. `checked(...) else fail` is an escape, which the build report lists and the escape budget counts ([chapter 7](/learn/failure/#s7-5)).
+
+What you review: guards against the counterexample, and any changed header or `checked`, which `una report .` lists under `escapes`. The diagnostic, as the agent reads it:
+
+```json include="mistakes/5/expected/commands/json.txt#L2"
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U5001","severity":"error","domain":"verification","message":"precondition `0 <= 0 and 0 <= 24 and 24 <= name.len` of this call is refuted","primary":{"file":"src/labels.una","start":{"line":17,"col":36},"end":{"line":17,"col":65}},"related":[],"obligation":{"id":"ob-75dfb334b3ba","kind":"precondition","goal":"0 <= 0 and 0 <= 24 and 24 <= name.len","status":"refuted"},"counterexample":{"bindings":[{"name":"name","value":"Text#0"},{"name":"name.len","value":0}]},"repairs":[{"rank":1,"escape_cost":0,"description":"strengthen the type of the parameter `name` to a refined kind that implies `0 <= 0 and 0 <= 24 and 24 <= name.len`","edit":null},{"rank":2,"escape_cost":0,"description":"add a guard (`if` or a `when` arm) that handles the values where `0 <= 0 and 0 <= 24 and 24 <= name.len` does not hold","edit":null},{"rank":3,"escape_cost":1,"escape":{"kind":"checked","cost":"a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report"},"description":"check the value with `checked(value, 0 <= 0 and 0 <= 24 and 24 <= name.len) else fail <Variant>`","edit":null}],"explain":"una explain U5001"}],"fixable":0}
+```
 :::
 
 ### Recap

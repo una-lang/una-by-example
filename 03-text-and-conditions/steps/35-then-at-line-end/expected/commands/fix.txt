@@ -1,0 +1,2 @@
+$ una fix --dry-run .
+fixed src/choices.una:15:1 U0101 write the `if` with blocks: `if` and its condition, the indented branch, `else`, then the indented branch

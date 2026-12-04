@@ -1958,10 +1958,20 @@ Give back the second charge only when it costs less:
 
 ## 4.9 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-`una --json check .` prints each diagnostic with its `code`, `message`, `primary` span and `repairs`; `una --json test .` prints each test's outcome. U2004 and U2026 carry exact edits, which `una fix .` applies: the field's label, and the constraint `[T: Eq]`. U2007's repair names the missing variant, but the arm's value depends on intent, so add it by hand. U1001, U2001, U2009 and U2025 depend on intent. The compact rule: *a record builds with every field labeled; a sum lists its variants with `|`, and one of a single variant starts with `|`; a `when` over a sum matches every variant or ends with `else`; a public generic function writes the constraint its body needs.*
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. U2004 and U2026 carry exact edits, which `una fix` applies: the field's label, and the constraint `[T: Eq]`. U1001, U2001, U2009 and U2025 depend on intent, so the agent writes the change.
+
+A rule to paste into the agent's instructions: *a record builds with every field labeled; a sum lists its variants with `|`; a `when` over a sum matches every variant, and ends with `else` only when the variants left share one answer; a public generic function writes the constraint its body needs.*
+
+Not for the agent to decide alone: U2007's repair offers an arm for the missing variant or an `else`. The arm's value is a business answer, and an `else` also takes every variant added to the sum later, so the checker no longer reports this `when` when the sum grows.
+
+What you review: every new `else` arm in a `when`, and the value of each new arm; `una report .` shows the package's authority and proofs in one place. The diagnostic, as the agent reads it:
+
+```json include="mistakes/5/expected/commands/json.txt#L2"
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2007","severity":"error","domain":"types","message":"`when` does not match variant `Abroad` of `Zone`","primary":{"file":"src/pricing.una","start":{"line":30,"col":3},"end":{"line":30,"col":7}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"add an arm for each missing variant, such as `is Abroad`, or an `else` arm","edit":null}],"explain":"una explain U2007"}],"fixable":0}
+```
 :::
 
 ### Recap

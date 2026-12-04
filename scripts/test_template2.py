@@ -1272,7 +1272,7 @@ class Chapters(Base):
 
     def test_a_closing_section_with_another_subsection(self):
         edit(self.readme, "### Reference\n", "### Links\n")
-        self.assertFails("`6.8 Recap and reference` holds exactly `### For agents`, `### Recap` and `### Reference`")
+        self.assertFails("`6.8 Recap and reference` holds exactly `### With your agent`, `### Recap` and `### Reference`")
 
     def test_a_closing_section_out_of_order(self):
         text = check.read(self.readme)
@@ -1280,7 +1280,14 @@ class Chapters(Base):
         agents = closing[:closing.index("### Recap")]
         recap = closing[closing.index("### Recap"):closing.index("### Reference")]
         write(self.readme, text[:text.index("### For agents")] + recap + agents + closing[closing.index("### Reference"):])
-        self.assertFails("holds exactly `### For agents`, `### Recap` and `### Reference`, in order")
+        self.assertFails("holds exactly `### With your agent`, `### Recap` and `### Reference`, in order")
+
+    def test_with_your_agent_keeps_the_id_of_for_agents(self):
+        # una#2041: the closing subsection's new name; its id stays `for-agents`.
+        edit(self.readme, "### For agents\n", "### With your agent\n")
+        ids = [h["id"] for h in template2.heading_ids(check.read(self.readme)) if h["text"] == "With your agent"]
+        self.assertEqual(ids, ["for-agents"])
+        self.assertPasses()
 
     def test_text_before_the_closing_subsections(self):
         edit(self.readme, "## 6.8 Recap and reference\n", "## 6.8 Recap and reference\n\nA few words.\n")
