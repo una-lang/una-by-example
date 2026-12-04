@@ -1,22 +1,21 @@
---- a/una.toml
-+++ b/una.toml
-@@ -1,8 +1,18 @@
-+# The package: its name, its version, and the edition of the language it is written in.
- [package]
- name = "store"
--version = "0.1.0"
-+version = "0.2.0"
- edition = "0.2"
+--- a/ita.una
++++ b/ita.una
+@@ -1,7 +1,17 @@
++-- The package: its name, its version, and the edition of the language it is written in.
+ ita store
+-  version 0.1.0
++  version 0.2.0
+   edition 0.5
  
-+# What `una run` starts, and the host capabilities it grants, besides those of a `--grant` flag.
- [run]
- entry = "store.app"
- grants = ["console"]
++-- The categories that labels may name.
++labels
++  PII
 +
-+# The categories that labels may name.
-+[labels]
-+categories = ["PII"]
++-- How many uses of `checked` each module may have.
++escapes
++  checked per modules 1
 +
-+# How many uses of `checked` each module may have.
-+[escape_budget]
-+checked_per_modules = 1
++-- What `una run` starts, and the host capabilities it grants, besides those of a `--grant` flag.
+ run
+   entry store.app
+   grants

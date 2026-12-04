@@ -1,7 +1,7 @@
 [U2001] Error: expected `List[_]`, found `Text`
-    ╭─[ src/restock.una:33:20 ]
+    ╭─[ src/restock.una:37:20 ]
     │
- 33 │   for character in sku
+ 37 │   for character in sku
     │                    ─┬─
     │                     ╰─── expected `List[_]`, found `Text`
     │

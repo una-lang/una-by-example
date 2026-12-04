@@ -11,6 +11,6 @@ pub weeks_of_stock(stock: Int, per_week: Int) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let stock = 10
+  const stock = 10
   while stock >= 3
     @console.print("one more week")

@@ -3,9 +3,9 @@
 @@ -13,7 +13,7 @@
    @console.print("map: {skus.map(each: fn(sku) -> sku.to_lower())}")
    @console.print("map: {prices.map(each: fn(cents) -> cents >= 2000)}")
-   let limit = 2000
--  let above = prices.filter(keep: fn(cents) -> cents >= limit)
-+  let above = prices.filter(keep: fn(cents) -> cents - limit)
-   let mugs = skus.filter(keep: fn(sku) -> sku.starts_with(prefix: "MUG"))
+   const limit = 2000
+-  const above = prices.filter(keep: fn(cents) -> cents >= limit)
++  const above = prices.filter(keep: fn(cents) -> cents - limit)
+   const mugs = skus.filter(keep: fn(sku) -> sku.starts_with(prefix: "MUG"))
    @console.print("filter: {above} {mugs}")
-   let total = prices.fold(initial: 0, step: fn(sum, cents) -> sum + cents)
+   const total = prices.fold(initial: 0, step: fn(sum, cents) -> sum + cents)

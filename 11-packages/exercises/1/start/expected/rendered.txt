@@ -1,9 +1,9 @@
-[U1001] Error: module `store.shipping` is not a module of this package; the standard modules that can be imported are `std.host` and `std.testing`
+[U1001] Error: module `store.shipping` is not a module of this package; the standard modules that can be imported are `std.host`, `std.testing`, `std.time`, `std.drive`, `std.collections` and `std.limit`
    ╭─[ src/store/invoice.una:6:8 ]
    │
  6 │ import store.shipping (shipping_fee)
    │        ───────┬──────
-   │               ╰──────── module `store.shipping` is not a module of this package; the standard modules that can be imported are `std.host` and `std.testing`
+   │               ╰──────── module `store.shipping` is not a module of this package; the standard modules that can be imported are `std.host`, `std.testing`, `std.time`, `std.drive`, `std.collections` and `std.limit`
    │
    │ Note: run `una explain U1001` for an explanation
 ───╯

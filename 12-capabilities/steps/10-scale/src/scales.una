@@ -18,7 +18,7 @@ parcel_grams(sku: Text) -> Int
   uses @scale: Scale[weigh]
   fails ScaleError
 =
-  let grams = @scale.weigh(sku)
+  const grams = @scale.weigh(sku)
     if error pass
   grams + 150
 
@@ -29,7 +29,7 @@ handler fixed(grams: Int) for Scale
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let weighed = attempt parcel_grams("LAMP-01") with @scale = fixed(850)
+  const weighed = attempt parcel_grams("LAMP-01") with @scale = fixed(850)
   @console.print("{weighed}")
-  let empty = attempt parcel_grams("LAMP-01") with @scale = fixed(0)
+  const empty = attempt parcel_grams("LAMP-01") with @scale = fixed(0)
   @console.print("{empty}")

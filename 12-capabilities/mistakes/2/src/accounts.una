@@ -13,7 +13,7 @@ capability Customers
 greeting(id: Text) -> Text
   uses @customers: Customers[find]
 =
-  let customer = @customers.find(id)
+  const customer = @customers.find(id)
     if none use Customer(id: id, name: "guest")
   "Welcome back, {customer.name}"
 
@@ -33,9 +33,11 @@ handler directory(customers: Map[Text, Customer]) for Customers
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let customers = empty_map().with(key: "C-17", value: Customer(id: "C-17", name: "customer C-17"))
-  let page = greeting("C-17") with @customers = directory(customers)
+  const customers = empty_map().with(key: "C-17",
+    value: Customer(id: "C-17", name: "customer C-17")
+  )
+  const page = greeting("C-17") with @customers = directory(customers)
   @console.print(page)
-  let unknown = greeting("C-99") with @customers = directory(customers)
+  const unknown = greeting("C-99") with @customers = directory(customers)
   @console.print(unknown)
   erase("C-20") with @customers = directory(customers), @audit = @console

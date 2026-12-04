@@ -2,7 +2,7 @@
 +++ b/src/store/app.una
 @@ -12,7 +12,7 @@
  =
-   let product = find(catalog, sku)
+   const product = find(catalog, sku)
      if none fail NotListed(sku)
 -  "{product.name}: {format(product.cents)}"
 +  "{product.name}: {digits(product.cents)}"

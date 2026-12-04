@@ -30,5 +30,7 @@ pub main() -> Unit
 =
   send_receipt("customer17@example.invalid", order: "A-1001") with @mailer = printed("[mail]")
     if error use unit
-  let outcome = attempt send_receipt("customer20@example.invalid", order: "A-1002") with @mailer = bouncing()
+  const outcome = attempt send_receipt("customer20@example.invalid",
+    order: "A-1002"
+  ) with @mailer = bouncing()
   @console.print("second receipt: {outcome}")

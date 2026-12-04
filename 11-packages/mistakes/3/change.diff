@@ -1,12 +1,12 @@
 --- a/src/store/invoice.una
 +++ b/src/store/invoice.una
-@@ -19,6 +19,9 @@
+@@ -18,6 +18,9 @@
+ =
    find(catalog, sku: line.sku)
      if none fail UnknownSku(sku: line.sku)
- 
++
 +--- A quantity as the invoice writes it.
 +format(quantity: Int) -> Text = "{quantity} x"
-+
+ 
  --- One line of the invoice, as text, with the members' price of one unit.
  pub describe(line: OrderLine, product: Product) -> Text
- =

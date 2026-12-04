@@ -17,5 +17,5 @@
 -  @console.print("{priced(2_050, rule: ends_in_99)}")
 +  @console.print("{priced(2_050, rule: logged)}")
    @console.print("{priced(2_050, rule: fn(cents) -> cents - 500)}")
-   let markup = 120
+   const markup = 120
    @console.print("{priced(2_050, rule: fn(cents) -> cents * markup / 100)}")

@@ -1,1 +1,1 @@
-error U2001 at src/shelf.una:19:20: expected `Int`, found `Text`
+error U2001 at src/shelf.una:19:22: expected `Int`, found `Text`

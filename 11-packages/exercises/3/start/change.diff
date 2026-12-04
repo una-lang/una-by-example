@@ -17,10 +17,10 @@
  --- The digits of an amount of 0 or more, with two after the point.
  digits(cents: Int) -> Text
 @@ -23,3 +28,7 @@
- example "a refund keeps its sign"
+ test "a refund keeps its sign"
    do format(-150)
    expect result == "-1.50"
 +
-+example "a member's price, as a person reads it"
++test "a member's price, as a person reads it"
 +  do format_member(1990)
 +  expect result == "17.91"

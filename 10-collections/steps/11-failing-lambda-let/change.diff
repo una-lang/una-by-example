@@ -1,12 +1,14 @@
 --- a/src/prices.una
 +++ b/src/prices.una
-@@ -43,7 +43,8 @@
+@@ -43,9 +43,8 @@
  =
-   let cart = ["LAMP-01", "GIFT-50"]
-   let flat = total_with(cart, price: fn(sku) -> 500)
--  let no_gifts = total_with(cart, price: fn(sku) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500)
-+  let no_gifts_rule = fn(sku: Text) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
-+  let no_gifts = total_with(cart, price: no_gifts_rule)
+   const cart = ["LAMP-01", "GIFT-50"]
+   const flat = total_with(cart, price: fn(sku) -> 500)
+-  const no_gifts = total_with(cart,
+-    price: fn(sku) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
+-  )
++  const no_gifts_rule = fn(sku: Text) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
++  const no_gifts = total_with(cart, price: no_gifts_rule)
      if error use -1
-   let known = total_with(["LAMP-01", "DESK-02"], price: listed)
+   const known = total_with(["LAMP-01", "DESK-02"], price: listed)
      if error use -1

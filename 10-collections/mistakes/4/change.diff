@@ -1,11 +1,11 @@
 --- a/src/report.una
 +++ b/src/report.una
-@@ -134,7 +134,7 @@
+@@ -138,7 +138,7 @@
    uses @console: Console[print]
  =
-   let export = sample_export()
--  let lines = read_all(export)
-+  let lines = read_all(export).sort()
-   let skipped = export.len - lines.len
+   const export = sample_export()
+-  const lines = read_all(export)
++  const lines = read_all(export).sort()
+   const skipped = export.len - lines.len
    @console.print("{export.len} lines, {skipped} skipped")
-   let summaries = by_category(lines).values()
+   const summaries = by_category(lines).values()

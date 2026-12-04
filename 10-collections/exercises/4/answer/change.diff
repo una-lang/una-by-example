@@ -1,26 +1,26 @@
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -74,6 +74,8 @@
+@@ -76,6 +76,8 @@
    show(1045, charge: weekend)
-   let members = promoted(lamps, promotion: fn(cents) -> cents * 80 / 100)
+   const members = promoted(lamps, promotion: fn(cents) -> cents * 80 / 100)
    show(1046, charge: members)
-+  let member = promoted(charge, promotion: member_discount)
++  const member = promoted(charge, promotion: member_discount)
 +  show(1047, charge: member)
  
- example "a parcel up to 500 g ships at the lowest rate"
+ test "a parcel up to 500 g ships at the lowest rate"
    do base_rate(500)
-@@ -110,3 +112,14 @@
- example "a free order says so"
+@@ -112,3 +114,14 @@
+ test "a free order says so"
    do report_line(1043, charge: 0)
    expect result == "order 1043: ships free"
 +
 +--- A promotion for members: 300 cents off the charge.
 +pub member_discount(charge: Int) -> Int = charge - 300
 +
-+example "members pay 300 cents less"
++test "members pay 300 cents less"
 +  do promoted(3_090, promotion: member_discount)
 +  expect result == 2_790
 +
-+example "a member never pays less than nothing"
++test "a member never pays less than nothing"
 +  do promoted(200, promotion: member_discount)
 +  expect result == 0

@@ -9,24 +9,24 @@
  --- Why a line could not be invoiced.
  pub kind InvoiceError = | UnknownSku(sku: Text)
 @@ -26,6 +27,9 @@
-   let member = member_price(product.cents)
+   const member = member_price(product.cents)
    "{line.quantity} x {product.name} at {format(product.cents)} (members {format(member)}): {format(total)}"
  
 +--- What an order costs with shipping. Exercise 1: write `store.shipping`.
 +pub with_shipping(subtotal: Int) -> Int = subtotal + shipping_fee(subtotal)
 +
- example "a known SKU is found"
-   do product_of(OrderLine(sku: "LAMP-01", quantity: 2), catalog: [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)])
-   expect result.name == "Desk lamp"
-@@ -37,3 +41,11 @@
- example "an unknown SKU is UnknownSku"
+ test "a known SKU is found"
+   do product_of(OrderLine(sku: "LAMP-01", quantity: 2),
+     catalog: [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)]
+@@ -41,3 +45,11 @@
+ test "an unknown SKU is UnknownSku"
    do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: [])
    expect fails UnknownSku
 +
-+example "an order of 49.99 pays 4.90 of shipping"
++test "an order of 49.99 pays 4.90 of shipping"
 +  do with_shipping(4999)
 +  expect result == 5489
 +
-+example "an order of 50.00 ships for free"
++test "an order of 50.00 ships for free"
 +  do with_shipping(5000)
 +  expect result == 5000

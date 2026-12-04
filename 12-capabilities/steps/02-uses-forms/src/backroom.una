@@ -21,7 +21,7 @@ copy_count(source: Text, to: Text) -> Unit
   uses @files: Files[read, write]
   fails FileError
 =
-  let count = @files.read(source)
+  const count = @files.read(source)
     if error pass
   @files.write(to, content: count)
     if error pass

@@ -4,11 +4,11 @@ module till
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let lamp = 1_990
-  let rug = 4_500
-  let after_one = lamp
-  let after_two = after_one + lamp
-  let after_three = after_two + rug
+  const lamp = 1_990
+  const rug = 4_500
+  const after_one = lamp
+  const after_two = after_one + lamp
+  const after_three = after_two + rug
   @console.print("after one item: {after_one} cents")
   @console.print("after two items: {after_two} cents")
   @console.print("after three items: {after_three} cents")

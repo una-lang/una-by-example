@@ -1,0 +1,8 @@
+ita sales
+  version 0.1.0
+  edition 0.5
+
+run
+  entry sales
+  grants
+    console
