@@ -2363,22 +2363,30 @@ To use it in the program, call it from `check_stock` in place of `@inventory.on_
 
 ## 14.9 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-`una --json check .` reports mistakes in tests in the same shape as any other. For [a misspelled operation](#a-misspelled-operation-u1001), with its exact edit:
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. The U1001 of a misspelled operation carries an exact edit, which `una fix` applies; the other U1001s carry none. U0101, U1002, U2001, U3001 and U3014 are repaired by hand; U5001's repairs are descriptions.
 
-```json include="mistakes/3/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U1001","severity":"error","domain":"names","message":"capability `Mailer` has no operation `sent`","primary":{"file":"src/checkout.una","start":{"line":141,"col":28},"end":{"line":141,"col":32}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `send`","edit":{"file":"src/checkout.una","start":{"line":141,"col":28},"end":{"line":141,"col":32},"replacement":"send"}}],"explain":"una explain U1001"}],"fixable":1}
-```
+A rule to paste into the agent's instructions: *a test has a `given` line for every capability its `do` line needs, one `do` line, and one or more `expect` lines; it never uses a host capability; a failing test is fixed in the code, never in the expectation.*
 
-`una --json test .` prints `una.test/2`. Each entry of its `tests` list has `outcome`, `reason`, the `expectation` that failed with its file and line, the `result`, and the `trace`. Each event of a trace has `seq`, `instance`, `capability`, `op`, `args` and `outcome`, so an agent can check arguments that `expect performed` does not. For [the dropped zero](#a-bug-only-a-test-catches-a-dropped-zero) of section 14.4:
+Not for the agent to decide alone:
+
+- An `expect` line changed to the value the code returns, as the [dropped zero](#a-bug-only-a-test-catches-a-dropped-zero) invites: the expected value is the business rule.
+- A weaker `ensures`, U5001's second repair, for the [off-by-one bug](#a-bug-the-verifier-catches-off-by-one): its counterexample is the order the bug charges.
+- A fake that gives answers no real service gives, such as a count below zero ([Fakes are checked too](#fakes-are-checked-too)), or a contract loosened so that such a fake checks.
+
+What you review: each changed `expect`, `given` line, fake and `ensures`; `una report .` counts the obligations proven, refuted and unknown. A failed test, as the agent reads it:
 
 ```json include="steps/25-dropped-zero/expected/commands/json-test.txt#L2"
 {"schema":"una.test/2","tier":1,"redacted":false,"diagnostics":[],"tests":[{"module":"shipping","name":"an order of 49.99 pays 4.90","outcome":"fail","reason":"it is false, with `result` = `49`","expectation":{"file":"src/shipping.una","line":24,"text":"expect result == 490"},"result":{"kind":"ok","value":"49"},"trace":[]},{"module":"shipping","name":"an order of exactly 50.00 ships for free","outcome":"pass","reason":null,"expectation":null,"result":{"kind":"ok","value":"0"},"trace":[]}],"passed":1,"failed":1}
 ```
 
-The compact rule: *a test has `given` lines for every capability its `do` line needs, one `do` line, and one or more `expect` lines; it never uses a host capability.*
+And a diagnostic with an exact edit:
+
+```json include="mistakes/3/expected/commands/json.txt#L2"
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U1001","severity":"error","domain":"names","message":"capability `Mailer` has no operation `sent`","primary":{"file":"src/checkout.una","start":{"line":141,"col":28},"end":{"line":141,"col":32}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `send`","edit":{"file":"src/checkout.una","start":{"line":141,"col":28},"end":{"line":141,"col":32},"replacement":"send"}}],"explain":"una explain U1001"}],"fixable":1}
+```
 :::
 
 ### Recap

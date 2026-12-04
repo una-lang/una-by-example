@@ -2108,23 +2108,36 @@ The directory's failure becomes `None`, so the third test falls into the same ar
 
 ## 12.9 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-`una --json check .` reports the capability diagnostics of this chapter, the U3xxx codes, in the domain `authority`. For [forgetting to hand over a binding](#forgetting-to-hand-over-a-binding-u3001):
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. U3001 carries an exact edit, a `with` at the call, which `una fix` applies when the caller holds a fitting binding. U3002's edit widens the header, so `una fix` skips it; U3004 and U3012 offer widening repairs with no edit. U3005, U3010, U3011 and U5001 are repaired by hand.
+
+A rule to paste into the agent's instructions: *every effect is `@binding.op(...)` on a binding of the header's `uses`; bindings pass by name or through `with`; a handler implements every operation and keeps its contract; never widen a `uses` line or a grant without asking.*
+
+Not for the agent to decide alone:
+
+- An operation added to a `uses` line, or a `uses` on a pure `pub` function: the repairs of [U3002](#using-an-operation-the-header-does-not-list-u3002) and [U3004](#an-effect-in-a-pure-pub-function-u3004).
+- A grant in `ita.una` or a `--grant` flag, the repair of [U3012](#using-a-host-capability-that-is-not-granted-u3012).
+- A weaker `ensures` on an operation, so that a handler checks ([A handler is held to the operation's contract](#a-handler-is-held-to-the-operations-contract)).
+
+What you review: every changed `uses` line and `with`, the `grants` in `ita.una`, and what `una report .` lists:
+
+```text include="steps/09-handlers/expected/commands/report.txt#L8-L12,L15-L16"
+authority:
+  receipts.main (pub): @console: Console[print]
+  receipts.send_receipt (private): @mailer: Mailer[send]
+handler authority:
+  receipts.printed for receipts.Mailer (private): @console: Console[print]
+assumptions:
+  receipts.Mailer: send
+```
+
+The diagnostic, as the agent reads it; its second repair carries `widens`:
 
 ```json include="mistakes/1/expected/commands/json.txt#L2"
 {"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3001","severity":"error","domain":"authority","message":"`dispatch` needs `@log: Console[print]`, which is not in scope here","primary":{"file":"src/notices.una","start":{"line":122,"col":3},"end":{"line":122,"col":20}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"add `with @log = @console` to this statement, since `@console` permits `print`","edit":{"file":"src/notices.una","start":{"line":122,"col":79},"end":{"line":122,"col":79},"replacement":", @log = @console"}},{"rank":2,"escape_cost":0,"widens":{"kind":"authority","cost":"the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job"},"description":"declare `uses @log: Console[print]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold","edit":{"file":"src/notices.una","start":{"line":114,"col":32},"end":{"line":114,"col":32},"replacement":"\n  uses @log: Console[print]"}}],"explain":"una explain U3001"}],"fixable":1}
 ```
-
-A repair that gives a function more authority carries `widens`, with its kind (`authority`, or `grant` for U3012) and its cost, and ranks after the repairs that keep authority. `una fix` makes the first repair that keeps authority, and skips those that widen:
-
-```text include="mistakes/1/expected/commands/fix.txt"
-$ una fix --dry-run .
-fixed src/notices.una:122:79 U3001 add `with @log = @console` to this statement, since `@console` permits `print`
-```
-
-The compact rule: *every effect is `@binding.op(...)` on a binding of the header's `uses`; bindings pass by name or through `with`; a handler implements every operation of its capability and keeps its contract; `main` gets only the granted host capabilities.*
 :::
 
 ### Recap

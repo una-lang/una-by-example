@@ -1952,10 +1952,41 @@ A call of a function that may perform the operation is checked as the operation 
 
 ## 13.8 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-`una --json check .` reports a broken condition as U5001, an `effect_condition` obligation with a counterexample and the condition as a related span. A weakened locked condition is U3023, a `contract_lock` obligation with a counterexample; an operation or binding the lock omits is U3023 with no obligation. `una fix .` restores a locked condition (U3023) and writes a caller's condition into a private callee of the same module (U5001 at a call); it never edits `ita.una`. U3020 carries an exact edit when the caller holds the binding and the grant narrowed to the operations the callee declares, `with @x = @x[ops]`, lies within the ceiling; otherwise it carries a description, such as a handler whose own `uses` lie within the ceiling. U3021 carries a description and no edit: the narrowed grant to write when one lies within the ceiling, or that the consumer must choose between the module and its ceiling. U7008 carries no edit. The compact rule: *an operation with `where` runs only where its condition holds; a header never grants more than its lock; a call into a boundary grants everything with `with`, within the ceiling.*
+The loop for this chapter: `una --json check .`, then `una fix --dry-run .` first when a public header would change, then `una fix .`, then `una test .`. `una fix` applies U3020's edit, a narrowed `with` within the ceiling, and that of a U5001 at a call, the condition written into a private callee's `uses` ([Check yourself: conditions](#check-yourself-conditions)). For the other U5001s, U3021, U3002, U7008 and U0101, the agent writes the change.
+
+A rule to paste into the agent's instructions: *guard an operation that has `where`, never drop the condition; a call into a boundary grants every binding with `with`; never edit `boundaries` or `contracts` without asking.*
+
+Not for the agent to decide alone:
+
+- A wider ceiling under `boundaries`, when no grant fits ([What a call grants stays within the ceiling](#what-a-call-grants-stays-within-the-ceiling-u3021)).
+- A lock under `contracts` changed or removed, or a public header edited to meet it, as U3023's edit does ([Weakening a locked header](#weakening-a-locked-header-u3023)): run `una fix --dry-run .` first, and decide which of the two is right.
+- A `where` deleted from a header instead of the guard of [Setting a price without the guard](#setting-a-price-without-the-guard-u5001).
+
+```text include="steps/16-weakened/expected/commands/fix.txt"
+$ una fix --dry-run .
+fixed src/store/sale.una:9:36 U3023 restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it
+```
+
+What you review: every changed header, every `with` into `vendor.tags`, those `una fix` adds included, and `ita.una`. `una report .` shows each header's authority:
+
+```text include="day-to-day/expected/commands/report.txt#L8-L14"
+authority:
+  store.app.main (pub): @console: Console[print]
+  store.sale.apply_sale (pub): @prices: PriceList[set_price where not dry_run]
+  store.sale.run_sale (pub): @prices: PriceList[set_price where not dry_run], @console: Console[print]
+  vendor.tags.print_tag (pub): @console: Console[print]
+handler authority:
+  store.app.printed for store.sale.PriceList (private): @console: Console[print]
+```
+
+The diagnostic, as the agent reads it:
+
+```json include="steps/16-weakened/expected/commands/json.txt#L2"
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3023","severity":"error","domain":"authority","message":"the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `una.toml` locks","primary":{"file":"src/store/sale.una","start":{"line":9,"col":27},"end":{"line":9,"col":36}},"related":[{"file":"ita.una","start":{"line":8,"col":5},"end":{"line":8,"col":52},"message":"lock"}],"obligation":{"id":"ob-941d8a411eef","kind":"contract_lock","goal":"not dry_run","status":"refuted"},"counterexample":{"bindings":[{"name":"dry_run","value":true}]},"repairs":[{"rank":1,"escape_cost":0,"description":"restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it","edit":{"file":"src/store/sale.una","start":{"line":9,"col":36},"end":{"line":9,"col":36},"replacement":" where not dry_run"}}],"explain":"una explain U3023"}],"fixable":1}
+```
 :::
 
 ### Recap
