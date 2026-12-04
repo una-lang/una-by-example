@@ -439,11 +439,13 @@ def declarations(text):
     """The top-level declarations of a Una file: name -> list of (first, last) line indexes,
     0-based and inclusive. A declaration starts at its doc comment (the `---` lines right above
     it) and ends before the next top-level line (a line at column 0 that is neither blank nor a
-    line starting with `=`), with blank lines at its end left out."""
+    line starting with `=` or with a closing bracket), with blank lines at its end left out. A
+    closing bracket at column 0 ends a header or a call that `una fmt` wrapped, such as
+    `) -> Text = ...` after a header's parameters, so it belongs to the declaration above it."""
     lines = text.split("\n")
     if lines and lines[-1] == "":
         lines.pop()
-    top = [n for n, line in enumerate(lines) if line[:1] not in ("", " ", "\t", "=")]
+    top = [n for n, line in enumerate(lines) if line[:1] not in ("", " ", "\t", "=", ")", "]", "}")]
     out = {}
     for index, n in enumerate(top):
         line = lines[n]

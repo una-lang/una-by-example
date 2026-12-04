@@ -1314,6 +1314,7 @@ total(parcel: Parcel) -> Int
 --- The same parcel, sent express. The parcel passed in does not change.
 express(parcel: Parcel) -> Parcel = Parcel(order: parcel.order, grams: parcel.grams,
   zone: parcel.zone, speed: Express, delivery: parcel.delivery
+)
 ```
 
 `total` names each charge with `const`, then adds their `cents` fields. Each `const` holds a `Charge` of its own type: `zone` is a `Charge[Zone]` and `weight` a `Charge[Text]`, and both have a `cents` field that is an `Int`, so they add up.

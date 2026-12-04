@@ -1177,7 +1177,7 @@ run
 
 ### The kinds and the products
 
-```una include="day-to-day/src/restock.una#L6-L29" title="day-to-day/src/restock.una" caption="the kinds and the products"
+```una include="day-to-day/src/restock.una#Units..desk" title="day-to-day/src/restock.una" caption="the kinds and the products" verified="check"
 --- A number of units. It is never negative.
 kind Units = Int where it >= 0
 

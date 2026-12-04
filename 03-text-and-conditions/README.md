@@ -1252,6 +1252,7 @@ Each stock level now gets the sentence that fits it, and the rule for each case 
 --- The gift-wrapping fee of an order: nothing without a gift, 150 cents a unit, 500 at most.
 wrap_fee(units: Int,
   gift: Bool
+) -> Int = if not gift then 0 else if units > 3 then 500 else 150 * units
 ```
 
 `main` prints `wrap_fee(2, gift: true)`, `wrap_fee(5, gift: true)` and `wrap_fee(5, gift: false)`, separated by commas. Predict the line.

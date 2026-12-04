@@ -1863,7 +1863,7 @@ pub capability Mailer
 
 The text of the notice interpolates the customer's name, so it joins the name's label: its result is `secret[PII] Text` ([How labels follow data](#how-labels-follow-data)). Only the mail service, which accepts that label, receives it.
 
-```una include="day-to-day/src/notices.una#L35-L38" title="day-to-day/src/notices.una"
+```una include="day-to-day/src/notices.una#notice" title="day-to-day/src/notices.una"
 --- The text of a shipping notice. It holds the customer's name, so it carries the name's label.
 pub notice(customer: Customer,
   shipment: Shipment
@@ -2430,7 +2430,7 @@ Add the policy and its `via` function to `privacy.una`:
 ::::exercise
 Some customers have a priority flag, which the store keeps `confidential`. Their notice's subject is `Priority: order A-1001 has shipped` instead of `Order A-1001 has shipped`. The start package adds the field `vip: confidential Bool` to `Customer`, uses `subject` in `notify`, and has a stub of it that ignores the flag:
 
-```una include="exercises/2/start/src/notices.una#L41-L44" title="exercises/2/start/src/notices.una"
+```una include="exercises/2/start/src/notices.una#subject" title="exercises/2/start/src/notices.una"
 --- The subject of a notice. Exercise 2: mark it `Priority:` for a priority customer.
 pub subject(customer: Customer,
   shipment: Shipment
