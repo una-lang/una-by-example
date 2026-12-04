@@ -527,7 +527,7 @@ A header may have **clauses**: lines under its first line that say more about th
 
 A block's value is its last line, so the last line cannot be a `const` or a `var`: each names a value, and gives none. Bind the rate to a name on the last line of `parcel_rate`, and `una check .` reports:
 
-```text include="steps/14-let-last/expected/rendered.txt#L1-L6"
+```text include="steps/14-const-last/expected/rendered.txt#L1-L6"
 [U0101] Error: a block cannot end with a `const` or `var`; its last line is its value
     ╭─[ src/fees.una:20:3 ]
     │
