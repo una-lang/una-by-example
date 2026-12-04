@@ -1,8 +1,8 @@
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -19,4 +19,4 @@
+@@ -21,4 +21,4 @@
    for product in catalog
      @console.print(price_tag(product))
-   let margins = catalog.map(each: margin)
+   const margins = catalog.map(each: margin)
 -  @console.print("{margins.len} margins computed")
 +  @console.print("margins: {margins}")

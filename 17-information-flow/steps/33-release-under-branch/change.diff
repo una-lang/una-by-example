@@ -2,8 +2,8 @@
 +++ b/src/reorder.una
 @@ -10,4 +10,5 @@
      if error use unit
-   let list = @files.read("reorder.csv")
+   const list = @files.read("reorder.csv")
      if error use ""
 -  @console.print("{line_count(list)} SKUs to reorder")
-+  let shown = if list.len > 0 then line_count(list) else 0
++  const shown = if list.len > 0 then line_count(list) else 0
 +  @console.print("{shown} SKUs to reorder")

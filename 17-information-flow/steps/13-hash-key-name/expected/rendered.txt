@@ -1,9 +1,9 @@
 [U4003] Error: `@keys.hmac` accepts `public` data, and this argument is `secret`
-    ╭─[ src/optout.una:11:37 ]
+    ╭─[ src/optout.una:11:39 ]
     │
- 11 │   let hashed = @keys.hmac(key_name: address, data: address)
-    │                                     ───┬───
-    │                                        ╰───── `@keys.hmac` accepts `public` data, and this argument is `secret`
+ 11 │   const hashed = @keys.hmac(key_name: address, data: address)
+    │                                       ───┬───
+    │                                          ╰───── `@keys.hmac` accepts `public` data, and this argument is `secret`
     │
     │ Help 1: repair 1: send `@keys.hmac` only data labeled `public` or lower, or send this value to an operation that accepts `secret`
     │

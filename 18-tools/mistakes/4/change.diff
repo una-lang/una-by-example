@@ -7,5 +7,5 @@
 -  derived from PRICING_1
 +  derived from PRICING_2
  =
-   let discounted = product.price - product.price * off / 100
+   const discounted = product.price - product.price * off / 100
    if discounted < product.cost then product.cost else discounted

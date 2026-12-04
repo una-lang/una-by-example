@@ -1,0 +1,34 @@
+[U7007] Error: this form of edition 0.5 changed in release v0.5.2: `let` is written `const`, or `var` for a binding that is reassigned
+    ╭─[ src/restock.una:14:3 ]
+    │
+ 14 │   let wanted = order_quantity(line)
+    │   ─┬─
+    │    ╰─── this form of edition 0.5 changed in release v0.5.2: `let` is written `const`, or `var` for a binding that is reassigned
+    │
+    │ Help: repair 1: write `const`; edit src/restock.una:14:3..14:6 to "const"
+    │
+    │ Note: run `una explain U7007` for an explanation
+────╯
+[U7007] Error: this form of edition 0.5 changed in release v0.5.2: `let` is written `const`, or `var` for a binding that is reassigned
+    ╭─[ src/restock.una:20:3 ]
+    │
+ 20 │   let edit sum = 0
+    │   ─┬─
+    │    ╰─── this form of edition 0.5 changed in release v0.5.2: `let` is written `const`, or `var` for a binding that is reassigned
+    │
+    │ Help: repair 1: write `var`; edit src/restock.una:20:3..20:11 to "var"
+    │
+    │ Note: run `una explain U7007` for an explanation
+────╯
+[U7007] Error: this form of edition 0.5 changed in release v0.5.2: `let` is written `const`, or `var` for a binding that is reassigned
+    ╭─[ src/restock.una:28:3 ]
+    │
+ 28 │   let lines = [Line(sku: "LAMP-01", units: 4), Line(sku: "SHELF-03", units: 12),
+    │   ─┬─
+    │    ╰─── this form of edition 0.5 changed in release v0.5.2: `let` is written `const`, or `var` for a binding that is reassigned
+    │
+    │ Help: repair 1: write `const`; edit src/restock.una:28:3..28:6 to "const"
+    │
+    │ Note: run `una explain U7007` for an explanation
+────╯
+3 of 3 diagnostics have an edit that `una fix` applies (`una fix --dry-run` lists them)

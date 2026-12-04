@@ -1,8 +1,8 @@
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -35,9 +35,8 @@
- --- The text of a shipping notice. It holds the customer's name, so it carries the name's label.
- pub notice(customer: Customer, shipment: Shipment) -> secret[PII] Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
+@@ -37,9 +37,8 @@
+   shipment: Shipment
+ ) -> secret[PII] Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
  
 ---- Finds the customer of a shipment and emails them the notice. Returns the masked address,
 ---- which the log may show.
@@ -12,16 +12,16 @@
    uses @customers: Customers[find]
    uses @mailer: Mailer[send]
    fails NoticeError
-@@ -50,7 +49,7 @@
-   else
-     @mailer.send(customer.email, subject: "Order {shipment.order} has shipped", body: notice(customer, shipment: shipment))
+@@ -54,7 +53,7 @@
+       body: notice(customer, shipment: shipment)
+     )
        if error fail MailDown
 -    masked_email(customer.email)
 +    customer.email
  
  --- What an operator reads in the dispatch log.
  pub reason(failure: NoticeError) -> Text
-@@ -62,7 +61,7 @@
+@@ -66,7 +65,7 @@
      is MailDown -> "the mail service did not answer; retry later"
  
  --- One line of the dispatch log.

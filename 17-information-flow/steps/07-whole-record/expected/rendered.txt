@@ -1,7 +1,7 @@
 [U4003] Error: `@console.print` accepts `public` data, and this argument is `confidential`
-    ╭─[ src/pricing.una:20:20 ]
+    ╭─[ src/pricing.una:22:20 ]
     │
- 20 │     @console.print("on the shelf: {product}")
+ 22 │     @console.print("on the shelf: {product}")
     │                    ────────────┬────────────
     │                                ╰────────────── `@console.print` accepts `public` data, and this argument is `confidential`
     │

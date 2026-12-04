@@ -30,10 +30,10 @@ pub main() -> Unit
   charge_shipping("A-1002", spent: 1500) with @payments = accepting()
   @console.print("shipping charged for 2 orders")
 
-example "a loyal customer has a code"
+test "a loyal customer has a code"
   do free_shipping_code(72000)
   expect result == Some("FREESHIP")
 
-example "another customer has none"
+test "another customer has none"
   do free_shipping_code(1500)
   expect result == None

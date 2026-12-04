@@ -1,7 +1,7 @@
 ---
 learn: "17"
 title: Information flow
-editions: ["0.2"]
+editions: ["0.5"]
 codes: [U1001, U2001, U3015, U4001, U4002, U4003, U4004, U4005, U4007, U7005]
 time: 58
 builds: The shipping-notice service with customer data labeled, and a policy that releases a masked address to the log
@@ -48,7 +48,7 @@ Una checks the flow of data as part of the type system:
 1. **A label says how sensitive a value is.** It is part of the type: `secret[PII] Text` is a text that is secret and personal. A type without a label is `public`.
 2. **A result carries the labels of what it was computed from.** That includes values chosen by a branch on labeled data, since the choice reveals the condition.
 3. **Every place data leaves is a sink with a ceiling.** The console accepts `public` data. An operation of your own accepts what its `accepts` clause says. The checker proves, at every call, that the data is at or below the ceiling.
-4. **Lowering a label takes a policy.** A policy names what it releases, to what label, through which function, for what purpose and with which owner. It lives in a trusted module, which `una.toml` lists, and the build report lists every call.
+4. **Lowering a label takes a policy.** A policy names what it releases, to what label, through which function, for what purpose and with which owner. It lives in a trusted module, which `ita.una` lists, and the build report lists every call.
 :::
 
 What the checker guarantees is called **noninterference**, and it has a precise scope. An observer who sees only what reaches `public` places, such as the console, sees the same output from two runs whose labeled inputs differ, unless a policy released something. Timing, termination and resource use, among others, are outside that model ([What the checker promises](#what-the-checker-promises)).
@@ -100,8 +100,10 @@ margin(product: Product) -> Int = product.price - product.cost
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let catalog = [Product(sku: "LAMP-01", price: 4990, cost: 2100), Product(sku: "DESK-02", price: 18900, cost: 12600)]
-  let margins = catalog.map(each: margin)
+  const catalog = [Product(sku: "LAMP-01", price: 4990, cost: 2100),
+    Product(sku: "DESK-02", price: 18900, cost: 12600)
+  ]
+  const margins = catalog.map(each: margin)
   @console.print("margins: {margins}")
 ```
 
@@ -117,7 +119,7 @@ A label makes the rule part of the program. Once `cost` is `confidential Int`, e
 
 ### How to write a label
 
-You write a label in front of the type it applies to: `confidential Int`, `secret Text`. A label goes anywhere a type goes. The next step shows each place, one function per form, and checks every one with an example.
+You write a label in front of the type it applies to: `confidential Int`, `secret Text`. A label goes anywhere a type goes. The next step shows each place, one function per form, and checks every one with a test.
 
 #### On a field
 
@@ -144,19 +146,19 @@ landed(cost: confidential Int, freight: Int) -> confidential Int = cost + freigh
 
 `freight` has no label, so it is public. The header says the result is `confidential Int`, which is what `cost + freight` is.
 
-#### On an annotated `let`
+#### On an annotated `const`
 
-A `let` may state the type of the value it names, after a colon. That type can carry a label:
+A `const` may state the type of the value it names, after a colon. That type can carry a label:
 
 ```una include="steps/02-label-forms/src/pricing.una#batch" title="steps/02-label-forms/src/pricing.una"
---- A label on an annotated `let`: what a batch of units costs the store.
+--- A label on an annotated `const`: what a batch of units costs the store.
 batch(item: UnitCost, quantity: Int) -> confidential Int
 =
-  let total: confidential Int = item.cents * quantity
+  const total: confidential Int = item.cents * quantity
   total
 ```
 
-`let total: confidential Int` says, at that line, that `total` is confidential. Without the annotation, `total` would take the type of its value, `confidential Int`, anyway.
+`const total: confidential Int` says, at that line, that `total` is confidential. Without the annotation, `total` would take the type of its value, `confidential Int`, anyway.
 
 #### Inside another type
 
@@ -193,22 +195,22 @@ Write it where a reader might wonder, such as on the result of a function that t
 
 #### Running the label forms
 
-`main` prints only public facts: the SKUs, and how many costs are on file. The examples look at the labeled values themselves. An `expect` line of an example may compare a labeled value, since a test is the author looking at their own data ([Examples are not sinks](#examples-are-not-sinks) says more):
+`main` prints only public facts: the SKUs, and how many costs are on file. The tests look at the labeled values themselves. An `expect` line of a test may compare a labeled value, since a test is the author looking at their own data ([Tests are not sinks](#tests-are-not-sinks) says more):
 
-```una include="steps/02-label-forms/src/pricing.una#L34-L48" title="steps/02-label-forms/src/pricing.una" caption="the examples"
-example "a lamp that costs 21.00, with 3.50 of freight"
+```una include="steps/02-label-forms/src/pricing.una#L34-L48" title="steps/02-label-forms/src/pricing.una" caption="the tests"
+test "a lamp that costs 21.00, with 3.50 of freight"
   do landed(2100, freight: 350)
   expect result == 2450
 
-example "three desks"
+test "three desks"
   do batch(UnitCost(sku: "DESK-02", cents: 12600), quantity: 3)
   expect result == 37800
 
-example "the costs of two SKUs, in order"
+test "the costs of two SKUs, in order"
   do cost_list([UnitCost(sku: "LAMP-01", cents: 2100), UnitCost(sku: "DESK-02", cents: 12600)])
   expect result == [2100, 12600]
 
-example "one SKU is being renegotiated"
+test "one SKU is being renegotiated"
   do renegotiating()
   expect result.len == 1
 ```
@@ -222,12 +224,12 @@ LAMP-01 and DESK-02: 2 costs on file
 and `una test .` prints:
 
 ```text include="steps/02-label-forms/expected/commands/test.txt#L2-L7"
-example pricing "a lamp that costs 21.00, with 3.50 of freight" ... ok
-example pricing "three desks" ... ok
-example pricing "the costs of two SKUs, in order" ... ok
-example pricing "one SKU is being renegotiated" ... ok
+test pricing "a lamp that costs 21.00, with 3.50 of freight" ... ok
+test pricing "three desks" ... ok
+test pricing "the costs of two SKUs, in order" ... ok
+test pricing "one SKU is being renegotiated" ... ok
 
-4 examples: 4 passed, 0 failed
+4 tests: 4 passed, 0 failed
 ```
 
 ### A catalog with a confidential cost
@@ -253,10 +255,12 @@ price_tag(product: Product) -> Text = "{product.sku}: {product.price} cents"
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let catalog = [Product(sku: "LAMP-01", price: 4990, cost: 2100), Product(sku: "DESK-02", price: 18900, cost: 12600)]
+  const catalog = [Product(sku: "LAMP-01", price: 4990, cost: 2100),
+    Product(sku: "DESK-02", price: 18900, cost: 12600)
+  ]
   for product in catalog
     @console.print(price_tag(product))
-  let margins = catalog.map(each: margin)
+  const margins = catalog.map(each: margin)
   @console.print("{margins.len} margins computed")
 ```
 
@@ -283,11 +287,13 @@ DESK-02: 18900 cents
 ```diff include="steps/03-labels..steps/37-other-costs:src/pricing.una" context="1" title="src/pricing.una"
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -17,3 +17,3 @@
+@@ -17,4 +17,4 @@
  =
--  let catalog = [Product(sku: "LAMP-01", price: 4990, cost: 2100), Product(sku: "DESK-02", price: 18900, cost: 12600)]
-+  let catalog = [Product(sku: "LAMP-01", price: 4990, cost: 4000), Product(sku: "DESK-02", price: 18900, cost: 1)]
-   for product in catalog
+-  const catalog = [Product(sku: "LAMP-01", price: 4990, cost: 2100),
+-    Product(sku: "DESK-02", price: 18900, cost: 12600)
++  const catalog = [Product(sku: "LAMP-01", price: 4990, cost: 4000),
++    Product(sku: "DESK-02", price: 18900, cost: 1)
+   ]
 ```
 
 `una run .` prints:
@@ -328,19 +334,19 @@ Reading a field gives the field's label, raised by the label of the record it co
 
 `.len` has the label of the whole it measures, not of its elements. `cost_list(...).len` is public, since the list of costs is public and only its elements are labeled. `renegotiating().len` is confidential, since the whole list is labeled.
 
-Whole values work the same way. Comparing two products with `==`, or interpolating a whole product with `"{product}"`, reads every field, `cost` included. So both results carry the label of the most sensitive field of the kind. (Interpolating a whole record needs edition `0.2`, [chapter 19](/learn/editions/).)
+Whole values work the same way. Comparing two products with `==`, or interpolating a whole product with `"{product}"`, reads every field, `cost` included. So both results carry the label of the most sensitive field of the kind. (Interpolating a whole record needs edition `0.2` or later, [chapter 19](/learn/editions/).)
 
 #### A declared type is a checkpoint
 
-A value may flow into a place with a declared type only if its label is at or below the declared one. Every declared type is such a place: a parameter, a result, a field, and an annotated `let`. Here the annotated `let` of `batch` says `Int`, and the value is confidential:
+A value may flow into a place with a declared type only if its label is at or below the declared one. Every declared type is such a place: a parameter, a result, a field, and an annotated `const`. Here the annotated `const` of `batch` says `Int`, and the value is confidential:
 
 ```diff include="steps/02-label-forms..steps/04-let-flow:src/pricing.una" context="1" title="src/pricing.una"
 --- a/src/pricing.una
 +++ b/src/pricing.una
 @@ -14,3 +14,3 @@
  =
--  let total: confidential Int = item.cents * quantity
-+  let total: Int = item.cents * quantity
+-  const total: confidential Int = item.cents * quantity
++  const total: Int = item.cents * quantity
    total
 ```
 
@@ -348,11 +354,11 @@ A value may flow into a place with a declared type only if its label is at or be
 
 ```text include="steps/04-let-flow/expected/rendered.txt"
 [U4001] Error: `total` is `Int`, and this value is `confidential Int`: a flow from `confidential` to `public`
-    ╭─[ src/pricing.una:15:20 ]
+    ╭─[ src/pricing.una:15:22 ]
     │
- 15 │   let total: Int = item.cents * quantity
-    │                    ──────────┬──────────
-    │                              ╰──────────── `total` is `Int`, and this value is `confidential Int`: a flow from `confidential` to `public`
+ 15 │   const total: Int = item.cents * quantity
+    │                      ──────────┬──────────
+    │                                ╰──────────── `total` is `Int`, and this value is `confidential Int`: a flow from `confidential` to `public`
     │
     │ Note: run `una explain U4001` for an explanation
 ────╯
@@ -367,17 +373,17 @@ Now print the margins themselves, as [Why a program needs labels](#why-a-program
 ```diff include="steps/03-labels..steps/05-leak:src/pricing.una" context="1" title="src/pricing.una"
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -21,2 +21,2 @@
-   let margins = catalog.map(each: margin)
+@@ -23,2 +23,2 @@
+   const margins = catalog.map(each: margin)
 -  @console.print("{margins.len} margins computed")
 +  @console.print("margins: {margins}")
 ```
 
 ```text include="steps/05-leak/expected/rendered.txt#L1-L10"
 [U4003] Error: `@console.print` accepts `public` data, and this argument is `confidential`
-    ╭─[ src/pricing.una:22:18 ]
+    ╭─[ src/pricing.una:24:18 ]
     │
- 22 │   @console.print("margins: {margins}")
+ 24 │   @console.print("margins: {margins}")
     │                  ──────────┬─────────
     │                            ╰─────────── `@console.print` accepts `public` data, and this argument is `confidential`
     │
@@ -419,11 +425,11 @@ First, a line for the buyer's sheet, printed for each product:
 +sheet_line(product: Product) -> Text = "{product.sku}: costs {product.cost}, sells for {product.price}"
 +
  pub main() -> Unit
-@@ -19,3 +22,3 @@
+@@ -21,3 +24,3 @@
    for product in catalog
 -    @console.print(price_tag(product))
 +    @console.print(sheet_line(product))
-   let margins = catalog.map(each: margin)
+   const margins = catalog.map(each: margin)
 ```
 
 :::answer Show the answer
@@ -441,11 +447,11 @@ Second, print each product whole:
 ```diff include="steps/03-labels..steps/07-whole-record:src/pricing.una" context="1" title="src/pricing.una"
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -19,3 +19,3 @@
+@@ -21,3 +21,3 @@
    for product in catalog
 -    @console.print(price_tag(product))
 +    @console.print("on the shelf: {product}")
-   let margins = catalog.map(each: margin)
+   const margins = catalog.map(each: margin)
 ```
 
 :::answer Show the answer
@@ -453,9 +459,9 @@ It does not check:
 
 ```text include="steps/07-whole-record/expected/rendered.txt#L1-L8"
 [U4003] Error: `@console.print` accepts `public` data, and this argument is `confidential`
-    ╭─[ src/pricing.una:20:20 ]
+    ╭─[ src/pricing.una:22:20 ]
     │
- 20 │     @console.print("on the shelf: {product}")
+ 22 │     @console.print("on the shelf: {product}")
     │                    ────────────┬────────────
     │                                ╰────────────── `@console.print` accepts `public` data, and this argument is `confidential`
     │
@@ -501,7 +507,7 @@ pub main() -> Unit
 =
   @files.write("reorder.csv", content: "LAMP-01,20\nDESK-02,5\n")
     if error use unit
-  let list = @files.read("reorder.csv")
+  const list = @files.read("reorder.csv")
     if error use ""
   send_list(list) with @supplier = accepting()
   @console.print("reorder list sent to the supplier")
@@ -587,7 +593,7 @@ pub main() -> Unit
 =
   @files.write("reorder.csv", content: "LAMP-01,20\nDESK-02,5\n")
     if error use unit
-  let list = @files.read("reorder.csv")
+  const list = @files.read("reorder.csv")
     if error use ""
   send_list(list) with @supplier = accepting()
   @console.print("reorder list sent to the supplier")
@@ -597,8 +603,8 @@ Walkthrough:
 
 1. **`accepts internal`.** The supplier's service is one of the store's own systems, so its operation may receive `internal` data. Without the clause it would accept only `public` data, and the call in `send_list` would be U4003.
 2. **`send_list(list: internal Text)`.** The parameter declares the label it receives. `@supplier.submit(list)` checks, because `internal` is at or below `internal`.
-3. **`@files.write(…)` then `@files.read(…)`.** A nightly job would write the list and a morning job read it. Here one program does both, with the grant `files:src:read,write`.
-4. **`let list = @files.read("reorder.csv")`.** `list` is `internal Text`, whatever the file holds, so it is what `send_list` receives.
+3. **`@files.write(…)` then `@files.read(…)`.** A nightly job would write the list and a morning job read it. Here one program does both, with the grant `files "src" read, write` in `ita.una`.
+4. **`const list = @files.read("reorder.csv")`.** `list` is `internal Text`, whatever the file holds, so it is what `send_list` receives.
 5. **`@console.print("reorder list sent to the supplier")`.** The message is a literal, so it is public. Printing `list` here would be U4003.
 :::
 
@@ -647,10 +653,10 @@ A handler of an operation ([chapter 12](/learn/capabilities/#s12-3)) receives wh
 
 The printed line is a literal, and it is still refused. The message gives the reason: the operation body may receive `internal` data, which the print *would reveal*. Whether the line appears is itself a signal, and a handler could print it only for some orders. So a handler of an operation that accepts `internal` data may not print at all. A fake that does nothing, fails, or returns fixed values stays valid.
 
-#### Examples are not sinks
+#### Tests are not sinks
 
 > [!NOTE]
-> `expect` lines of examples are not sinks. An example may compare a `secret` result with a value, and in a package of edition `0.2`, `una test .` prints it in full when the example fails, since a test is the author looking at their own data. (Edition `0.1` hides the labeled fields of a result as `<redacted:level>`, [chapter 19](/learn/editions/).) The `do` line is checked like any other code: an example can observe a secret, but cannot send it anywhere the program itself could not.
+> `expect` lines of tests are not sinks. A test may compare a `secret` result with a value, and in a package of edition `0.5`, `una test .` prints it in full when the test fails, since a test is the author looking at their own data. (Edition `0.1` hides the labeled fields of a result as `<redacted:level>`, [chapter 19](/learn/editions/).) The `do` line is checked like any other code: a test can observe a secret, but cannot send it anywhere the program itself could not.
 
 ### Raising a ceiling, or sending less
 
@@ -695,7 +701,7 @@ opted_out(address: secret Text, list: List[internal Hashed]) -> secret Bool
   uses @keys: Keys[hmac]
   fails KeyError
 =
-  let hashed = @keys.hmac(key_name: "optout", data: address)
+  const hashed = @keys.hmac(key_name: "optout", data: address)
     if error pass
   list.filter(keep: fn(entry) -> entry == hashed).len > 0
 ```
@@ -709,7 +715,7 @@ opted_out(address: secret Text, list: List[internal Hashed]) -> secret Bool
 
 **It keeps the label of what it hashed.** Hashing does not lower a label. The hash of a `secret` address is `secret`, and a public answer computed from it is U4001, as [Check yourself: sinks and keyed hashes](#check-yourself-sinks-and-keyed-hashes) shows. To send a hash where its label may not go, release it through a policy ([section 17.5](#s17-5)).
 
-**Only `==` and `!=`.** A `Hashed` cannot be interpolated, so its bytes never reach a text. Add `let shown: secret Text = "hash {hashed}"` to `opted_out`:
+**Only `==` and `!=`.** A `Hashed` cannot be interpolated, so its bytes never reach a text. Add `const shown: secret Text = "hash {hashed}"` to `opted_out`:
 
 ```text include="steps/12-hash-text/expected/rendered.txt#L1"
 [U2001] Error: interpolation writes values that hold no function and no `Hashed`, and this value is a `Hashed`
@@ -723,35 +729,37 @@ opted_out(address: secret Text, list: List[internal Hashed]) -> secret Bool
 
 #### Testing it with a stand-in
 
-To run `hmac`, `una run` needs the grant `keys:<file>`, which names the file of keys the host reads. The steps of this book run with no keys, so `main` here prints only a line, and examples check `opted_out` with a stand-in for the host:
+To run `hmac`, `una run` needs the grant `keys "<file>"` in `ita.una`, which names the file of keys the host reads. The steps of this book run with no keys, so `main` here prints only a line, and tests check `opted_out` with a stand-in for the host:
 
-```una include="steps/11-hashed/src/optout.una#L15-L28" title="steps/11-hashed/src/optout.una" caption="the stand-in and the examples"
+```una include="steps/11-hashed/src/optout.una#L15-L30" title="steps/11-hashed/src/optout.una" caption="the stand-in and the tests"
 --- A stand-in for the key service, for the examples: one address hashes to the seed 1, and
 --- every other address to the seed 2.
 handler fake_keys() for Keys
-  op hmac(key_name, data) = if data == "opted-out@example.invalid" then fake_hash(1) else fake_hash(2)
+  op hmac(key_name,
+    data
+  ) = if data == "opted-out@example.invalid" then fake_hash(1) else fake_hash(2)
 
-example "an address on the list is found"
+test "an address on the list is found"
   given @keys = fake_keys()
   do opted_out("opted-out@example.invalid", list: [fake_hash(1)])
   expect result == true
 
-example "an address that is not on the list is not found"
+test "an address that is not on the list is not found"
   given @keys = fake_keys()
   do opted_out("subscribed@example.invalid", list: [fake_hash(1)])
   expect result == false
 ```
 
 - **`fake_keys`** is a handler of `Keys`, a host capability, written as a fake of a host capability is in [chapter 14](/learn/testing/#a-fake-of-a-host-capability). It makes hashes with `fake_hash(seed)`, from the standard module `std.testing`, which the file imports with `import std.testing (fake_hash)`. The **seed** is a number that picks which fake hash you get: the same seed always gives the same hash, so `fake_hash(1)` stands for the hash of the listed address.
-- **`given @keys = fake_keys()`** installs the handler for one example only. [Section 14.3](/learn/testing/#s14-3) teaches `given` and fakes in full.
+- **`given @keys = fake_keys()`** installs the handler for one test only. [Section 14.3](/learn/testing/#s14-3) teaches `given` and fakes in full.
 
-**Only in examples.** A function of `std.testing` may be called only in example lines and in handlers that only `given` installs, so fake hashes never reach a real run. Install `fake_keys` in `main`, with `with` and the clause that handles a `KeyError`:
+**Only in tests.** A function of `std.testing` may be called only in the lines of a test and in handlers that only `given` installs, so fake hashes never reach a real run. Install `fake_keys` in `main`, with `with` and the clause that handles a `KeyError`:
 
 ```una include="steps/14-hash-fake-in-main/src/optout.una#main" title="steps/14-hash-fake-in-main/src/optout.una"
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let found = opted_out("opted-out@example.invalid", list: []) with @keys = fake_keys()
+  const found = opted_out("opted-out@example.invalid", list: []) with @keys = fake_keys()
     if error use false
   @console.print("checked")
 ```
@@ -759,16 +767,16 @@ pub main() -> Unit
 `una check .` refuses the binding:
 
 ```text include="steps/14-hash-fake-in-main/expected/rendered.txt#L1"
-[U3015] Error: this `with` binding installs a handler that uses `std.testing`, which only `given` lines of examples may install
+[U3015] Error: this `with` binding installs a handler that uses `std.testing`, which only `given` lines of tests may install
 ```
 
 `una test .` prints:
 
 ```text include="steps/11-hashed/expected/commands/test.txt#L2-L5"
-example optout "an address on the list is found" ... ok
-example optout "an address that is not on the list is not found" ... ok
+test optout "an address on the list is found" ... ok
+test optout "an address that is not on the list is not found" ... ok
 
-2 examples: 2 passed, 0 failed
+2 tests: 2 passed, 0 failed
 ```
 
 Use a keyed hash to recognize or match a value without keeping it, such as a do-not-mail list or a list of addresses already seen. Do not hash a value you need back: nothing turns a `Hashed` into the text it came from.
@@ -873,7 +881,7 @@ badge(spent: confidential Int) -> confidential Text = if spent >= 50000 then "go
 points(spent: confidential Int, cents: Int) -> confidential Int
 =
   if spent >= 50000
-    let doubled = cents / 50
+    const doubled = cents / 50
     doubled
   else
     cents / 100
@@ -903,7 +911,7 @@ Whether an `Option` ([chapter 7](/learn/failure/#s7-1)) is `None` is information
 --- `if none use` on a labeled `Option`: what a customer spent, or 0 for a new customer.
 spending(found: confidential Option[Int]) -> confidential Int
 =
-  let spent = found
+  const spent = found
     if none use 0
   spent
 ```
@@ -916,7 +924,7 @@ A `for` loop ([chapter 9](/learn/loops/#s9-1)) decides something too: how many t
 --- A `for` loop over a labeled list: what a customer spent over several purchases.
 total_spent(purchases: confidential List[Int]) -> confidential Int
 =
-  let edit total: confidential Int = 0
+  var total: confidential Int = 0
   for cents in purchases
     total = total + cents
   total
@@ -924,13 +932,13 @@ total_spent(purchases: confidential List[Int]) -> confidential Int
 --- A `for` loop over a labeled range: the stamps on a card, 10 for each visit.
 stamps(visits: confidential Int) -> confidential Int
 =
-  let edit earned: confidential Int = 0
+  var earned: confidential Int = 0
   for visit in 1..visits
     earned = earned + 10
   earned
 ```
 
-`total` and `earned` are editable names, accumulators that each turn updates ([chapter 9](/learn/loops/#s9-2)). An editable name keeps the label it was declared with, so each one is declared with the label the loop gives it: `let edit total: confidential Int = 0`. Without that label, `total` would be a public `Int`, and the update inside the loop would be U4001.
+`total` and `earned` are made with `var`: they are accumulators that each turn updates ([chapter 9](/learn/loops/#s9-2)). A `var` keeps the label it was declared with, so each one is declared with the label the loop gives it: `var total: confidential Int = 0`. Without that label, `total` would be a public `Int`, and the update inside the loop would be U4001.
 
 A loop over a list whose elements alone are labeled, such as the catalog of [step 03](#a-catalog-with-a-confidential-cost), a `List[Product]` with a confidential field, runs at the program counter it had: how many products there are is public. Each element still carries its own labels. The prelude's `map`, `filter` and `fold` follow the same rule as a loop: the function they call once per element runs under the label of the whole list.
 
@@ -967,43 +975,43 @@ The mark "the labeled condition" points at `purchases`, after `in`: the list dec
 
 #### Running the branch forms
 
-The examples look at each labeled result:
+The tests look at each labeled result:
 
-```una include="steps/17-pc-forms/src/loyalty.una#L54-L76" title="steps/17-pc-forms/src/loyalty.una" caption="the examples"
-example "a customer who spent 720.00 gets the gold badge"
+```una include="steps/17-pc-forms/src/loyalty.una#L54-L76" title="steps/17-pc-forms/src/loyalty.una" caption="the tests"
+test "a customer who spent 720.00 gets the gold badge"
   do badge(72000)
   expect result == "gold"
 
-example "a gold customer earns double points"
+test "a gold customer earns double points"
   do points(72000, cents: 5000)
   expect result == 100
 
-example "a silver customer gets 5 percent off"
+test "a silver customer gets 5 percent off"
   do discount(Silver)
   expect result == 5
 
-example "a new customer has spent nothing"
+test "a new customer has spent nothing"
   do spending(None)
   expect result == 0
 
-example "three purchases add up"
+test "three purchases add up"
   do total_spent([2100, 4990, 12600])
   expect result == 19690
 
-example "a customer with 3 visits has 30 stamps"
+test "a customer with 3 visits has 30 stamps"
   do stamps(3)
   expect result == 30
 ```
 
 ```text include="steps/17-pc-forms/expected/commands/test.txt#L2-L9"
-example loyalty "a customer who spent 720.00 gets the gold badge" ... ok
-example loyalty "a gold customer earns double points" ... ok
-example loyalty "a silver customer gets 5 percent off" ... ok
-example loyalty "a new customer has spent nothing" ... ok
-example loyalty "three purchases add up" ... ok
-example loyalty "a customer with 3 visits has 30 stamps" ... ok
+test loyalty "a customer who spent 720.00 gets the gold badge" ... ok
+test loyalty "a gold customer earns double points" ... ok
+test loyalty "a silver customer gets 5 percent off" ... ok
+test loyalty "a new customer has spent nothing" ... ok
+test loyalty "three purchases add up" ... ok
+test loyalty "a customer with 3 visits has 30 stamps" ... ok
 
-6 examples: 6 passed, 0 failed
+6 tests: 6 passed, 0 failed
 ```
 
 ### A fee decided by a branch
@@ -1107,10 +1115,10 @@ free_shipping_code(spent: confidential Int) -> confidential Option[Text] = if sp
 ```
 
 ```text include="steps/21-labeled-answer/expected/commands/test.txt#L2-L5"
-example shipping "a loyal customer has a code" ... ok
-example shipping "another customer has none" ... ok
+test shipping "a loyal customer has a code" ... ok
+test shipping "another customer has none" ... ok
 
-2 examples: 2 passed, 0 failed
+2 tests: 2 passed, 0 failed
 ```
 
 The caller receives the answer with its label, and decides what to do with it under the same rules. It may send it to a place that accepts `confidential` data, such as the payment provider, and may not branch on it to fail.
@@ -1284,7 +1292,9 @@ handler discarding() for Analytics
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let route = [Stop(order: "A-1001", city: "Recife", phone: "+55 81 5550 0101"), Stop(order: "A-1002", city: "Olinda", phone: "+55 81 5550 0102")]
+  const route = [Stop(order: "A-1001", city: "Recife", phone: "+55 81 5550 0101"),
+    Stop(order: "A-1002", city: "Olinda", phone: "+55 81 5550 0102")
+  ]
   book_route(route) with @courier = accepting(), @analytics = discarding()
   @console.print("route booked and recorded")
 ```
@@ -1299,25 +1309,25 @@ It checks, and every customer's phone number now sits in the analytics records. 
 
 ### How to write categories
 
-#### Declaring them in `una.toml`
+#### Declaring them in `ita.una`
 
-A package declares its categories in `una.toml`, under the table `[labels]`, as a list of names:
+A package declares its categories in the `labels` section of `ita.una`, one name per line:
 
-```toml include="steps/26-categories/una.toml" title="steps/26-categories/una.toml"
-[package]
-name = "courier"
-version = "0.1.0"
-edition = "0.2"
+```una include="steps/26-categories/ita.una" title="steps/26-categories/ita.una"
+ita courier
+  version 0.1.0
+  edition 0.5
 
-[labels]
-categories = ["PII"]
+labels
+  PII
 
-[run]
-entry = "courier"
-grants = ["console"]
+run
+  entry courier
+  grants
+    console
 ```
 
-A category's name is written in UpperCamelCase: it starts with a capital letter, and each word in it does too, such as `PII` or `Location`. Any other name, such as `pii`, is U1005.
+A category's name is written in UpperCamelCase: it starts with a capital letter, and each word in it does too, such as `PII` or `Location`. Any other name, such as `pii`, is refused: U7008 in the `labels` section, and U0101 in a label in the code.
 
 #### On a type
 
@@ -1364,9 +1374,11 @@ handler accepting() for Courier
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let route = [Stop(order: "A-1001", city: "Recife", phone: "+55 81 5550 0101"), Stop(order: "A-1002", city: "Olinda", phone: "+55 81 5550 0102")]
+  const route = [Stop(order: "A-1001", city: "Recife", phone: "+55 81 5550 0101"),
+    Stop(order: "A-1002", city: "Olinda", phone: "+55 81 5550 0102")
+  ]
   book_route(route) with @courier = accepting()
-  let board = cities(route).join(separator: ", ")
+  const board = cities(route).join(separator: ", ")
   @console.print("route booked: {board}")
 ```
 
@@ -1410,7 +1422,7 @@ The levels match, and the category does not. Personal data never loses its categ
 
 #### Combining values joins categories
 
-When values combine, the result takes the higher level and every category of either. Declare a second category, `Location`, for the door of each stop, and send the courier the phone and the door in one text:
+When values combine, the result takes the higher level and every category of either. Declare a second category, `Location`, on a line of its own in the `labels` section, for the door of each stop, and send the courier the phone and the door in one text:
 
 ```diff include="steps/26-categories..steps/28-two-categories:src/courier.una" context="1" title="src/courier.una"
 --- a/src/courier.una
@@ -1429,10 +1441,14 @@ When values combine, the result takes the higher level and every category of eit
 -    @courier.book(stop.order, phone: stop.phone)
 +    @courier.book(stop.order, phone: "{stop.phone}, {stop.door}")
  
-@@ -31,3 +32,3 @@
+@@ -31,5 +32,5 @@
  =
--  let route = [Stop(order: "A-1001", city: "Recife", phone: "+55 81 5550 0101"), Stop(order: "A-1002", city: "Olinda", phone: "+55 81 5550 0102")]
-+  let route = [Stop(order: "A-1001", city: "Recife", phone: "+55 81 5550 0101", door: "Rua do Sol 10"), Stop(order: "A-1002", city: "Olinda", phone: "+55 81 5550 0102", door: "Rua da Aurora 5")]
+-  const route = [Stop(order: "A-1001", city: "Recife", phone: "+55 81 5550 0101"),
+-    Stop(order: "A-1002", city: "Olinda", phone: "+55 81 5550 0102")
+-  ]
++  const route = [Stop(order: "A-1001", city: "Recife", phone: "+55 81 5550 0101",
++      door: "Rua do Sol 10"
++    ), Stop(order: "A-1002", city: "Olinda", phone: "+55 81 5550 0102", door: "Rua da Aurora 5")]
    book_route(route) with @courier = accepting()
 ```
 
@@ -1449,7 +1465,7 @@ The text joins `secret[PII]` and `confidential[Location]` into `secret[Location,
 
 #### A category must be declared
 
-A category that `[labels] categories` does not declare is U4007. A misspelled category cannot create a new, unchecked kind of data:
+A category that the `labels` section of `ita.una` does not declare is U4007. A misspelled category cannot create a new, unchecked kind of data:
 
 ```diff include="steps/26-categories..steps/29-misspelled:src/courier.una" context="1" title="src/courier.una"
 --- a/src/courier.una
@@ -1470,7 +1486,7 @@ A category that `[labels] categories` does not declare is U4007. A misspelled ca
    │                  ╰─── label category `PIl` is not declared in `[labels] categories` of `una.toml`
 ```
 
-The help line offers the declared name that is closest, and `una fix .` applies it.
+The message names `[labels] categories` of `una.toml`, the manifest of editions before `0.4`; in this package, it means the `labels` section of `ita.una`. The help line offers the declared name that is closest, and `una fix .` applies it.
 
 #### Dropping a category takes a policy
 
@@ -1540,17 +1556,17 @@ The reorder list of [section 17.2](#s17-2) is `internal`. The report wants only 
 @@ -12,2 +10,3 @@
      if error use ""
 -  @console.print("{line_count(list)} SKUs to reorder")
-+  let count: Int = list.split(on: "\n").filter(keep: fn(line) -> line.len > 0).len
++  const count: Int = list.split(on: "\n").filter(keep: fn(line) -> line.len > 0).len
 +  @console.print("{count} SKUs to reorder")
 ```
 
 ```text include="steps/32-unreleased-count/expected/rendered.txt#L1-L6"
 [U4001] Error: `count` is `Int`, and this value is `internal Int`: a flow from `internal` to `public`
-    ╭─[ src/reorder.una:11:20 ]
+    ╭─[ src/reorder.una:11:22 ]
     │
- 11 │   let count: Int = list.split(on: "\n").filter(keep: fn(line) -> line.len > 0).len
-    │                    ───────────────────────────────┬───────────────────────────────
-    │                                                   ╰───────────────────────────────── `count` is `Int`, and this value is `internal Int`: a flow from `internal` to `public`
+ 11 │   const count: Int = list.split(on: "\n").filter(keep: fn(line) -> line.len > 0).len
+    │                      ───────────────────────────────┬───────────────────────────────
+    │                                                     ╰───────────────────────────────── `count` is `Int`, and this value is `internal Int`: a flow from `internal` to `public`
 ```
 
 The count is computed from the list, so it is `internal`, and the annotation says `Int`, which is `public`. The checker is right: a count is something about the list. Here it is also a harmless thing to show, and the program has no way to say so. If any line could lower a label, every label would be only as strong as the least careful line of the program. A policy puts each release in one place, with a reason, where a reviewer can find it.
@@ -1594,20 +1610,21 @@ They are not checked against the code: they are for people. The build report pri
 
 ### Trusted modules
 
-A policy may live only in a **trusted module**: a module whose code the guarantee relies on, and which a reviewer reads with care. A module is trusted only when it says so twice: `trusted module` in its header, and its name under `[trusted] modules` in `una.toml`:
+A policy may live only in a **trusted module**: a module whose code the guarantee relies on, and which a reviewer reads with care. A module is trusted only when it says so twice: `trusted module` in its header, and its name on a line of the `trusted` section of `ita.una`:
 
-```toml include="steps/31-policy/una.toml" title="steps/31-policy/una.toml"
-[package]
-name = "reorder"
-version = "0.1.0"
-edition = "0.2"
+```una include="steps/31-policy/ita.una" title="steps/31-policy/ita.una"
+ita reorder
+  version 0.1.0
+  edition 0.5
 
-[trusted]
-modules = ["release"]
+trusted
+  release
 
-[run]
-entry = "reorder"
-grants = ["console", "files:src:read,write"]
+run
+  entry reorder
+  grants
+    console
+    files "src" read, write
 ```
 
 The rest of a trusted module's code is checked as usual. Only the bodies of its `via` functions are not checked for labels ([Inside `via`, labels are not checked](#inside-via-labels-are-not-checked)).
@@ -1627,7 +1644,7 @@ pub main() -> Unit
 =
   @files.write("reorder.csv", content: "LAMP-01,20\nDESK-02,5\n")
     if error use unit
-  let list = @files.read("reorder.csv")
+  const list = @files.read("reorder.csv")
     if error use ""
   @console.print("{line_count(list)} SKUs to reorder")
 ```
@@ -1655,7 +1672,7 @@ tcb:
 out of model: timing, termination and divergence, resource consumption and allocation, stack exhaustion, external systems beyond declared signatures, races between the check and the use of a file path, hard links, order of effects across concurrent tasks, the time of a host stop, interference of the host's load with the timing of an expression, uncatchable termination, waits at limits and at `start`, which branch of `first of` wins, beyond its label
 ```
 
-- **`information:`** lists every call of a policy, with its place, its purpose and its owner. Two calls are in the policy's examples, in `release.una`, and one in `main`.
+- **`information:`** lists every call of a policy, with its place, its purpose and its owner. Two calls are in the policy's tests, in `release.una`, and one in `main`.
 - **`tcb:`**, the *trusted computing base*, lists the code the guarantee trusts. `trusted modules: release (19 lines)` is the code a reviewer must read line by line.
 - **`out of model:`** lists what the guarantee does not cover, such as timing and termination ([What the checker promises](#what-the-checker-promises)).
 
@@ -1673,19 +1690,19 @@ A policy call is allowed only where the program counter is at or below the polic
 @@ -12,2 +12,3 @@
      if error use ""
 -  @console.print("{line_count(list)} SKUs to reorder")
-+  let shown = if list.len > 0 then line_count(list) else 0
++  const shown = if list.len > 0 then line_count(list) else 0
 +  @console.print("{shown} SKUs to reorder")
 ```
 
 ```text include="steps/33-release-under-branch/expected/rendered.txt#L1-L8"
 [U4002] Error: policy `line_count` lowers data to `public`, and it is called under an `internal` condition, which its result would reveal
-    ╭─[ src/reorder.una:13:36 ]
+    ╭─[ src/reorder.una:13:38 ]
     │
- 13 │   let shown = if list.len > 0 then line_count(list) else 0
-    │                  ──────┬─────      ────────┬───────
-    │                        ╰───────────────────────────── the labeled condition
-    │                                            │
-    │                                            ╰───────── policy `line_count` lowers data to `public`, and it is called under an `internal` condition, which its result would reveal
+ 13 │   const shown = if list.len > 0 then line_count(list) else 0
+    │                    ──────┬─────      ────────┬───────
+    │                          ╰───────────────────────────── the labeled condition
+    │                                              │
+    │                                              ╰───────── policy `line_count` lowers data to `public`, and it is called under an `internal` condition, which its result would reveal
 ```
 
 `list.len > 0` is `internal`, so the call runs under an `internal` condition, and U4002 points at both. The second diagnostic of the same run, U4003 at the print, follows from the first: `shown` was chosen by the condition. Call each release to `public` on a path that public data alone decides. A policy whose `to` keeps a label, such as `internal Int`, may be called under a branch on data up to that label.
@@ -1704,18 +1721,18 @@ Remove `trusted` from the header of `release`:
 @@ -11,9 +11 @@
  count_lines(list: internal Text) -> Int = list.split(on: "\n").filter(keep: fn(line) -> line.len > 0).len
 -
--example "a list of two SKUs has two lines"
+-test "a list of two SKUs has two lines"
 -  do line_count("LAMP-01,20\nDESK-02,5\n")
 -  expect result == 2
 -
--example "a list of three SKUs, with a blank line between two of them"
+-test "a list of three SKUs, with a blank line between two of them"
 -  do line_count("LAMP-01,20\n\nMUG-03,40\nDESK-02,5")
 -  expect result == 3
 ```
 
 ```text include="steps/34-untrusted-header/expected/diagnostics.txt"
+error U7005 at ita.una:6:3: the `trusted` section lists `release`, whose header does not say `trusted module`
 error U4004 at src/release.una:4:12: policy `line_count` is declared in module `release`, which is not trusted
-error U7005 at una.toml:7:12: [trusted] modules lists `release`, whose header does not say `trusted module`
 ```
 
 Two diagnostics, one for each half of the double declaration. U4004 says the policy is in a module that is not trusted. U7005 says the manifest lists a module whose header does not agree. Both halves must say `trusted`.
@@ -1750,12 +1767,12 @@ The `via` function must be private, used only through its policy, of the same ty
 
 | Code | Typical cause | Usual repair |
 | --- | --- | --- |
-| U4001 | A value flowing into a declared type with a lower label: a return, a parameter, a field, an annotated `let` | Raise the declared label, or lower the value through a policy |
+| U4001 | A value flowing into a declared type with a lower label: a return, a parameter, a field, an annotated `const` | Raise the declared label, or lower the value through a policy |
 | U4002 | A failure, or a call that may fail or act, under a branch on labeled data; a policy call under a branch on data above its `to` label | Return a labeled value instead of failing, or release before the branch |
 | U4003 | An argument of an operation above the operation's `accepts`, or an operation under a branch on data above it | Send less, or send it to a place that accepts it, or act outside the branch |
 | U4004 | A policy in a module that is not trusted | Move it into a trusted module |
 | U4005 | A policy whose `via` function is public, used directly, of the wrong types, or has a `requires` clause | Make `via` private, match the types, drop `requires`, and call the policy |
-| U4007 | A category that `una.toml` does not declare | Declare it, or correct its name |
+| U4007 | A category that the `labels` section of `ita.una` does not declare | Declare it, or correct its name |
 
 ### Check yourself: policies
 
@@ -1788,34 +1805,34 @@ No:
 The body is the same as `count_lines` in `release.una`, but here it is an ordinary function, so its labels are checked: a count of an `internal` list is `internal`, and the header says `Int`. Only a `via` function, reached through a policy of a trusted module, may lower a label.
 :::
 
-Second, a detail of this policy. `release.una` ends with two examples of the policy. The second gives it a list with a blank line between two SKUs:
+Second, a detail of this policy. `release.una` ends with two tests of the policy. The second gives it a list with a blank line between two SKUs:
 
 ```una include="steps/31-policy/src/release.una#L17-L19" title="steps/31-policy/src/release.una"
-example "a list of three SKUs, with a blank line between two of them"
+test "a list of three SKUs, with a blank line between two of them"
   do line_count("LAMP-01,20\n\nMUG-03,40\nDESK-02,5")
   expect result == 3
 ```
 
-What does `line_count` return for that text, and does the example pass?
+What does `line_count` return for that text, and does the test pass?
 
 :::answer Show the answer
-It returns 3, and the example passes:
+It returns 3, and the test passes:
 
 ```text include="steps/31-policy/expected/commands/test.txt#L2-L5"
-example release "a list of two SKUs has two lines" ... ok
-example release "a list of three SKUs, with a blank line between two of them" ... ok
+test release "a list of two SKUs has two lines" ... ok
+test release "a list of three SKUs, with a blank line between two of them" ... ok
 
-2 examples: 2 passed, 0 failed
+2 tests: 2 passed, 0 failed
 ```
 
-`count_lines` splits the text at each line break, which gives four pieces, one of them empty, then keeps only the pieces that are not empty. A blank line is not a SKU, so it is not counted. That is a choice of the `via` function, and an example is how you pin it down: the checker does not look inside `via`.
+`count_lines` splits the text at each line break, which gives four pieces, one of them empty, then keeps only the pieces that are not empty. A blank line is not a SKU, so it is not counted. That is a choice of the `via` function, and a test is how you pin it down: the checker does not look inside `via`.
 :::
 
 ## 17.6 Day-to-day: shipping notices with labels
 
 ### What changes from chapter 12
 
-Now the service from [chapter 12](/learn/capabilities/#s12-5), with the customers' data labeled. Four changes make it safe: labels on the fields of `Customer`, an `accepts` clause on `Mailer`, a label on the result of `notice`, and a policy in a new trusted module, `privacy`, which `notices.una` imports and `notify` calls. The doc comments of `Customer`, `Mailer`, `notice` and `notify` change to say so. The rest of the code is chapter 12's, and so are its examples, with one expected value changed and two examples added for the policy ([section 17.7](#s17-7)). Each part below says what it is for, and which idea of this chapter it uses.
+Now the service from [chapter 12](/learn/capabilities/#s12-5), with the customers' data labeled. Four changes make it safe: labels on the fields of `Customer`, an `accepts` clause on `Mailer`, a label on the result of `notice`, and a policy in a new trusted module, `privacy`, which `notices.una` imports and `notify` calls. The doc comments of `Customer`, `Mailer`, `notice` and `notify` change to say so. The rest of the code is chapter 12's, and so are its tests, with one expected value changed and two tests added for the policy ([section 17.7](#s17-7)). Each part below says what it is for, and which idea of this chapter it uses.
 
 ### Labels on the data
 
@@ -1846,9 +1863,11 @@ pub capability Mailer
 
 The text of the notice interpolates the customer's name, so it joins the name's label: its result is `secret[PII] Text` ([How labels follow data](#how-labels-follow-data)). Only the mail service, which accepts that label, receives it.
 
-```una include="day-to-day/src/notices.una#notice" title="day-to-day/src/notices.una"
+```una include="day-to-day/src/notices.una#L35-L38" title="day-to-day/src/notices.una"
 --- The text of a shipping notice. It holds the customer's name, so it carries the name's label.
-pub notice(customer: Customer, shipment: Shipment) -> secret[PII] Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
+pub notice(customer: Customer,
+  shipment: Shipment
+) -> secret[PII] Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
 ```
 
 ### The leak the checker stops
@@ -1858,7 +1877,7 @@ In chapter 12, `notify` returned the address it wrote to, and the log printed it
 ```diff include="day-to-day..steps/36-leak-2:src/notices.una" context="1" title="src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -37,5 +37,4 @@
+@@ -39,5 +39,4 @@
  
 ---- Finds the customer of a shipment and emails them the notice. Returns the masked address,
 ---- which the log may show.
@@ -1866,12 +1885,12 @@ In chapter 12, `notify` returned the address it wrote to, and the log printed it
 +--- Finds the customer of a shipment and emails them the notice. Returns the address.
 +pub notify(shipment: Shipment) -> secret[PII] Text
    uses @customers: Customers[find]
-@@ -52,3 +51,3 @@
+@@ -56,3 +55,3 @@
        if error fail MailDown
 -    masked_email(customer.email)
 +    customer.email
  
-@@ -64,3 +63,3 @@
+@@ -68,3 +67,3 @@
  --- One line of the dispatch log.
 -pub log_line(shipment: Shipment, outcome: Result[Text, NoticeError]) -> Text
 +pub log_line(shipment: Shipment, outcome: Result[secret[PII] Text, NoticeError]) -> secret[PII] Text
@@ -1880,9 +1899,9 @@ In chapter 12, `notify` returned the address it wrote to, and the log printed it
 
 ```text include="steps/36-leak-2/expected/rendered.txt#L1-L6"
 [U4003] Error: `@log.print` accepts `public` data, and this argument is `secret[PII]`
-    ╭─[ src/notices.una:78:16 ]
+    ╭─[ src/notices.una:82:16 ]
     │
- 78 │     @log.print(log_line(shipment, outcome: outcome))
+ 82 │     @log.print(log_line(shipment, outcome: outcome))
     │                ──────────────────┬─────────────────
     │                                  ╰─────────────────── `@log.print` accepts `public` data, and this argument is `secret[PII]`
 ```
@@ -1906,11 +1925,11 @@ pub policy masked_email
 
 mask_email(address: secret[PII] Text) -> public Text
 =
-  let parts = address.split(on: "@")
+  const parts = address.split(on: "@")
   if parts.len != 2 or address.len < 3
     "(hidden)"
   else
-    let domain = parts.at(index: 1)
+    const domain = parts.at(index: 1)
       if none use ""
     "{address.slice(start: 0, end: 1)}***@{domain}"
 ```
@@ -1925,13 +1944,15 @@ pub notify(shipment: Shipment) -> Text
   uses @mailer: Mailer[send]
   fails NoticeError
 =
-  let customer = @customers.find(shipment.customer)
+  const customer = @customers.find(shipment.customer)
     if error fail DirectoryDown
     if none fail UnknownCustomer(id: shipment.customer)
   if not customer.wants_notices
     fail OptedOut(id: customer.id)
   else
-    @mailer.send(customer.email, subject: "Order {shipment.order} has shipped", body: notice(customer, shipment: shipment))
+    @mailer.send(customer.email, subject: "Order {shipment.order} has shipped",
+      body: notice(customer, shipment: shipment)
+    )
       if error fail MailDown
     masked_email(customer.email)
 ```
@@ -1942,30 +1963,30 @@ The call of the policy obeys the program counter too. `masked_email` releases to
 
 ### The manifest
 
-The manifest declares the category, so that `secret[PII]` is allowed ([section 17.4](#s17-4)), and the trusted module, so that `privacy` may hold a policy ([section 17.5](#s17-5)):
+The manifest, `ita.una`, declares the category in its `labels` section, so that `secret[PII]` is allowed ([section 17.4](#s17-4)), and the trusted module in its `trusted` section, so that `privacy` may hold a policy ([section 17.5](#s17-5)):
 
-```toml include="day-to-day/una.toml" title="day-to-day/una.toml"
-[package]
-name = "notices"
-version = "0.1.0"
-edition = "0.2"
+```una include="day-to-day/ita.una" title="day-to-day/ita.una"
+ita notices
+  version 0.1.0
+  edition 0.5
 
-[labels]
-categories = ["PII"]
+labels
+  PII
 
-[trusted]
-modules = ["privacy"]
+trusted
+  privacy
 
-[run]
-entry = "notices"
-grants = ["console"]
+run
+  entry notices
+  grants
+    console
 ```
 
 ### Running it
 
-`una run .` prints the log shown in [What you'll build](#what-youll-build). `una report .` lists every call of `privacy.masked_email` under `information`, with its place, purpose and owner: the one in `notify`, and the two in the policy's examples ([section 17.7](#s17-7)). It lists `privacy` under `tcb`, with its line count, as the code the guarantee trusts. `dispatch`, `log_line`, `reason`, `main`, the kinds `Shipment`, `ServiceError` and `NoticeError`, and the handlers `directory`, `outbox`, `mail_down` and `directory_down` are those of chapter 12, unchanged.
+`una run .` prints the log shown in [What you'll build](#what-youll-build). `una report .` lists every call of `privacy.masked_email` under `information`, with its place, purpose and owner: the one in `notify`, and the two in the policy's tests ([section 17.7](#s17-7)). It lists `privacy` under `tcb`, with its line count, as the code the guarantee trusts. `dispatch`, `log_line`, `reason`, `main`, the kinds `Shipment`, `ServiceError` and `NoticeError`, and the handlers `directory`, `outbox`, `mail_down` and `directory_down` are those of chapter 12, unchanged.
 
-So the whole change to chapter 12's program is: one `import` line, three labels (on `name`, on `email` and on the result of `notice`), one `accepts` clause, one call of a policy in `notify`, the doc comments of `Customer`, `Mailer`, `notice` and `notify`, a module of 19 lines, and in the examples, the address the first one expects and two examples of the policy. In exchange, a later change outside the trusted module that prints a name or an address fails `una check` instead of reaching the log. The `via` functions are the exception: their labels are not checked ([section 17.5](#s17-5)). A reviewer who wants to know what personal data leaves the program reads the `accepts` clauses and the trusted module, line by line, and not every other line.
+So the whole change to chapter 12's program is: one `import` line, three labels (on `name`, on `email` and on the result of `notice`), one `accepts` clause, one call of a policy in `notify`, the doc comments of `Customer`, `Mailer`, `notice` and `notify`, a module of 19 lines, and in the tests, the address the first one expects and two tests of the policy. In exchange, a later change outside the trusted module that prints a name or an address fails `una check` instead of reaching the log. The `via` functions are the exception: their labels are not checked ([section 17.5](#s17-5)). A reviewer who wants to know what personal data leaves the program reads the `accepts` clauses and the trusted module, line by line, and not every other line.
 
 ### The whole program
 
@@ -2007,7 +2028,9 @@ pub capability Mailer
     accepts secret[PII]
 
 --- The text of a shipping notice. It holds the customer's name, so it carries the name's label.
-pub notice(customer: Customer, shipment: Shipment) -> secret[PII] Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
+pub notice(customer: Customer,
+  shipment: Shipment
+) -> secret[PII] Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
 
 --- Finds the customer of a shipment and emails them the notice. Returns the masked address,
 --- which the log may show.
@@ -2016,13 +2039,15 @@ pub notify(shipment: Shipment) -> Text
   uses @mailer: Mailer[send]
   fails NoticeError
 =
-  let customer = @customers.find(shipment.customer)
+  const customer = @customers.find(shipment.customer)
     if error fail DirectoryDown
     if none fail UnknownCustomer(id: shipment.customer)
   if not customer.wants_notices
     fail OptedOut(id: customer.id)
   else
-    @mailer.send(customer.email, subject: "Order {shipment.order} has shipped", body: notice(customer, shipment: shipment))
+    @mailer.send(customer.email, subject: "Order {shipment.order} has shipped",
+      body: notice(customer, shipment: shipment)
+    )
       if error fail MailDown
     masked_email(customer.email)
 
@@ -2049,7 +2074,7 @@ pub dispatch(shipments: List[Shipment]) -> Unit
   uses @log: Console[print]
 =
   for shipment in shipments
-    let outcome = attempt notify(shipment)
+    const outcome = attempt notify(shipment)
     @log.print(log_line(shipment, outcome: outcome))
 
 --- A directory held in memory, for this run and for tests.
@@ -2071,109 +2096,125 @@ handler directory_down() for Customers
 --- The customers of this run and of the examples. Every address is fictional.
 pub sample_customers() -> Map[Text, Customer]
 =
-  let c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true)
-  let c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid", wants_notices: true)
-  let c21 = Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid", wants_notices: false)
-  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id, value: c21)
+  const c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
+    wants_notices: true
+  )
+  const c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid",
+    wants_notices: true
+  )
+  const c21 = Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid",
+    wants_notices: false
+  )
+  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id,
+    value: c21
+  )
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let customers = sample_customers()
-  let morning = [Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"), Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"), Shipment(order: "A-1003", customer: "C-99", carrier: "Parcelo"), Shipment(order: "A-1004", customer: "C-21", carrier: "Parcelo")]
+  const customers = sample_customers()
+  const morning = [Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"),
+    Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"),
+    Shipment(order: "A-1003", customer: "C-99", carrier: "Parcelo"),
+    Shipment(order: "A-1004", customer: "C-21", carrier: "Parcelo")
+  ]
   dispatch(morning) with @customers = directory(customers), @mailer = outbox(), @log = @console
-  let late = [Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida")]
+  const late = [Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida")]
   dispatch(late) with @customers = directory(customers), @mailer = mail_down(), @log = @console
 
-example "a customer who wants notices gets one"
+test "a customer who wants notices gets one"
   given @customers = directory(sample_customers())
   given @mailer = outbox()
   do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
   expect result == "c***@example.invalid"
 
-example "an unknown customer is rejected before any mail is sent"
+test "an unknown customer is rejected before any mail is sent"
   given @customers = directory(sample_customers())
   given @mailer = mail_down()
   do notify(Shipment(order: "A-1003", customer: "C-99", carrier: "Parcelo"))
   expect fails UnknownCustomer
 
-example "a customer who asked for no notices is rejected before any mail is sent"
+test "a customer who asked for no notices is rejected before any mail is sent"
   given @customers = directory(sample_customers())
   given @mailer = mail_down()
   do notify(Shipment(order: "A-1004", customer: "C-21", carrier: "Parcelo"))
   expect fails OptedOut
 
-example "a directory that does not answer is DirectoryDown, before any mail is sent"
+test "a directory that does not answer is DirectoryDown, before any mail is sent"
   given @customers = directory_down()
   given @mailer = mail_down()
   do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
   expect fails DirectoryDown
 
-example "a mail service that does not answer is MailDown"
+test "a mail service that does not answer is MailDown"
   given @customers = directory(sample_customers())
   given @mailer = mail_down()
   do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
   expect fails MailDown
 
-example "the notice names the customer, the order and the carrier"
-  do notice(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
+test "the notice names the customer, the order and the carrier"
+  do notice(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
+      wants_notices: true
+    ), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
   expect result == "Hello customer C-17, your order A-1001 is on its way with Parcelo."
 
-example "a skipped shipment says why in the log"
-  do log_line(Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida"), outcome: Err(MailDown))
+test "a skipped shipment says why in the log"
+  do log_line(Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida"),
+    outcome: Err(MailDown)
+  )
   expect result == "skipped  A-1005: the mail service did not answer; retry later"
 
-example "the log shows the first letter and the domain of an address"
+test "the log shows the first letter and the domain of an address"
   do masked_email("customer20@example.invalid")
   expect result == "c***@example.invalid"
 
-example "an address the mask cannot read is hidden"
+test "an address the mask cannot read is hidden"
   do masked_email("no address")
   expect result == "(hidden)"
 ```
 
 ## 17.7 Testing it
 
-### Examples of the policy
+### Tests of the policy
 
-The examples are those of [section 12.6](/learn/capabilities/#s12-6), with one change: the first one expects the masked address, `c***@example.invalid`, which is what `notify` now returns. Two more examples, at the end of the file, test the policy itself:
+The tests are those of [section 12.6](/learn/capabilities/#s12-6), with one change: the first one expects the masked address, `c***@example.invalid`, which is what `notify` now returns. Two more tests, at the end of the file, check the policy itself:
 
-```una include="day-to-day/src/notices.una#L152-L158" title="day-to-day/src/notices.una" caption="the policy's examples"
-example "the log shows the first letter and the domain of an address"
+```una include="day-to-day/src/notices.una#L172-L178" title="day-to-day/src/notices.una" caption="the policy's tests"
+test "the log shows the first letter and the domain of an address"
   do masked_email("customer20@example.invalid")
   expect result == "c***@example.invalid"
 
-example "an address the mask cannot read is hidden"
+test "an address the mask cannot read is hidden"
   do masked_email("no address")
   expect result == "(hidden)"
 ```
 
-A policy can be called like a function, so its examples need no fakes. Test the release the way a reviewer would read it: what an ordinary value becomes, and what an unexpected one becomes. A mask that showed a whole malformed address would pass the type checker, since labels are not checked inside `via`, so this example is the check that it does not.
+A policy can be called like a function, so its tests need no fakes. Test the release the way a reviewer would read it: what an ordinary value becomes, and what an unexpected one becomes. A mask that showed a whole malformed address would pass the type checker, since labels are not checked inside `via`, so this test is the check that it does not.
 
-### Examples can observe a secret
+### Tests can observe a secret
 
-An `expect` line compares a value whatever its label, and a `do` line is checked like ordinary code: an example can observe a secret, but cannot send it anywhere the program itself could not ([Examples are not sinks](#examples-are-not-sinks)). So chapter 12's example of `notice` still passes: its result is now a `secret[PII] Text`, and its `expect` line compares it with the text of the notice.
+An `expect` line compares a value whatever its label, and a `do` line is checked like ordinary code: a test can observe a secret, but cannot send it anywhere the program itself could not ([Tests are not sinks](#tests-are-not-sinks)). So chapter 12's test of `notice` still passes: its result is now a `secret[PII] Text`, and its `expect` line compares it with the text of the notice.
 
 ### The failure paths and their fakes
 
-The examples of the failure paths are chapter 12's, with its fakes: `directory_down` for the directory that does not answer, and `mail_down`. The examples of `UnknownCustomer`, `OptedOut` and `DirectoryDown` install `mail_down` on purpose, as [A failure that comes first](/learn/capabilities/#a-failure-that-comes-first) explains: had `notify` sent any mail before it failed, the example would see `MailDown`. Labels do not alter which paths exist or how a fake reaches them. ([Chapter 14](/learn/testing/#s14-3) gives a more direct way to say that no mail went out, `expect not performed`; this chapter keeps chapter 12's examples, so that only the labels change.) The fakes `outbox` and `mail_down` are handlers of `Mailer`, which now accepts `secret[PII]`. They pass the check because they do nothing with what they receive. A fake mail service that printed each message, as `printed` in [chapter 12](/learn/capabilities/#s12-3) did, would be U4003: what it prints could reveal the notice ([A handler is checked for its most sensitive caller](#a-handler-is-checked-for-its-most-sensitive-caller)).
+The tests of the failure paths are chapter 12's, with its fakes: `directory_down` for the directory that does not answer, and `mail_down`. The tests of `UnknownCustomer`, `OptedOut` and `DirectoryDown` install `mail_down` on purpose, as [A failure that comes first](/learn/capabilities/#a-failure-that-comes-first) explains: had `notify` sent any mail before it failed, the test would see `MailDown`. Labels do not alter which paths exist or how a fake reaches them. ([Chapter 14](/learn/testing/#s14-3) gives a more direct way to say that no mail went out, `expect not performed`; this chapter keeps chapter 12's tests, so that only the labels change.) The fakes `outbox` and `mail_down` are handlers of `Mailer`, which now accepts `secret[PII]`. They pass the check because they do nothing with what they receive. A fake mail service that printed each message, as `printed` in [chapter 12](/learn/capabilities/#s12-3) did, would be U4003: what it prints could reveal the notice ([A handler is checked for its most sensitive caller](#a-handler-is-checked-for-its-most-sensitive-caller)).
 
-### Running the examples
+### Running the tests
 
 `una test .` prints:
 
 ```text include="day-to-day/expected/commands/test.txt#L2-L12"
-example notices "a customer who wants notices gets one" ... ok
-example notices "an unknown customer is rejected before any mail is sent" ... ok
-example notices "a customer who asked for no notices is rejected before any mail is sent" ... ok
-example notices "a directory that does not answer is DirectoryDown, before any mail is sent" ... ok
-example notices "a mail service that does not answer is MailDown" ... ok
-example notices "the notice names the customer, the order and the carrier" ... ok
-example notices "a skipped shipment says why in the log" ... ok
-example notices "the log shows the first letter and the domain of an address" ... ok
-example notices "an address the mask cannot read is hidden" ... ok
+test notices "a customer who wants notices gets one" ... ok
+test notices "an unknown customer is rejected before any mail is sent" ... ok
+test notices "a customer who asked for no notices is rejected before any mail is sent" ... ok
+test notices "a directory that does not answer is DirectoryDown, before any mail is sent" ... ok
+test notices "a mail service that does not answer is MailDown" ... ok
+test notices "the notice names the customer, the order and the carrier" ... ok
+test notices "a skipped shipment says why in the log" ... ok
+test notices "the log shows the first letter and the domain of an address" ... ok
+test notices "an address the mask cannot read is hidden" ... ok
 
-9 examples: 9 passed, 0 failed
+9 tests: 9 passed, 0 failed
 ```
 
 ## 17.8 Common mistakes
@@ -2254,17 +2295,17 @@ In [step 19](#a-fee-decided-by-a-branch), declare the fee as a plain `Int`:
 ### A category that is not declared (U4007)
 
 :::mistake
-In [step 26](#a-courier-that-may-receive-a-phone-number), remove the `[labels]` table from `una.toml`:
+In [step 26](#a-courier-that-may-receive-a-phone-number), remove the `labels` section from `ita.una`:
 
-```diff include="steps/26-categories..mistakes/4:una.toml" context="1" title="una.toml"
---- a/una.toml
-+++ b/una.toml
-@@ -5,5 +5,2 @@
- 
--[labels]
--categories = ["PII"]
+```diff include="steps/26-categories..mistakes/4:ita.una" context="1" title="ita.una"
+--- a/ita.una
++++ b/ita.una
+@@ -3,5 +3,2 @@
+   edition 0.5
 -
- [run]
+-labels
+-  PII
+ 
 ```
 
 ```text include="mistakes/4/expected/rendered.txt#L1-L2,L10-L11"
@@ -2276,32 +2317,32 @@ In [step 26](#a-courier-that-may-receive-a-phone-number), remove the `[labels]` 
 
 *Why:* each package declares its categories, so a typo cannot create one. It happens when code is copied from another package, whose manifest declared the category. una reports each use of the category, one diagnostic each: in the field `phone`, and in the `accepts` clause of `book`. The marks point at the uses, not at the manifest, since that is where the unknown name is used.
 
-*Fix:* declare `categories = ["PII"]` under `[labels]`.
+*Fix:* declare `PII` on a line of the `labels` section of `ita.una`. The message names `[labels] categories` of `una.toml`, the manifest of editions before `0.4`; in this package, that is the `labels` section.
 :::
 
-### A trusted module that `una.toml` does not list (U7005)
+### A trusted module that `ita.una` does not list (U7005)
 
 :::mistake
-Remove the `[trusted]` table of the day-to-day program:
+Remove the `trusted` section of the day-to-day program's `ita.una`:
 
-```diff include="day-to-day..mistakes/5:una.toml" context="1" title="una.toml"
---- a/una.toml
-+++ b/una.toml
-@@ -8,5 +8,2 @@
+```diff include="day-to-day..mistakes/5:ita.una" context="1" title="ita.una"
+--- a/ita.una
++++ b/ita.una
+@@ -7,5 +7,2 @@
  
--[trusted]
--modules = ["privacy"]
+-trusted
+-  privacy
 -
- [run]
+ run
 ```
 
 ```text include="mistakes/5/expected/rendered.txt#L1"
-[U7005] Error: module `privacy` is `trusted` in its header but not listed in una.toml [trusted] modules
+[U7005] Error: module `privacy` is `trusted` in its header but not listed in the `trusted` section of ita.una
 ```
 
 *Why:* trust is declared twice, in the module and in the manifest, so that adding it shows in review. It happens when a trusted module is copied into a package without its manifest line. The message names the module and the half of the declaration that is missing.
 
-*Fix:* list the module under `[trusted] modules`, after a review of what it releases.
+*Fix:* list the module on a line of the `trusted` section, after a review of what it releases.
 :::
 
 ### A public `via` function (U4005)
@@ -2325,24 +2366,24 @@ Make `mask_email` public:
 
 *Why:* a public `via` function would release data without the policy, so its calls would be missing from the report. It happens when a helper is made public to reuse it elsewhere, or to test it. The message names the function and gives both repairs.
 
-*Fix:* keep `via` private, and call the policy, `masked_email`. An example can call the policy directly, as [section 17.7](#s17-7) does.
+*Fix:* keep `via` private, and call the policy, `masked_email`. A test can call the policy directly, as [section 17.7](#s17-7) does.
 :::
 
 ## 17.9 Exercises
 
-Each exercise starts from `exercises/N/start`: the day-to-day program with the exercise's examples added, and a stub when there is one. `una test .` fails there until the exercise is done. Work in the start package: edit the files it names, run `una fmt .` to put the code in canonical form, then `una check .` until it passes, then `una test .`.
+Each exercise starts from `exercises/N/start`: the day-to-day program with the exercise's tests added, and a stub when there is one. `una test .` fails there until the exercise is done. Work in the start package: edit the files it names, run `una fmt .` to put the code in canonical form, then `una check .` until it passes, then `una test .`.
 
 ### Exercise 1: release the domain
 
 ::::exercise
 The operations team counts notices by mail provider, so it needs the domain of each address, and nothing else. Add a policy `email_domain` to `privacy.una`, from `secret[PII] Text` to `public Text`, that gives the part after the `@`, or `(none)` when there is no single `@`. The start package already imports it, so `una check .` reports U1001 until it exists, and it ends with:
 
-```una include="exercises/1/start/src/notices.una#L160-L166" title="exercises/1/start/src/notices.una"
-example "the domain of an address"
+```una include="exercises/1/start/src/notices.una#L180-L186" title="exercises/1/start/src/notices.una"
+test "the domain of an address"
   do email_domain("customer17@example.invalid")
   expect result == "example.invalid"
 
-example "an address with no domain has none"
+test "an address with no domain has none"
   do email_domain("no address")
   expect result == "(none)"
 ```
@@ -2372,7 +2413,7 @@ Add the policy and its `via` function to `privacy.una`:
 +
 +domain_of(address: secret[PII] Text) -> public Text
 +=
-+  let parts = address.split(on: "@")
++  const parts = address.split(on: "@")
 +  if parts.len != 2
 +    "(none)"
 +  else
@@ -2380,7 +2421,7 @@ Add the policy and its `via` function to `privacy.una`:
 +      if none use "(none)"
 ```
 
-`una test .` reports 11 examples passing. `una report .` now lists the calls of `email_domain` under `information`, with their purpose.
+`una test .` reports 11 tests passing. `una report .` now lists the calls of `email_domain` under `information`, with their purpose.
 :::
 ::::
 
@@ -2389,20 +2430,26 @@ Add the policy and its `via` function to `privacy.una`:
 ::::exercise
 Some customers have a priority flag, which the store keeps `confidential`. Their notice's subject is `Priority: order A-1001 has shipped` instead of `Order A-1001 has shipped`. The start package adds the field `vip: confidential Bool` to `Customer`, uses `subject` in `notify`, and has a stub of it that ignores the flag:
 
-```una include="exercises/2/start/src/notices.una#subject" title="exercises/2/start/src/notices.una"
+```una include="exercises/2/start/src/notices.una#L41-L44" title="exercises/2/start/src/notices.una"
 --- The subject of a notice. Exercise 2: mark it `Priority:` for a priority customer.
-pub subject(customer: Customer, shipment: Shipment) -> confidential Text = "Order {shipment.order} has shipped"
+pub subject(customer: Customer,
+  shipment: Shipment
+) -> confidential Text = "Order {shipment.order} has shipped"
 ```
 
-and these examples:
+and these tests:
 
-```una include="exercises/2/start/src/notices.una#L164-L170" title="exercises/2/start/src/notices.una"
-example "a priority customer's subject says so"
-  do subject(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true, vip: true), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
+```una include="exercises/2/start/src/notices.una#L186-L196" title="exercises/2/start/src/notices.una"
+test "a priority customer's subject says so"
+  do subject(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
+      wants_notices: true, vip: true
+    ), shipment: Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
   expect result == "Priority: order A-1001 has shipped"
 
-example "another customer's subject is plain"
-  do subject(Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid", wants_notices: true, vip: false), shipment: Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"))
+test "another customer's subject is plain"
+  do subject(Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid",
+      wants_notices: true, vip: false
+    ), shipment: Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"))
   expect result == "Order A-1002 has shipped"
 ```
 
@@ -2413,10 +2460,10 @@ example "another customer's subject is plain"
 Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/2/start/expected/commands/test.txt#L11-L13,L16"
-example notices "a priority customer's subject says so" ... FAILED
-  src/notices.una:166: expect result == "Priority: order A-1001 has shipped"
+test notices "a priority customer's subject says so" ... FAILED
+  src/notices.una:190: expect result == "Priority: order A-1001 has shipped"
   it is false, with `result` = `"Order A-1001 has shipped"`
-11 examples: 10 passed, 1 failed
+11 tests: 10 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/2/answer`).
@@ -2425,12 +2472,14 @@ Branch on the flag:
 ```diff include="exercises/2/start..exercises/2/answer:src/notices.una" context="1" title="src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -38,4 +38,4 @@
+@@ -40,6 +40,6 @@
  
 ---- The subject of a notice. Exercise 2: mark it `Priority:` for a priority customer.
--pub subject(customer: Customer, shipment: Shipment) -> confidential Text = "Order {shipment.order} has shipped"
 +--- The subject of a notice. It is decided by the confidential `vip` flag, so it is confidential.
-+pub subject(customer: Customer, shipment: Shipment) -> confidential Text = if customer.vip then "Priority: order {shipment.order} has shipped" else "Order {shipment.order} has shipped"
+ pub subject(customer: Customer,
+   shipment: Shipment
+-) -> confidential Text = "Order {shipment.order} has shipped"
++) -> confidential Text = if customer.vip then "Priority: order {shipment.order} has shipped" else "Order {shipment.order} has shipped"
  
 ```
 
@@ -2441,10 +2490,10 @@ The subject is `confidential` because a confidential flag chose it. The mail ser
 ### Exercise 3: a blocked domain
 
 ::::exercise
-A partner sends its own notices to the addresses at `blocked.example.invalid`, so the store must not mail them. The start package adds the variant `Blocked(id: Text)`, a customer at that domain, and this example:
+A partner sends its own notices to the addresses at `blocked.example.invalid`, so the store must not mail them. The start package adds the variant `Blocked(id: Text)`, a customer at that domain, and this test:
 
-```una include="exercises/3/start/src/notices.una#L162-L166" title="exercises/3/start/src/notices.una"
-example "an address at a blocked domain is rejected before any mail is sent"
+```una include="exercises/3/start/src/notices.una#L184-L188" title="exercises/3/start/src/notices.una"
+test "an address at a blocked domain is rejected before any mail is sent"
   given @customers = directory(sample_customers())
   given @mailer = mail_down()
   do notify(Shipment(order: "A-1006", customer: "C-30", carrier: "Parcelo"))
@@ -2495,7 +2544,7 @@ Import it in `notices.una`, and branch on it in `notify`:
 -import privacy (masked_email)
 +import privacy (blocked_domain, masked_email)
  
-@@ -49,2 +49,4 @@
+@@ -51,2 +51,4 @@
      fail OptedOut(id: customer.id)
 +  else if blocked_domain(customer.email)
 +    fail Blocked(id: customer.id)
@@ -2514,31 +2563,31 @@ The policy releases one bit of personal data, on purpose, and the report lists t
 `una --json check .` reports the U4xxx codes in the domain `security`. For [the leak the checker stops](#the-leak-the-checker-stops):
 
 ```json include="steps/36-leak-2/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U4003","severity":"error","domain":"security","message":"`@log.print` accepts `public` data, and this argument is `secret[PII]`","primary":{"file":"src/notices.una","start":{"line":78,"col":16},"end":{"line":78,"col":52}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"send `@log.print` only data labeled `public` or lower, or send this value to an operation that accepts `secret[PII]`","edit":null},{"rank":2,"escape_cost":1,"escape":{"kind":"trusted","cost":"the guarantee then rests on trusted code, whose labels are not checked: a policy releases the data, or a module joins the trusted base; it is listed in the build report and needs review"},"description":"declassify the value through a policy of a trusted module","edit":null}],"explain":"una explain U4003"}],"fixable":0}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U4003","severity":"error","domain":"security","message":"`@log.print` accepts `public` data, and this argument is `secret[PII]`","primary":{"file":"src/notices.una","start":{"line":82,"col":16},"end":{"line":82,"col":52}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"send `@log.print` only data labeled `public` or lower, or send this value to an operation that accepts `secret[PII]`","edit":null},{"rank":2,"escape_cost":1,"escape":{"kind":"trusted","cost":"the guarantee then rests on trusted code, whose labels are not checked: a policy releases the data, or a module joins the trusted base; it is listed in the build report and needs review"},"description":"declassify the value through a policy of a trusted module","edit":null}],"explain":"una explain U4003"}],"fixable":0}
 ```
 
-Neither repair has an `edit`, so `una fix` changes nothing: each needs a decision about the data. The first keeps the label. The second, a policy, has `escape_cost` 1 and an `escape` of kind `trusted`: it moves the guarantee onto trusted code. Prefer the repairs with `escape_cost` 0. The compact rule: *a value flows only to a place labeled at or above it, branches label what they decide, `fail` needs a `public` program counter, and only a `policy` of a module trusted in its header and in `una.toml` lowers a label.*
+Neither repair has an `edit`, so `una fix` changes nothing: each needs a decision about the data. The first keeps the label. The second, a policy, has `escape_cost` 1 and an `escape` of kind `trusted`: it moves the guarantee onto trusted code. Prefer the repairs with `escape_cost` 0. The compact rule: *a value flows only to a place labeled at or above it, branches label what they decide, `fail` needs a `public` program counter, and only a `policy` of a module trusted in its header and in `ita.una` lowers a label.*
 :::
 
 ### Recap
 
 :::recap
-- A label is a level and categories: `public`, `internal`, `confidential`, `secret`, `restricted`, and categories such as `[PII]` that `una.toml` declares.
+- A label is a level and categories: `public`, `internal`, `confidential`, `secret`, `restricted`, and categories such as `[PII]` that `ita.una` declares.
 - A result carries the labels of what it was computed from, and of every condition or loop that chose it.
 - Every operation argument is a sink. `Console.print` accepts `public`, and your own operations accept what `accepts` says.
 - Data read from files or the environment is `internal`. A keyed hash from `Keys.hmac`, a `Hashed`, keeps the label of what it hashed, and only `==` and `!=` read it.
 - Under a branch on labeled data, return a labeled value instead of failing or acting.
-- Lower a label only through a `policy` with a private `via` function, in a module trusted in its header and in `una.toml`.
-- Release the least you can, test each policy with examples, and read the release list in `una report .`.
+- Lower a label only through a `policy` with a private `via` function, in a module trusted in its header and in `ita.una`.
+- Release the least you can, test each policy, and read the release list in `una report .`.
 :::
 
 ### Reference
 
 :::reference
-- Construct pages: [labels](/docs/language/information-flow/labels/), [`policy`](/docs/language/information-flow/policy/), [trusted modules](/docs/language/information-flow/trusted/), [host capabilities](/docs/language/capabilities/host/), [`example`](/docs/language/examples/example/)
-- Configuration: [`[labels] categories`](/docs/configure/labels/categories/), [`[trusted] modules`](/docs/configure/trusted/modules/)
+- Construct pages: [labels](/docs/language/information-flow/labels/), [`policy`](/docs/language/information-flow/policy/), [trusted modules](/docs/language/information-flow/trusted/), [host capabilities](/docs/language/capabilities/host/), [`test`](/docs/language/examples/test/)
+- Configuration: [`ita.una`](/docs/configure/ita/manifest/), whose sections `labels` and `trusted` declare the categories and the trusted modules ([`[labels] categories`](/docs/configure/labels/categories/) and [`[trusted] modules`](/docs/configure/trusted/modules/) in `una.toml`)
 - Standard library: [the prelude and the host capabilities](/docs/std/)
 - Diagnostics: [U1001](/docs/errors/U1001/), [U2001](/docs/errors/U2001/), [U3015](/docs/errors/U3015/), [U4001](/docs/errors/U4001/), [U4002](/docs/errors/U4002/), [U4003](/docs/errors/U4003/), [U4004](/docs/errors/U4004/), [U4005](/docs/errors/U4005/), [U4007](/docs/errors/U4007/), [U7005](/docs/errors/U7005/)
-- Specification: [information flow](/docs/spec/07-information-flow/), including [the guarantee and its scope](/docs/spec/07-information-flow/#s1) (noninterference), [labels](/docs/spec/07-information-flow/#s2), [declassification policies](/docs/spec/07-information-flow/#s5) (rule 3: inside `via` functions labels are not checked, and they are part of the trusted computing base) and [checking](/docs/spec/07-information-flow/#s7) (rules 3 to 6), [capabilities and effects](/docs/spec/05-capabilities-and-effects/), [memory model](/docs/spec/17-memory-model/#s6) (labels in loops and on editable names), [standard library](/docs/spec/14-standard-library/) (the host capabilities and their labels), [diagnostics and ABI](/docs/spec/13-diagnostics-and-abi/)
+- Specification: [information flow](/docs/spec/07-information-flow/), including [the guarantee and its scope](/docs/spec/07-information-flow/#s1) (noninterference), [labels](/docs/spec/07-information-flow/#s2), [declassification policies](/docs/spec/07-information-flow/#s5) (rule 3: inside `via` functions labels are not checked, and they are part of the trusted computing base) and [checking](/docs/spec/07-information-flow/#s7) (rules 3 to 6), [capabilities and effects](/docs/spec/05-capabilities-and-effects/), [memory model](/docs/spec/17-memory-model/#s6) (labels in loops and on `var` bindings), [standard library](/docs/spec/14-standard-library/) (the host capabilities and their labels), [diagnostics and ABI](/docs/spec/13-diagnostics-and-abi/)
 - Security model: [what is proven, trusted and outside the model](/docs/security/)
 :::

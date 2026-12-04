@@ -22,10 +22,10 @@
 +=
 +  if product.price - 100 < product.cost then product.cost else product.price - 100
 +
-+example "a member pays 1.00 less"
++test "a member pays 1.00 less"
 +  do member_price(Product(sku: "LAMP-01", price: 1990, cost: 1200))
 +  expect result == 1890
 +
-+example "a member price stops at cost"
++test "a member price stops at cost"
 +  do member_price(Product(sku: "DESK-02", price: 11050, cost: 11000))
 +  expect result == 11000

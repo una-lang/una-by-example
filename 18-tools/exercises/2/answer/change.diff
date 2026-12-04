@@ -10,15 +10,15 @@
 +pub basket_total(skus: List[Text], off: Percent) -> Cents
 +  uses @catalog: Catalog[product]
 +=
-+  let edit total: Cents = 0
++  var total: Cents = 0
 +  for sku in skus
-+    let found = @catalog.product(sku)
++    const found = @catalog.product(sku)
 +    total = when found
 +      is Some(product) -> total + sale_price(product, off: off)
 +      is None -> total
 +  total
 +
-+example "a basket adds the sale prices of the products it lists"
++test "a basket adds the sale prices of the products it lists"
 +  given @catalog = listed(sample())
 +  do basket_total(["LAMP-01", "DESK-02", "CHAIR-09"], off: 30)
 +  expect result == 12393

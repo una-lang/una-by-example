@@ -9,7 +9,7 @@
  
  --- The customer directory, a service on the network.
  pub capability Customers
-@@ -60,6 +60,7 @@
+@@ -64,6 +64,7 @@
      is OptedOut(id) -> "customer {id} asked for no notices"
      is DirectoryDown -> "the customer directory did not answer; retry later"
      is MailDown -> "the mail service did not answer; retry later"
@@ -17,24 +17,31 @@
  
  --- One line of the dispatch log.
  pub log_line(shipment: Shipment, outcome: Result[Text, NoticeError]) -> Text
-@@ -98,9 +99,10 @@
- pub sample_customers() -> Map[Text, Customer]
- =
-   let c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid", wants_notices: true)
-+  let c30 = Customer(id: "C-30", name: "customer C-30", email: "recipient@blocked.example.invalid", wants_notices: true)
-   let c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid", wants_notices: true)
-   let c21 = Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid", wants_notices: false)
--  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id, value: c21)
-+  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id, value: c21).with(key: c30.id, value: c30)
+@@ -104,6 +105,9 @@
+   const c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
+     wants_notices: true
+   )
++  const c30 = Customer(id: "C-30", name: "customer C-30",
++    email: "recipient@blocked.example.invalid", wants_notices: true
++  )
+   const c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid",
+     wants_notices: true
+   )
+@@ -112,7 +116,7 @@
+   )
+   empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id,
+     value: c21
+-  )
++  ).with(key: c30.id, value: c30)
  
  pub main() -> Unit
    uses @console: Console[print]
-@@ -156,3 +158,9 @@
- example "an address the mask cannot read is hidden"
+@@ -176,3 +180,9 @@
+ test "an address the mask cannot read is hidden"
    do masked_email("no address")
    expect result == "(hidden)"
 +
-+example "an address at a blocked domain is rejected before any mail is sent"
++test "an address at a blocked domain is rejected before any mail is sent"
 +  given @customers = directory(sample_customers())
 +  given @mailer = mail_down()
 +  do notify(Shipment(order: "A-1006", customer: "C-30", carrier: "Parcelo"))

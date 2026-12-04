@@ -1,5 +1,5 @@
 $ una test .
-example shipping "a loyal customer has a code" ... ok
-example shipping "another customer has none" ... ok
+test shipping "a loyal customer has a code" ... ok
+test shipping "another customer has none" ... ok
 
-2 examples: 2 passed, 0 failed
+2 tests: 2 passed, 0 failed

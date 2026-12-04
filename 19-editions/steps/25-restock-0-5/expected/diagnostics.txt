@@ -1,0 +1,3 @@
+error U7007 at src/restock.una:14:3: this form of edition 0.5 changed in release v0.5.2: `let` is written `const`, or `var` for a binding that is reassigned
+error U7007 at src/restock.una:20:3: this form of edition 0.5 changed in release v0.5.2: `let` is written `const`, or `var` for a binding that is reassigned
+error U7007 at src/restock.una:28:3: this form of edition 0.5 changed in release v0.5.2: `let` is written `const`, or `var` for a binding that is reassigned

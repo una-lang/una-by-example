@@ -1,11 +1,11 @@
 [U4002] Error: policy `line_count` lowers data to `public`, and it is called under an `internal` condition, which its result would reveal
-    ╭─[ src/reorder.una:13:36 ]
+    ╭─[ src/reorder.una:13:38 ]
     │
- 13 │   let shown = if list.len > 0 then line_count(list) else 0
-    │                  ──────┬─────      ────────┬───────
-    │                        ╰───────────────────────────── the labeled condition
-    │                                            │
-    │                                            ╰───────── policy `line_count` lowers data to `public`, and it is called under an `internal` condition, which its result would reveal
+ 13 │   const shown = if list.len > 0 then line_count(list) else 0
+    │                    ──────┬─────      ────────┬───────
+    │                          ╰───────────────────────────── the labeled condition
+    │                                              │
+    │                                              ╰───────── policy `line_count` lowers data to `public`, and it is called under an `internal` condition, which its result would reveal
     │
     │ Note: run `una explain U4002` for an explanation
 ────╯

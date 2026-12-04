@@ -30,7 +30,9 @@ handler accepting() for Courier
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let route = [Stop(order: "A-1001", city: "Recife", phone: "+55 81 5550 0101", door: "Rua do Sol 10"), Stop(order: "A-1002", city: "Olinda", phone: "+55 81 5550 0102", door: "Rua da Aurora 5")]
+  const route = [Stop(order: "A-1001", city: "Recife", phone: "+55 81 5550 0101",
+      door: "Rua do Sol 10"
+    ), Stop(order: "A-1002", city: "Olinda", phone: "+55 81 5550 0102", door: "Rua da Aurora 5")]
   book_route(route) with @courier = accepting()
-  let board = cities(route).join(separator: ", ")
+  const board = cities(route).join(separator: ", ")
   @console.print("route booked: {board}")

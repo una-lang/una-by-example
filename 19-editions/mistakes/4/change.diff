@@ -1,7 +1,7 @@
 --- a/src/labels.una
 +++ b/src/labels.una
 @@ -43,8 +43,7 @@
-   let edit printed = 0
+   var printed = 0
    for line in lines
      if line.units > 0
 -      if not dry_run

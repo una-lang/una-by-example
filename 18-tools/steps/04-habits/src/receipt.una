@@ -12,5 +12,5 @@ size_label(units: Int) -> Text
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let _total = line_cents(2, unit_cents: 1990)
+  const _total = line_cents(2, unit_cents: 1990)
   @console.print("{size_label(2)} {_total}")

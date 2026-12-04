@@ -1,6 +1,6 @@
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -12,11 +12,14 @@
+@@ -12,6 +12,9 @@
  --- The tag on the shelf. It reads only public fields, so it is public.
  price_tag(product: Product) -> Text = "{product.sku}: {product.price} cents"
  
@@ -10,9 +10,11 @@
  pub main() -> Unit
    uses @console: Console[print]
  =
-   let catalog = [Product(sku: "LAMP-01", price: 4990, cost: 2100), Product(sku: "DESK-02", price: 18900, cost: 12600)]
+@@ -19,6 +22,6 @@
+     Product(sku: "DESK-02", price: 18900, cost: 12600)
+   ]
    for product in catalog
 -    @console.print(price_tag(product))
 +    @console.print(sheet_line(product))
-   let margins = catalog.map(each: margin)
+   const margins = catalog.map(each: margin)
    @console.print("{margins.len} margins computed")

@@ -1,7 +1,7 @@
 ---
 learn: "18"
 title: Tools
-editions: ["0.2"]
+editions: ["0.5"]
 codes: [U0001, U0101, U1001, U1006, U2004, U3001, U5001, U7001]
 time: 55
 builds: Sale price tags for a store, taken through every check before a release
@@ -86,7 +86,7 @@ This chapter covers every command this book uses, in the order you use them:
 | `una trace NAME` | Follows a requirement to the code | [18.3](#s18-3) |
 | `una report .` | Prints the build report | [18.4](#s18-4) |
 | `una run .` | Checks, then runs `main` | [18.5](#s18-5) |
-| `una test .` | Checks, then runs every example | [18.5](#s18-5) |
+| `una test .` | Checks, then runs every test | [18.5](#s18-5) |
 | `una build .` | Checks, then builds an executable | [18.5](#s18-5) |
 | `una lsp` | Serves an editor | [18.1](#s18-1) |
 
@@ -288,7 +288,7 @@ size_label(units: Int) -> Text
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let _total = line_cents(2, unit_cents: 1990)
+  const _total = line_cents(2, unit_cents: 1990)
   @console.print("{size_label(2)} {_total}")
 ```
 
@@ -307,13 +307,13 @@ pub main() -> Unit
    │ Note: run `una explain U0101` for an explanation
 ───╯
 [U0001] Error: invalid character `_`; names start with a letter
-    ╭─[ src/receipt.una:15:7 ]
+    ╭─[ src/receipt.una:15:9 ]
     │
- 15 │   let _total = line_cents(2, unit_cents: 1990)
-    │       ┬
-    │       ╰── invalid character `_`; names start with a letter
+ 15 │   const _total = line_cents(2, unit_cents: 1990)
+    │         ┬
+    │         ╰── invalid character `_`; names start with a letter
     │
-    │ Help: repair 1: rename `_total` to `total2` in its declaration: a name starts with a letter; edit src/receipt.una:15:7..16:42 to "total2 = line_cents(2, unit_cents: 1990)\n  @console.print(\"{size_label(2)} {total2"
+    │ Help: repair 1: rename `_total` to `total2` in its declaration: a name starts with a letter; edit src/receipt.una:15:9..16:42 to "total2 = line_cents(2, unit_cents: 1990)\n  @console.print(\"{size_label(2)} {total2"
     │
     │ Note: run `una explain U0001` for an explanation
 ────╯
@@ -324,7 +324,7 @@ pub main() -> Unit
     │                                    ┬
     │                                    ╰── invalid character `_`; names start with a letter
     │
-    │ Help: repair 1: rename `_total` to `total2` in its declaration: a name starts with a letter; edit src/receipt.una:15:7..16:42 to "total2 = line_cents(2, unit_cents: 1990)\n  @console.print(\"{size_label(2)} {total2"
+    │ Help: repair 1: rename `_total` to `total2` in its declaration: a name starts with a letter; edit src/receipt.una:15:9..16:42 to "total2 = line_cents(2, unit_cents: 1990)\n  @console.print(\"{size_label(2)} {total2"
     │
     │ Note: run `una explain U0001` for an explanation
 ────╯
@@ -335,7 +335,7 @@ Read each one by its first line:
 
 :::steps
 1. **U0101 at 9:29.** An `if` with `then` on one line must end with its `else` on that line. The repair rewrites the `if` in the block form: the condition, the indented branch, `else`, the indented branch.
-2. **U0001 at 15:7 and 16:36.** A name starts with a letter. Both diagnostics carry the same repair, which renames the binding and every use of it to `total2`, a name used nowhere else in the function.
+2. **U0001 at 15:9 and 16:36.** A name starts with a letter. Both diagnostics carry the same repair, which renames the binding and every use of it to `total2`, a name used nowhere else in the function.
 :::
 
 Neither is reported as a warning to ignore: Una has one syntax, and the other form is an error. `una fix --dry-run .` lists the two repairs it would apply, one per edit; the rename counts once, since both diagnostics carry the same edit:
@@ -343,7 +343,7 @@ Neither is reported as a warning to ignore: Una has one syntax, and the other fo
 ```text include="steps/04-habits/expected/commands/fix.txt"
 $ una fix --dry-run .
 fixed src/receipt.una:9:1 U0101 write the `if` with blocks: `if` and its condition, the indented branch, `else`, then the indented branch
-fixed src/receipt.una:15:7 U0001 rename `_total` to `total2` in its declaration: a name starts with a letter
+fixed src/receipt.una:15:9 U0001 rename `_total` to `total2` in its declaration: a name starts with a letter
 ```
 
 `total2` is correct, but not the name you would choose. `una fix` cannot know the meaning of a name, so read the result, and rename by hand when a better name exists.
@@ -367,7 +367,7 @@ What `una fix` applies is narrow on purpose:
 | `una fix` applies | `una fix` leaves to you |
 | --- | --- |
 | The first repair of a diagnostic, when it carries an exact edit | A repair without an edit, such as a guard for a refuted proof |
-| Edits to the package's modules | Any change to `una.toml` or `verification.lock` |
+| Edits to the package's modules | Any change to `ita.una` or `ita.lock` |
 | Edits that keep what the code may do | An edit that adds a `uses`, makes a declaration `pub` or adds a grant |
 | Formatting of every file that parses | A repair marked as an escape, such as `checked`, which gives up a proof ([Repairs that cost a guarantee](#repairs-that-cost-a-guarantee)) |
 
@@ -519,13 +519,13 @@ pub sale_price(price: Cents, cost: Cents, off: Percent) -> Cents
   ensures result >= cost
   derived from PRICING_1
 =
-  let discounted = price - price * off / 100
+  const discounted = price - price * off / 100
   if discounted < cost then price else discounted
 
 --- A percent typed by a person, such as "30".
 parse_percent(raw: Text) -> Percent
 =
-  let n = raw.trim.to_int()
+  const n = raw.trim.to_int()
     if none fail NotANumber(raw)
   if n < 0 or n > 90
     fail OutOfRange(value: n)
@@ -535,17 +535,17 @@ parse_percent(raw: Text) -> Percent
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let off = parse_percent(" 30")
+  const off = parse_percent(" 30")
     if error use 0
-  let lamp = sale_price(1990, cost: 1200, off: off)
-  let desk = sale_price(12900, cost: 11000, off: off)
+  const lamp = sale_price(1990, cost: 1200, off: off)
+  const desk = sale_price(12900, cost: 11000, off: off)
   @console.print("LAMP-01 {lamp}, DESK-02 {desk}")
 
-example "30 percent off a lamp"
+test "30 percent off a lamp"
   do sale_price(1990, cost: 1200, off: 30)
   expect result == 1393
 
-example "a typed percent above 90 is OutOfRange"
+test "a typed percent above 90 is OutOfRange"
   do parse_percent("95")
   expect fails OutOfRange
 ```
@@ -821,7 +821,7 @@ The checker reports U1001 at line 7, column 12, where `pirnt` starts, and sugges
 
 ### What a proof obligation is
 
-A **proof obligation** is one fact that the verifier must prove before the package checks, and its status is proven, refuted or unknown, as [section 5.4](/learn/contracts/#s5-4) explains with its kinds. [Section 8.2](/learn/choices/#s8-2) adds `exhaustive`, for a `when` over numbers without `else`. Two more kinds, `effect_condition` and `contract_lock`, exist only in edition `0.3`. The **edition** is the version of the Una language that a package's `una.toml` names ([chapter 19](/learn/editions/)), and this chapter's packages are on edition `0.2`.
+A **proof obligation** is one fact that the verifier must prove before the package checks. Its status is proven, refuted or unknown, and its kind names the construct it comes from, as [section 5.4](/learn/contracts/#s5-4) explains. [Section 8.2](/learn/choices/#s8-2) adds `exhaustive`, for a `when` over numbers without `else`. The **edition** is the version of the Una language that a package's `ita.una` names ([chapter 19](/learn/editions/)), and this chapter's packages are on edition `0.5`.
 
 ### Why you list what was proven
 
@@ -835,7 +835,7 @@ This step is the fixed sale price. The fix is the one word that [section 18.2](#
 --- a/src/discount.una
 +++ b/src/discount.una
 @@ -23,3 +23,3 @@
-   let discounted = price - price * off / 100
+   const discounted = price - price * off / 100
 -  if discounted < cost then price else discounted
 +  if discounted < cost then cost else discounted
  
@@ -866,13 +866,13 @@ pub sale_price(price: Cents, cost: Cents, off: Percent) -> Cents
   ensures result >= cost
   derived from PRICING_1
 =
-  let discounted = price - price * off / 100
+  const discounted = price - price * off / 100
   if discounted < cost then cost else discounted
 
 --- A percent typed by a person, such as "30".
 parse_percent(raw: Text) -> Percent
 =
-  let n = raw.trim.to_int()
+  const n = raw.trim.to_int()
     if none fail NotANumber(raw)
   if n < 0 or n > 90
     fail OutOfRange(value: n)
@@ -882,17 +882,17 @@ parse_percent(raw: Text) -> Percent
 pub main() -> Unit
   uses @console: Console[print]
 =
-  let off = parse_percent(" 30")
+  const off = parse_percent(" 30")
     if error use 0
-  let lamp = sale_price(1990, cost: 1200, off: off)
-  let desk = sale_price(12900, cost: 11000, off: off)
+  const lamp = sale_price(1990, cost: 1200, off: off)
+  const desk = sale_price(12900, cost: 11000, off: off)
   @console.print("LAMP-01 {lamp}, DESK-02 {desk}")
 
-example "30 percent off a lamp"
+test "30 percent off a lamp"
   do sale_price(1990, cost: 1200, off: 30)
   expect result == 1393
 
-example "a typed percent above 90 is OutOfRange"
+test "a typed percent above 90 is OutOfRange"
   do parse_percent("95")
   expect fails OutOfRange
 ```
@@ -908,12 +908,12 @@ $ una obligations .
 proven   ob-a1f2aa4dc27a refinement    src/discount.una:19:5 result >= 0
 proven   ob-8a05af02a5f7 postcondition src/discount.una:20:11 result >= cost
 proven   ob-ab12d15138b8 refinement    src/discount.una:27:1 result in 0..90
-proven   ob-973036ad50b4 refinement    src/discount.una:41:25 1990 >= 0
-proven   ob-d4bc9c2cf5f2 refinement    src/discount.una:41:37 1200 >= 0
-proven   ob-a1fc2815567e refinement    src/discount.una:41:48 off in 0..90
-proven   ob-f4b448300879 refinement    src/discount.una:42:25 12900 >= 0
-proven   ob-118790a80d6d refinement    src/discount.una:42:38 11000 >= 0
-proven   ob-a1fc2815567e refinement    src/discount.una:42:50 off in 0..90
+proven   ob-973036ad50b4 refinement    src/discount.una:41:27 1990 >= 0
+proven   ob-d4bc9c2cf5f2 refinement    src/discount.una:41:39 1200 >= 0
+proven   ob-a1fc2815567e refinement    src/discount.una:41:50 off in 0..90
+proven   ob-f4b448300879 refinement    src/discount.una:42:27 12900 >= 0
+proven   ob-118790a80d6d refinement    src/discount.una:42:40 11000 >= 0
+proven   ob-a1fc2815567e refinement    src/discount.una:42:52 off in 0..90
 proven   ob-5b991b13fcbf refinement    src/discount.una:46:17 1990 >= 0
 proven   ob-44bcd7b237f7 refinement    src/discount.una:46:29 1200 >= 0
 proven   ob-effe966d12dd refinement    src/discount.una:46:40 30 in 0..90
@@ -979,7 +979,7 @@ una --json obligations .
 ```
 
 ```json include="steps/08-proven/expected/commands/obligations-json.txt#L2"
-{"schema":"una.obligations/1","obligations":[{"id":"ob-a1f2aa4dc27a","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":19,"col":5},"end":{"line":19,"col":15}},"declaration":"discount.sale_price","goal":"result >= 0","hypotheses":["price >= 0","cost >= 0","0 <= off","off <= 90"],"cached":false},{"id":"ob-8a05af02a5f7","kind":"postcondition","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":20,"col":11},"end":{"line":20,"col":25}},"declaration":"discount.sale_price","goal":"result >= cost","hypotheses":["price >= 0","cost >= 0","0 <= off","off <= 90"],"cached":false},{"id":"ob-ab12d15138b8","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":27,"col":1},"end":{"line":27,"col":14}},"declaration":"discount.parse_percent","goal":"result in 0..90","hypotheses":[],"cached":false},{"id":"ob-973036ad50b4","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":41,"col":25},"end":{"line":41,"col":29}},"declaration":"discount.main","goal":"1990 >= 0","hypotheses":[],"cached":false},{"id":"ob-d4bc9c2cf5f2","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":41,"col":37},"end":{"line":41,"col":41}},"declaration":"discount.main","goal":"1200 >= 0","hypotheses":[],"cached":false},{"id":"ob-a1fc2815567e","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":41,"col":48},"end":{"line":41,"col":51}},"declaration":"discount.main","goal":"off in 0..90","hypotheses":[],"cached":false},{"id":"ob-f4b448300879","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":42,"col":25},"end":{"line":42,"col":30}},"declaration":"discount.main","goal":"12900 >= 0","hypotheses":["lamp >= 0","lamp >= 1200"],"cached":false},{"id":"ob-118790a80d6d","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":42,"col":38},"end":{"line":42,"col":43}},"declaration":"discount.main","goal":"11000 >= 0","hypotheses":["lamp >= 0","lamp >= 1200"],"cached":false},{"id":"ob-a1fc2815567e","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":42,"col":50},"end":{"line":42,"col":53}},"declaration":"discount.main","goal":"off in 0..90","hypotheses":["lamp >= 0","lamp >= 1200"],"cached":false},{"id":"ob-5b991b13fcbf","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":46,"col":17},"end":{"line":46,"col":21}},"declaration":"discount.example \"30 percent off a lamp\"","goal":"1990 >= 0","hypotheses":[],"cached":false},{"id":"ob-44bcd7b237f7","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":46,"col":29},"end":{"line":46,"col":33}},"declaration":"discount.example \"30 percent off a lamp\"","goal":"1200 >= 0","hypotheses":[],"cached":false},{"id":"ob-effe966d12dd","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":46,"col":40},"end":{"line":46,"col":42}},"declaration":"discount.example \"30 percent off a lamp\"","goal":"30 in 0..90","hypotheses":[],"cached":false}]}
+{"schema":"una.obligations/1","obligations":[{"id":"ob-a1f2aa4dc27a","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":19,"col":5},"end":{"line":19,"col":15}},"declaration":"discount.sale_price","goal":"result >= 0","hypotheses":["price >= 0","cost >= 0","0 <= off","off <= 90"],"cached":false},{"id":"ob-8a05af02a5f7","kind":"postcondition","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":20,"col":11},"end":{"line":20,"col":25}},"declaration":"discount.sale_price","goal":"result >= cost","hypotheses":["price >= 0","cost >= 0","0 <= off","off <= 90"],"cached":false},{"id":"ob-ab12d15138b8","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":27,"col":1},"end":{"line":27,"col":14}},"declaration":"discount.parse_percent","goal":"result in 0..90","hypotheses":[],"cached":false},{"id":"ob-973036ad50b4","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":41,"col":27},"end":{"line":41,"col":31}},"declaration":"discount.main","goal":"1990 >= 0","hypotheses":[],"cached":false},{"id":"ob-d4bc9c2cf5f2","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":41,"col":39},"end":{"line":41,"col":43}},"declaration":"discount.main","goal":"1200 >= 0","hypotheses":[],"cached":false},{"id":"ob-a1fc2815567e","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":41,"col":50},"end":{"line":41,"col":53}},"declaration":"discount.main","goal":"off in 0..90","hypotheses":[],"cached":false},{"id":"ob-f4b448300879","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":42,"col":27},"end":{"line":42,"col":32}},"declaration":"discount.main","goal":"12900 >= 0","hypotheses":["lamp >= 0","lamp >= 1200"],"cached":false},{"id":"ob-118790a80d6d","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":42,"col":40},"end":{"line":42,"col":45}},"declaration":"discount.main","goal":"11000 >= 0","hypotheses":["lamp >= 0","lamp >= 1200"],"cached":false},{"id":"ob-a1fc2815567e","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":42,"col":52},"end":{"line":42,"col":55}},"declaration":"discount.main","goal":"off in 0..90","hypotheses":["lamp >= 0","lamp >= 1200"],"cached":false},{"id":"ob-5b991b13fcbf","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":46,"col":17},"end":{"line":46,"col":21}},"declaration":"discount.example \"30 percent off a lamp\"","goal":"1990 >= 0","hypotheses":[],"cached":false},{"id":"ob-44bcd7b237f7","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":46,"col":29},"end":{"line":46,"col":33}},"declaration":"discount.example \"30 percent off a lamp\"","goal":"1200 >= 0","hypotheses":[],"cached":false},{"id":"ob-effe966d12dd","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":46,"col":40},"end":{"line":46,"col":42}},"declaration":"discount.example \"30 percent off a lamp\"","goal":"30 in 0..90","hypotheses":[],"cached":false}]}
 ```
 
 ### A refuted proof in the listings
@@ -1083,8 +1083,8 @@ The report of the fixed sale price:
 $ una report .
 package discount 0.1.0
 profile: app
-edition: 0.2
-lock: z3 5.1.0, sha256 3ae01f54b3b40760c00b7537ac3ba510a2288a5a4dd42a583dab76ea66719c3c
+edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 5 sites)
+lock: z3 5.1.0, sha256 fbf750751d1fa2967b75854dcf3da72c280f95c7e272993a3da9d94d244d2db4
 proven: 12 semantic obligations; security and authority by typing
 obligations: 12 proven, 0 refuted, 0 unknown; 0 cached
 authority:
@@ -1124,9 +1124,9 @@ out of model: timing, termination and divergence, resource consumption and alloc
 
 #### What was proven: `lock`, `proven`, `obligations`
 
-Two lines come first, after the package's name and version: `profile`, the kind of package, here `app`, and `edition`, the edition its `una.toml` names, with `(preview)` after an edition that is a preview ([chapter 19](/learn/editions/)).
+Two lines come first, after the package's name and version: `profile`, the kind of package, here `app`, and `edition`, the edition its `ita.una` names, with `(preview)` after an edition that is a preview ([chapter 19](/learn/editions/)). After a preview edition comes each of its constructs that the package uses, with the decision record that added it and its number of **sites**, the places where it is written: here `ita.una`, `ita.lock`, and the five bindings written with `const`.
 
-`lock` names the solver and a **digest** of `verification.lock`: a long number computed from the file's bytes, here with SHA-256, which changes if a single byte of the file changes. Two reports with the same digest were proven under the same lock. `proven` counts the proven obligations, and adds `security and authority by typing`: information flow and capabilities need no solver, since the checker proves them by their types. `obligations` counts them by status, and how many came from the proof cache.
+`lock` names the solver and a **digest** of `ita.lock`: a long number computed from the file's bytes, here with SHA-256, which changes if a single byte of the file changes. Two reports with the same digest were proven under the same lock. `proven` counts the proven obligations, and adds `security and authority by typing`: information flow and capabilities need no solver, since the checker proves them by their types. `obligations` counts them by status, and how many came from the proof cache.
 
 #### What the code may do: `authority` and `handler authority`
 
@@ -1134,11 +1134,11 @@ Every function and handler with a `uses` clause, and what it may do. Here only `
 
 #### What the code relies on: `information`, `escapes`, `assumptions`
 
-`information` lists the calls of **policies**, the declarations that may lower the label on data, so that data labeled secret can reach a place that shows it; every such release goes through a policy ([chapter 17](/learn/information-flow/#s17-5)). `escapes` lists the uses of `checked`, by module, against the budget of `una.toml`. `assumptions` lists the operations of the package's own capabilities whose behavior the verifier assumes from their declarations: what an operation's header promises is all a proof knows of it. `assumed of the host` lists the premises on the machine that runs the program, such as `H1`, that whether a read of a file fails depends on the path and on which files exist, not on their content. No check proves them: the place the program is deployed must make them true. Each line says which operations of the package rely on the premise, here `used for nothing`, since the package uses no files, network or environment.
+`information` lists the calls of **policies**, the declarations that may lower the label on data, so that data labeled secret can reach a place that shows it; every such release goes through a policy ([chapter 17](/learn/information-flow/#s17-5)). `escapes` lists the uses of `checked`, by module, against the budget that the `escapes` section of `ita.una` sets. `assumptions` lists the operations of the package's own capabilities whose behavior the verifier assumes from their declarations: what an operation's header promises is all a proof knows of it. `assumed of the host` lists the premises on the machine that runs the program, such as `H1`, that whether a read of a file fails depends on the path and on which files exist, not on their content. No check proves them: the place the program is deployed must make them true. Each line says which operations of the package rely on the premise, here `used for nothing`, since the package uses no files, network or environment.
 
 #### What the proofs trust: `tcb`
 
-The **trusted computing base** is everything the guarantees rest on without being proven by una: the trusted modules, which `una.toml` lists as the only modules allowed to hold policies ([chapter 17](/learn/information-flow/#s17-5)), the host capabilities, the solver, and the proof cache with the key that authenticates its entries. `solver build` gives the digests of the solver's source and of the library built into `una`, and `solver confinement` says what kept the solver's processes from the network and the files: `own` when they confined themselves. The smaller the base is, the less there is to trust.
+The **trusted computing base** is everything the guarantees rest on without being proven by una: the trusted modules, which the `trusted` section of `ita.una` lists as the only modules allowed to hold policies ([chapter 17](/learn/information-flow/#s17-5)), the host capabilities, the solver, and the proof cache with the key that authenticates its entries. `solver build` gives the digests of the solver's source and of the library built into `una`, and `solver confinement` says what kept the solver's processes from the network and the files: `own` when they confined themselves. The smaller the base is, the less there is to trust.
 
 #### Requirements and coverage
 
@@ -1160,8 +1160,8 @@ On the package with the wrong word, `una report .` prints the diagnostic on stde
 $ una report .
 package discount 0.1.0
 profile: app
-edition: 0.2
-lock: z3 5.1.0, sha256 3ae01f54b3b40760c00b7537ac3ba510a2288a5a4dd42a583dab76ea66719c3c
+edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 5 sites)
+lock: z3 5.1.0, sha256 fbf750751d1fa2967b75854dcf3da72c280f95c7e272993a3da9d94d244d2db4
 proven: 11 semantic obligations; security and authority by typing
 obligations: 11 proven, 1 refuted, 0 unknown; 0 cached
 ```
@@ -1189,7 +1189,7 @@ Read the report as a checklist for a change. A pull request, a proposed change t
 
 ### Check yourself: what a change shows in the report
 
-This change replaces the range test of `parse_percent` with `checked`, a test at run time, and gives the module a budget of one `checked` in `una.toml`:
+This change replaces the range test of `parse_percent` with `checked`, a test at run time, and gives the module a budget of one `checked`, in a new `escapes` section of `ita.una`:
 
 ```diff include="steps/08-proven..steps/16-checked:src/discount.una" context="1" title="src/discount.una"
 --- a/src/discount.una
@@ -1204,16 +1204,19 @@ This change replaces the range test of `parse_percent` with `checked`, a test at
  
 ```
 
-```diff include="steps/08-proven..steps/16-checked:una.toml" title="una.toml"
---- a/una.toml
-+++ b/una.toml
-@@ -6,3 +6,6 @@
- [run]
- entry = "discount"
- grants = ["console"]
+```diff include="steps/08-proven..steps/16-checked:ita.una" title="ita.una"
+--- a/ita.una
++++ b/ita.una
+@@ -1,6 +1,9 @@
+ ita discount
+   version 0.1.0
+   edition 0.5
 +
-+[escape_budget]
-+checked_per_module = 1
++escapes
++  checked per module 1
+ 
+ run
+   entry discount
 ```
 
 The package still checks and prints the same output. Which section of the report changes?
@@ -1237,7 +1240,7 @@ The module `discount` uses one `checked`, the whole of its budget. Nothing else 
 una can execute a package in three ways:
 
 - **Running** executes `main`. `una run .` does it inside una itself, which reads the checked program and carries it out step by step. A program that executes another program this way is an **interpreter**.
-- **Testing** executes every `example` of the package ([chapter 14](/learn/testing/)), each on its own, and compares the results with what the examples expect.
+- **Testing** executes every `test` of the package ([chapter 14](/learn/testing/)), each on its own, and compares the results with what the tests expect.
 - **Building** turns the package into a **native executable**: a file of instructions for the machine's processor, which runs on its own, without una. Turning code into such a file is **compiling**, and a program that does it is a compiler.
 
 ### Why three commands
@@ -1248,18 +1251,18 @@ Each answers its own need. While you write, `una run .` shows what the program d
 
 #### `una run .` and `--grant`
 
-`una run .` runs `main` of the module that `[run] entry` names, with the grants of `[run] grants` ([chapter 12](/learn/capabilities/#s12-2)). `una run --grant <spec> .` adds a grant for one run, such as `--grant clock`, on top of those of `una.toml`.
+`una run .` runs `main` of the module that the `entry` line of the `run` section of `ita.una` names, with the grants listed under its `grants` ([chapter 12](/learn/capabilities/#s12-2)). `una run --grant <spec> .` adds a grant for one run, such as `--grant clock`, on top of those of `ita.una`.
 
 #### `una test .`
 
-`una test .` runs every example and prints one line for each, then a count:
+`una test .` runs every test and prints one line for each, then a count:
 
 ```text include="steps/08-proven/expected/commands/test.txt"
 $ una test .
-example discount "30 percent off a lamp" ... ok
-example discount "a typed percent above 90 is OutOfRange" ... ok
+test discount "30 percent off a lamp" ... ok
+test discount "a typed percent above 90 is OutOfRange" ... ok
 
-2 examples: 2 passed, 0 failed
+2 tests: 2 passed, 0 failed
 ```
 
 #### `una build .`
@@ -1284,11 +1287,11 @@ $ una --json run .
 {"schema":"una.run/1","tier":1,"status":"ok","output":["LAMP-01 1393, DESK-02 11000"],"failure":null,"diagnostics":[],"trace":[{"seq":1,"instance":"host:Console","capability":"Console","op":"print","args":{"line":"\"LAMP-01 1393, DESK-02 11000\""},"outcome":{"kind":"ok","value":"unit"}}]}
 ```
 
-The trace is what the program asked of the outside world, in order, with the arguments and the outcome of each operation. `una --json test .` gives each example its outcome, its result and its own trace:
+The trace is what the program asked of the outside world, in order, with the arguments and the outcome of each operation. `una --json test .` gives each test its outcome, its result and its own trace:
 
 ```text include="steps/08-proven/expected/commands/test-json.txt"
 $ una --json test .
-{"schema":"una.test/1","tier":1,"redacted":false,"diagnostics":[],"examples":[{"module":"discount","name":"30 percent off a lamp","outcome":"pass","reason":null,"expectation":null,"result":{"kind":"ok","value":"1393"},"trace":[]},{"module":"discount","name":"a typed percent above 90 is OutOfRange","outcome":"pass","reason":null,"expectation":null,"result":{"kind":"fail","variant":"OutOfRange","value":"OutOfRange(95)"},"trace":[]}],"passed":2,"failed":0}
+{"schema":"una.test/2","tier":1,"redacted":false,"diagnostics":[],"tests":[{"module":"discount","name":"30 percent off a lamp","outcome":"pass","reason":null,"expectation":null,"result":{"kind":"ok","value":"1393"},"trace":[]},{"module":"discount","name":"a typed percent above 90 is OutOfRange","outcome":"pass","reason":null,"expectation":null,"result":{"kind":"fail","variant":"OutOfRange","value":"OutOfRange(95)"},"trace":[]}],"passed":2,"failed":0}
 ```
 
 ### Every command checks first
@@ -1305,8 +1308,8 @@ So a program that runs, or an executable that exists, is always one that checked
 ### How running, testing and building behave
 
 - **The status of a run.** `ok` for a run that returned, `failed` when `main` failed with its error kind, `aborted` when the run was stopped, by a limit ([chapter 16](/learn/memory/#s16-4) shows one) or another runtime error, and `rejected` when the checks failed and nothing ran.
-- **The examples run alone.** Each example gets only the handlers its `given` lines install, so an example never reaches the console or a real service by accident.
-- **The executable.** `una build .` writes it under the package, at `target/una/<name>`, with `<name>` from `[package] name`. It runs `main` with the grants of `una.toml` built in, takes further `--grant` flags, and prints what `una run .` prints. **Linking** is the last step of a build: it joins the compiled code with the **runtime library**, the code that every Una executable shares. On a Mac, `una` links with a **linker** built into it and needs no other program. On Linux, it links through the system's C compiler, `cc` (gcc or clang, with the C library's development files), which must be on the path, the list of directories where the terminal looks for programs. It builds for the machine it runs on.
+- **The tests run alone.** Each test gets only the handlers its `given` lines install, so a test never reaches the console or a real service by accident.
+- **The executable.** `una build .` writes it under the package, at `target/una/<name>`, with `<name>` from the `ita <name>` line of `ita.una`. It runs `main` with the grants of `ita.una` built in, takes further `--grant` flags, and prints what `una run .` prints. **Linking** is the last step of a build: it joins the compiled code with the **runtime library**, the code that every Una executable shares. On a Mac, `una` links with a **linker** built into it and needs no other program. On Linux, it links through the system's C compiler, `cc` (gcc or clang, with the C library's development files), which must be on the path, the list of directories where the terminal looks for programs. It builds for the machine it runs on.
 
 ### Exit codes
 
@@ -1314,12 +1317,12 @@ Every command of `una` ends with an **exit code**, the number the terminal recei
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Success: no error, every obligation proven, every example passed |
-| 1 | The output holds at least one error with a code, an obligation that is not proven, or a failed example |
+| 0 | Success: no error, every obligation proven, every test passed |
+| 1 | The output holds at least one error with a code, an obligation that is not proven, or a failed test |
 | 2 | A usage error: the command line itself is wrong, such as an unknown flag or a path with no package; it is printed on stderr, without a code |
 | 3 | An internal error of una itself, U8001 |
 
-So `una check .` exits with 0 when the package checks, and with 1 when it reports a problem. `una run .` exits with 1 when the run is not `ok`, and `una test .` with 1 when an example fails. Another program that runs una for you, such as a release script or a code editor, tells success from failure by this number, without reading the text. The exit code does not depend on `--json`: the document and the text say the same thing.
+So `una check .` exits with 0 when the package checks, and with 1 when it reports a problem. `una run .` exits with 1 when the run is not `ok`, and `una test .` with 1 when a test fails. Another program that runs una for you, such as a release script or a code editor, tells success from failure by this number, without reading the text. The exit code does not depend on `--json`: the document and the text say the same thing.
 
 ### Choosing a command
 
@@ -1339,7 +1342,7 @@ The table matches each question of this chapter to the command that answers it:
 | Run it, test it, ship it | `una run .`, `una test .`, `una build .` |
 :::
 
-### Check yourself: an example with the wrong number
+### Check yourself: a test with the wrong number
 
 Someone worked out 30 percent off 19.90 by hand and wrote 13.90:
 
@@ -1356,19 +1359,19 @@ Someone worked out 30 percent off 19.90 by hand and wrote 13.90:
 Does `una check .` accept the package? What does `una test .` print?
 
 :::answer Show the answer
-`una check .` accepts it: an example's `do` line must check, but whether its expectation holds is decided by running it. `una test .` runs it and reports the failure, with the line, the expectation and the value the code gave:
+`una check .` accepts it: a test's `do` line must check, but whether its expectation holds is decided by running it. `una test .` runs it and reports the failure, with the line, the expectation and the value the code gave:
 
 ```text include="steps/17-failing-example/expected/commands/test.txt"
 $ una test .
-example discount "30 percent off a lamp" ... FAILED
+test discount "30 percent off a lamp" ... FAILED
   src/discount.una:47: expect result == 1390
   it is false, with `result` = `1393`
-example discount "a typed percent above 90 is OutOfRange" ... ok
+test discount "a typed percent above 90 is OutOfRange" ... ok
 
-2 examples: 1 passed, 1 failed
+2 tests: 1 passed, 1 failed
 ```
 
-The code computes 1393, which is right: 1990 - 1990 * 30 / 100 is 1990 - 597. The example was wrong, so the fix is in the example. A failed example says that the code and the person disagree; reading the value tells you which one is wrong.
+The code computes 1393, which is right: 1990 - 1990 * 30 / 100 is 1990 - 597. The test was wrong, so the fix is in the test. A failed test says that the code and the person disagree; reading the value tells you which one is wrong.
 :::
 
 ## 18.6 Day-to-day: price tags for a sale
@@ -1418,7 +1421,7 @@ pub sale_price(product: Product, off: Percent) -> Cents
   ensures result >= product.cost
   derived from PRICING_1
 =
-  let discounted = product.price - product.price * off / 100
+  const discounted = product.price - product.price * off / 100
   if discounted < product.cost then product.cost else discounted
 ```
 
@@ -1430,15 +1433,15 @@ pub sale_price(product: Product, off: Percent) -> Cents
 --- Cents as a person reads them, such as 19.90.
 pub shown(amount: Cents) -> Text
 =
-  let cents = amount mod 100
-  let pad = if cents < 10 then "0" else ""
+  const cents = amount mod 100
+  const pad = if cents < 10 then "0" else ""
   "{amount / 100}.{pad}{cents}"
 
 --- The tag printed on the shelf for `sku` during a sale of `off` percent.
 pub tag(sku: Text, off: Percent) -> Text
   uses @catalog: Catalog[product]
 =
-  let found = @catalog.product(sku)
+  const found = @catalog.product(sku)
   when found
     is Some(product) -> "{sku}  {shown(product.price)} now {shown(sale_price(product, off: off))}"
     is None -> "{sku}  not in the catalog"
@@ -1458,15 +1461,15 @@ handler listed(products: Map[Text, Product]) for Catalog
 --- The products of this example run.
 sample() -> Map[Text, Product]
 =
-  let lamp = Product(sku: "LAMP-01", price: 1990, cost: 1200)
-  let desk = Product(sku: "DESK-02", price: 12900, cost: 11000)
+  const lamp = Product(sku: "LAMP-01", price: 1990, cost: 1200)
+  const desk = Product(sku: "DESK-02", price: 12900, cost: 11000)
   empty_map().with(key: lamp.sku, value: lamp).with(key: desk.sku, value: desk)
 
 pub main() -> Unit
   uses @console: Console[print]
 =
   for sku in ["LAMP-01", "DESK-02", "CHAIR-09"]
-    let line = tag(sku, off: 30) with @catalog = listed(sample())
+    const line = tag(sku, off: 30) with @catalog = listed(sample())
     @console.print(line)
 ```
 
@@ -1508,21 +1511,21 @@ pub sale_price(product: Product, off: Percent) -> Cents
   ensures result >= product.cost
   derived from PRICING_1
 =
-  let discounted = product.price - product.price * off / 100
+  const discounted = product.price - product.price * off / 100
   if discounted < product.cost then product.cost else discounted
 
 --- Cents as a person reads them, such as 19.90.
 pub shown(amount: Cents) -> Text
 =
-  let cents = amount mod 100
-  let pad = if cents < 10 then "0" else ""
+  const cents = amount mod 100
+  const pad = if cents < 10 then "0" else ""
   "{amount / 100}.{pad}{cents}"
 
 --- The tag printed on the shelf for `sku` during a sale of `off` percent.
 pub tag(sku: Text, off: Percent) -> Text
   uses @catalog: Catalog[product]
 =
-  let found = @catalog.product(sku)
+  const found = @catalog.product(sku)
   when found
     is Some(product) -> "{sku}  {shown(product.price)} now {shown(sale_price(product, off: off))}"
     is None -> "{sku}  not in the catalog"
@@ -1534,30 +1537,30 @@ handler listed(products: Map[Text, Product]) for Catalog
 --- The products of this example run.
 sample() -> Map[Text, Product]
 =
-  let lamp = Product(sku: "LAMP-01", price: 1990, cost: 1200)
-  let desk = Product(sku: "DESK-02", price: 12900, cost: 11000)
+  const lamp = Product(sku: "LAMP-01", price: 1990, cost: 1200)
+  const desk = Product(sku: "DESK-02", price: 12900, cost: 11000)
   empty_map().with(key: lamp.sku, value: lamp).with(key: desk.sku, value: desk)
 
 pub main() -> Unit
   uses @console: Console[print]
 =
   for sku in ["LAMP-01", "DESK-02", "CHAIR-09"]
-    let line = tag(sku, off: 30) with @catalog = listed(sample())
+    const line = tag(sku, off: 30) with @catalog = listed(sample())
     @console.print(line)
 
-example "a sale takes the percent off the price"
+test "a sale takes the percent off the price"
   do sale_price(Product(sku: "LAMP-01", price: 1990, cost: 1200), off: 30)
   expect result == 1393
 
-example "a sale price stops at cost"
+test "a sale price stops at cost"
   do sale_price(Product(sku: "DESK-02", price: 12900, cost: 11000), off: 30)
   expect result == 11000
 
-example "cents are shown with two digits"
+test "cents are shown with two digits"
   do shown(1905)
   expect result == "19.05"
 
-example "a SKU the catalog does not list gets no price"
+test "a SKU the catalog does not list gets no price"
   given @catalog = listed(sample())
   do tag("CHAIR-09", off: 30)
   expect result == "CHAIR-09  not in the catalog"
@@ -1582,7 +1585,7 @@ Each command answers one question, and each would stop the release for its own r
 | --- | --- | --- |
 | `una fmt --check .` | [18.1](#s18-1) | A file is not in canonical form (U7001) |
 | `una check .` | [18.1](#s18-1) | A name, a type, a capability, a security label or a proof is wrong |
-| `una test .` | [18.5](#s18-5) | An example fails: a number is not the one a person expects |
+| `una test .` | [18.5](#s18-5) | A test fails: a number is not the one a person expects |
 | `una trace PRICING_1` | [18.3](#s18-3) | An obligation derived from the requirement is not proven |
 | `una report .` | [18.4](#s18-4) | An obligation is not proven; and a reviewer reads what changed |
 | `una build .` | [18.5](#s18-5) | The executable cannot be built, for example on Linux without `cc` |
@@ -1627,52 +1630,52 @@ $ una build .
 built target/una/pricetags
 ```
 
-Every one of these commands exits with code 0 on this package, so a release script can run them in turn and stop at the first that does not. The order goes from the cheapest question to the most expensive one: formatting needs no types, the checks need no run, and the examples need a package that checks. A **continuous integration** service, which runs such a script on every proposed change, can add `--json` to each command and keep the documents, so that the report of every release can be compared with the one before it.
+Every one of these commands exits with code 0 on this package, so a release script can run them in turn and stop at the first that does not. The order goes from the cheapest question to the most expensive one: formatting needs no types, the checks need no run, and the tests need a package that checks. A **continuous integration** service, which runs such a script on every proposed change, can add `--json` to each command and keep the documents, so that the report of every release can be compared with the one before it.
 
 ## 18.7 Testing it
 
 ### Values worked out by hand
 
-The examples cover the price and the tag: a normal discount, the stop at cost, the formatting of cents, and a SKU the catalog does not list, each with a value worked out by hand. The last one installs the catalog with `given`, as `main` does with `with`.
+The tests cover the price and the tag: a normal discount, the stop at cost, the formatting of cents, and a SKU the catalog does not list, each with a value worked out by hand. The last one installs the catalog with `given`, as `main` does with `with`.
 
-```una include="day-to-day/src/pricetags.una#L67-L82" title="day-to-day/src/pricetags.una" caption="the examples"
-example "a sale takes the percent off the price"
+```una include="day-to-day/src/pricetags.una#L67-L82" title="day-to-day/src/pricetags.una" caption="the tests"
+test "a sale takes the percent off the price"
   do sale_price(Product(sku: "LAMP-01", price: 1990, cost: 1200), off: 30)
   expect result == 1393
 
-example "a sale price stops at cost"
+test "a sale price stops at cost"
   do sale_price(Product(sku: "DESK-02", price: 12900, cost: 11000), off: 30)
   expect result == 11000
 
-example "cents are shown with two digits"
+test "cents are shown with two digits"
   do shown(1905)
   expect result == "19.05"
 
-example "a SKU the catalog does not list gets no price"
+test "a SKU the catalog does not list gets no price"
   given @catalog = listed(sample())
   do tag("CHAIR-09", off: 30)
   expect result == "CHAIR-09  not in the catalog"
 ```
 
-### Only the handlers an example installs
+### Only the handlers a test installs
 
-`una test .` runs each example in turn, with only the handlers its `given` lines install: an example can never reach the real catalog, or the console, by accident. With `--json`, each example in the document also carries its trace, the operations its `do` line performed; each `expect performed` line checks that one operation is in it.
+`una test .` runs each test in turn, with only the handlers its `given` lines install: a test can never reach the real catalog, or the console, by accident. With `--json`, each test in the document also carries its trace, the operations its `do` line performed; each `expect performed` line checks that one operation is in it.
 
-### What an example checks that a proof does not
+### What a test checks that a proof does not
 
-An example and a proof check different things. The verifier proves that `sale_price` is never below cost, for every product and every percent. The examples check that the numbers are the ones a person expects: that 30 percent off 19.90 is 13.93, which no `ensures` clause states. A proof says "never below cost"; an example says "13.93". A function with a contract still needs an example of its ordinary case, and a function whose result has no rule to prove, such as `shown`, needs examples for its edge cases, such as a price with fewer than 10 cents.
+A test and a proof check different things. The verifier proves that `sale_price` is never below cost, for every product and every percent. The tests check that the numbers are the ones a person expects: that 30 percent off 19.90 is 13.93, which no `ensures` clause states. A proof says "never below cost"; a test says "13.93". A function with a contract still needs a test of its ordinary case, and a function whose result has no rule to prove, such as `shown`, needs tests for its edge cases, such as a price with fewer than 10 cents.
 
-### Running the examples
+### Running the tests
 
 `una test .` prints:
 
 ```text include="day-to-day/expected/commands/test.txt#L2-L7"
-example pricetags "a sale takes the percent off the price" ... ok
-example pricetags "a sale price stops at cost" ... ok
-example pricetags "cents are shown with two digits" ... ok
-example pricetags "a SKU the catalog does not list gets no price" ... ok
+test pricetags "a sale takes the percent off the price" ... ok
+test pricetags "a sale price stops at cost" ... ok
+test pricetags "cents are shown with two digits" ... ok
+test pricetags "a SKU the catalog does not list gets no price" ... ok
 
-4 examples: 4 passed, 0 failed
+4 tests: 4 passed, 0 failed
 ```
 
 ## 18.8 Common mistakes
@@ -1719,13 +1722,13 @@ Put the body of the handler's operation on its own line:
 ### A missing label (U2004)
 
 :::mistake
-Leave out `off:` in the first example:
+Leave out `off:` in the first test:
 
 ```diff include="day-to-day..mistakes/2:src/pricetags.una" context="1" title="src/pricetags.una"
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
 @@ -67,3 +67,3 @@
- example "a sale takes the percent off the price"
+ test "a sale takes the percent off the price"
 -  do sale_price(Product(sku: "LAMP-01", price: 1990, cost: 1200), off: 30)
 +  do sale_price(Product(sku: "LAMP-01", price: 1990, cost: 1200), 30)
    expect result == 1393
@@ -1757,7 +1760,7 @@ Return `product.price` where the price falls below cost:
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
 @@ -30,3 +30,3 @@
-   let discounted = product.price - product.price * off / 100
+   const discounted = product.price - product.price * off / 100
 -  if discounted < product.cost then product.cost else discounted
 +  if discounted < product.cost then product.price else discounted
  
@@ -1807,21 +1810,21 @@ Call `tag` in `main` without installing a catalog:
 +++ b/src/pricetags.una
 @@ -63,3 +63,3 @@
    for sku in ["LAMP-01", "DESK-02", "CHAIR-09"]
--    let line = tag(sku, off: 30) with @catalog = listed(sample())
-+    let line = tag(sku, off: 30)
+-    const line = tag(sku, off: 30) with @catalog = listed(sample())
++    const line = tag(sku, off: 30)
      @console.print(line)
 ```
 
 ```text include="mistakes/5/expected/rendered.txt#L1,L8"
 [U3001] Error: `tag` needs `@catalog: Catalog[product]`, which is not in scope here
-    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @catalog: Catalog[product]` in the header; edit src/pricetags.una:61:32..61:32 to "\n  uses @catalog: Catalog[product]"
+    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @catalog: Catalog[product]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold; edit src/pricetags.una:61:32..61:32 to "\n  uses @catalog: Catalog[product]"
 ```
 
 The repair is marked `(widens authority: …)`: it would declare the capability in `main`'s header, which gives `main` a power it does not have, so `una fix` does not apply it:
 
 ```text include="mistakes/5/expected/commands/fix.txt"
 $ una fix --dry-run .
-skipped src/pricetags.una:61:32 U3001 declare `uses @catalog: Catalog[product]` in the header: widens authority
+skipped src/pricetags.una:61:32 U3001 declare `uses @catalog: Catalog[product]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold: widens authority
 ```
 
 *Why:* `tag` needs a catalog, and `main` has none in scope. Even with the widening, `main` could not run: `main` may only do what the host grants it, and the catalog is the package's own capability, which no grant provides.
@@ -1831,12 +1834,12 @@ skipped src/pricetags.una:61:32 U3001 declare `uses @catalog: Catalog[product]` 
 
 ## 18.9 Exercises
 
-Each exercise starts from `exercises/N/start`: the day-to-day program with the exercise's function and example added. `una test .` fails there until the exercise is done. Work in the start package's directory, and use the loop of this chapter: `una fmt .`, `una check .`, read each diagnostic from its first line, then `una test .`.
+Each exercise starts from `exercises/N/start`: the day-to-day program with the exercise's function and test added. `una test .` fails there until the exercise is done. Work in the start package's directory, and use the loop of this chapter: `una fmt .`, `una check .`, read each diagnostic from its first line, then `una test .`.
 
 ### Exercise 1: a clearance price
 
 ::::exercise
-A clearance takes 5.00 off, never below cost. The start package has a first attempt, which `una check .` rejects, and an example:
+A clearance takes 5.00 off, never below cost. The start package has a first attempt, which `una check .` rejects, and a test:
 
 ```una include="exercises/1/start/src/pricetags.una#clearance_price" title="exercises/1/start/src/pricetags.una"
 --- The price of a product on clearance: 5.00 off, never below cost. Exercise 1: make the
@@ -1849,7 +1852,7 @@ pub clearance_price(product: Product) -> Cents
 ```
 
 ```una include="exercises/1/start/src/pricetags.una#L92-L94" title="exercises/1/start/src/pricetags.una"
-example "a clearance takes 5.00 off, but stops at cost"
+test "a clearance takes 5.00 off, but stops at cost"
   do clearance_price(Product(sku: "LAMP-01", price: 1500, cost: 1200))
   expect result == 1200
 ```
@@ -1866,7 +1869,7 @@ error U5001 at src/pricetags.una:90:40: postcondition of `clearance_price` is re
 The first is the refinement of the result, a `Cents`; the second is the `ensures` clause. Both fail on the same path.
 
 :::hint
-*Hint:* compute the result for the counterexample by hand: a price of 1 and a cost of 0. The `if` takes its first branch, since 1 is above 0, and returns 1 - 500. The test in the `if` compares the wrong value: it should ask whether the price after the 5.00 is still above cost.
+*Hint:* compute the result for the counterexample by hand: a price of 1 and a cost of 0. The `if` takes its first branch, since 1 is above 0, and returns 1 - 500. The condition of the `if` compares the wrong value: it should ask whether the price after the 5.00 is still above cost.
 :::
 
 Check your answer with `una check .`, then `una test .`.
@@ -1895,7 +1898,7 @@ Compare the discounted price with the cost, not the price:
 ### Exercise 2: a basket
 
 ::::exercise
-The till needs the total of a basket during the sale. Write the body of `basket_total`, which asks the catalog for each SKU and adds up the sale prices; a SKU the catalog does not list adds nothing. The start package has the stub and an example:
+The till needs the total of a basket during the sale. Write the body of `basket_total`, which asks the catalog for each SKU and adds up the sale prices; a SKU the catalog does not list adds nothing. The start package has the stub and a test:
 
 ```una include="exercises/2/start/src/pricetags.una#basket_total" title="exercises/2/start/src/pricetags.una"
 --- The total of a basket during a sale of `off` percent. A SKU the catalog does not list
@@ -1907,24 +1910,24 @@ pub basket_total(skus: List[Text], off: Percent) -> Cents
 ```
 
 ```una include="exercises/2/start/src/pricetags.una#L91-L94" title="exercises/2/start/src/pricetags.una"
-example "a basket adds the sale prices of the products it lists"
+test "a basket adds the sale prices of the products it lists"
   given @catalog = listed(sample())
   do basket_total(["LAMP-01", "DESK-02", "CHAIR-09"], off: 30)
   expect result == 12393
 ```
 
 :::hint
-*Hint:* a `for` loop over the SKUs ([section 10.1](/learn/collections/#s10-1)), a `let edit total: Cents = 0` ([section 9.2](/learn/loops/#s9-2)), and a `when` on what the catalog gives, with one arm for `Some(product)` and one for `None`. The verifier proves that the total stays a `Cents`, since each sale price is one. When you are done, `una contract pricetags.basket_total` should show the same `uses` as the stub: the loop adds no power.
+*Hint:* a `for` loop over the SKUs ([section 10.1](/learn/collections/#s10-1)), a `var total: Cents = 0` ([section 9.2](/learn/loops/#s9-2)), and a `when` on what the catalog gives, with one arm for `Some(product)` and one for `None`. The verifier proves that the total stays a `Cents`, since each sale price is one. When you are done, `una contract pricetags.basket_total` should show the same `uses` as the stub: the loop adds no power.
 :::
 
 Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/2/start/expected/commands/test.txt#L6-L10"
-example pricetags "a basket adds the sale prices of the products it lists" ... FAILED
+test pricetags "a basket adds the sale prices of the products it lists" ... FAILED
   src/pricetags.una:94: expect result == 12393
   it is false, with `result` = `0`
 
-5 examples: 4 passed, 1 failed
+5 tests: 4 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/2/answer`).
@@ -1941,9 +1944,9 @@ Replace the body:
 @@ -88,3 +88,9 @@
  =
 -  0
-+  let edit total: Cents = 0
++  var total: Cents = 0
 +  for sku in skus
-+    let found = @catalog.product(sku)
++    const found = @catalog.product(sku)
 +    total = when found
 +      is Some(product) -> total + sale_price(product, off: off)
 +      is None -> total
@@ -1966,7 +1969,7 @@ pub basket_total(skus: List[Text], off: Percent) -> Cents
 ### Exercise 3: two requirements
 
 ::::exercise
-The store adds a second rule: a member never pays more than the shelf price. `member_price` takes 1.00 off and is derived from both requirements. The start package adds the requirement, the function and two examples:
+The store adds a second rule: a member never pays more than the shelf price. `member_price` takes 1.00 off and is derived from both requirements. The start package adds the requirement, the function and two tests:
 
 ```una include="exercises/3/start/src/pricetags.una#L84-L105" title="exercises/3/start/src/pricetags.una"
 requirement PRICING_2
@@ -1984,11 +1987,11 @@ pub member_price(product: Product) -> Cents
 =
   if product.price - 100 < product.cost then product.cost else product.price - 100
 
-example "a member pays 1.00 less"
+test "a member pays 1.00 less"
   do member_price(Product(sku: "LAMP-01", price: 1990, cost: 1200))
   expect result == 1890
 
-example "a member price stops at cost"
+test "a member price stops at cost"
   do member_price(Product(sku: "DESK-02", price: 11050, cost: 11000))
   expect result == 11000
 ```
@@ -2000,7 +2003,7 @@ error U5001 at src/pricetags.una:97:46: postcondition of `member_price` is refut
   counterexample: product = "Product#0", product.cost = 1, product.price = 0, result = 1
 ```
 
-Make the package check without dropping either `ensures` clause, and keep both examples passing.
+Make the package check without dropping either `ensures` clause, and keep both tests passing.
 
 :::hint
 *Hint:* look at the counterexample: a cost of 1 and a price of 0. No result can be at least the cost and at most the price for that product. The function cannot fix that; its callers can promise never to ask. Which clause states what a caller promises ([chapter 5](/learn/contracts/#s5-1))?
@@ -2054,14 +2057,14 @@ Every command but `una lsp` prints one JSON document with `--json`, its `schema`
 {"schema":"una.run/1","tier":1,"status":"ok","output":["LAMP-01  19.90 now 13.93","DESK-02  129.00 now 110.00","CHAIR-09  not in the catalog"],"failure":null,"diagnostics":[],"trace":[{"seq":1,"instance":"with:listed#1","capability":"Catalog","op":"product","args":{"sku":"\"LAMP-01\""},"outcome":{"kind":"ok","value":"Some(Product(sku: \"LAMP-01\", price: 1990, cost: 1200))"}},{"seq":2,"instance":"host:Console","capability":"Console","op":"print","args":{"line":"\"LAMP-01  19.90 now 13.93\""},"outcome":{"kind":"ok","value":"unit"}},{"seq":3,"instance":"with:listed#2","capability":"Catalog","op":"product","args":{"sku":"\"DESK-02\""},"outcome":{"kind":"ok","value":"Some(Product(sku: \"DESK-02\", price: 12900, cost: 11000))"}},{"seq":4,"instance":"host:Console","capability":"Console","op":"print","args":{"line":"\"DESK-02  129.00 now 110.00\""},"outcome":{"kind":"ok","value":"unit"}},{"seq":5,"instance":"with:listed#3","capability":"Catalog","op":"product","args":{"sku":"\"CHAIR-09\""},"outcome":{"kind":"ok","value":"None"}},{"seq":6,"instance":"host:Console","capability":"Console","op":"print","args":{"line":"\"CHAIR-09  not in the catalog\""},"outcome":{"kind":"ok","value":"unit"}}]}
 ```
 
-Each event names the handler instance that answered, such as `with:listed#1`, so an agent can check what a run asked of each service. The loop for an agent: `una --json check .`, apply what `una fix .` applies, read the remaining repairs by `rank` and `escape_cost`, then `una --json test .`. `una fix` never widens authority, never edits `una.toml`, and never applies an escape. Exit codes: 0 success, 1 an error, an unproven obligation or a failed example, 2 a usage error, 3 an internal error.
+Each event names the handler instance that answered, such as `with:listed#1`, so an agent can check what a run asked of each service. The loop for an agent: `una --json check .`, apply what `una fix .` applies, read the remaining repairs by `rank` and `escape_cost`, then `una --json test .`. `una fix` never widens authority, never edits `ita.una`, and never applies an escape. Exit codes: 0 success, 1 an error, an unproven obligation or a failed test, 2 a usage error, 3 an internal error.
 :::
 
 ### Recap
 
 :::recap
 - `una check .` is the loop. `--tier 0` skips the proofs for a quick answer; run the full check before a change is done.
-- `una fix --dry-run .` shows the exact repairs, and `una fix .` applies them and formats. It never widens authority, applies an escape, or edits `una.toml`.
+- `una fix --dry-run .` shows the exact repairs, and `una fix .` applies them and formats. It never widens authority, applies an escape, or edits `ita.una`.
 - A diagnostic has a code, places, ranked repairs, and for a proof, an obligation and a counterexample. `una explain` explains any code.
 - `--json` turns the output of every command but `una lsp` into one document with a `schema` key, and exit codes say the same as the text.
 - `una obligations`, `una contract` and `una trace` show what was proven, what a function promises, and which code carries a rule.
@@ -2074,7 +2077,7 @@ Each event names the handler instance that answered, such as `with:listed#1`, so
 :::reference
 - Command line: [all commands](/docs/cli/), [`una check`](/docs/cli/check/), [`una fmt`](/docs/cli/fmt/), [`una fix`](/docs/cli/fix/), [`una explain`](/docs/cli/explain/), [`una obligations`](/docs/cli/obligations/), [`una contract`](/docs/cli/contract/), [`una trace`](/docs/cli/trace/), [`una report`](/docs/cli/report/), [`una run`](/docs/cli/run/), [`una test`](/docs/cli/test/), [`una build`](/docs/cli/build/), [`una lsp`](/docs/cli/lsp/)
 - For agents: [Una for agents](/docs/agents/), [JSON output and diagnostics](/docs/agents/json/), [repairs](/docs/agents/repairs/), [the build report](/docs/agents/build-report/)
-- Construct pages: [`ensures`](/docs/language/functions/ensures/), [`requires`](/docs/language/functions/requires/), [`requirement` and `derived from`](/docs/language/requirements/requirement/), [`where` and refinements](/docs/language/types/where/), [`example`](/docs/language/examples/example/)
+- Construct pages: [`ensures`](/docs/language/functions/ensures/), [`requires`](/docs/language/functions/requires/), [`requirement` and `derived from`](/docs/language/requirements/requirement/), [`where` and refinements](/docs/language/types/where/), [`test`](/docs/language/examples/test/)
 - Diagnostics: [U0001](/docs/errors/U0001/), [U0101](/docs/errors/U0101/), [U1001](/docs/errors/U1001/), [U1006](/docs/errors/U1006/), [U2004](/docs/errors/U2004/), [U3001](/docs/errors/U3001/), [U5001](/docs/errors/U5001/), [U7001](/docs/errors/U7001/), and [all codes](/docs/errors/)
 - Specification: [diagnostics, agent ABI and project files](/docs/spec/13-diagnostics-and-abi/), [verification](/docs/spec/12-verification/), [canonical form](/docs/spec/15-canonical-form/), [native backend](/docs/spec/16-native-backend/)
 :::

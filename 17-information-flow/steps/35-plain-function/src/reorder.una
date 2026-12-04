@@ -9,6 +9,6 @@ pub main() -> Unit
 =
   @files.write("reorder.csv", content: "LAMP-01,20\nDESK-02,5\n")
     if error use unit
-  let list = @files.read("reorder.csv")
+  const list = @files.read("reorder.csv")
     if error use ""
   @console.print("{count_lines(list)} SKUs to reorder")

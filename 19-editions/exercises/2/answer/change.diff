@@ -10,7 +10,7 @@
 +pub print_low(lines: List[Line], limit: Int, dry_run: Bool) -> Int
 +  uses @printer: Printer[print_label where not dry_run]
 +=
-+  let edit printed = 0
++  var printed = 0
 +  for line in lines
 +    if line.units < limit
 +      if not dry_run

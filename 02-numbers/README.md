@@ -128,7 +128,7 @@ That is how a program prints a number: it puts the number into a text, and print
 
 ### Each step is a package
 
-Each example of this chapter is a package of its own, made as in [chapter 1, Making the package](/learn/hello/#making-the-package): a directory with `ita.una`, `ita.lock` and the module under `src/`. Its `ita.una` names edition `0.5`, the newest edition, which is a preview. The book calls these packages the chapter's **steps**. Each one has a name such as `steps/03-values`: the number orders the steps in the download.
+Each example of this chapter, and of every chapter after it, is a package of its own, made as in [chapter 1, Making the package](/learn/hello/#making-the-package): a directory with `ita.una`, `ita.lock` and the module under `src/`. Its `ita.una` names edition `0.5`, the newest edition, which is a preview; only [chapter 19](/learn/editions/) also shows packages of older editions, on purpose. The book calls these packages the chapter's **steps**. Each one has a name such as `steps/03-values`: the number orders the steps in the download.
 
 You can type each step, or take it whole from the chapter's download, `02-numbers.tar.gz`, which holds every package of this chapter. To make a step by hand next to the package of chapter 1, start in your home directory. A new terminal starts there already; if your terminal is still in `hello`, go up to your home directory with `cd ..` (`..` is the path of the directory above). Then make the new directory as before:
 

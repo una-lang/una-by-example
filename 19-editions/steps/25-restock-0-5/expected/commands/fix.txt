@@ -1,0 +1,4 @@
+$ una fix --dry-run .
+fixed src/restock.una:14:3 U7007 write `const`
+fixed src/restock.una:20:3 U7007 write `var`
+fixed src/restock.una:28:3 U7007 write `const`
