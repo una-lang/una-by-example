@@ -2594,16 +2594,36 @@ Keep the outcome, and give 0 for a rejected line:
 
 ## 7.11 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-Every diagnostic of [Common mistakes](#s7-9) is available as JSON with `una --json check .`. For [Forgetting the clause](#forgetting-the-clause-u3007):
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. `una fix` applies two exact edits: it moves [a clause on the same line](#the-clause-on-the-same-line-u0101) (U0101) to its own line, and adds the missing `fails` of [a public function](#a-public-function-that-fails-without-saying-so-u3009) (U3009). The rest are repaired by hand.
 
-```json include="mistakes/1/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3007","severity":"error","domain":"authority","message":"`parse_order` can fail with `OrderError`; handle the failure with an `if error` clause, or wrap the call in `attempt`","primary":{"file":"src/orders.una","start":{"line":60,"col":17},"end":{"line":60,"col":34}},"related":[],"repairs":[],"explain":"una explain U3007"}],"fixable":0}
+A rule to paste into the agent's instructions: *a call that can fail is the whole expression of its statement, followed by `if error …` and then `if none …` on their own lines, or is wrapped in `attempt`.*
+
+Not for the agent to decide alone:
+
+- `checked`, offered by U5001 and U2016: a run-time test replaces the proof ([section 7.5](#s7-5)).
+- Raising `checked per module` in `ita.una`, U7003's third repair ([The escape budget](#the-escape-budget)).
+- A new `predicate opaque` in a kind's `where`, whose fact the verifier never sees ([Opaque predicates](#opaque-predicates)).
+- A `fails` added to a public header, even U3009's from `una fix`: every caller must then handle it, and so may theirs. Run `una fix --dry-run .` first, and choose between declaring the failure and handling it inside.
+
+What you review: each `checked`, opaque predicate and public `fails`, and `una report .`, which counts the escapes against the budget:
+
+```text include="steps/17-checked/expected/commands/report.txt#L8-L13"
+authority:
+  sku.main (pub): @console: Console[print]
+handler authority:
+information:
+escapes:
+  sku: 1 checked, budget 1
 ```
 
-`repairs` is empty because the right clause depends on intent, which only the author knows. U0101 for a clause on the same line ([the clause on the same line](#the-clause-on-the-same-line-u0101)) and U3009 for a missing `fails` ([a public function that fails without saying so](#a-public-function-that-fails-without-saying-so-u3009)) carry exact edits, which `una fix .` applies. The compact rule: *a call that can fail is the whole expression of its statement, followed by `if error …` and then `if none …` on their own lines, or is wrapped in `attempt`, which gives a `Result`.*
+U7003, as the agent reads it in `una --json check .`:
+
+```json include="steps/19-no-budget/expected/commands/json.txt#L2"
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U7003","severity":"error","domain":"project","message":"module `sku` uses `checked` 1 time, and `[escape_budget] checked_per_module` allows 0","primary":{"file":"src/sku.una","start":{"line":17,"col":3},"end":{"line":17,"col":55}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"state the fact in a refined type or a `requires` clause, so that the solver proves it, and remove the `checked`","edit":null},{"rank":2,"escape_cost":0,"description":"handle the values where the fact does not hold with a guard (`if` or a `when` arm), and remove the `checked`","edit":null},{"rank":3,"escape_cost":1,"escape":{"kind":"escape_budget","cost":"the module may use more runtime tests in place of proofs; each one is listed in the build report and needs review"},"description":"raise `checked_per_module` in `[escape_budget]` of `una.toml`","edit":null}],"explain":"una explain U7003"}],"fixable":0}
+```
 :::
 
 ### Recap
