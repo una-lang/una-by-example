@@ -92,9 +92,6 @@ GENERIC = {"overview", "introduction", "intro", "background", "basics", "details
            "more", "notes", "other", "misc", "summary", "usage", "discussion", "explanation", "more details",
            "further details", "general", "description"}
 CLOSING = ["With your agent", "Recap", "Reference"]
-# The closing subsections before una#2041, accepted while the chapters move to CLOSING; the last
-# pull request of that series removes it.
-CLOSING_BEFORE = ["For agents", "Recap", "Reference"]
 # The ids of the closing subsections, which no other heading of a chapter may take.
 # "With your agent" keeps the id that "For agents" had (FIXED_IDS), so links to it still land.
 RESERVED_IDS = {"for-agents", "recap", "reference"}
@@ -149,7 +146,7 @@ AUTOLINK = re.compile(r"<(https?://|mailto:)[^>\s]*>")
 # Word targets per part: outside them is a warning.
 TARGETS = {
     "lead": (60, 120), "build": (80, 150), "why": (150, 300), "concept": (300, 2500),
-    "day-to-day": (500, 1200), "testing": (200, 400), "agents": (120, 220), "agents-before": (60, 120), "recap": (80, 150),
+    "day-to-day": (500, 1200), "testing": (200, 400), "agents": (120, 220), "recap": (80, 150),
     "page": (3000, 20000),
 }
 # Counts: mistakes and exercises fail outside (low, high), except that more than 8 mistakes is
@@ -1110,7 +1107,7 @@ def structure(body, concepts, where, failures, chapter_dir=None):
                                 problems.append(f"`{label}`: `### {name}` names {named}, but mistakes/{k} reports {sorted(shown) or 'no code'}")
         elif title == "Recap and reference":
             loose = [line for n, line in subsections(lines, inside)[0][1] if line.strip()]
-            if names not in (CLOSING, CLOSING_BEFORE) or loose:
+            if names != CLOSING or loose:
                 problems.append(f"`{label}` holds exactly `### With your agent`, `### Recap` and `### Reference`, in order; "
                                 f"found {['### ' + n for n in names]}" + (" and text before them" if loose else ""))
     # No generic title anywhere, and the closing ids only on the closing subsections.
@@ -1295,7 +1292,7 @@ def check_page(root, chapter, fields, body, packages, una_path, codes, failures,
     by_name = {}
     for heading, lines in parts:
         by_name[None if heading is None else re.sub(r"^## (\d+\.\d+ )?", "", heading)] = lines
-    # With your agent (or For agents) and Recap are subsections of the closing section, or, in a chapter not yet
+    # With your agent and Recap are subsections of the closing section, or, in a chapter not yet
     # restructured, sections of their own.
     for name, lines in subsections(by_name.get("Recap and reference", []), inside)[1:]:
         by_name.setdefault(name, lines)
@@ -1311,8 +1308,7 @@ def check_page(root, chapter, fields, body, packages, una_path, codes, failures,
     for heading, lines in parts:
         if heading and DAY_TO_DAY in heading:
             named.append(("day-to-day", lines))
-    agents = ("agents", by_name["With your agent"]) if "With your agent" in by_name else ("agents-before", by_name.get("For agents", []))
-    named += [("testing", by_name.get("Testing it", [])), agents,
+    named += [("testing", by_name.get("Testing it", [])), ("agents", by_name.get("With your agent", [])),
               ("recap", by_name.get("Recap", []))]
     for name, lines in named:
         low, high = TARGETS[name]

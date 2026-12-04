@@ -1941,22 +1941,23 @@ and the lock, which a reviewer sees:
 ### With your agent
 
 :::agents
-The loop is [The steps of a move](#the-steps-of-a-move): change the edition, `una --json check .`, then `una fix --dry-run .` first when a public header would change, then `una fix .`, then `una test .`; `una run .` must print what it did before. U7007, U3025 and the U0103 of a name that became a reserved word carry exact edits for `una fix`. U0101, U1002, U2001, U2028 and U3026 are hand repairs; for `0.4`, U7002 asks for `una migrate`.
+The loop is [The steps of a move](#the-steps-of-a-move): change the edition, `una --json check .`, then `una fix --dry-run .` first when a public header would change, then `una fix .`, then `una test .`. U7007, U3025 and the U0103 of a name that became a reserved word carry exact edits for `una fix`. U0101, U1002, U2001, U2028, U3026 and [U5001](#an-operation-outside-its-condition-u5001), whose repair is the guard `if not dry_run`, are by hand; for `0.4`, U7002 asks for `una migrate`.
 
-A rule to paste into the agent's instructions: *a move is a change of its own, the edition line and its repairs; never edit `ita.lock` by hand.*
+A rule to paste into the agent's instructions: *a move is a change of its own, the edition line and its repairs; never rename `edit`, `take` or `together` used as a keyword: change the edition; never edit `ita.lock` by hand.*
 
 Not for the agent to decide alone:
 
 - Which edition to name, a preview included ([Which edition to name](#which-edition-to-name)).
-- `una migrate .`, which rewrites the manifest and the lock; run `una migrate --dry-run .` first ([Moving with `una migrate`](#moving-with-una-migrate)).
-- U2002's edit, which `una fix` applies: `Int` replaces the refined `Units`, and its rule is lost ([Refined type arguments](#refined-type-arguments)).
-- U3023 on the public `print_labels`: run `una fix --dry-run .` first, and decide whether the header or the lock in `ita.una` changes ([Dropping a locked condition](#dropping-a-locked-condition-u3023)).
+- `una migrate .`, which rewrites the manifest and the lock ([Moving with `una migrate`](#moving-with-una-migrate)); its `--dry-run` comes first.
+- U2002's edit, which `una fix` applies: `Int` replaces the refined `Units`, losing its rule ([Refined type arguments](#refined-type-arguments)).
+- U3023 on the public `print_labels`: decide whether the header or its lock changes ([Dropping a locked condition](#dropping-a-locked-condition-u3023)).
 
-What you review: the edition, `lock` and locked conditions in `una report .`:
+What you review: the edition, the `lock`, and the authority of `print_labels`, with its condition, in `una report .`:
 
-```text include="day-to-day/expected/commands/report.txt#L4-L5,L10"
+```text include="day-to-day/expected/commands/report.txt#L4-L5,L8,L10"
 edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 10 sites)
 lock: z3 5.1.0, sha256 fbf750751d1fa2967b75854dcf3da72c280f95c7e272993a3da9d94d244d2db4
+authority:
   labels.print_labels (pub): @printer: Printer[print_label where not dry_run]
 ```
 
