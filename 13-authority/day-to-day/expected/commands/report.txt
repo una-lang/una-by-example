@@ -1,0 +1,42 @@
+$ una report .
+package store 0.1.0
+profile: app
+edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 9 sites)
+lock: z3 5.1.0, sha256 fbf750751d1fa2967b75854dcf3da72c280f95c7e272993a3da9d94d244d2db4
+proven: 14 semantic obligations; security and authority by typing
+obligations: 14 proven, 0 refuted, 0 unknown; 0 cached
+authority:
+  store.app.main (pub): @console: Console[print]
+  store.sale.apply_sale (pub): @prices: PriceList[set_price where not dry_run]
+  store.sale.run_sale (pub): @prices: PriceList[set_price where not dry_run], @console: Console[print]
+  vendor.tags.print_tag (pub): @console: Console[print]
+handler authority:
+  store.app.printed for store.sale.PriceList (private): @console: Console[print]
+information:
+escapes:
+assumptions:
+  store.sale.PriceList: set_price
+assumed of the host:
+  H1: used for nothing
+  H2: used for nothing
+  H3: used for nothing
+  H4: used for nothing
+  Env: used for nothing
+  H5: used for nothing
+tcb:
+  trusted modules: 
+  host capabilities: Console
+  solver: z3 5.1.0
+  solver build: source e621ef190d1486759306b83619ffd66ce3ee19cfdb799d17399953e7b0849b75, library 4fcda925f158098beb0edb0650cd98caa0b66215c387f6d165ccf39bd33f0baa
+  solver confinement: own
+  proof cache: .una/cache/
+  proof cache key: ~/.una/proof-cache.key
+requirements:
+coverage: 6 pub functions, 0 with ensures, 0 with derived from, 0 trivial ensures
+native: aarch64-apple-darwin
+  arbitrary precision: store.sale.sale_price.cents, store.sale.sale_price.result, store.sale.apply_sale.result, store.sale.planned_line.sale, store.sale.run_sale.result, vendor.tags.print_tag.cents
+  kernels: baseline
+  fma allowlist: una_core::dense::variants::x86_64_v3, una_core::dense::variants::x86_64_v4
+  runtime sha256: 6b5754fe21740d27f401ba8b5367718bce055c4f212de8a86acd1b0a38ee2507
+  linker: una 0.5.4
+out of model: timing, termination and divergence, resource consumption and allocation, stack exhaustion, external systems beyond declared signatures, races between the check and the use of a file path, hard links, order of effects across concurrent tasks, the time of a host stop, interference of the host's load with the timing of an expression, uncatchable termination, waits at limits and at `start`, which branch of `first of` wins, beyond its label

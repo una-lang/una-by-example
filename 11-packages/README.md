@@ -1466,23 +1466,29 @@ test store.pricing "a member's price, as a person reads it" ... ok
 
 ## 11.8 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-A diagnostic about an import carries the place of the declaration as a related span, and its repair. For [Private stays private](#private-stays-private):
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. U1008 and U7001 carry exact edits, which `una fix` applies: the `module` line that matches the path, and the imports in canonical order. U1004 carries an edit too, but it widens visibility, so `una fix` skips it. U1001, U1002, U1003, U1009 and U7008 depend on intent, so the agent writes the change.
 
-```json include="steps/09-private/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U1004","severity":"error","domain":"names","message":"function `digits` is private to module `store.money`","primary":{"file":"src/store/app.una","start":{"line":4,"col":21},"end":{"line":4,"col":27}},"related":[{"file":"src/store/money.una","start":{"line":10,"col":1},"end":{"line":10,"col":7},"message":"declared here without `pub`"}],"repairs":[{"rank":1,"escape_cost":0,"widens":{"kind":"visibility","cost":"every module may then call it: check that it belongs to the module's interface"},"description":"declare `digits` with `pub`","edit":{"file":"src/store/money.una","start":{"line":10,"col":1},"end":{"line":10,"col":1},"replacement":"pub "}}],"explain":"una explain U1004"}],"fixable":0}
-```
+A rule to paste into the agent's instructions: *one module per file, its `module` line the file's path under `src/`; import each name you use, by name; keep the imports sorted and free of cycles; never add `pub`, a dependency or a line of `ita.una` without asking.*
 
-The repair has `escape_cost` 0, but `widens` names the visibility it would open, so `una fix` skips it. It gives the reason `widens authority` for every repair that widens what code may reach, visibility included:
+Not for the agent to decide alone:
+
+- `pub` on a helper, the repair of U1004 in [Private stays private](#private-stays-private): every module may then call it.
+- A `needs` section, or a supplier's code copied into `src/` ([Dependencies on other packages](#dependencies-on-other-packages)): either way, it runs with the program.
+- A higher `checked per module`, or a module added to `trusted` ([`labels`, `trusted` and `escapes`](#labels-trusted-and-escapes)).
 
 ```text include="steps/09-private/expected/commands/fix.txt"
 $ una fix --dry-run .
 skipped src/store/money.una:10:1 U1004 declare `digits` with `pub`: widens authority
 ```
 
-The compact rule: *one module per file, named by its path; take each declaration you use with a named import; make a declaration `pub` only on purpose, with its whole header written; keep the imports free of cycles and sorted.*
+What you review: each module's `pub` declarations and imports, and every change to `ita.una`. `una report .` lists what each function may do, and the escapes. The diagnostic, as the agent reads it:
+
+```json include="steps/09-private/expected/commands/json.txt#L2"
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U1004","severity":"error","domain":"names","message":"function `digits` is private to module `store.money`","primary":{"file":"src/store/app.una","start":{"line":4,"col":21},"end":{"line":4,"col":27}},"related":[{"file":"src/store/money.una","start":{"line":10,"col":1},"end":{"line":10,"col":7},"message":"declared here without `pub`"}],"repairs":[{"rank":1,"escape_cost":0,"widens":{"kind":"visibility","cost":"every module may then call it: check that it belongs to the module's interface"},"description":"declare `digits` with `pub`","edit":{"file":"src/store/money.una","start":{"line":10,"col":1},"end":{"line":10,"col":1},"replacement":"pub "}}],"explain":"una explain U1004"}],"fixable":0}
+```
 :::
 
 ### Recap

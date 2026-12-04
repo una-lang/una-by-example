@@ -2597,7 +2597,7 @@ Keep the outcome, and give 0 for a rejected line:
 ### With your agent
 
 :::agents
-The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. `una fix` applies two exact edits: it moves [a clause on the same line](#the-clause-on-the-same-line-u0101) (U0101) to its own line, and adds the missing `fails` of [a public function](#a-public-function-that-fails-without-saying-so-u3009) (U3009). The rest are repaired by hand.
+The loop for this chapter: `una --json check .`, then `una fix --dry-run .` first when a public header would change, then `una fix .`, then `una test .`. `una fix` applies two exact edits: it moves [a clause on the same line](#the-clause-on-the-same-line-u0101) (U0101) to its own line, and adds the missing `fails` of [a public function](#a-public-function-that-fails-without-saying-so-u3009) (U3009). The rest are repaired by hand.
 
 A rule to paste into the agent's instructions: *a call that can fail is the whole expression of its statement, followed by `if error …` and then `if none …` on their own lines, or is wrapped in `attempt`.*
 
@@ -2606,7 +2606,7 @@ Not for the agent to decide alone:
 - `checked`, offered by U5001 and U2016: a run-time test replaces the proof ([section 7.5](#s7-5)).
 - Raising `checked per module` in `ita.una`, U7003's third repair ([The escape budget](#the-escape-budget)).
 - A new `predicate opaque` in a kind's `where`, whose fact the verifier never sees ([Opaque predicates](#opaque-predicates)).
-- A `fails` added to a public header, even U3009's from `una fix`: every caller must then handle it, and so may theirs. Run `una fix --dry-run .` first, and choose between declaring the failure and handling it inside.
+- A `fails` added to a public header, even U3009's from `una fix`: every caller must handle it, and so may theirs. Decide whether to declare it or handle it inside.
 
 What you review: each `checked`, opaque predicate and public `fails`, and `una report .`, which counts the escapes against the budget:
 

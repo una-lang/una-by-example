@@ -1841,10 +1841,23 @@ The first order wants 5 lamps, and the warehouses hold 6: it ships. The second w
 
 ## 15.8 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-`una --json check .` prints each diagnostic of this chapter with its `code`, `message` and `primary` span; none carries a repair edit, so the document reports `"fixable":0`, and `una fix` changes nothing. U2023 marks the outer name a task assigns; U2024 marks `together`, with each line of the block that is not a `const` or `var` statement; U0101 marks `together` or `together for` where it stands; U0103 marks `async` or `await`. In `una --json test .`, a test's `trace` lists the events of a block's tasks in task order, each event with its task's path in `task`. The compact rule: *a `together` block or a `together for` gives the result of running its tasks one after another, in order, stopping at the first failure; a task reads outer names and never assigns them.*
+The loop for this chapter: `una --json check .`, then `una test .`. No diagnostic of this chapter carries an edit: U2023, U2024, U0101, U0103, U1001 and U3007 come with `fixable` 0, so `una fix .` changes nothing, and the agent writes every change.
+
+A rule to paste into the agent's instructions: *a `together` block or a `together for` gives the result of running its tasks one after another, in order, stopping at the first failure; a task reads outer names and never assigns them; never add a `uses` line without asking.*
+
+Not for the agent to decide alone:
+
+- How a branch handles a failure, U3007 in [A branch without its clause](#a-branch-without-its-clause-u3007). A clause that passes the failure on stops the block at the first failure; a default records a silent warehouse as holding none, which changes the report.
+- A `uses` line added so that a branch can ask another service, as in [Three branches or more](#three-branches-or-more): the function, and every caller, then hold it.
+
+What you review: the clause of each branch, and the header of each function that runs tasks; `una report .` lists what each function may do. The diagnostic, as the agent reads it:
+
+```json include="mistakes/4/expected/commands/json.txt#L2"
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3007","severity":"error","domain":"authority","message":"`@east.on_hand` can fail with `StockError`; handle the failure with an `if error` clause, or wrap the call in `attempt`","primary":{"file":"src/availability.una","start":{"line":46,"col":18},"end":{"line":46,"col":41}},"related":[],"repairs":[],"explain":"una explain U3007"}],"fixable":0}
+```
 :::
 
 ### Recap
