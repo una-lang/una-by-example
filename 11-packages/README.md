@@ -682,7 +682,7 @@ U7008 is the code of a manifest una cannot accept. It points at the line, and it
 | Line | Value |
 | --- | --- |
 | `ita <name>` | The first line: the package's name, such as `ita store`. |
-| `version` | The package's own version, three whole numbers separated by dots, `MAJOR.MINOR.PATCH`, such as `0.2.0`. Any other form, such as `0.2`, is U7008. |
+| `version` | The package's own version, three whole numbers separated by dots, `MAJOR.MINOR.PATCH`, such as `0.2.0`, optionally followed by a pre-release suffix, such as `0.2.0-beta.1`. Any other form, such as `0.2`, is U7008. |
 | `edition` | The edition of Una its modules are written in: `0.4` or `0.5` in `ita.una` ([chapter 19, Editions](/learn/editions/)). Every package of this chapter uses `0.5`. |
 
 The head is required, with both of its lines.

@@ -1346,7 +1346,7 @@ The table matches each question of this chapter to the command that answers it:
 
 Someone worked out 30 percent off 19.90 by hand and wrote 13.90:
 
-```diff include="steps/08-proven..steps/17-failing-example:src/discount.una" context="1" title="src/discount.una"
+```diff include="steps/08-proven..steps/17-failing-test:src/discount.una" context="1" title="src/discount.una"
 --- a/src/discount.una
 +++ b/src/discount.una
 @@ -46,3 +46,3 @@
@@ -1361,7 +1361,7 @@ Does `una check .` accept the package? What does `una test .` print?
 :::answer Show the answer
 `una check .` accepts it: a test's `do` line must check, but whether its expectation holds is decided by running it. `una test .` runs it and reports the failure, with the line, the expectation and the value the code gave:
 
-```text include="steps/17-failing-example/expected/commands/test.txt"
+```text include="steps/17-failing-test/expected/commands/test.txt"
 $ una test .
 test discount "30 percent off a lamp" ... FAILED
   src/discount.una:47: expect result == 1390

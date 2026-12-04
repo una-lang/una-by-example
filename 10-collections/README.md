@@ -658,7 +658,7 @@ A function type may also say that the function fails: `fn(Text) -> Int fails Pri
 
 A lambda that can fail exists only as an argument: it can be passed, but not named with `const`, given back as a result or stored in a record. Name the gift-card rule with `const` before passing it:
 
-```diff include="steps/10-fails-of..steps/11-failing-lambda-let:src/prices.una" context="1" title="src/prices.una"
+```diff include="steps/10-fails-of..steps/11-failing-lambda-const:src/prices.una" context="1" title="src/prices.una"
 --- a/src/prices.una
 +++ b/src/prices.una
 @@ -45,5 +45,4 @@
@@ -671,7 +671,7 @@ A lambda that can fail exists only as an argument: it can be passed, but not nam
      if error use -1
 ```
 
-```text include="steps/11-failing-lambda-let/expected/rendered.txt#L1-L6"
+```text include="steps/11-failing-lambda-const/expected/rendered.txt#L1-L6"
 [U3009] Error: this code declares no error kind, so it cannot fail with `NoPrice`; declare `fails` in its header
     ╭─[ src/prices.una:46:88 ]
     │
@@ -2159,7 +2159,7 @@ test "amounts keep two digits of cents"
 
 Each path through the program gets a test: a complete line, a line that uses the default category, a line without a quantity, a line that is not JSON, two lines of one category, a tie for the best seller, a day without sales, and an amount with a leading zero in its cents. Each test calls one function with a `do` line and checks the result with an `expect` line, as in [chapter 1](/learn/hello/#s1-7), so each one names the case it covers. [Chapter 14](/learn/testing/#s14-1) covers tests in full.
 
-```una include="day-to-day/src/report.una#L150-L182" title="day-to-day/src/report.una" caption="the examples"
+```una include="day-to-day/src/report.una#L150-L182" title="day-to-day/src/report.una" caption="the tests"
 test "a line with every field is read"
   do read_line("\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": 2, \"cents\": 1990\}")
   expect result == Some(Line(sku: "LAMP-01", category: "lighting", quantity: 2, cents: 1990))

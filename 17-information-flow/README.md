@@ -340,7 +340,7 @@ Whole values work the same way. Comparing two products with `==`, or interpolati
 
 A value may flow into a place with a declared type only if its label is at or below the declared one. Every declared type is such a place: a parameter, a result, a field, and an annotated `const`. Here the annotated `const` of `batch` says `Int`, and the value is confidential:
 
-```diff include="steps/02-label-forms..steps/04-let-flow:src/pricing.una" context="1" title="src/pricing.una"
+```diff include="steps/02-label-forms..steps/04-const-flow:src/pricing.una" context="1" title="src/pricing.una"
 --- a/src/pricing.una
 +++ b/src/pricing.una
 @@ -14,3 +14,3 @@
@@ -352,7 +352,7 @@ A value may flow into a place with a declared type only if its label is at or be
 
 `una check .` reports:
 
-```text include="steps/04-let-flow/expected/rendered.txt"
+```text include="steps/04-const-flow/expected/rendered.txt"
 [U4001] Error: `total` is `Int`, and this value is `confidential Int`: a flow from `confidential` to `public`
     ╭─[ src/pricing.una:15:22 ]
     │

@@ -1478,7 +1478,7 @@ test "a run prints a label for each line with stock"
 
 The package is of edition `0.5`, and from edition `0.3` on each one is a `test`. The tests check the parser and both kinds of run, on the same export that `main` uses, so a reader can compare their numbers with the program's output. The two runs use `silent`, so they print nothing, and they check what was performed:
 
-```una include="day-to-day/src/labels.una#L72-L86" title="day-to-day/src/labels.una" caption="the examples"
+```una include="day-to-day/src/labels.una#L72-L86" title="day-to-day/src/labels.una" caption="the tests"
 test "a line that does not parse is left out"
   do read_lines(export()).len
   expect result == 3
@@ -1947,13 +1947,13 @@ A later edition's construct gives U0101 or U0103, its table U7002, and `edition 
 ### Recap
 
 :::recap
-- Each manifest names its package's edition; a single file has `0.1`.
+- Each manifest names its edition; a single file has edition `0.1`.
 - A release that serves a stable edition keeps what it accepts and rejects, except for soundness or security fixes. `0.1` and `0.2` are planned to retire (ADR 0140).
 - `0.2` adds loops, `let edit`, `edit`, `take`, `together`, maps and JSON, makes `old` a keyword, reserves `weak`.
 - `0.3` adds conditions on operations, narrowed rebindings, locked contracts, boundaries, units, refined type arguments and `test` (`example` is U0103; `una fix .` rewrites it), and rejects dead failure handling.
 - `0.3` to `0.5` are previews; `0.4` and `0.5` use `ita.una` and `ita.lock`; `una migrate` reaches `0.4`.
 - `0.5` writes `let` as `const` or `var` (U7007, which `una fix .` rewrites).
-- To move: change the edition; run `una check .` and `una fix .`, repair by hand, run `una test .`.
+- To move: change the edition; run `una check .` and `una fix .`, repair by hand, then `una test .`.
 - A word that is a construct of a later edition gets no rename: change the edition.
 :::
 
