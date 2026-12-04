@@ -2670,16 +2670,24 @@ Give back a lambda that applies both:
 
 ## 10.10 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-Every diagnostic of [Common mistakes](#s10-8) is available as JSON with `una --json check .`. For [a `when` that forgets `None`](#a-when-that-forgets-none-u2007):
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. U0007 carries exact edits, `\{` and `\}` in a text, which `una fix` applies ([A brace in JSON text](#a-brace-in-json-text-u0007)). The other diagnostics are repaired by hand.
 
-```json include="mistakes/3/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2007","severity":"error","domain":"types","message":"`when` does not match variant `None` of `Option`","primary":{"file":"src/report.una","start":{"line":101,"col":3},"end":{"line":101,"col":7}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"add an arm for each missing variant, such as `is None`, or an `else` arm","edit":null}],"explain":"una explain U2007"}],"fixable":0}
+A rule to paste into the agent's instructions: *a value from `first`, `at`, `get` or `first_where` is an `Option`, used through `when` or `or_else`; a call that changes a list or a map in place is `edit xs.set(...)` on a `var` name.*
+
+Not for the agent to decide alone:
+
+- A rule that prints, passed where `fn(Int) -> Int` is expected (U3003, [section 10.2](#s10-2)). Letting it through takes `uses of` on the function that receives it ([section 12.4](/learn/capabilities/#s12-4)), so every rule passed there may print.
+- The answer of a `None` arm, such as "no sales" in [A `when` that forgets `None`](#a-when-that-forgets-none-u2007).
+- A line that does not parse, skipped by `is None -> unit` in [Keeping the lines that could be read](#keeping-the-lines-that-could-be-read): skipping it changes the report's totals.
+
+What you review: every new `uses` line, each `None` arm and each clause after a parse, and the `authority:` part of `una report .`. U3001 and U3003, as the agent reads them in `una --json check .`:
+
+```json include="steps/09-lambda-prints/expected/commands/json.txt#L2"
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3001","severity":"error","domain":"authority","message":"no caller of `logged` binds `@console`, so its capability cannot be inferred","primary":{"file":"src/pricing.una","start":{"line":12,"col":3},"end":{"line":12,"col":11}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"declare `uses @console: <capability>[print]` in the header; this states authority its callers are already charged for","edit":null}],"explain":"una explain U3001"},{"schema":"una.diagnostic/1","code":"U3003","severity":"error","domain":"authority","message":"this function uses `@console: ?[print]`, which the expected function type does not allow","primary":{"file":"src/pricing.una","start":{"line":19,"col":40},"end":{"line":19,"col":46}},"related":[],"repairs":[],"explain":"una explain U3003"}],"fixable":0}
 ```
-
-The repair of U2007 has a description and no `edit`, because the right arm depends on what the absence means. The U0007 of [a brace in JSON text](#a-brace-in-json-text-u0007) carries exact edits, which `una fix .` applies. The compact rule: *a value from `first`, `at`, `get` or `first_where` is an `Option`, used through `when` or `or_else`; a call that changes a list or a map in place is written `edit xs.set(...)` on a `var` name; a lambda takes its types from the parameter it is passed to; `map`, `filter`, `fold` and `first_where` declare `fails of` their function.*
 :::
 
 ### Recap

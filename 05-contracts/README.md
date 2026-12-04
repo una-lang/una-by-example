@@ -2574,16 +2574,36 @@ billing.refund_again
 
 ## 5.10 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-`una --json check .` gives each obligation that is not proven as a diagnostic with its `obligation` (id, kind, goal, status) and its `counterexample` as name and value pairs. For [a coupon that can be worth more than the order](#a-coupon-that-can-be-worth-more-than-the-order-u5001):
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. Only U1007 carries an exact edit, which `una fix` applies: it marks a `generated` requirement `proposed`. U5001, U5002, U1005, U1006 and U2014 are repaired by hand: only the author knows whether the code or the contract is wrong.
+
+A rule to paste into the agent's instructions: *every call proves the callee's `requires`, every return proves the `ensures`, and unknown is an error; a contract is never weakened to make a proof pass.*
+
+Not for the agent to decide alone:
+
+- U5001's second repair, a change to the `ensures` clause, in [A coupon that can be worth more than the order](#a-coupon-that-can-be-worth-more-than-the-order-u5001): a weaker promise checks, and every caller gets less.
+- A `requires` in place of a guard ([A precondition or a guard](#a-precondition-or-a-guard)), which moves the proof to every caller.
+- `checked`, the last repair U5001 ranks in [section 5.1](#s5-1): a run-time test in place of the proof ([chapter 7](/learn/failure/#s7-5)).
+- A requirement made `active`. A generated one stays `proposed` until a person changes its source ([A generated rule stays proposed](#a-generated-rule-stays-proposed)).
+
+What you review: every changed `requires`, `ensures` and refined kind, and `una report .`, which counts the obligations and lists the requirements:
+
+```text include="steps/22-requirements/expected/commands/report.txt#L7,L29-L33"
+obligations: 7 proven, 0 refuted, 0 unknown; 0 cached
+requirements:
+  REFUND_1 (active): refunds.refund
+  REFUND_2 (active): refunds.needs_review
+  REFUND_3 (proposed): refunds.refund
+  TAX_1 (active): 
+```
+
+U5001, as the agent reads it in `una --json check .`:
 
 ```json include="mistakes/1/expected/commands/json.txt#L2"
 {"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U5001","severity":"error","domain":"verification","message":"postcondition of `discount` is refuted","primary":{"file":"src/billing.una","start":{"line":64,"col":25},"end":{"line":64,"col":28}},"related":[{"file":"src/billing.una","start":{"line":58,"col":11},"end":{"line":58,"col":27},"message":"ensures clause"}],"obligation":{"id":"ob-e0a2abc0bb6a","kind":"postcondition","goal":"result <= amount","status":"refuted"},"counterexample":{"bindings":[{"name":"amount","value":0},{"name":"coupon","value":"CentsOff"},{"name":"coupon.amount","value":1},{"name":"coupon.rate","value":101},{"name":"result","value":1}]},"repairs":[{"rank":1,"escape_cost":0,"description":"add a guard or an arm so that the failing path returns a value for which `result <= amount` holds","edit":null},{"rank":2,"escape_cost":0,"description":"adjust the `ensures` clause","edit":null}],"explain":"una explain U5001"}],"fixable":0}
 ```
-
-The repairs of U5001 and U5002 carry no `edit`, since only the author knows whether the code or the contract is wrong, so `una fix` leaves them. `una --json obligations .` and `una --json trace <ID>` list every obligation, proven or not. The compact rule: *every call proves the callee's `requires`, every return proves the `ensures`, every value that enters a refined kind proves its condition, and unknown is an error; clauses multiply and divide only by literals.*
 :::
 
 ### Recap

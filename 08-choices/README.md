@@ -2051,16 +2051,24 @@ Declare the actions, and choose one for each status:
 
 ## 8.9 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-`una --json check .` gives every diagnostic as JSON. For [A `when` that misses a variant](#a-when-that-misses-a-variant-u2007):
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. U2009 carries an exact edit, `is` in place of `==`, and so does the U0101 of an `if` with `then` at the end of a line ([section 8.1](#s8-1)); `una fix` applies both. The rest, U5001 with its counterexample among them, are repaired by hand.
 
-```json include="mistakes/1/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2007","severity":"error","domain":"types","message":"`when` does not match variant `Returned` of `Status`","primary":{"file":"src/tracking.una","start":{"line":89,"col":3},"end":{"line":89,"col":7}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"add an arm for each missing variant, such as `is Returned`, or an `else` arm","edit":null}],"explain":"una explain U2007"}],"fixable":0}
+A rule to paste into the agent's instructions: *an `if` with `else` gives a value; `when` covers every variant, literal and range, or ends with `else`, which comes last; a guard rules out the value the counterexample names.*
+
+Not for the agent to decide alone:
+
+- Which arm takes the values a `when` misses, as in [Ranges that leave a gap](#ranges-that-leave-a-gap-u5001): an `else` prices `grams = -1` and every weight above 30,000.
+- The value a guard gives where the rule breaks, such as the refund of 0 in [A guard that does not rule out the bad value](#a-guard-that-does-not-rule-out-the-bad-value-u5001). It is the program's answer.
+- An `else` for a missing variant (U2007), which also takes every variant added to the kind later.
+
+What you review: every new `else`, each guard against its counterexample, and the value of each new arm; `una report .` counts the obligations proven, refuted and unknown. U5001, as the agent reads it in `una --json check .`:
+
+```json include="mistakes/2/expected/commands/json.txt#L2"
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U5001","severity":"error","domain":"verification","message":"exhaustiveness of this `when`, `grams in 0..500 or grams in 501..2000 or grams in 2001..30000`, is refuted","primary":{"file":"src/tracking.una","start":{"line":51,"col":3},"end":{"line":51,"col":7}},"related":[],"obligation":{"id":"ob-31ae02a5c7a2","kind":"exhaustive","goal":"grams in 0..500 or grams in 501..2000 or grams in 2001..30000","status":"refuted"},"counterexample":{"bindings":[{"name":"grams","value":-1}]},"repairs":[{"rank":1,"escape_cost":0,"description":"add an `else` arm, or arms for the values the others miss","edit":null}],"explain":"una explain U5001"}],"fixable":0}
 ```
-
-U2007, U2008 and U5001 carry no `edit`, since only the author knows what a missing or misplaced arm should do. The block form of an `if` written with `then` (U0101) and the `==` form of U2009 carry exact edits, which `una fix .` applies. The compact rule: *an `if` without `else` is a statement; an `if` with `else` gives a value and ends its block or sets a `const`; `when` covers every variant, literal and range, or ends with `else`, which comes last; a pattern holds no condition; a fact holds on its path only; a recursive kind has a variant that ends.*
 :::
 
 ### Recap

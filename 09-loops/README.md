@@ -1990,10 +1990,23 @@ Keep the lowest value in a `Units` accumulator, and lower it when the stock afte
 
 ## 9.8 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-`una --json check .` prints each diagnostic with its `code`, `message`, `primary` span and `repairs`; U5001 also carries a `counterexample`. U2019 has no repair: its message names the declaration, `var x`, or, for a loop variable, which is read-only, a copy bound in the body, `var next_x = x`. U5001 and U5002 rank repairs without edits, from a guard (`escape_cost` 0) to `checked` (1). The compact rule: *`for` walks `a..b` (end included), `a..<b` (end left out), `t.chars()` or `t.split(on: s)`, fixed before the first turn; a name a loop changes is `var`, declared before it, with a refined type when the code after the loop needs its fact.*
+The loop for this chapter: `una --json check .`, then `una test .`. No diagnostic of this chapter carries an edit, so `una fix .` changes nothing here and the agent writes every change. U2019's message names the fix, and U5002's says which fact the loop forgot.
+
+A rule to paste into the agent's instructions: *`for` walks `a..b` (end included), `a..<b` (end left out), `t.chars()` or `t.split(on: s)`; a name a loop changes is `var`, declared before it, with a refined type when the code after the loop needs its fact.*
+
+Not for the agent to decide alone:
+
+- The value a guard gives where an update would break its type. In [A subtraction that can go below zero](#a-subtraction-that-can-go-below-zero-u5001), `sell_week` gives 0 when the stock is short: the plan's answer for an empty shelf.
+- A refinement dropped or widened so that an assignment checks, such as `where it >= 0` on `Units`: the code after the loop loses the fact.
+
+What you review: the refined type of each `var` a loop changes, each guard against its counterexample, and the tests for no weeks and for many ([section 9.5](#s9-5)). `una report .` counts the obligations proven, refuted and unknown. U2019, as the agent reads it in `una --json check .`:
+
+```json include="mistakes/1/expected/commands/json.txt#L2"
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2019","severity":"error","domain":"types","message":"`stock` is not editable; declare it `var stock`, or the parameter `edit stock`","primary":{"file":"src/restock.una","start":{"line":61,"col":5},"end":{"line":61,"col":10}},"related":[],"repairs":[],"explain":"una explain U2019"},{"schema":"una.diagnostic/1","code":"U2019","severity":"error","domain":"types","message":"`stock` is not editable; declare it `var stock`, or the parameter `edit stock`","primary":{"file":"src/restock.una","start":{"line":62,"col":5},"end":{"line":62,"col":10}},"related":[],"repairs":[],"explain":"una explain U2019"}],"fixable":0}
+```
 :::
 
 ### Recap

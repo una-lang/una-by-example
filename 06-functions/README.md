@@ -1606,10 +1606,32 @@ Without the two `requires` lines, the calls of `quote` do not check: nothing tel
 
 ## 6.8 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-`una --json check .` gives every diagnostic with its `code`, `message`, `primary` span and `repairs`. U2004 and U7001 carry exact edits, which `una fix .` applies. U3004's repair, a `uses` line, widens authority and is a description with no edit: add it by hand. U5001 carries ranked repairs that need a decision. `una contract module.name` prints a function's whole header, declared or inferred. The compact rule: *label every argument after the first; `x.f(args)` is `f(x, args)`; a call that prints is a line of its own or the whole value of a `const` or `var`; a block's last line is the result; a `pub` header declares its `uses`; callers rely only on the header.*
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. U2004 carries an exact edit, the missing label, which `una fix` applies, and U7001 names the lines that `una fmt .` rewrites in canonical form. U0101, U0103, U2001, U2005, U2006, U2011, U3001, U3013 and U5001 depend on intent: the agent writes the change.
+
+A rule to paste into the agent's instructions: *label every argument after the first; a block's last line is the result; a `pub` header declares its `uses`, and callers rely only on the header; never add a `uses` line or drop an `ensures` without asking.*
+
+Not for the agent to decide alone:
+
+- U3004's repair, a `uses` line on a public function ([A public function that prints without `uses`](#a-public-function-that-prints-without-uses-u3004)), which lets it and every caller print. It has no edit, so `una fix` never makes it.
+- An `ensures` removed or weakened ([A promise the caller needs, left out](#a-promise-the-caller-needs-left-out-u5001)): callers lose what they prove with.
+- A print added to a private function, whose `uses` is inferred, so its source does not say so ([section 6.3](#s6-3)).
+
+What you review: every new `uses` line, declared or marked `-- inferred` by `una contract`, and the `authority:` part of `una report .`:
+
+```text include="steps/20-inferred/expected/commands/report.txt#L8-L10"
+authority:
+  restock.main (pub): @console: Console[print]
+  restock.show (private, inferred): @console: Console[print]
+```
+
+U3004, as the agent reads it in `una --json check .`:
+
+```json include="mistakes/5/expected/commands/json.txt#L2"
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3004","severity":"error","domain":"authority","message":"`@console` is used here, but this code declares no `uses`, so it is pure","primary":{"file":"src/shipping.una","start":{"line":70,"col":47},"end":{"line":70,"col":55}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"widens":{"kind":"authority","cost":"the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job"},"description":"declare `uses @console: ...` in the header, with the capability and the operations used","edit":null}],"explain":"una explain U3004"}],"fixable":0}
+```
 :::
 
 ### Recap

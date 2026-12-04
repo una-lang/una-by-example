@@ -1475,7 +1475,7 @@ The loop for this chapter: `una --json check .`, then `una fix .` for the repair
 
 A rule to paste into the agent's instructions: *a package is `ita.una` (edition `0.5`), `ita.lock` and `src/<module>.una` with a matching `module` line; a function that prints declares `uses @console: Console[print]`; never add a `uses` line or a grant without asking.*
 
-Not for the agent to decide alone: the repairs of U3003 and U3004 add a `uses` line, which lets the function, and every function that calls it, print. `una fix` skips them and says why, here once for each call of `rule`:
+Not for the agent to decide alone: the repairs of U3003 and U3004 add a `uses` line, which lets the function, and every function that calls it, print. `una fix` never applies them. U3003's repair has an edit, so `una fix` lists it as skipped, once for each call of `rule`, and says why; U3004's has none, so nothing is listed:
 
 ```text include="steps/19-caller-no-uses/expected/commands/fix.txt"
 $ una fix --dry-run .
@@ -1492,7 +1492,7 @@ authority:
   morning.section (private): @console: Console[print]
 ```
 
-The work is done when `una check .` and `una test .` pass with no header widened that you did not approve. The same diagnostic, as the agent reads it:
+The work is done when `una check .` and `una test .` pass with no header widened that you did not approve. U3003, as the agent reads it in `una --json check .`:
 
 ```json include="steps/19-caller-no-uses/expected/commands/json.txt#L2"
 {"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3003","severity":"error","domain":"authority","message":"`rule` uses `@console: Console[print]`, but this code declares no `uses`, so its effects would exceed its header","primary":{"file":"src/signs.una","start":{"line":12,"col":3},"end":{"line":12,"col":9}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"widens":{"kind":"authority","cost":"the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job"},"description":"declare `uses @console: Console[print]` in the header","edit":{"file":"src/signs.una","start":{"line":10,"col":20},"end":{"line":10,"col":20},"replacement":"\n  uses @console: Console[print]"}}],"explain":"una explain U3003"},{"schema":"una.diagnostic/1","code":"U3003","severity":"error","domain":"authority","message":"`rule` uses `@console: Console[print]`, but this code declares no `uses`, so its effects would exceed its header","primary":{"file":"src/signs.una","start":{"line":13,"col":3},"end":{"line":13,"col":9}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"widens":{"kind":"authority","cost":"the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job"},"description":"declare `uses @console: Console[print]` in the header","edit":{"file":"src/signs.una","start":{"line":10,"col":20},"end":{"line":10,"col":20},"replacement":"\n  uses @console: Console[print]"}}],"explain":"una explain U3003"}],"fixable":0}
