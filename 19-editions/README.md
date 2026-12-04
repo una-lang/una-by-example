@@ -1938,10 +1938,33 @@ and the lock, which a reviewer sees:
 
 ## 19.10 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-A later edition's construct gives U0101 or U0103, its table U7002, and `edition = "0.4"` in `una.toml` U7002, repaired by `una migrate`; a later prelude function or type rule gives U1001, U2001 or U2002. To move a package, change only `edition`, run `una --json check .`, apply `una fix .`, and repair the rest; to reach `0.4`, run `una migrate .` first; in `0.5`, `una fix .` rewrites each `let` (U7007) to `const` or `var`. Never edit `ita.lock` by hand. Never rename `edit`, `take` or `together` used as a keyword: change the edition. The compact rule: *an edition is a line of the manifest; a later edition adds constructs and, with few exceptions, tightens rules.*
+The loop is [The steps of a move](#the-steps-of-a-move): change the edition, `una --json check .`, then `una fix --dry-run .` first when a public header would change, then `una fix .`, then `una test .`; `una run .` must print what it did before. U7007, U3025 and the U0103 of a name that became a reserved word carry exact edits for `una fix`. U0101, U1002, U2001, U2028 and U3026 are hand repairs; for `0.4`, U7002 asks for `una migrate`.
+
+A rule to paste into the agent's instructions: *a move is a change of its own, the edition line and its repairs; never edit `ita.lock` by hand.*
+
+Not for the agent to decide alone:
+
+- Which edition to name, a preview included ([Which edition to name](#which-edition-to-name)).
+- `una migrate .`, which rewrites the manifest and the lock; run `una migrate --dry-run .` first ([Moving with `una migrate`](#moving-with-una-migrate)).
+- U2002's edit, which `una fix` applies: `Int` replaces the refined `Units`, and its rule is lost ([Refined type arguments](#refined-type-arguments)).
+- U3023 on the public `print_labels`: run `una fix --dry-run .` first, and decide whether the header or the lock in `ita.una` changes ([Dropping a locked condition](#dropping-a-locked-condition-u3023)).
+
+What you review: the edition, `lock` and locked conditions in `una report .`:
+
+```text include="day-to-day/expected/commands/report.txt#L4-L5,L10"
+edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 10 sites)
+lock: z3 5.1.0, sha256 fbf750751d1fa2967b75854dcf3da72c280f95c7e272993a3da9d94d244d2db4
+  labels.print_labels (pub): @printer: Printer[print_label where not dry_run]
+```
+
+As the agent reads it:
+
+```json include="steps/25-restock-0-5/expected/commands/json.txt#L2"
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U7007","severity":"error","domain":"project","message":"this form of edition 0.5 changed in release v0.5.2: `let` is written `const`, or `var` for a binding that is reassigned","primary":{"file":"src/restock.una","start":{"line":14,"col":3},"end":{"line":14,"col":6}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `const`","edit":{"file":"src/restock.una","start":{"line":14,"col":3},"end":{"line":14,"col":6},"replacement":"const"}}],"explain":"una explain U7007"},{"schema":"una.diagnostic/1","code":"U7007","severity":"error","domain":"project","message":"this form of edition 0.5 changed in release v0.5.2: `let` is written `const`, or `var` for a binding that is reassigned","primary":{"file":"src/restock.una","start":{"line":20,"col":3},"end":{"line":20,"col":6}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `var`","edit":{"file":"src/restock.una","start":{"line":20,"col":3},"end":{"line":20,"col":11},"replacement":"var"}}],"explain":"una explain U7007"},{"schema":"una.diagnostic/1","code":"U7007","severity":"error","domain":"project","message":"this form of edition 0.5 changed in release v0.5.2: `let` is written `const`, or `var` for a binding that is reassigned","primary":{"file":"src/restock.una","start":{"line":28,"col":3},"end":{"line":28,"col":6}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `const`","edit":{"file":"src/restock.una","start":{"line":28,"col":3},"end":{"line":28,"col":6},"replacement":"const"}}],"explain":"una explain U7007"}],"fixable":3}
+```
 :::
 
 ### Recap

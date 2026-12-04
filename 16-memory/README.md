@@ -1769,16 +1769,24 @@ Two tasks fail, and the block fails with the failure of the lowest-indexed one, 
 
 ## 16.9 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-`una --json check .` gives each diagnostic of this chapter with its code and exact place. For [Leaving out `edit` at the call](#leaving-out-edit-at-the-call-u2020):
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. U2020 carries an exact edit, `edit` at the call, which `una fix` applies. U2001, U2012, U2017, U2018, U2019 and U3013 depend on intent, so the agent writes the change. U6003 comes only from a run, with `"status":"aborted"`.
+
+A rule to paste into the agent's instructions: *a call that changes a binding names it with `edit`, on a line of its own; a binding given with `take` is not used again until it is assigned; `old(x)` appears only in `ensures`.*
+
+Not for the agent to decide alone: this chapter shows no escape, so the decisions are about headers and limits.
+
+- Making a parameter of a public function `edit` or `take`, as U2019's message offers: every caller must then pass its binding that way.
+- Changing the `ensures` of `apply`, the promise that `old(ledger)` states ([section 16.2](#s16-2)).
+- Raising `--max-depth` or `--max-memory` after U6003, where the repair is a base case ([section 16.4](#s16-4)).
+
+What you review: every header that gains `edit` or `take`, and every changed `ensures`; `una report .` counts the obligations proven. The diagnostic, as the agent reads it:
 
 ```json include="mistakes/1/expected/commands/json.txt#L2"
 {"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2020","severity":"error","domain":"types","message":"parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`","primary":{"file":"src/stockcount.una","start":{"line":63,"col":24},"end":{"line":63,"col":30}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `edit ledger`","edit":{"file":"src/stockcount.una","start":{"line":63,"col":24},"end":{"line":63,"col":30},"replacement":"edit ledger"}}],"explain":"una explain U2020"}],"fixable":1}
 ```
-
-The repair carries an `edit` that `una fix .` applies, so the document reports `"fixable":1`. U2012, U2017, U2019 and U3013 carry no edit: the right change depends on intent. `una --json run .` reports U6003 with `"status":"aborted"`, as in [section 16.4](#s16-4). The compact rule: *a call that changes a binding names it with `edit`, on a line of its own; a binding given with `take` is not used again until it is assigned; `old(x)` appears only in `ensures`, on an `edit` parameter.*
 :::
 
 ### Recap
