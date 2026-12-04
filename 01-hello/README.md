@@ -12,7 +12,7 @@ nav: ["Your first program", "Modules", "The main function", "Writing a function"
 
 # 1 Hello, Una
 
-This chapter is your first Una program. It assumes you have written code in another language and have never seen Una: every Una term is explained the first time it appears. If you work with an AI agent, each section ends with what the agent needs to know. You start from an empty directory and write a program that prints "Hello, world". Then you learn the parts every Una program is made of: modules, the `main` function, functions of your own, and printing. You end with a small program that a store prints every morning, checked, run and tested.
+This chapter is your first Una program. It assumes you have written code in another language and have never seen Una; every Una term is explained where it first appears. Start with [Get started](/docs/get-started/) if you have not installed Una: in five minutes it shows `una check` refuting a contract. You write a program that prints "Hello, world", then learn the parts of every Una program: modules, `main`, functions and printing. You end with a store's morning notices, checked, run and tested, and with what to hand an AI agent and what to review.
 
 ## What you'll build
 
@@ -1468,10 +1468,35 @@ The hours are still written once, in `opening_hours`. When they change, the Sund
 
 ## 1.10 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-`una --json check .` prints each diagnostic with its `code`, `message`, `primary` span and `repairs`; `una --json test .` prints each test's outcome. U0003, U1001 (when it can name the operation meant), U1008 and U2004 carry exact edits, which `una fix .` applies. U3003's repair adds a `uses` line, which gives the function more authority, so `una fix` never applies it: add it by hand. U0001, U0101, U2001 and U3004 depend on intent, so their repairs, when they have one, are descriptions only. The compact rule: *a package is `ita.una` (edition `0.5`), `ita.lock` and `src/<module>.una` with a matching `module` line; the entry module has `pub main() -> Unit`; a function that prints declares `uses @console: Console[print]`, and the run grants `console`.*
+The loop for this chapter: `una --json check .`, then `una fix .` for the repairs it applies, then `una test .`. U0003, U1001 (when it can name the operation meant), U1008 and U2004 carry exact edits, which `una fix` applies. U0001, U0101 and U2001 depend on intent: the agent reads the message and writes the change.
+
+A rule to paste into the agent's instructions: *a package is `ita.una` (edition `0.5`), `ita.lock` and `src/<module>.una` with a matching `module` line; a function that prints declares `uses @console: Console[print]`; never add a `uses` line or a grant without asking.*
+
+Not for the agent to decide alone: the repairs of U3003 and U3004 add a `uses` line, which lets the function, and every function that calls it, print. `una fix` skips them and says why, here once for each call of `rule`:
+
+```text include="steps/19-caller-no-uses/expected/commands/fix.txt"
+$ una fix --dry-run .
+skipped src/signs.una:10:20 U3003 declare `uses @console: Console[print]` in the header: widens authority
+skipped src/signs.una:10:20 U3003 declare `uses @console: Console[print]` in the header: widens authority
+```
+
+What you review: every new or changed `uses` line in a header, and the `grants` of `run` in `ita.una`. `una report .` lists what each function may do:
+
+```text include="day-to-day/expected/commands/report.txt#L8-L11"
+authority:
+  morning.main (pub): @console: Console[print]
+  morning.rule (private): @console: Console[print]
+  morning.section (private): @console: Console[print]
+```
+
+The work is done when `una check .` and `una test .` pass with no header widened that you did not approve. The same diagnostic, as the agent reads it:
+
+```json include="steps/19-caller-no-uses/expected/commands/json.txt#L2"
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3003","severity":"error","domain":"authority","message":"`rule` uses `@console: Console[print]`, but this code declares no `uses`, so its effects would exceed its header","primary":{"file":"src/signs.una","start":{"line":12,"col":3},"end":{"line":12,"col":9}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"widens":{"kind":"authority","cost":"the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job"},"description":"declare `uses @console: Console[print]` in the header","edit":{"file":"src/signs.una","start":{"line":10,"col":20},"end":{"line":10,"col":20},"replacement":"\n  uses @console: Console[print]"}}],"explain":"una explain U3003"},{"schema":"una.diagnostic/1","code":"U3003","severity":"error","domain":"authority","message":"`rule` uses `@console: Console[print]`, but this code declares no `uses`, so its effects would exceed its header","primary":{"file":"src/signs.una","start":{"line":13,"col":3},"end":{"line":13,"col":9}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"widens":{"kind":"authority","cost":"the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job"},"description":"declare `uses @console: Console[print]` in the header","edit":{"file":"src/signs.una","start":{"line":10,"col":20},"end":{"line":10,"col":20},"replacement":"\n  uses @console: Console[print]"}}],"explain":"una explain U3003"}],"fixable":0}
+```
 :::
 
 ### Recap

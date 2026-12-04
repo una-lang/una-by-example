@@ -1,0 +1,3 @@
+$ una fix --dry-run .
+skipped src/signs.una:10:20 U3003 declare `uses @console: Console[print]` in the header: widens authority
+skipped src/signs.una:10:20 U3003 declare `uses @console: Console[print]` in the header: widens authority

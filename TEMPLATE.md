@@ -95,7 +95,7 @@ The headings are fixed. `N` is the chapter's number, and the numbered parts coun
 | 7 | `## N.k+3 Common mistakes` | 4 to 8 items: the wrong code (a diff), the real diagnostic, why it happens, the fix, and a link to the code's page | 60–120 words each |
 | 8 | `## N.k+4 Exercises` | 3 to 5: one direct, one that extends the day-to-day program, one stretch. Each has a goal, a hint, a collapsed answer, and the command that checks it | 80–200 words each |
 | 9 | `## N.k+5 Recap and reference` | Three subsections, in this order: | |
-| | `### For agents` | 3 to 6 lines: the JSON shape of this chapter's diagnostics, the repairs `una fix` can apply, the compact rule | 60–120 words |
+| | `### With your agent` | For the person who hands this chapter's work to an AI agent, as [With your agent](#with-your-agent) says | 120–220 words |
 | | `### Recap` | 5 to 8 bullets, each a rule the reader can apply | 80–150 words |
 | | `### Reference` | Links to the construct pages, std items, error codes and specification sections, all on the site, at the release | list |
 
@@ -120,7 +120,7 @@ The site shows each numbered section (`## N.k`) as a page of its own, and lists 
 | Testing it | At least 2: one per kind of test, such as the happy path, the failure paths and what must not happen, then running the examples. The rule is distinct kinds of tests, not length: a subsection may be a lead sentence and a list. |
 | Common mistakes | One per mistake, titled by the mistake and ending with its code in parentheses, or its codes (`(U0101, U7002)`), each one a code the mistake's `diagnostics.txt` reports, such as `### Forgetting the clause (U3007)`, holding that mistake's `:::mistake` card and nothing of another. |
 | Exercises | One per exercise, `### Exercise N: <goal>` with `N` its place in order, holding its `::::exercise` card. |
-| Recap and reference | Exactly `### For agents`, `### Recap` and `### Reference`, in this order, with nothing before the first. |
+| Recap and reference | Exactly `### With your agent`, `### Recap` and `### Reference`, in this order, with nothing before the first. |
 
 - **Titles are specific.** Every subsection's title, in every section, says what it holds: `### Translating between layers with error`, not `### Overview`, `### Details`, `### Example` or `### More`. A title is short, has no final period, and reads well after its number.
 - **Deeper parts.** A subsection may hold `#### ` parts, which the site numbers `N.k.m.1`. Use them for parts a reader would look up one by one: each form of a construct under "How to write it", each rule under "How it behaves".
@@ -129,7 +129,7 @@ The site shows each numbered section (`## N.k`) as a page of its own, and lists 
 - **Anchors.** A subsection's anchor is the slug of its English words (`#forgetting-the-clause-u3007`): lowercase, backticks and other punctuation dropped, spaces as `-`. The site also gives it the anchor of its number (`#s6-7-1`), which changes when a subsection is added before it; prefer the slug. So that every anchor names one heading:
   - every heading of a chapter has its own slug (the site would give a repeated one `-1`, which no link can count on);
   - no heading's words make the id of a section number (`### S6 1` would be `s6-1`);
-  - `for-agents`, `recap` and `reference` are the ids of the closing section's three subsections, and no other heading of the chapter takes them;
+  - `for-agents`, `recap` and `reference` are the ids of the closing section's three subsections, and no other heading of the chapter takes them. `### With your agent` keeps the id `for-agents`, the id of the heading it replaced, so that links to it still land;
   - every link to `#id` on the page names a heading's slug or number.
 
 ## Teaching a concept
@@ -156,6 +156,18 @@ Two parts may share a subsection, and a part may take several: a construct with 
 - **Diagnostics are read aloud.** When an example fails, the page shows the diagnostic, says which line names the problem, what the marks point at, what the counterexample means, and which repair fits.
 - **Check yourself.** The question comes first, with the code it asks about. The answer follows in `:::answer Show the answer`, folded, with the expected output or diagnostic that proves it and a sentence or two of why. The output a question asks about is not shown earlier in the section. A question may ask whether a changed version checks; its answer then shows that version's diagnostic from an overlay, whole or by selected lines (`rendered.txt#L1,L22`). A question about a rule may be answered in prose alone, when the rule is stated earlier in the chapter.
 - **Style.** Clear, warm and precise. Short sentences in the second person, no filler and no hype. An analogy is one or two sentences, from daily life, and never replaces the precise rule that follows it.
+
+## With your agent
+
+The closing section's first subsection is for a developer who hands the chapter's kind of work to an AI agent. It is written to that person, not to the agent, and in this order:
+
+1. **The loop**, for this chapter's diagnostics: `una --json check .`, then `una fix .` for the repairs it may apply, then `una test .`, as far as the chapter's diagnostics allow. Where a repair changes authority, say that `una fix` does not apply it.
+2. **The rule to paste** into the agent's instructions: one or two sentences, in italics, that state the chapter's practice as an instruction.
+3. **What the agent must not decide alone**: the changes this chapter shows that weaken a guarantee or widen what code may do, each tied to a repair or a step the chapter shows, such as widening a `uses` line or a grant, adding `trusted`, `checked` or a declassification through a policy, weakening a `requires` or an `ensures`, or accepting a changed guarantee. Claim nothing the tools do not do.
+4. **What the person reviews**: the header and authority diff, the grants, `una report` and the build report, as this chapter's commands and their `expected/` outputs show them.
+5. **One real JSON diagnostic**, as an include of an `expected/commands/` file.
+
+At most one sentence says how the work is complete without weakening the specification, where that applies. The panel is a `:::agents` container; its target is 120 to 220 words.
 
 ## Blocks are includes
 
@@ -242,7 +254,7 @@ The page uses Markdown and a small set of markers that the site renders. Raw HTM
 | `### <mistake>` then `:::mistake` | a mistake card under its subsection: the change, the diagnostic, then the rows. The `### ` heading is its title, so the card opens with plain text, not a bold lead | 7 |
 | `*Why:*`, `*Fix:*`, `*Hint:*` opening a paragraph | a labeled row | 7, 8 |
 | `:::pair` around blocks with `mistake="wrong"` and `mistake="right"` | before and after, side by side | 7 |
-| `:::agents` | the machine panel, under `### For agents` | 9 |
+| `:::agents` | the panel under `### With your agent` | 9 |
 | `### Exercise N: <goal>` then `::::exercise` holding `:::hint` and `:::answer <summary>` | an exercise card under its subsection, a hint box, and a collapsed answer; the card opens with the goal in plain text | 8 |
 | `:::answer <summary>` on its own, in `### Check yourself: <topic>` | a collapsed answer to a check-yourself question | 4 |
 | `:::recap` | a checklist of rules, under `### Recap` | 9 |
@@ -261,7 +273,7 @@ Failures:
 2. The chapter directory holds only `README.md`, `steps/`, `day-to-day/`, `mistakes/` and `exercises/`, laid out as above, with only the allowed files and no symbolic link.
 3. Every package and overlay has exactly one allowed manifest, `una.toml` or `ita.una`, and the outcome in its `expected/`; its commands are allowed and print what they say; its `rendered.txt` is what `una` prints, normalized.
 4. The front matter has exactly its fields; `learn` matches the directory; `codes` are the codes the outcomes show.
-5. The parts are the ones above, in order, numbered without gaps, with 3 to 6 concept sections; inside them, each concept section has 3 to 12 `### ` subsections, none titled by a generic label (`Overview`, `Details`, `Example` and the like), Day-to-day and Testing it have at least 2 `### `, no subsection anywhere has a generic title, Common mistakes and Exercises have one `### ` per card with its card in it (a mistake's title ends with a code its diagnostics show, an exercise's is `Exercise k: <goal>` in order), the anchors follow the rules of Anchors in [Inside a section](#inside-a-section) (a dangling `#id` link, a repeated slug and a slug like a section number fail in every chapter), and the closing section is `Recap and reference` with exactly `### For agents`, `### Recap` and `### Reference`. The markup is strict: no code outside the blocks the check reads (no `$$` line, no indented code, no fence inside a quote or list), no invisible or control character, no setext heading, no raw HTML, only the template's containers and callouts, at column 0.
+5. The parts are the ones above, in order, numbered without gaps, with 3 to 6 concept sections; inside them, each concept section has 3 to 12 `### ` subsections, none titled by a generic label (`Overview`, `Details`, `Example` and the like), Day-to-day and Testing it have at least 2 `### `, no subsection anywhere has a generic title, Common mistakes and Exercises have one `### ` per card with its card in it (a mistake's title ends with a code its diagnostics show, an exercise's is `Exercise k: <goal>` in order), the anchors follow the rules of Anchors in [Inside a section](#inside-a-section) (a dangling `#id` link, a repeated slug and a slug like a section number fail in every chapter), and the closing section is `Recap and reference` with exactly `### With your agent`, `### Recap` and `### Reference`. The markup is strict: no code outside the blocks the check reads (no `$$` line, no indented code, no fence inside a quote or list), no invisible or control character, no setext heading, no raw HTML, only the template's containers and callouts, at column 0.
 6. Every fenced block is an include (or a plain `sh` block of commands); its include resolves; its body is the included text; its attributes are quoted, known and given once; its `title` is its path; its `verified` badges hold.
 7. "What you'll build" has a block that includes exactly `day-to-day/expected/output.txt`; the page shows something of `day-to-day/`; there are at least 4 mistakes and 3 to 5 exercises; each card shows its own mistake or answer, as above.
 8. Each exercise's examples fail on `start/`; each answer checks clean, runs, and passes `una test .`.

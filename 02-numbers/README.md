@@ -1535,10 +1535,20 @@ Give `amount` its body, and use it in `total_line` and its test:
 
 ## 2.8 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-`una --json check .` prints each diagnostic with its `code`, `message`, `primary` span and `repairs`; `una --json test .` prints each test's outcome. U0007 carries an exact edit, the literal rewritten, which `una fix .` applies. U5001 gives a counterexample and repairs that are descriptions only (a guard, a wider type, a wrapping or saturating method). U1001, U1002, U2001 and U2022 here carry no repair. The compact rule: *`Int` is unbounded and exact, with Euclidean `/` and `mod`; `19.90` is an `F64`, never mixed with `Int`; money is `Int` cents; every division by a value that is not a nonzero literal, and every operation or narrowing on `U8`…`U64`, `I8`…`I64`, is a proof obligation; types never convert implicitly.*
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. U0007 carries an exact edit, the literal rewritten, which `una fix` applies. U5001 comes with a counterexample and repairs that are descriptions only, so the agent writes the change itself. U1001, U1002, U2001 and U2022 carry no repair.
+
+A rule to paste into the agent's instructions: *`Int` is unbounded and exact, with Euclidean `/` and `mod`; money is `Int` cents, never `F64`; every division by a value that is not a nonzero literal, and every operation or narrowing on a fixed-width type, is a proof obligation; types never convert implicitly.*
+
+Not for the agent to decide alone: which repair a refuted overflow gets. A guard, a wider type and `wrapping_add` or `saturating_add` all make the check pass, but each gives a different answer at the counterexample, `facings = 255`: 256 in a wider type, 0 wrapped, 255 saturated. That answer is a decision about the program.
+
+What you review: the repair chosen for each U5001, and any type that changed in a header; `una report .` counts the obligations proven, refuted and unknown. The diagnostic, as the agent reads it:
+
+```json include="steps/16-overflow/expected/commands/json.txt#L2"
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U5001","severity":"error","domain":"verification","message":"overflow obligation `facings + 1 in 0..255` is refuted","primary":{"file":"src/printer.una","start":{"line":5,"col":33},"end":{"line":5,"col":44}},"related":[],"obligation":{"id":"ob-9672d7f4aadd","kind":"overflow","goal":"facings + 1 in 0..255","status":"refuted"},"counterexample":{"bindings":[{"name":"facings","value":255}]},"repairs":[{"rank":1,"escape_cost":0,"description":"guard the operation with `if facings.to_int() + 1 in 0..255`","edit":null},{"rank":2,"escape_cost":0,"description":"give the values a wider type, converting them explicitly","edit":null},{"rank":3,"escape_cost":0,"description":"if wrapping or saturating is meant, use `wrapping_add`, `saturating_add` or their siblings","edit":null}],"explain":"una explain U5001"}],"fixable":0}
+```
 :::
 
 ### Recap
