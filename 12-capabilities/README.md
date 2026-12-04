@@ -1365,6 +1365,7 @@ pub capability Mailer
 --- The text of a shipping notice. Pure: it has no `uses`, so it cannot reach any service.
 pub notice(customer: Customer,
   shipment: Shipment
+) -> Text = "Hello {customer.name}, your order {shipment.order} is on its way with {shipment.carrier}."
 ```
 
 ### One notice

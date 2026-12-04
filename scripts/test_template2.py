@@ -477,6 +477,30 @@ class Units(unittest.TestCase):
         self.assertEqual(template2.declaration_name("pub measure Meter"), "Meter")
         self.assertIsNone(template2.declaration_name('example "a line"'))
 
+    def test_wrapped_lines_at_column_0(self):
+        # `una fmt` wraps a long header or call; its closing bracket lands at column 0 (#136).
+        text = (
+            "module notices\n\n"
+            "--- The text of a notice.\n"
+            "pub notice(customer: Customer,\n"
+            "  shipment: Shipment\n"
+            ") -> Text = \"Hello {customer.name}\"\n\n"
+            "--- The oak desk.\n"
+            "pub desk() -> Product = Product(sku: \"DESK-02\", on_hand: 2,\n"
+            "  batch: 2\n"
+            ")\n\n"
+            "--- The subject.\n"
+            "pub subject() -> Text = \"Order\"\n"
+        )
+        self.assertEqual(sorted(template2.declarations(text)), ["desk", "notice", "subject"])
+        part, why = template2.select(text, "notice")
+        self.assertIsNone(why)
+        self.assertTrue(part.endswith(') -> Text = "Hello {customer.name}"\n'), part)
+        part, _ = template2.select(text, "desk")
+        self.assertTrue(part.startswith("--- The oak desk.\n") and part.endswith("  batch: 2\n)\n"), part)
+        part, _ = template2.select(text, "notice..desk")
+        self.assertTrue(part.endswith(")\n") and "subject" not in part, part)
+
     def test_lines(self):
         self.assertEqual(template2.select("a\nb\nc\nd\n", "L2-L3")[0], "b\nc\n")
         self.assertEqual(template2.select("a\nb\nc\nd\n", "L1,L4")[0], "a\nd\n")
