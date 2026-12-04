@@ -683,7 +683,7 @@ pub main() -> Unit
 The counterexample is a typed amount of -2, which halves to -1. The two repairs differ in what they cost:
 
 - **Repair 1 keeps every guarantee.** A guard that handles a negative amount, and the verifier proves the result again.
-- **Repair 2 is an escape.** `checked` tests the condition while the program runs instead of proving it ([chapter 7](/learn/failure/#s7-5)). The program then fails at run time where the proof would have rejected it, it counts against the package's `[escape_budget]`, and the build report lists it. The label `(escape: checked; …)` says so, before the description.
+- **Repair 2 is an escape.** `checked` tests the condition while the program runs instead of proving it ([chapter 7](/learn/failure/#s7-5)). The program then fails at run time where the proof would have rejected it, it counts against the budget in the `escapes` section of `ita.una`, and the build report lists it. The label `(escape: checked; …)` says so, before the description.
 
 Escapes always come after the repairs that keep the guarantee. A third kind of mark, `(widens authority: …)`, says that a repair gives a function more power than it had: [A capability that is not there](#a-capability-that-is-not-there-u3001) shows one. Widenings come after the repairs that keep authority, and `una fix` applies neither an escape nor a widening.
 

@@ -2111,7 +2111,7 @@ The directory's failure becomes `None`, so the third test falls into the same ar
 ### With your agent
 
 :::agents
-The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. U3001 carries an exact edit, a `with` at the call, which `una fix` applies when the caller holds a fitting binding. U3002's edit widens the header, so `una fix` skips it; U3004 and U3012 offer widening repairs with no edit. U3005, U3010, U3011 and U5001 are repaired by hand.
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. U3001 carries an exact edit, a `with` at the call, which `una fix` applies when the caller holds a fitting binding. U3002's edit widens the header, so `una fix` skips it; U3004 and U3012 offer widening repairs with no edit. U1001, U3005, U3010, U3011 and U5001 are repaired by hand.
 
 A rule to paste into the agent's instructions: *every effect is `@binding.op(...)` on a binding of the header's `uses`; bindings pass by name or through `with`; a handler implements every operation and keeps its contract; never widen a `uses` line or a grant without asking.*
 

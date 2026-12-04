@@ -1955,14 +1955,14 @@ A call of a function that may perform the operation is checked as the operation 
 ### With your agent
 
 :::agents
-The loop for this chapter: `una --json check .`, then `una fix --dry-run .` first when a public header would change, then `una fix .`, then `una test .`. `una fix` applies U3020's edit, a narrowed `with` within the ceiling, and that of a U5001 at a call, the condition written into a private callee's `uses` ([Check yourself: conditions](#check-yourself-conditions)). For the other U5001s, U3021, U3002, U7008 and U0101, the agent writes the change.
+The loop for this chapter: `una --json check .`, then `una fix --dry-run .` first when a public header would change, then `una fix .`, then `una test .`. `una fix` applies U3020's narrowed `with`, and the condition a U5001 at a call writes into a private callee's `uses` ([Check yourself: conditions](#check-yourself-conditions)). For the other U5001s, U3002, U7008 and U0101, the agent writes the change, and for U3021 it narrows the grant to fit the ceiling.
 
 A rule to paste into the agent's instructions: *guard an operation that has `where`, never drop the condition; a call into a boundary grants every binding with `with`; never edit `boundaries` or `contracts` without asking.*
 
 Not for the agent to decide alone:
 
-- A wider ceiling under `boundaries`, when no grant fits ([What a call grants stays within the ceiling](#what-a-call-grants-stays-within-the-ceiling-u3021)).
-- A lock under `contracts` changed or removed, or a public header edited to meet it, as U3023's edit does ([Weakening a locked header](#weakening-a-locked-header-u3023)): run `una fix --dry-run .` first, and decide which of the two is right.
+- A wider ceiling under `boundaries`, U3021's other repair, when no narrower grant fits ([What a call grants stays within the ceiling](#what-a-call-grants-stays-within-the-ceiling-u3021)).
+- A lock under `contracts` changed, or a public header edited to meet it, as U3023's edit does ([Weakening a locked header](#weakening-a-locked-header-u3023)): decide which is right.
 - A `where` deleted from a header instead of the guard of [Setting a price without the guard](#setting-a-price-without-the-guard-u5001).
 
 ```text include="steps/16-weakened/expected/commands/fix.txt"
