@@ -2048,16 +2048,35 @@ pricetags.member_price
 
 ## 18.10 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-Every command but `una lsp` prints one JSON document with `--json`, its `schema` key first. The run of the day-to-day program, with its trace:
+The loop of [section 18.1](#s18-1): `una --json check .`, then `una fix --dry-run .` first when a public header would change, then `una fix .`, then `una test .`. U0001, U2004, U7001, this chapter's U0101s and U1001 when it names the word meant carry exact edits, which `una fix` applies; U7001's dry run lists nothing, but `una fix .` applies it. U1006 and U5001 the agent repairs by hand.
 
-```json include="day-to-day/expected/commands/run.txt#L2"
-{"schema":"una.run/1","tier":1,"status":"ok","output":["LAMP-01  19.90 now 13.93","DESK-02  129.00 now 110.00","CHAIR-09  not in the catalog"],"failure":null,"diagnostics":[],"trace":[{"seq":1,"instance":"with:listed#1","capability":"Catalog","op":"product","args":{"sku":"\"LAMP-01\""},"outcome":{"kind":"ok","value":"Some(Product(sku: \"LAMP-01\", price: 1990, cost: 1200))"}},{"seq":2,"instance":"host:Console","capability":"Console","op":"print","args":{"line":"\"LAMP-01  19.90 now 13.93\""},"outcome":{"kind":"ok","value":"unit"}},{"seq":3,"instance":"with:listed#2","capability":"Catalog","op":"product","args":{"sku":"\"DESK-02\""},"outcome":{"kind":"ok","value":"Some(Product(sku: \"DESK-02\", price: 12900, cost: 11000))"}},{"seq":4,"instance":"host:Console","capability":"Console","op":"print","args":{"line":"\"DESK-02  129.00 now 110.00\""},"outcome":{"kind":"ok","value":"unit"}},{"seq":5,"instance":"with:listed#3","capability":"Catalog","op":"product","args":{"sku":"\"CHAIR-09\""},"outcome":{"kind":"ok","value":"None"}},{"seq":6,"instance":"host:Console","capability":"Console","op":"print","args":{"line":"\"CHAIR-09  not in the catalog\""},"outcome":{"kind":"ok","value":"unit"}}]}
+A rule to paste into the agent's instructions: *apply what `una fix` applies, read the other repairs by `rank` and `escape_cost`, and never take an escape or a widening without asking.*
+
+Not for the agent to decide alone:
+
+- `checked` in place of a proof, U5001's second repair, and the `escapes` budget in `ita.una` ([Repairs that cost a guarantee](#repairs-that-cost-a-guarantee)).
+- A `uses` line in `main`'s public header, U3001's repair, which `una fix` skips ([A capability that is not there](#a-capability-that-is-not-there-u3001)).
+- A weaker `ensures` on `sale_price`, or a changed `derived from` ([A promise the code breaks](#a-promise-the-code-breaks-u5001)).
+- Any edit of `ita.una` or `ita.lock`.
+
+What you review: the report as a checklist ([section 18.4](#s18-4)): a new `authority` line or trusted module, an `escapes` count, a changed `lock` digest, a drop in `coverage`. After the `checked` change:
+
+```text include="steps/16-checked/expected/commands/report.txt#L5,L8-L9,L12-L13"
+lock: z3 5.1.0, sha256 fbf750751d1fa2967b75854dcf3da72c280f95c7e272993a3da9d94d244d2db4
+authority:
+  discount.main (pub): @console: Console[print]
+escapes:
+  discount: 1 checked, budget 1
 ```
 
-Each event names the handler instance that answered, such as `with:listed#1`, so an agent can check what a run asked of each service. The loop for an agent: `una --json check .`, apply what `una fix .` applies, read the remaining repairs by `rank` and `escape_cost`, then `una --json test .`. `una fix` never widens authority, never edits `ita.una`, and never applies an escape. Exit codes: 0 success, 1 an error, an unproven obligation or a failed test, 2 a usage error, 3 an internal error.
+The refuted proof, as the agent reads it:
+
+```json include="steps/10-half-price/expected/commands/json.txt#L2"
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U5001","severity":"error","domain":"verification","message":"refinement `result >= 0` is refuted","primary":{"file":"src/discount.una","start":{"line":7,"col":35},"end":{"line":7,"col":44}},"related":[{"file":"src/discount.una","start":{"line":4,"col":28},"end":{"line":4,"col":35},"message":"where clause"}],"obligation":{"id":"ob-5d6aa711c19b","kind":"refinement","goal":"result >= 0","status":"refuted"},"counterexample":{"bindings":[{"name":"result","value":-1},{"name":"typed","value":-2}]},"repairs":[{"rank":1,"escape_cost":0,"description":"add a guard (`if` or a `when` arm) that handles the values where `result >= 0` does not hold","edit":null},{"rank":2,"escape_cost":1,"escape":{"kind":"checked","cost":"a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report"},"description":"check the value with `checked(value, result >= 0) else fail <Variant>`","edit":null}],"explain":"una explain U5001"}],"fixable":0}
+```
 :::
 
 ### Recap

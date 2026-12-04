@@ -2557,16 +2557,36 @@ The policy releases one bit of personal data, on purpose, and the report lists t
 
 ## 17.10 Recap and reference
 
-### For agents
+### With your agent
 
 :::agents
-`una --json check .` reports the U4xxx codes in the domain `security`. For [the leak the checker stops](#the-leak-the-checker-stops):
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. A misspelt category, U4007 in [A category must be declared](#a-category-must-be-declared), carries an exact edit, which `una fix` applies. The other U4 codes and U7005 have repairs without an edit: each is a decision about the data, which the agent writes, preferring `escape_cost` 0.
+
+A rule to paste into the agent's instructions: *a value flows only to a place labeled at or above it, and branches label what they decide; never add a policy, a `trusted` module, a category or an `accepts` clause without asking.*
+
+Not for the agent to decide alone:
+
+- A declassification through a policy's `via` function, U4003's second repair ([section 17.5](#s17-5)), and any edit of a policy.
+- A `trusted` module, and its line in `ita.una` that U7005 asks for ([A trusted module that `ita.una` does not list](#a-trusted-module-that-itauna-does-not-list-u7005)).
+- A new category in `ita.una` ([A category that is not declared](#a-category-that-is-not-declared-u4007)).
+- An `accepts` clause that raises a sink's ceiling ([Raising a ceiling, or sending less](#raising-a-ceiling-or-sending-less)).
+
+What you review: the `trusted` and `labels` sections of `ita.una`, every `accepts` clause, and the labels in public headers. `una report .` lists each release and trusted module:
+
+```text include="steps/31-policy/expected/commands/report.txt#L11-L14,L24-L25"
+information:
+  release.line_count at src/release.una:14:6, purpose "report the size of the reorder list", owner purchasing
+  release.line_count at src/release.una:18:6, purpose "report the size of the reorder list", owner purchasing
+  release.line_count at src/reorder.una:13:20, purpose "report the size of the reorder list", owner purchasing
+tcb:
+  trusted modules: release (19 lines)
+```
+
+The leak of [section 17.6](#s17-6), as the agent reads it:
 
 ```json include="steps/36-leak-2/expected/commands/json.txt#L2"
 {"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U4003","severity":"error","domain":"security","message":"`@log.print` accepts `public` data, and this argument is `secret[PII]`","primary":{"file":"src/notices.una","start":{"line":82,"col":16},"end":{"line":82,"col":52}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"send `@log.print` only data labeled `public` or lower, or send this value to an operation that accepts `secret[PII]`","edit":null},{"rank":2,"escape_cost":1,"escape":{"kind":"trusted","cost":"the guarantee then rests on trusted code, whose labels are not checked: a policy releases the data, or a module joins the trusted base; it is listed in the build report and needs review"},"description":"declassify the value through a policy of a trusted module","edit":null}],"explain":"una explain U4003"}],"fixable":0}
 ```
-
-Neither repair has an `edit`, so `una fix` changes nothing: each needs a decision about the data. The first keeps the label. The second, a policy, has `escape_cost` 1 and an `escape` of kind `trusted`: it moves the guarantee onto trusted code. Prefer the repairs with `escape_cost` 0. The compact rule: *a value flows only to a place labeled at or above it, branches label what they decide, `fail` needs a `public` program counter, and only a `policy` of a module trusted in its header and in `ita.una` lowers a label.*
 :::
 
 ### Recap
