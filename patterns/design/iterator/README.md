@@ -314,7 +314,7 @@ Advance by the full width, without stopping at the end:
     │
     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `result.at <= result.stop` does not hold
     │
-    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, result.at <= result.stop) else fail <Variant>`
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, result.at <= result.stop) else fail <Variant>`
     │
     │ Note 1: obligation ob-d85c4edcd361 (refinement) is refuted: result.at <= result.stop
     │

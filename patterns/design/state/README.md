@@ -252,7 +252,7 @@ Let a shipped order be cancelled, and the first promise of `step` is broken:
     │
     │ Note 1: obligation ob-d3284d0372f4 (postcondition) is refuted: not (order is Shipped) or result == order
     │
-    │ Note 2: counterexample: action = Cancel, order = Shipped, order.cents = 0, order.items = 0, result = Cancelled
+    │ Note 2: counterexample: action = Cancel, order = Shipped, order.cents = 0, result = Cancelled
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

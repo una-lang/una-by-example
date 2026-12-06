@@ -267,7 +267,7 @@ Count one block for each entry of a directory, as if every file fit in a block, 
     │
     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `Footprint(bytes: total.bytes + part.bytes, allocated: total.allocated + block).allocated >= Footprint(bytes: total.bytes + part.bytes, allocated: total.allocated + block).bytes` does not hold
     │
-    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, Footprint(bytes: total.bytes + part.bytes, allocated: total.allocated + block).allocated >= Footprint(bytes: total.bytes + part.bytes, allocated: total.allocated + block).bytes) else fail <Variant>`
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, Footprint(bytes: total.bytes + part.bytes, allocated: total.allocated + block).allocated >= Footprint(bytes: total.bytes + part.bytes, allocated: total.allocated + block).bytes) else fail <Variant>`
     │
     │ Note 1: obligation ob-26bad7d3be69 (refinement) is refuted: Footprint(bytes: total.bytes + part.bytes, allocated: total.allocated + block).allocated >= Footprint(bytes: total.bytes + part.bytes, allocated: total.allocated + block).bytes
     │

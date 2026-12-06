@@ -1,4 +1,4 @@
-[U3023] Error: the header of `show_price` lets `@prices.set_price` run, which its lock in `una.toml` does not list
+[U3023] Error: the header of `show_price` lets `@prices.set_price` run, which its lock in `ita.una` does not list
     ╭─[ ita.una:12:5 ]
     │
  12 │     @prices: PriceList[price]
@@ -9,7 +9,7 @@
     │
  14 │   uses @prices: PriceList[price, set_price]
     │                                  ────┬────
-    │                                      ╰────── the header of `show_price` lets `@prices.set_price` run, which its lock in `una.toml` does not list
+    │                                      ╰────── the header of `show_price` lets `@prices.set_price` run, which its lock in `ita.una` does not list
     │
     │ Help: repair 1: list only the operations of the lock in the header's `@prices`
     │

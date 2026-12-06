@@ -329,11 +329,11 @@ A drain that forgets a dead letter is refused. Here the arm for a dead letter co
     │
     │     Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `result.handled.len + result.dead.len == result.taken` does not hold
     │
-    │     Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, result.handled.len + result.dead.len == result.taken) else fail <Variant>`
+    │     Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, result.handled.len + result.dead.len == result.taken) else fail <Variant>`
     │
     │     Note 1: obligation ob-bed666eaf315 (refinement) is refuted: result.handled.len + result.dead.len == result.taken
     │
-    │     Note 2: counterexample: drain = Drain#0, drain.dead = List#1, drain.dead.len = 0, drain.handled = List#3, drain.handled.len = 1, drain.taken = 1, fate = DeadLettered, fate.reason = Transient, fate.tries = 0, order = Order#0, order.id = Text#0, result = Drain#1, result.dead = List#1, result.dead.len = 0, result.handled = List#3, result.handled.len = 1, result.taken = 2
+    │     Note 2: counterexample: drain = Drain#0, drain.dead = List#1, drain.dead.len = 0, drain.handled = List#3, drain.handled.len = 1, drain.taken = 1, fate = DeadLettered, fate.reason = Transient, fate.tries = 1, order = Order#0, order.id = Text#0, result = Drain#1, result.dead = List#1, result.dead.len = 0, result.handled = List#3, result.handled.len = 1, result.taken = 2
     │
     │     Note 3: run `una explain U5001` for an explanation
 ────╯
@@ -371,11 +371,11 @@ A consumer that retries past the last try is refused too. Here the test for the 
     │
     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `(round + 1) >= 1 and (round + 1) <= 3` does not hold
     │
-    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, (round + 1) >= 1 and (round + 1) <= 3) else fail <Variant>`
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, (round + 1) >= 1 and (round + 1) <= 3) else fail <Variant>`
     │
     │ Note 1: obligation ob-56f1c791b44f (refinement) is refuted: (round + 1) >= 1 and (round + 1) <= 3
     │
-    │ Note 2: counterexample: failure = Transient, outcome = Err, outcome.failure = Unknown#0, outcome.value = Unknown#0, round = 3
+    │ Note 2: counterexample: failure = Transient, outcome = Err, outcome.failure = Unknown#0, round = 3
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

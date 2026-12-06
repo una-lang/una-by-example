@@ -62,8 +62,8 @@ A board game sold for many years often comes in editions. The second edition add
 
 Una works the same way, with two words that are easy to mix up:
 
-- A **release** is a version of the `una` program itself, such as una 0.5.4. You install a release, and a newer one replaces it.
-- An **edition** is a version of the Una language: its keywords, its constructs and its rules. una 0.5.4 serves five, `0.1` to `0.5`, and this chapter uses all five.
+- A **release** is a version of the `una` program itself, such as una 0.5.5. You install a release, and a newer one replaces it.
+- An **edition** is a version of the Una language: its keywords, its constructs and its rules. una 0.5.5 serves five, `0.1` to `0.5`, and this chapter uses all five.
 
 A **keyword** is a word the language keeps for itself, such as `if`, `for` or `uses`: it starts a piece of syntax, so it cannot name a value, a parameter or a field. A **construct** is one form of code with its own syntax and meaning, such as a `for` loop, a kind or a `uses` clause.
 
@@ -249,7 +249,7 @@ pub main() -> Unit
 
 #### One binary serves every edition
 
-`una --version` prints the version of `una`, the editions it serves, which of them are previews, and the version of Z3 built into it. una 0.5.4 lists the editions `0.1` to `0.5`, of which `0.3`, `0.4` and `0.5` are previews. Every one of them is checked by the same binary, so one machine can check, test and build packages of different editions side by side.
+`una --version` prints the version of `una`, the editions it serves, which of them are previews, and the version of Z3 built into it. una 0.5.5 lists the editions `0.1` to `0.5`, of which `0.3`, `0.4` and `0.5` are previews. Every one of them is checked by the same binary, so one machine can check, test and build packages of different editions side by side.
 
 #### Stable editions and previews
 
@@ -274,11 +274,11 @@ A version of `una` has three numbers, such as 0.5.1. The first two name the rele
 | 0.4.0 | R0.4 | `0.4` | `0.1` and `0.2`, stable; `0.3`, `0.4` and `0.5`, previews |
 | 0.5.0 | R0.5, increment R0.5.0 | `0.5` | The same |
 | 0.5.1 | R0.5, increment R0.5.1 | `0.5` | The same |
-| 0.5.4 | R0.5, increment R0.5.4 | `0.5` | The same |
+| 0.5.5 | R0.5, increment R0.5.5 | `0.5` | The same |
 
 The editions before `0.4` follow the same rule: each carries the number of the release that introduced it. A release that changes no syntax has no edition of its own.
 
-The shared number says where an edition comes from, not whether it is stable. una 0.4.0 shipped edition `0.4` as a preview, and una 0.5.0 to 0.5.4 still serve it as one. All of them also serve edition `0.5`, as a preview whose rules are still landing: una 0.5.2 changed how it writes a binding ([section 19.5](#s19-5)). An edition stays a preview until a release declares it stable, so ask the `una` you have: `una --version` lists its editions and names the previews.
+The shared number says where an edition comes from, not whether it is stable. una 0.4.0 shipped edition `0.4` as a preview, and una 0.5.0 to 0.5.5 still serve it as one. All of them also serve edition `0.5`, as a preview whose rules are still landing: una 0.5.2 changed how it writes a binding ([section 19.5](#s19-5)). An edition stays a preview until a release declares it stable, so ask the `una` you have: `una --version` lists its editions and names the previews.
 
 #### Words reserved for later editions
 
@@ -808,7 +808,7 @@ It does not. A unit is part of the type, and `<=` needs one type on both sides:
 `Int of 1000 * Gram` is how the checker writes a kilogram: a scale of 1000 on the unit `Gram`. una never converts implicitly: two values of different units never meet in `+`, `-` or a comparison, and each such place is U2028. To compare them, convert one explicitly, where a gram is expected: `let limit_grams: Int of Gram = limit.convert()` multiplies by 1000, the exact ratio, and `weight <= limit_grams` checks, as in [the derived unit](#a-derived-unit-and-changing-a-unit-convert-measured-magnitude) above.
 :::
 
-One more, without code. Two packages check clean with una 0.5.4: the restock list after its move, on edition `0.3`, and the stock list of [section 19.2](#s19-2), on edition `0.2`. A later release comes out. Which of them can get a new error?
+One more, without code. Two packages check clean with una 0.5.5: the restock list after its move, on edition `0.3`, and the stock list of [section 19.2](#s19-2), on edition `0.2`. A later release comes out. Which of them can get a new error?
 
 :::answer Show the answer
 Only the package on edition `0.3`. It is on the preview, which a later release may make stricter: a new rule may add an obligation or an error to it. The package on edition `0.2`, a stable edition, keeps exactly what it accepts and rejects, except for a fix of a soundness or security error. That is why the preview's packages rerun `una check .` and `una test .` after each upgrade.
@@ -1687,7 +1687,7 @@ Remove the condition from the header:
 ```
 
 ```text include="mistakes/5/expected/rendered.txt#L1-L12,L16-L18"
-[U3023] Error: the header of `print_labels` lets `@printer.print_label` run where `not dry_run` does not hold, which `una.toml` locks
+[U3023] Error: the header of `print_labels` lets `@printer.print_label` run where `not dry_run` does not hold, which `ita.una` locks
     ╭─[ ita.una:7:5 ]
     │
   7 │     @printer: Printer[print_label where not dry_run]
@@ -1698,7 +1698,7 @@ Remove the condition from the header:
     │
  41 │   uses @printer: Printer[print_label]
     │                          ─────┬─────
-    │                               ╰─────── the header of `print_labels` lets `@printer.print_label` run where `not dry_run` does not hold, which `una.toml` locks
+    │                               ╰─────── the header of `print_labels` lets `@printer.print_label` run where `not dry_run` does not hold, which `ita.una` locks
     │ Note 1: obligation ob-35b380cf8520 (contract_lock) is refuted: not dry_run
     │
     │ Note 2: counterexample: dry_run = true
@@ -1889,7 +1889,7 @@ test "a dry run prints the summary, and no label"
 After the change to the code alone, `una check .` reports:
 
 ```text include="exercises/3/unlocked/expected/rendered.txt#L1"
-[U3023] Error: the header of `print_labels` lets `@printer.print_summary` run, which its lock in `una.toml` does not list
+[U3023] Error: the header of `print_labels` lets `@printer.print_summary` run, which its lock in `ita.una` does not list
 ```
 
 As in [Dropping a locked condition](#dropping-a-locked-condition-u3023), the message names `una.toml`; in this package, the lock is in `ita.una`.

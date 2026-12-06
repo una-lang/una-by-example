@@ -1,2 +1,2 @@
 error U5001 at src/breaker.una:44:29: refinement `(breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3` is refuted
-  counterexample: breaker = "Breaker#0", breaker.failures = 2, breaker.open_until = 0, failure = "Unavailable", found = "Err", found.failure = "Unknown#0", found.value = 0, now = 0
+  counterexample: breaker = "Breaker#0", breaker.failures = 2, breaker.open_until = 0, failure = "Unavailable", found = "Err", found.failure = "Unknown#0", now = 0

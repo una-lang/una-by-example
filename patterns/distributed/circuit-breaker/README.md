@@ -281,7 +281,7 @@ A breaker that forgets to look at its own state is refused. Here `call` calls th
     │
     │ Note 1: obligation ob-2f987a3d9bb7 (postcondition) is refuted: now < old(breaker).open_until implies result is Refused
     │
-    │ Note 2: counterexample: breaker = Breaker#2, breaker.failures = 1, breaker.open_until = 3, found.failure = Unknown#0, found.value = 5, now = 0
+    │ Note 2: counterexample: breaker = Breaker#2, breaker.failures = 1, breaker.open_until = 3, found.failure = Unknown#0, now = 0
     │
 ```
 
@@ -317,11 +317,11 @@ A breaker whose count runs past its limit is refused too. Here it opens on the f
     │
     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `(breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3` does not hold
     │
-    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, (breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3) else fail <Variant>`
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, (breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3) else fail <Variant>`
     │
     │ Note 1: obligation ob-755345758047 (refinement) is refuted: (breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3
     │
-    │ Note 2: counterexample: breaker = Breaker#0, breaker.failures = 2, breaker.open_until = 0, failure = Unavailable, found = Err, found.failure = Unknown#0, found.value = 0, now = 0
+    │ Note 2: counterexample: breaker = Breaker#0, breaker.failures = 2, breaker.open_until = 0, failure = Unavailable, found = Err, found.failure = Unknown#0, now = 0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

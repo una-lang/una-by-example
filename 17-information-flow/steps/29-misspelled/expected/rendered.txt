@@ -1,9 +1,9 @@
-[U4007] Error: label category `PIl` is not declared in `[labels] categories` of `una.toml`
+[U4007] Error: label category `PIl` is not declared in the `labels` section of `ita.una`
    ╭─[ src/courier.una:7:17 ]
    │
  7 │   phone: secret[PIl] Text
    │                 ─┬─
-   │                  ╰─── label category `PIl` is not declared in `[labels] categories` of `una.toml`
+   │                  ╰─── label category `PIl` is not declared in the `labels` section of `ita.una`
    │
    │ Help: repair 1: write `PII`; edit src/courier.una:7:17..7:20 to "PII"
    │
