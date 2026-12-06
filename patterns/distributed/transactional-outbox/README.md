@@ -414,7 +414,7 @@ A relay that counts a message out before the broker confirmed it is refused too.
     │
     │ Note 1: obligation ob-52cbbdfaa570 (postcondition) is refuted: not result implies store == old(store)
     │
-    │ Note 2: counterexample: next.value = Unknown#0, sent.failure = Unknown#0, sent.value = Unknown#0, store = Store#0, store.orders = List#0, store.outbox = List#0, store.published = 1
+    │ Note 2: counterexample: next.value = Unknown#0, sent.failure = Unknown#0, store = Store#0, store.orders = List#0, store.outbox = List#0, store.published = 1
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

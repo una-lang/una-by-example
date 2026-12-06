@@ -1,4 +1,4 @@
-[U3023] Error: the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `una.toml` locks
+[U3023] Error: the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
     ╭─[ ita.una:13:5 ]
     │
  13 │     @prices: PriceList[set_price where not dry_run]
@@ -9,7 +9,7 @@
     │
  24 │   uses @prices: PriceList[set_price]
     │                           ────┬────
-    │                               ╰────── the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `una.toml` locks
+    │                               ╰────── the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
     │
     │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it; edit src/store/sale.una:24:36..24:36 to " where not dry_run"
     │

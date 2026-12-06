@@ -1385,7 +1385,7 @@ An opaque predicate may be named in a kind's `where` clause, as `kind Sku = Text
     │
     │ Help 3: repair 3: add a guard (`if` or a `when` arm) that handles the values where `well_formed(raw)` does not hold
     │
-    │ Help 4: repair 4 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, well_formed(raw)) else fail <Variant>`
+    │ Help 4: repair 4 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, well_formed(raw)) else fail <Variant>`
     │
     │ Note 1: obligation ob-63f8dbd41c36 (refinement) is refuted: well_formed(raw)
     │
@@ -1537,15 +1537,15 @@ escapes:
 Without an `escapes` section the budget is 0. Remove the section, and the first `checked` in a module does not check:
 
 ```text include="steps/19-no-budget/expected/rendered.txt#L1,L8-L12"
-[U7003] Error: module `sku` uses `checked` 1 time, and `[escape_budget] checked_per_module` allows 0
+[U7003] Error: module `sku` uses `checked` 1 time, and `checked per module` in the `escapes` section allows 0
     │ Help 1: repair 1: state the fact in a refined type or a `requires` clause, so that the solver proves it, and remove the `checked`
     │
     │ Help 2: repair 2: handle the values where the fact does not hold with a guard (`if` or a `when` arm), and remove the `checked`
     │
-    │ Help 3: repair 3 (escape: escape_budget; the module may use more runtime tests in place of proofs; each one is listed in the build report and needs review): raise `checked_per_module` in `[escape_budget]` of `una.toml`
+    │ Help 3: repair 3 (escape: escape_budget; the module may use more runtime tests in place of proofs; each one is listed in the build report and needs review): raise `checked per module` in the `escapes` section of `ita.una`
 ```
 
-The message counts the uses and the budget. It names the budget as it is written in `una.toml`, the manifest of editions `0.1` to `0.3`: `[escape_budget] checked_per_module`. In `ita.una`, that is the line `checked per module` of the section `escapes`. The first two repairs remove the `checked` in favor of a proof or a guard; only the third raises the budget, and it says what that costs: each use is listed in the report and needs review.
+The message counts the uses and the budget. It names the budget by its line in `ita.una`: `checked per module`, in the section `escapes`. The first two repairs remove the `checked` in favor of a proof or a guard; only the third raises the budget, and it says what that costs: each use is listed in the report and needs review.
 
 ### How `checked` behaves
 
@@ -1586,7 +1586,7 @@ Call `is_barcode` in an `if`, and `una check .` refuses:
     │
     │ Help 1: repair 1: if the code needs only the test and not the fact, test with a function, not a predicate, with the body of `is_barcode`
     │
-    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, is_barcode(it)) else fail <Variant>`
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, is_barcode(it)) else fail <Variant>`
     │
     │ Note: run `una explain U2016` for an explanation
 ────╯
@@ -1684,7 +1684,7 @@ parse_rate(raw: Text) -> Percent
     │
     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `result in 0..100` does not hold
     │
-    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, result in 0..100) else fail <Variant>`
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, result in 0..100) else fail <Variant>`
     │
     │ Note 1: obligation ob-2b8bb19e1487 (refinement) is refuted: result in 0..100
     │
@@ -2622,7 +2622,7 @@ escapes:
 U7003, as the agent reads it in `una --json check .`:
 
 ```json include="steps/19-no-budget/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U7003","severity":"error","domain":"project","message":"module `sku` uses `checked` 1 time, and `[escape_budget] checked_per_module` allows 0","primary":{"file":"src/sku.una","start":{"line":17,"col":3},"end":{"line":17,"col":55}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"state the fact in a refined type or a `requires` clause, so that the solver proves it, and remove the `checked`","edit":null},{"rank":2,"escape_cost":0,"description":"handle the values where the fact does not hold with a guard (`if` or a `when` arm), and remove the `checked`","edit":null},{"rank":3,"escape_cost":1,"escape":{"kind":"escape_budget","cost":"the module may use more runtime tests in place of proofs; each one is listed in the build report and needs review"},"description":"raise `checked_per_module` in `[escape_budget]` of `una.toml`","edit":null}],"explain":"una explain U7003"}],"fixable":0}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U7003","severity":"error","domain":"project","message":"module `sku` uses `checked` 1 time, and `checked per module` in the `escapes` section allows 0","primary":{"file":"src/sku.una","start":{"line":17,"col":3},"end":{"line":17,"col":55}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"state the fact in a refined type or a `requires` clause, so that the solver proves it, and remove the `checked`","edit":null},{"rank":2,"escape_cost":0,"description":"handle the values where the fact does not hold with a guard (`if` or a `when` arm), and remove the `checked`","edit":null},{"rank":3,"escape_cost":1,"escape":{"kind":"escape_budget","cost":"the module may use more runtime tests in place of proofs; each one is listed in the build report and needs review"},"description":"raise `checked per module` in the `escapes` section of `ita.una`","edit":null}],"explain":"una explain U7003"}],"fixable":0}
 ```
 :::
 

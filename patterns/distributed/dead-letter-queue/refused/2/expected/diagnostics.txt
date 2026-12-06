@@ -1,2 +1,2 @@
 error U5001 at src/reservations.una:58:35: refinement `(round + 1) >= 1 and (round + 1) <= 3` is refuted
-  counterexample: failure = "Transient", outcome = "Err", outcome.failure = "Unknown#0", outcome.value = "Unknown#0", round = 3
+  counterexample: failure = "Transient", outcome = "Err", outcome.failure = "Unknown#0", round = 3

@@ -15,7 +15,7 @@
     │
     │ Note 1: obligation ob-e0a2abc0bb6a (postcondition) is refuted: result <= amount
     │
-    │ Note 2: counterexample: amount = 0, coupon = CentsOff, coupon.amount = 1, coupon.rate = 101, result = 1
+    │ Note 2: counterexample: amount = 0, coupon = CentsOff, coupon.amount = 1, result = 1
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

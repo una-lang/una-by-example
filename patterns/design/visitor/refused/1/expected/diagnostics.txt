@@ -1,2 +1,2 @@
 error U5001 at src/quotes.una:14:23: postcondition of `amount` is refuted
-  counterexample: quote = "Off", quote.a = "Item", quote.b = "Item", quote.by = 2, quote.cents = -1, quote.of = "Item", result = -2
+  counterexample: quote = "Off", quote.by = 2, quote.of = "Item", result = -2

@@ -15,7 +15,7 @@
     │
     │ Note 1: obligation ob-2f987a3d9bb7 (postcondition) is refuted: now < old(breaker).open_until implies result is Refused
     │
-    │ Note 2: counterexample: breaker = Breaker#2, breaker.failures = 1, breaker.open_until = 3, found.failure = Unknown#0, found.value = 5, now = 0
+    │ Note 2: counterexample: breaker = Breaker#2, breaker.failures = 1, breaker.open_until = 3, found.failure = Unknown#0, now = 0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
@@ -36,7 +36,7 @@
     │
     │ Note 1: obligation ob-597f7dfc90b1 (postcondition) is refuted: now < old(breaker).open_until implies breaker == old(breaker)
     │
-    │ Note 2: counterexample: breaker = Breaker#2, breaker.failures = 1, breaker.open_until = 4, found.failure = Unknown#0, found.value = 6, now = 0
+    │ Note 2: counterexample: breaker = Breaker#2, breaker.failures = 1, breaker.open_until = 4, found.failure = Unknown#0, now = 0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

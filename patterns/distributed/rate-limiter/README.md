@@ -250,7 +250,7 @@ A bucket that hands out tokens it does not have is refused. Here `admit` loses i
     │
     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `(ready.tokens - 1) >= 0 and (ready.tokens - 1) <= 3` does not hold
     │
-    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, (ready.tokens - 1) >= 0 and (ready.tokens - 1) <= 3) else fail <Variant>`
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, (ready.tokens - 1) >= 0 and (ready.tokens - 1) <= 3) else fail <Variant>`
     │
     │ Note 1: obligation ob-7884018fc7e1 (refinement) is refuted: (ready.tokens - 1) >= 0 and (ready.tokens - 1) <= 3
     │
@@ -292,7 +292,7 @@ A refill without its cap is refused too. Here a long quiet spell adds every toke
     │
     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `tokens >= 0 and tokens <= 3` does not hold
     │
-    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against [escape_budget] and is listed in the build report): check the value with `checked(value, tokens >= 0 and tokens <= 3) else fail <Variant>`
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, tokens >= 0 and tokens <= 3) else fail <Variant>`
     │
     │ Note 1: obligation ob-46de52b383fc (refinement) is refuted: tokens >= 0 and tokens <= 3
     │

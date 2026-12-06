@@ -33,6 +33,6 @@ native: aarch64-apple-darwin
   arbitrary precision: restock.to_order.on_hand, restock.to_order.target, restock.to_order.result, restock.show.units
   kernels: baseline
   fma allowlist: una_core::dense::variants::x86_64_v3, una_core::dense::variants::x86_64_v4
-  runtime sha256: 6b5754fe21740d27f401ba8b5367718bce055c4f212de8a86acd1b0a38ee2507
-  linker: una 0.5.4
+  runtime sha256: 5c36c31c587cfbeb4880a72a5f9bce0ddba5fa0c630a29be4f02ca127a28c87d
+  linker: una 0.5.5
 out of model: timing, termination and divergence, resource consumption and allocation, stack exhaustion, external systems beyond declared signatures, races between the check and the use of a file path, hard links, order of effects across concurrent tasks, the time of a host stop, interference of the host's load with the timing of an expression, uncatchable termination, waits at limits and at `start`, which branch of `first of` wins, beyond its label

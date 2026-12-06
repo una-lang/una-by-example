@@ -1478,15 +1478,15 @@ A category that the `labels` section of `ita.una` does not declare is U4007. A m
 ```
 
 ```text include="steps/29-misspelled/expected/rendered.txt#L1-L6"
-[U4007] Error: label category `PIl` is not declared in `[labels] categories` of `una.toml`
+[U4007] Error: label category `PIl` is not declared in the `labels` section of `ita.una`
    ╭─[ src/courier.una:7:17 ]
    │
  7 │   phone: secret[PIl] Text
    │                 ─┬─
-   │                  ╰─── label category `PIl` is not declared in `[labels] categories` of `una.toml`
+   │                  ╰─── label category `PIl` is not declared in the `labels` section of `ita.una`
 ```
 
-The message names `[labels] categories` of `una.toml`, the manifest of editions before `0.4`; in this package, it means the `labels` section of `ita.una`. The help line offers the declared name that is closest, and `una fix .` applies it.
+The message names the `labels` section of `ita.una`. The help line offers the declared name that is closest, and `una fix .` applies it.
 
 #### Dropping a category takes a policy
 
@@ -2309,15 +2309,15 @@ In [step 26](#a-courier-that-may-receive-a-phone-number), remove the `labels` se
 ```
 
 ```text include="mistakes/4/expected/rendered.txt#L1-L2,L10-L11"
-[U4007] Error: label category `PII` is not declared in `[labels] categories` of `una.toml`
+[U4007] Error: label category `PII` is not declared in the `labels` section of `ita.una`
    ╭─[ src/courier.una:7:17 ]
-[U4007] Error: label category `PII` is not declared in `[labels] categories` of `una.toml`
+[U4007] Error: label category `PII` is not declared in the `labels` section of `ita.una`
     ╭─[ src/courier.una:13:20 ]
 ```
 
 *Why:* each package declares its categories, so a typo cannot create one. It happens when code is copied from another package, whose manifest declared the category. una reports each use of the category, one diagnostic each: in the field `phone`, and in the `accepts` clause of `book`. The marks point at the uses, not at the manifest, since that is where the unknown name is used.
 
-*Fix:* declare `PII` on a line of the `labels` section of `ita.una`. The message names `[labels] categories` of `una.toml`, the manifest of editions before `0.4`; in this package, that is the `labels` section.
+*Fix:* declare `PII` on a line of the `labels` section of `ita.una`.
 :::
 
 ### A trusted module that `ita.una` does not list (U7005)

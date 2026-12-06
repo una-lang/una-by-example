@@ -1042,7 +1042,7 @@ Give `show_price` the right to set prices too:
 ```
 
 ```text include="steps/15-extra-op/expected/rendered.txt"
-[U3023] Error: the header of `show_price` lets `@prices.set_price` run, which its lock in `una.toml` does not list
+[U3023] Error: the header of `show_price` lets `@prices.set_price` run, which its lock in `ita.una` does not list
     ╭─[ ita.una:12:5 ]
     │
  12 │     @prices: PriceList[price]
@@ -1053,7 +1053,7 @@ Give `show_price` the right to set prices too:
     │
  14 │   uses @prices: PriceList[price, set_price]
     │                                  ────┬────
-    │                                      ╰────── the header of `show_price` lets `@prices.set_price` run, which its lock in `una.toml` does not list
+    │                                      ╰────── the header of `show_price` lets `@prices.set_price` run, which its lock in `ita.una` does not list
     │
     │ Help: repair 1: list only the operations of the lock in the header's `@prices`
     │
@@ -1061,7 +1061,7 @@ Give `show_price` the right to set prices too:
 ────╯
 ```
 
-The first mark points at the lock in `ita.una`, and the second at the operation in the header that breaks it. The message still names `una.toml`, the manifest of editions before `0.4`; the lock it means is the one in `ita.una`. The repair lists only the operations of the lock.
+The first mark points at the lock in `ita.una`, and the second at the operation in the header that breaks it. The repair lists only the operations of the lock.
 
 #### Weakening a locked header (U3023)
 
@@ -1076,7 +1076,7 @@ Now delete the condition from the header of `apply_sale`, and keep the guard:
 ```
 
 ```text include="steps/16-weakened/expected/rendered.txt#L1-L14,L18"
-[U3023] Error: the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `una.toml` locks
+[U3023] Error: the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
    ╭─[ ita.una:8:5 ]
    │
  8 │     @prices: PriceList[set_price where not dry_run]
@@ -1087,7 +1087,7 @@ Now delete the condition from the header of `apply_sale`, and keep the guard:
    │
  9 │   uses @prices: PriceList[set_price]
    │                           ────┬────
-   │                               ╰────── the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `una.toml` locks
+   │                               ╰────── the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
    │
    │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it; edit src/store/sale.una:9:36..9:36 to " where not dry_run"
    │ Note 2: counterexample: dry_run = true
@@ -1621,7 +1621,7 @@ Delete the condition from the header of `apply_sale`, and keep its guard:
 ```
 
 ```text include="mistakes/3/expected/rendered.txt#L1,L14,L18,L22,L29,L33,L39"
-[U3023] Error: the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `una.toml` locks
+[U3023] Error: the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
     │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it; edit src/store/sale.una:24:36..24:36 to " where not dry_run"
     │ Note 2: counterexample: dry_run = true, percent = 4
 [U5001] Error: `@prices.set_price` may run where `not dry_run` is not proven
@@ -1651,12 +1651,12 @@ Name the locked function by its short name:
 ```
 
 ```text include="mistakes/4/expected/rendered.txt"
-[U7008] Error: [contracts] locks `apply_sale`, which is not a public function of this package
+[U7008] Error: `contracts` locks `apply_sale`, which is not a public function of this package
     ╭─[ ita.una:12:3 ]
     │
  12 │   apply_sale
     │   ─────┬────
-    │        ╰────── [contracts] locks `apply_sale`, which is not a public function of this package
+    │        ╰────── `contracts` locks `apply_sale`, which is not a public function of this package
     │
     │ Note: run `una explain U7008` for an explanation
 ────╯
@@ -1833,7 +1833,7 @@ test "the end of a sale gives the old price back"
 `una check .` reports that the header lets `set_price` run when `dry_run` is true:
 
 ```text include="exercises/2/start/expected/diagnostics.txt"
-error U3023 at src/store/sale.una:89:27: the header of `end_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `una.toml` locks
+error U3023 at src/store/sale.una:89:27: the header of `end_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
   counterexample: dry_run = true
 ```
 
@@ -1985,7 +1985,7 @@ handler authority:
 The diagnostic, as the agent reads it:
 
 ```json include="steps/16-weakened/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3023","severity":"error","domain":"authority","message":"the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `una.toml` locks","primary":{"file":"src/store/sale.una","start":{"line":9,"col":27},"end":{"line":9,"col":36}},"related":[{"file":"ita.una","start":{"line":8,"col":5},"end":{"line":8,"col":52},"message":"lock"}],"obligation":{"id":"ob-941d8a411eef","kind":"contract_lock","goal":"not dry_run","status":"refuted"},"counterexample":{"bindings":[{"name":"dry_run","value":true}]},"repairs":[{"rank":1,"escape_cost":0,"description":"restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it","edit":{"file":"src/store/sale.una","start":{"line":9,"col":36},"end":{"line":9,"col":36},"replacement":" where not dry_run"}}],"explain":"una explain U3023"}],"fixable":1}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3023","severity":"error","domain":"authority","message":"the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks","primary":{"file":"src/store/sale.una","start":{"line":9,"col":27},"end":{"line":9,"col":36}},"related":[{"file":"ita.una","start":{"line":8,"col":5},"end":{"line":8,"col":52},"message":"lock"}],"obligation":{"id":"ob-941d8a411eef","kind":"contract_lock","goal":"not dry_run","status":"refuted"},"counterexample":{"bindings":[{"name":"dry_run","value":true}]},"repairs":[{"rank":1,"escape_cost":0,"description":"restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it","edit":{"file":"src/store/sale.una","start":{"line":9,"col":36},"end":{"line":9,"col":36},"replacement":" where not dry_run"}}],"explain":"una explain U3023"}],"fixable":1}
 ```
 :::
 

@@ -1,9 +1,9 @@
-[U7008] Error: [contracts] locks `apply_sale`, which is not a public function of this package
+[U7008] Error: `contracts` locks `apply_sale`, which is not a public function of this package
     ╭─[ ita.una:12:3 ]
     │
  12 │   apply_sale
     │   ─────┬────
-    │        ╰────── [contracts] locks `apply_sale`, which is not a public function of this package
+    │        ╰────── `contracts` locks `apply_sale`, which is not a public function of this package
     │
     │ Note: run `una explain U7008` for an explanation
 ────╯

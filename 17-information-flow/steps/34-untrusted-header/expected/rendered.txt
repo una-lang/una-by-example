@@ -18,7 +18,7 @@
    │            ─────┬────
    │                 ╰────── policy `line_count` is declared in module `release`, which is not trusted
    │
-   │ Help: repair 1 (escape: trusted; the guarantee then rests on trusted code, whose labels are not checked: a policy releases the data, or a module joins the trusted base; it is listed in the build report and needs review): declare `trusted module release` in its header and list `release` under `[trusted] modules` in `una.toml`
+   │ Help: repair 1 (escape: trusted; the guarantee then rests on trusted code, whose labels are not checked: a policy releases the data, or a module joins the trusted base; it is listed in the build report and needs review): declare `trusted module release` in its header and list `release` under `trusted` in `ita.una`
    │
    │ Note: run `una explain U4004` for an explanation
 ───╯

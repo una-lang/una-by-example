@@ -1,4 +1,4 @@
-[U3023] Error: the header of `print_labels` lets `@printer.print_summary` run, which its lock in `una.toml` does not list
+[U3023] Error: the header of `print_labels` lets `@printer.print_summary` run, which its lock in `ita.una` does not list
     ╭─[ ita.una:7:5 ]
     │
   7 │     @printer: Printer[print_label where not dry_run]
@@ -9,7 +9,7 @@
     │
  43 │   uses @printer: Printer[print_label where not dry_run, print_summary]
     │                                                         ──────┬──────
-    │                                                               ╰──────── the header of `print_labels` lets `@printer.print_summary` run, which its lock in `una.toml` does not list
+    │                                                               ╰──────── the header of `print_labels` lets `@printer.print_summary` run, which its lock in `ita.una` does not list
     │
     │ Help: repair 1: list only the operations of the lock in the header's `@printer`
     │

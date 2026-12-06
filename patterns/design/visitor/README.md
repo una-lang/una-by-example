@@ -192,7 +192,7 @@ Take a discount away without the floor at zero, and the promise of `amount` is b
     │
     │ Note 1: obligation ob-d69263b2499f (postcondition) is refuted: result >= 0
     │
-    │ Note 2: counterexample: quote = Off, quote.a = Item, quote.b = Item, quote.by = 2, quote.cents = -1, quote.of = Item, result = -2
+    │ Note 2: counterexample: quote = Off, quote.by = 2, quote.of = Item, result = -2
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
