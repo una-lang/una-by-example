@@ -677,6 +677,9 @@ class Units(unittest.TestCase):
                 (ITA.replace("  version", "   version"), False),
                 (ITA.replace("ita shelf", "package shelf"), False),
                 (ITA.replace("    console\n", "    console\n    files \"src\\x\" read\n"), False),
+                (ITA.replace("  grants\n    console\n", "  grants none\n"), True),
+                (ITA.replace("  grants\n    console\n", "  grants none\n    console\n"), False),
+                (ITA.replace("  grants\n    console\n", "  grants none console\n"), False),
             ):
                 write(os.path.join(base, "ita.una"), text)
                 failures = check.Failures()

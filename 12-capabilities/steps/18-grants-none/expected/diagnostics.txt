@@ -1,0 +1,1 @@
+error U3012 at src/totals.una:8:3: `main` uses `print` of `Console`, which `run grants` does not grant

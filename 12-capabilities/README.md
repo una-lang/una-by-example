@@ -473,6 +473,52 @@ Each line grants one host capability:
 
 A `Files` grant always carries a directory, in double quotes, and a mode, so it says where the program may read or write, and which of the two.
 
+A package that runs with no host capability at all says so with `grants none`, on one line under `run`:
+
+```una include="steps/18-grants-none/ita.una" title="steps/18-grants-none/ita.una"
+ita totals
+  version 0.1.0
+  edition 0.5
+
+run
+  entry totals
+  grants none
+```
+
+`grants none` lists no grant, so `una check` holds `main` to the empty set: any host operation that `main` declares is U3012, even the console. This `main` prints a total:
+
+```una include="steps/18-grants-none/src/totals.una" title="steps/18-grants-none/src/totals.una"
+module totals
+
+--- The units on each shelf of the back room.
+shelf_units() -> List[Int] = [4, 1, 0, 12]
+
+--- Prints the units in the back room. The manifest grants nothing, not even the console.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const total = shelf_units().fold(initial: 0, step: fn(sum, units) -> sum + units)
+  @console.print("units in the back room: {total}")
+```
+
+and `una check .` refuses it:
+
+```text include="steps/18-grants-none/expected/rendered.txt"
+[U3012] Error: `main` uses `print` of `Console`, which `run grants` does not grant
+   ╭─[ src/totals.una:8:3 ]
+   │
+ 8 │   uses @console: Console[print]
+   │   ──────────────┬──────────────
+   │                 ╰──────────────── `main` uses `print` of `Console`, which `run grants` does not grant
+   │
+   │ Help: repair 1 (widens grant: the program then gets this host authority when it runs): grant `print` of `Console` in `run grants` of `ita.una`, or with `--grant`
+   │
+   │ Note: run `una explain U3012` for an explanation
+───╯
+```
+
+`grants none` is not the same as leaving `grants` out, which gives `una check` no list to compare with. A `grants` line with nothing below it is U7008: write `grants none` instead.
+
 #### `--grant` on the command line
 
 `una run` also takes grants as flags, one per capability, such as `--grant clock` after `una run .`. A flag writes the grant as one short text, such as `--grant files:src:write` for the line `files "src" write`. Flags count for that run only, and nothing records them. Prefer the manifest: it is reviewed with the code.
@@ -527,7 +573,7 @@ and leaves the export in `src/stock-export.csv`. The time in it changes on every
 
 When `ita.una` lists grants under `run`, `una check` compares them with the `uses` of `main`: a host operation that the grants do not cover is U3012, as [Why a program needs grants](#why-a-program-needs-grants) showed.
 
-`una run` grants the union of the manifest's `grants` and its `--grant` flags, for that run only, and it checks the `uses` of `main` against that union before anything runs: a host operation that neither grants is U3012 there too, and the program does not start. `una check` takes no `--grant` flag, so it reads only the manifest. A package whose manifest has no `grants` line gives `una check` no list to compare with, so its check passes. Whatever the manifest says, `una run .` stops with U3012 before anything runs when a host operation of `main` is not granted, until a grant is added in `ita.una` or with `--grant`. A package whose `grants` lack `clock`, as in [Using a host capability that is not granted](#using-a-host-capability-that-is-not-granted-u3012), fails `una check`, yet `una run . --grant clock` runs it. What a run may do is the manifest plus the command line, so read both.
+`una run` grants the union of the manifest's `grants` and its `--grant` flags, for that run only, and it checks the `uses` of `main` against that union before anything runs: a host operation that neither grants is U3012 there too, and the program does not start. `una check` takes no `--grant` flag, so it reads only the manifest. A package whose manifest has no `grants` line gives `una check` no list to compare with, so its check passes; one with `grants none` gives it the empty list, so every host operation of `main` is U3012. Whatever the manifest says, `una run .` stops with U3012 before anything runs when a host operation of `main` is not granted, until a grant is added in `ita.una` or with `--grant`. A package whose `grants` lack `clock`, as in [Using a host capability that is not granted](#using-a-host-capability-that-is-not-granted-u3012), fails `una check`, yet `una run . --grant clock` runs it. What a run may do is the manifest plus the command line, so read both.
 
 #### Paths stay inside the grant
 

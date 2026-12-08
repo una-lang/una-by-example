@@ -1,0 +1,11 @@
+module totals
+
+--- The units on each shelf of the back room.
+shelf_units() -> List[Int] = [4, 1, 0, 12]
+
+--- Prints the units in the back room. The manifest grants nothing, not even the console.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const total = shelf_units().fold(initial: 0, step: fn(sum, units) -> sum + units)
+  @console.print("units in the back room: {total}")

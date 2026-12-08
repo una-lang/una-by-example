@@ -297,7 +297,7 @@ ITA_HEAD_LINE = re.compile(rf"^(version ({ITA_VERSION}|[0-9]+)|edition {ITA_VERS
 ITA_NEED = re.compile(rf'^{ITA_NAME}( as {ITA_NAME})? from path "deps/(?P<dir>{ITA_NAME})"$')
 ITA_CAP = rf"({ITA_NAME}\.)*[A-Z][A-Za-z0-9]*\[{ITA_NAME}(, {ITA_NAME})*\]"
 ITA_NEED_LINE = re.compile(rf"^(may {ITA_CAP}(, {ITA_CAP})*|accept name)$")
-ITA_RUN_LINE = re.compile(rf"^(entry {ITA_NAME}(\.{ITA_NAME})*|grants)$")
+ITA_RUN_LINE = re.compile(rf"^(entry {ITA_NAME}(\.{ITA_NAME})*|grants|grants none)$")
 ITA_GRANT = re.compile(r'^(console|clock|files "src(/[A-Za-z0-9_-]+)*/?" (read|write|read, write))$')
 
 
