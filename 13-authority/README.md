@@ -352,7 +352,7 @@ The verifier checks a call against the callee's header, not its body. The header
 
 When a store lets a contractor in to service the label printer, it gives them a badge that opens the stockroom and nothing else. Whatever the contractor brings, the badge decides which doors open.
 
-A **boundary** is such a badge for a module, written in `ita.una`. It marks a module, usually **vendored** code, a supplier's code copied into the package's `src/` ([chapter 11](/learn/packages/#s11-3)), and gives it a **ceiling**: the most the rest of the package may ever grant it, as a list of capabilities and operations. A call into the module that would grant more fails the check, and every call into it must grant each capability by hand, with `with`.
+A **boundary** is such a badge for a module, written in `ita.una`. It marks a module, usually **vendored** code, a supplier's code copied into the package's `src/` ([chapter 11](/learn/packages/#s11-3)), and gives it a **ceiling**, a list of capabilities and operations. The ceiling bounds what each call into the module grants it: the bindings passed in, with every operation they permit, and the authority of each handler installed for the call, which is the handler's own `uses`. A call into the module that would grant more fails the check, and every call into it must grant each capability by hand, with `with`. The ceiling does not bound the operations that a handler implements, as [What counts against the ceiling](#what-counts-against-the-ceiling) shows.
 
 ### Why give a module a ceiling
 
@@ -534,7 +534,7 @@ The call grants `Clock[now]`, and the ceiling allows no operation of `Clock`. Th
 
 #### What counts against the ceiling
 
-Each binding that the callee's `uses` name counts, with every operation it permits. A handler installed for the call counts with its own `uses` too. A binding of the `with` that the callee does not ask for counts for nothing, since the callee can never use it. A boundary module can never be one of the package's trusted modules, so it can never release labeled data ([chapter 17](/learn/information-flow/)).
+Each binding that the callee's `uses` name counts, with every operation it permits. A handler installed for the call counts with its own `uses`, and with what the arguments of its installation count, such as a function value that runs on a capability. So does a handler installed earlier and granted on by name. A handler does not count with the operations it implements, only with its own `uses`. A handler for `Payments` with no `uses` of its own can be granted to a module whose ceiling allows only `Console[print]`, and the module calls `refund` through it: the check passes, since the handler reaches nothing outside the program. The same holds for a handler that code inside the boundary installs for itself. So a ceiling bounds the authority that reaches a module, every binding granted and every handler's own `uses`; it is not a list of the only operations the module may call. To know what a handler's operations do, read the handler. A binding of the `with` that the callee does not ask for counts for nothing, since the callee can never use it. A boundary module can never be one of the package's trusted modules, so it can never release labeled data ([chapter 17](/learn/information-flow/)).
 
 #### What a boundary may say (U7008)
 
