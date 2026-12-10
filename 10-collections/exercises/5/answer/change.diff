@@ -1,6 +1,6 @@
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -116,3 +116,16 @@
+@@ -112,3 +112,16 @@
  test "a free order says so"
    do report_line(1043, charge: 0)
    expect result == "order 1043: ships free"

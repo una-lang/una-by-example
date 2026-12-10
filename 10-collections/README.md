@@ -699,7 +699,7 @@ pub promoted(charge: Int, promotion: fn(Int) -> Int) -> Int
   max(0, b: min(promotion(charge), b: charge))
 ```
 
-```una include="steps/12-shipping-quotes/src/shipping.una#L77-L82" title="steps/12-shipping-quotes/src/shipping.una"
+```una include="steps/12-shipping-quotes/src/shipping.una#L73-L78" title="steps/12-shipping-quotes/src/shipping.una"
   const charge = quote(4_500, grams: 3_200, zone: 3)
   show(1044, charge)
   const weekend = promoted(charge, promotion: half_off)
@@ -2420,7 +2420,7 @@ Name the members' rule of the shipping report before passing it:
 ```diff include="steps/12-shipping-quotes..mistakes/8:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -80,3 +80,4 @@
+@@ -76,3 +76,4 @@
    show(1045, charge: weekend)
 -  const members = promoted(lamps, promotion: fn(cents) -> cents * 80 / 100)
 +  const members_rule = fn(cents) -> cents * 80 / 100
@@ -2607,7 +2607,7 @@ Give `ranked` its body, and print its result in `main`:
 ::::exercise
 Members pay 300 cents less for shipping. Write `member_discount(charge)`, and print a sixth line of the shipping report, for order 1047, with the charge of order 1044 at the members' price. The start package ends with:
 
-```una include="exercises/4/start/src/shipping.una#L120-L129" title="exercises/4/start/src/shipping.una"
+```una include="exercises/4/start/src/shipping.una#L116-L125" title="exercises/4/start/src/shipping.una"
 --- A promotion for members: 300 cents off the charge.
 pub member_discount(charge: Int) -> Int = charge
 
@@ -2632,12 +2632,12 @@ Give `member_discount` its body, and print order 1047 in `main`:
 ```diff include="exercises/4/start..exercises/4/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -82,2 +82,4 @@
+@@ -78,2 +78,4 @@
    show(1046, charge: members)
 +  const member = promoted(charge, promotion: member_discount)
 +  show(1047, charge: member)
  
-@@ -120,3 +122,3 @@
+@@ -116,3 +118,3 @@
  --- A promotion for members: 300 cents off the charge.
 -pub member_discount(charge: Int) -> Int = charge
 +pub member_discount(charge: Int) -> Int = charge - 300
@@ -2653,7 +2653,7 @@ Give `member_discount` its body, and print order 1047 in `main`:
 ::::exercise
 Write `both(first, second)`, which gives back a new promotion: `first`, then `second` on what `first` gives. The start package ends with:
 
-```una include="exercises/5/start/src/shipping.una#L120-L129" title="exercises/5/start/src/shipping.una"
+```una include="exercises/5/start/src/shipping.una#L116-L125" title="exercises/5/start/src/shipping.una"
 --- A promotion made of two: `first`, then `second` on what `first` gives.
 pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
 
@@ -2678,7 +2678,7 @@ Give back a lambda that applies both:
 ```diff include="exercises/5/start..exercises/5/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -120,3 +120,5 @@
+@@ -116,3 +116,5 @@
  --- A promotion made of two: `first`, then `second` on what `first` gives.
 -pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
 +pub both(first: fn(Int) -> Int,
