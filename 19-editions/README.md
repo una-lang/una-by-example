@@ -1482,9 +1482,9 @@ test "a run prints a label for each line with stock"
 
 ## 19.7 Testing it
 
-### Three tests on the export of `main`
+### Tests on the export of `main`, and on each failure
 
-The package is of edition `0.5`, and from edition `0.3` on each one is a `test`. The tests check the parser and both kinds of run, on the same export that `main` uses, so a reader can compare their numbers with the program's output. The two runs use `silent`, so they print nothing, and they check what was performed:
+The package is of edition `0.5`, and from edition `0.3` on each one is a `test`. The tests check the parser and both kinds of run, on the same export that `main` uses, so a reader can compare their numbers with the program's output. Two more call `parse_line` alone, one for each variant of `LineError`: a line without a comma is `Malformed`, and a line whose units are not a number is `BadUnits`. The two runs use `silent`, so they print nothing, and they check what was performed:
 
 ```una include="day-to-day/src/labels.una#L72-L94" title="day-to-day/src/labels.una" caption="the tests"
 test "a line that does not parse is left out"
