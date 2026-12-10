@@ -1,5 +1,8 @@
 """Calls the Una covenant check over HTTP and JSON. Standard library only."""
-import json, sys, urllib.error, urllib.request
+import http.client, json, sys, urllib.error, urllib.request
+
+# No proxy: the figures go to the component and nowhere else, whatever the environment says.
+DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 class Refused(Exception):
     """The Una side refused the input at its boundary (HTTP 400)."""
@@ -11,7 +14,7 @@ def check(base_url, net_assets_cents, subordinated_cents):
     request = urllib.request.Request(base_url + "/covenant", data=body, method="POST",
                                      headers={"content-type": "application/json"})
     try:
-        with urllib.request.urlopen(request, timeout=5) as reply:
+        with DIRECT.open(request, timeout=5) as reply:
             status, answer = reply.status, json.load(reply)
     except urllib.error.HTTPError as error:  # 4xx and 5xx arrive here
         status, raw = error.code, error.read()
@@ -35,7 +38,8 @@ def main(base_url):
             print(f"{net} {subordinated}: {verdict}, {cents} cents")
         except Refused as reason:
             print(f"{net} {subordinated}: refused at the boundary: {reason}")
-        except (RuntimeError, OSError, ValueError, KeyError) as failure:
+        except (RuntimeError, OSError, ValueError, KeyError, TypeError,
+                http.client.HTTPException) as failure:
             print(f"{net} {subordinated}: the call failed: {failure}")
             return 1
     return 0
