@@ -493,12 +493,12 @@ The first line gives the code, U1001, and the message: `Console` has no operatio
 
 Read every diagnostic in that order: the message says what, the place says where, and the help, when there is one, says what to do. A diagnostic of the verifier has more parts, in the same order.
 
-### A sale price with one wrong word
+### A sale price with one wrong value
 
 
-A diagnostic that the verifier reports has the most parts. This step computes a sale price that must never fall below cost, from a price, a cost and a percent off. It has a requirement it is derived from ([chapter 5](/learn/contracts/#s5-5)), and a private function that reads a typed percent. The body has one wrong word: on line 24, on the path where the discount goes below cost, it returns `price` instead of `cost`.
+A diagnostic that the verifier reports has the most parts. This step computes a sale price that must never fall below cost, from a price, a cost and a percent off. It has a requirement it is derived from ([chapter 5](/learn/contracts/#s5-5)), and a private function that reads a typed percent. The body has one wrong value: on line 26, on the path where the discount goes below cost, it returns `0` instead of `cost`.
 
-```una include="steps/09-refuted/src/discount.una" title="steps/09-refuted/src/discount.una" caption="with one wrong word, on line 24"
+```una include="steps/09-refuted/src/discount.una" title="steps/09-refuted/src/discount.una" caption="with one wrong value, on line 26"
 module discount
 
 requirement PRICING_1
@@ -516,13 +516,15 @@ pub kind Percent = Int in 0..90
 --- Why a typed percent was rejected.
 kind PercentError = NotANumber(raw: Text) | OutOfRange(value: Int)
 
---- The price after `off` percent, never below `cost`.
+--- The price after `off` percent, never below `cost` and never above `price`. A product sold
+--- below what it cost the store has no sale price.
 pub sale_price(price: Cents, cost: Cents, off: Percent) -> Cents
-  ensures result >= cost
+  requires cost <= price
+  ensures result >= cost and result <= price
   derived from PRICING_1
 =
   const discounted = price - price * off / 100
-  if discounted < cost then price else discounted
+  if discounted < cost then 0 else discounted
 
 --- A percent typed by a person, such as "30".
 parse_percent(raw: Text) -> Percent
@@ -550,29 +552,33 @@ test "30 percent off a lamp"
 test "a typed percent above 90 is OutOfRange"
   do parse_percent("95")
   expect fails OutOfRange
+
+test "a typed percent that is not a number is NotANumber"
+  do parse_percent("thirty")
+  expect fails NotANumber
 ```
 
 `una check .` reports:
 
 ```text include="steps/09-refuted/expected/rendered.txt"
 [U5001] Error: postcondition of `sale_price` is refuted
-    ╭─[ src/discount.una:24:29 ]
+    ╭─[ src/discount.una:26:29 ]
     │
- 20 │   ensures result >= cost
-    │           ───────┬──────
-    │                  ╰──────── ensures clause
+ 22 │   ensures result >= cost and result <= price
+    │           ─────────────────┬────────────────
+    │                            ╰────────────────── ensures clause
     │
- 24 │   if discounted < cost then price else discounted
-    │                             ──┬──
-    │                               ╰──── postcondition of `sale_price` is refuted
+ 26 │   if discounted < cost then 0 else discounted
+    │                             ┬
+    │                             ╰── postcondition of `sale_price` is refuted
     │
-    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result >= cost` holds
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result >= cost and result <= price` holds
     │
     │ Help 2: repair 2: adjust the `ensures` clause
     │
-    │ Note 1: obligation ob-8a05af02a5f7 (postcondition) is refuted: result >= cost
+    │ Note 1: obligation ob-90f61f27ce01 (postcondition) is refuted: result >= cost and result <= price
     │
-    │ Note 2: counterexample: cost = 1, off = 0, price = 0, result = 0
+    │ Note 2: counterexample: cost = 2, off = 50, price = 2, result = 0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
@@ -586,10 +592,10 @@ test "a typed percent above 90 is OutOfRange"
 
 #### The places
 
-The box under the first line shows the code around each place, with the file, line and column of the primary place at its top: `src/discount.una:24:29`. Each place has a mark, a line under the span, and a label at its end:
+The box under the first line shows the code around each place, with the file, line and column of the primary place at its top: `src/discount.una:26:29`. Each place has a mark, a line under the span, and a label at its end:
 
-- the **related place**, `ensures clause`, on line 20, is the promise;
-- the **primary place**, on line 24, is the value that breaks it: `price`.
+- the **related place**, `ensures clause`, on line 22, is the promise;
+- the **primary place**, on line 26, is the value that breaks it: `0`.
 
 #### Help lines: the repairs
 
@@ -597,7 +603,7 @@ The box under the first line shows the code around each place, with the file, li
 
 #### Note lines: the obligation, the counterexample, the explanation
 
-- `Note 1` is the **obligation**: its identifier, `ob-8a05af02a5f7`, its kind, `postcondition`, and its goal, `result >= cost`. [Section 18.3](#s18-3) lists every obligation by that identifier.
+- `Note 1` is the **obligation**: its identifier, `ob-90f61f27ce01`, its kind, `postcondition`, and its goal, `result >= cost and result <= price`. [Section 18.3](#s18-3) lists every obligation by that identifier.
 - `Note 2` is the **counterexample**: one choice of values for which the goal is false.
 - The last `Note` says where to read more: `una explain U5001`.
 
@@ -609,10 +615,10 @@ A diagnostic with an exact edit ends the output with a count, ``1 of 1 diagnosti
 
 :::steps
 1. **The first line.** U5001: the postcondition of `sale_price` is refuted.
-2. **The two places.** The promise, line 20, and the value that breaks it, `price` on line 24.
+2. **The two places.** The promise, line 22, and the value that breaks it, `0` on line 26.
 3. **The repairs.** A guard or an arm that returns a value that keeps the promise, or a changed promise. Neither is mechanical.
-4. **The obligation.** Its goal, `result >= cost`, is the promise with the returned value as `result`.
-5. **The counterexample.** With `price = 0` and `cost = 1`, the discounted price 0 is below cost, so the function returns `price`, 0, and 0 is not at least 1. Plug the values into the code and the bug is in plain sight.
+4. **The obligation.** Its goal, `result >= cost and result <= price`, is the promise with the returned value as `result`.
+5. **The counterexample.** With `price = 2`, `cost = 2` and `off = 50`, the discounted price, 1, is below cost, so the function returns 0, and 0 is not at least 2. Plug the values into the code and the bug is in plain sight.
 6. **The note.** Where to read more.
 :::
 
@@ -711,7 +717,7 @@ una --json check .
 ```
 
 ```json include="steps/09-refuted/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U5001","severity":"error","domain":"verification","message":"postcondition of `sale_price` is refuted","primary":{"file":"src/discount.una","start":{"line":24,"col":29},"end":{"line":24,"col":34}},"related":[{"file":"src/discount.una","start":{"line":20,"col":11},"end":{"line":20,"col":25},"message":"ensures clause"}],"obligation":{"id":"ob-8a05af02a5f7","kind":"postcondition","goal":"result >= cost","status":"refuted"},"counterexample":{"bindings":[{"name":"cost","value":1},{"name":"off","value":0},{"name":"price","value":0},{"name":"result","value":0}]},"repairs":[{"rank":1,"escape_cost":0,"description":"add a guard or an arm so that the failing path returns a value for which `result >= cost` holds","edit":null},{"rank":2,"escape_cost":0,"description":"adjust the `ensures` clause","edit":null}],"explain":"una explain U5001"}],"fixable":0}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U5001","severity":"error","domain":"verification","message":"postcondition of `sale_price` is refuted","primary":{"file":"src/discount.una","start":{"line":26,"col":29},"end":{"line":26,"col":30}},"related":[{"file":"src/discount.una","start":{"line":22,"col":11},"end":{"line":22,"col":45},"message":"ensures clause"}],"obligation":{"id":"ob-90f61f27ce01","kind":"postcondition","goal":"result >= cost and result <= price","status":"refuted"},"counterexample":{"bindings":[{"name":"cost","value":2},{"name":"off","value":50},{"name":"price","value":2},{"name":"result","value":0}]},"repairs":[{"rank":1,"escape_cost":0,"description":"add a guard or an arm so that the failing path returns a value for which `result >= cost and result <= price` holds","edit":null},{"rank":2,"escape_cost":0,"description":"adjust the `ensures` clause","edit":null}],"explain":"una explain U5001"}],"fixable":0}
 ```
 
 Every part of the text is a key:
@@ -831,14 +837,14 @@ A package that checks clean prints nothing, so a reviewer needs the list itself,
 
 ### From promises to obligations
 
-This step is the fixed sale price. The fix is the one word that [section 18.2](#s18-2) found:
+This step is the fixed sale price. The fix is the one value that [section 18.2](#s18-2) found:
 
 ```diff include="steps/09-refuted..steps/08-proven:src/discount.una" context="1" title="src/discount.una"
 --- a/src/discount.una
 +++ b/src/discount.una
-@@ -23,3 +23,3 @@
+@@ -25,3 +25,3 @@
    const discounted = price - price * off / 100
--  if discounted < cost then price else discounted
+-  if discounted < cost then 0 else discounted
 +  if discounted < cost then cost else discounted
  
 ```
@@ -863,9 +869,11 @@ pub kind Percent = Int in 0..90
 --- Why a typed percent was rejected.
 kind PercentError = NotANumber(raw: Text) | OutOfRange(value: Int)
 
---- The price after `off` percent, never below `cost`.
+--- The price after `off` percent, never below `cost` and never above `price`. A product sold
+--- below what it cost the store has no sale price.
 pub sale_price(price: Cents, cost: Cents, off: Percent) -> Cents
-  ensures result >= cost
+  requires cost <= price
+  ensures result >= cost and result <= price
   derived from PRICING_1
 =
   const discounted = price - price * off / 100
@@ -897,6 +905,10 @@ test "30 percent off a lamp"
 test "a typed percent above 90 is OutOfRange"
   do parse_percent("95")
   expect fails OutOfRange
+
+test "a typed percent that is not a number is NotANumber"
+  do parse_percent("thirty")
+  expect fails NotANumber
 ```
 
 ### How to write the three commands
@@ -907,21 +919,24 @@ test "a typed percent above 90 is OutOfRange"
 
 ```text include="steps/08-proven/expected/commands/obligations.txt"
 $ una obligations .
-proven   ob-a1f2aa4dc27a refinement    src/discount.una:19:5 result >= 0
-proven   ob-8a05af02a5f7 postcondition src/discount.una:20:11 result >= cost
-proven   ob-ab12d15138b8 refinement    src/discount.una:27:1 result in 0..90
-proven   ob-973036ad50b4 refinement    src/discount.una:41:27 1990 >= 0
-proven   ob-d4bc9c2cf5f2 refinement    src/discount.una:41:39 1200 >= 0
-proven   ob-a1fc2815567e refinement    src/discount.una:41:50 off in 0..90
-proven   ob-f4b448300879 refinement    src/discount.una:42:27 12900 >= 0
-proven   ob-118790a80d6d refinement    src/discount.una:42:40 11000 >= 0
-proven   ob-a1fc2815567e refinement    src/discount.una:42:52 off in 0..90
-proven   ob-137e92ab9da5 refinement    src/discount.una:46:17 1990 >= 0
-proven   ob-0caf0fdf4ae2 refinement    src/discount.una:46:29 1200 >= 0
-proven   ob-19a992643c96 refinement    src/discount.una:46:40 30 in 0..90
+proven   ob-a1f2aa4dc27a refinement    src/discount.una:20:5 result >= 0
+proven   ob-90f61f27ce01 postcondition src/discount.una:22:11 result >= cost and result <= price
+proven   ob-ab12d15138b8 refinement    src/discount.una:29:1 result in 0..90
+proven   ob-53810a464f8b precondition  src/discount.una:43:16 1200 <= 1990
+proven   ob-973036ad50b4 refinement    src/discount.una:43:27 1990 >= 0
+proven   ob-d4bc9c2cf5f2 refinement    src/discount.una:43:39 1200 >= 0
+proven   ob-a1fc2815567e refinement    src/discount.una:43:50 off in 0..90
+proven   ob-551ebbbbd947 precondition  src/discount.una:44:16 11000 <= 12900
+proven   ob-f4b448300879 refinement    src/discount.una:44:27 12900 >= 0
+proven   ob-118790a80d6d refinement    src/discount.una:44:40 11000 >= 0
+proven   ob-a1fc2815567e refinement    src/discount.una:44:52 off in 0..90
+proven   ob-c249c97de760 precondition  src/discount.una:48:6 1200 <= 1990
+proven   ob-137e92ab9da5 refinement    src/discount.una:48:17 1990 >= 0
+proven   ob-0caf0fdf4ae2 refinement    src/discount.una:48:29 1200 >= 0
+proven   ob-19a992643c96 refinement    src/discount.una:48:40 30 in 0..90
 ```
 
-Each line has five columns: the status, the identifier, the kind, the place and the goal. Most lines are `refinement`: each literal passed as `Cents` must be at least 0, and each `off` passed as `Percent` must be in `0..90`. The line at `19:5` is the result of `sale_price`, which must be a `Cents`, and the line at `27:1` is the result of `parse_percent`, which must be a `Percent`. One `ensures` gives one `postcondition` line.
+Each line has five columns: the status, the identifier, the kind, the place and the goal. Most lines are `refinement`: each literal passed as `Cents` must be at least 0, and each `off` passed as `Percent` must be in `0..90`. The line at `20:5` is the result of `sale_price`, which must be a `Cents`, and the line at `29:1` is the result of `parse_percent`, which must be a `Percent`. One `ensures` gives one `postcondition` line, and each call of `sale_price` gives a `precondition` line: its `requires cost <= price`, with the call's own values, such as `1200 <= 1990`.
 
 This listing is a first run. Run it again, or after `una check .`, and each line ends with `(cached)`, and the report counts them under `cached`.
 
@@ -940,9 +955,11 @@ parse_percent(raw: Text) -> Percent
 
 ```text include="steps/08-proven/expected/commands/contract-sale.txt"
 $ una contract discount.sale_price
---- The price after `off` percent, never below `cost`.
+--- The price after `off` percent, never below `cost` and never above `price`. A product sold
+--- below what it cost the store has no sale price.
 pub sale_price(price: Cents, cost: Cents, off: Percent) -> Cents
-  ensures result >= cost
+  requires cost <= price
+  ensures result >= cost and result <= price
   derived from PRICING_1
 -- requirement PRICING_1 (active): "A sale price is never below what the store paid for the product"
 ```
@@ -958,9 +975,10 @@ requirement PRICING_1 (active)
   source human
   owner pricing
 discount.sale_price
-  ensures result >= cost
+  requires cost <= price
+  ensures result >= cost and result <= price
   proven   ob-a1f2aa4dc27a refinement    result >= 0
-  proven   ob-8a05af02a5f7 postcondition result >= cost
+  proven   ob-90f61f27ce01 postcondition result >= cost and result <= price
 ```
 
 A reviewer who asks "where is this rule enforced, and is it proven?" gets the answer from one command.
@@ -981,27 +999,29 @@ una --json obligations .
 ```
 
 ```json include="steps/08-proven/expected/commands/obligations-json.txt#L2"
-{"schema":"una.obligations/1","obligations":[{"id":"ob-a1f2aa4dc27a","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":19,"col":5},"end":{"line":19,"col":15}},"declaration":"discount.sale_price","goal":"result >= 0","hypotheses":["price >= 0","cost >= 0","0 <= off","off <= 90"],"cached":false},{"id":"ob-8a05af02a5f7","kind":"postcondition","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":20,"col":11},"end":{"line":20,"col":25}},"declaration":"discount.sale_price","goal":"result >= cost","hypotheses":["price >= 0","cost >= 0","0 <= off","off <= 90"],"cached":false},{"id":"ob-ab12d15138b8","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":27,"col":1},"end":{"line":27,"col":14}},"declaration":"discount.parse_percent","goal":"result in 0..90","hypotheses":[],"cached":false},{"id":"ob-973036ad50b4","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":41,"col":27},"end":{"line":41,"col":31}},"declaration":"discount.main","goal":"1990 >= 0","hypotheses":[],"cached":false},{"id":"ob-d4bc9c2cf5f2","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":41,"col":39},"end":{"line":41,"col":43}},"declaration":"discount.main","goal":"1200 >= 0","hypotheses":[],"cached":false},{"id":"ob-a1fc2815567e","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":41,"col":50},"end":{"line":41,"col":53}},"declaration":"discount.main","goal":"off in 0..90","hypotheses":[],"cached":false},{"id":"ob-f4b448300879","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":42,"col":27},"end":{"line":42,"col":32}},"declaration":"discount.main","goal":"12900 >= 0","hypotheses":["lamp >= 0","lamp >= 1200"],"cached":false},{"id":"ob-118790a80d6d","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":42,"col":40},"end":{"line":42,"col":45}},"declaration":"discount.main","goal":"11000 >= 0","hypotheses":["lamp >= 0","lamp >= 1200"],"cached":false},{"id":"ob-a1fc2815567e","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":42,"col":52},"end":{"line":42,"col":55}},"declaration":"discount.main","goal":"off in 0..90","hypotheses":["lamp >= 0","lamp >= 1200"],"cached":false},{"id":"ob-137e92ab9da5","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":46,"col":17},"end":{"line":46,"col":21}},"declaration":"discount.test \"30 percent off a lamp\"","goal":"1990 >= 0","hypotheses":[],"cached":false},{"id":"ob-0caf0fdf4ae2","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":46,"col":29},"end":{"line":46,"col":33}},"declaration":"discount.test \"30 percent off a lamp\"","goal":"1200 >= 0","hypotheses":[],"cached":false},{"id":"ob-19a992643c96","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":46,"col":40},"end":{"line":46,"col":42}},"declaration":"discount.test \"30 percent off a lamp\"","goal":"30 in 0..90","hypotheses":[],"cached":false}]}
+{"schema":"una.obligations/1","obligations":[{"id":"ob-a1f2aa4dc27a","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":20,"col":5},"end":{"line":20,"col":15}},"declaration":"discount.sale_price","goal":"result >= 0","hypotheses":["price >= 0","cost >= 0","0 <= off","off <= 90","cost <= price"],"cached":false},{"id":"ob-90f61f27ce01","kind":"postcondition","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":22,"col":11},"end":{"line":22,"col":45}},"declaration":"discount.sale_price","goal":"result >= cost and result <= price","hypotheses":["price >= 0","cost >= 0","0 <= off","off <= 90","cost <= price"],"cached":false},{"id":"ob-ab12d15138b8","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":29,"col":1},"end":{"line":29,"col":14}},"declaration":"discount.parse_percent","goal":"result in 0..90","hypotheses":[],"cached":false},{"id":"ob-53810a464f8b","kind":"precondition","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":43,"col":16},"end":{"line":43,"col":54}},"declaration":"discount.main","goal":"1200 <= 1990","hypotheses":[],"cached":false},{"id":"ob-973036ad50b4","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":43,"col":27},"end":{"line":43,"col":31}},"declaration":"discount.main","goal":"1990 >= 0","hypotheses":[],"cached":false},{"id":"ob-d4bc9c2cf5f2","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":43,"col":39},"end":{"line":43,"col":43}},"declaration":"discount.main","goal":"1200 >= 0","hypotheses":[],"cached":false},{"id":"ob-a1fc2815567e","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":43,"col":50},"end":{"line":43,"col":53}},"declaration":"discount.main","goal":"off in 0..90","hypotheses":[],"cached":false},{"id":"ob-551ebbbbd947","kind":"precondition","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":44,"col":16},"end":{"line":44,"col":56}},"declaration":"discount.main","goal":"11000 <= 12900","hypotheses":["lamp >= 0","lamp >= 1200","lamp <= 1990"],"cached":false},{"id":"ob-f4b448300879","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":44,"col":27},"end":{"line":44,"col":32}},"declaration":"discount.main","goal":"12900 >= 0","hypotheses":["lamp >= 0","lamp >= 1200","lamp <= 1990"],"cached":false},{"id":"ob-118790a80d6d","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":44,"col":40},"end":{"line":44,"col":45}},"declaration":"discount.main","goal":"11000 >= 0","hypotheses":["lamp >= 0","lamp >= 1200","lamp <= 1990"],"cached":false},{"id":"ob-a1fc2815567e","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":44,"col":52},"end":{"line":44,"col":55}},"declaration":"discount.main","goal":"off in 0..90","hypotheses":["lamp >= 0","lamp >= 1200","lamp <= 1990"],"cached":false},{"id":"ob-c249c97de760","kind":"precondition","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":48,"col":6},"end":{"line":48,"col":43}},"declaration":"discount.test \"30 percent off a lamp\"","goal":"1200 <= 1990","hypotheses":[],"cached":false},{"id":"ob-137e92ab9da5","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":48,"col":17},"end":{"line":48,"col":21}},"declaration":"discount.test \"30 percent off a lamp\"","goal":"1990 >= 0","hypotheses":[],"cached":false},{"id":"ob-0caf0fdf4ae2","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":48,"col":29},"end":{"line":48,"col":33}},"declaration":"discount.test \"30 percent off a lamp\"","goal":"1200 >= 0","hypotheses":[],"cached":false},{"id":"ob-19a992643c96","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":48,"col":40},"end":{"line":48,"col":42}},"declaration":"discount.test \"30 percent off a lamp\"","goal":"30 in 0..90","hypotheses":[],"cached":false}]}
 ```
 
 ### A refuted proof in the listings
 
-On the package of [section 18.2](#s18-2), with the wrong word, the same commands still answer. `una obligations .` lists the refuted obligation among the proven ones, by the identifier the diagnostic printed in its `Note 1`, and exits with code 1:
+On the package of [section 18.2](#s18-2), with the wrong value, the same commands still answer. `una obligations .` lists the refuted obligation among the proven ones, by the identifier the diagnostic printed in its `Note 1`, and exits with code 1:
 
 ```text include="steps/09-refuted/expected/commands/obligations.txt#L1-L4"
 $ una obligations .
-proven   ob-a1f2aa4dc27a refinement    src/discount.una:19:5 result >= 0
-refuted  ob-8a05af02a5f7 postcondition src/discount.una:20:11 result >= cost
-proven   ob-ab12d15138b8 refinement    src/discount.una:27:1 result in 0..90
+proven   ob-a1f2aa4dc27a refinement    src/discount.una:20:5 result >= 0
+refuted  ob-90f61f27ce01 postcondition src/discount.una:22:11 result >= cost and result <= price
+proven   ob-ab12d15138b8 refinement    src/discount.una:29:1 result in 0..90
 ```
 
 `una contract` prints the header as before, since a header does not depend on the proofs:
 
 ```text include="steps/09-refuted/expected/commands/contract.txt"
 $ una contract discount.sale_price
---- The price after `off` percent, never below `cost`.
+--- The price after `off` percent, never below `cost` and never above `price`. A product sold
+--- below what it cost the store has no sale price.
 pub sale_price(price: Cents, cost: Cents, off: Percent) -> Cents
-  ensures result >= cost
+  requires cost <= price
+  ensures result >= cost and result <= price
   derived from PRICING_1
 -- requirement PRICING_1 (active): "A sale price is never below what the store paid for the product"
 ```
@@ -1034,8 +1054,8 @@ Remove the `derived from` line from `sale_price`, and keep the requirement:
 ```diff include="steps/08-proven..steps/15-no-derived:src/discount.una" context="1" title="src/discount.una"
 --- a/src/discount.una
 +++ b/src/discount.una
-@@ -20,3 +20,2 @@
-   ensures result >= cost
+@@ -22,3 +22,2 @@
+   ensures result >= cost and result <= price
 -  derived from PRICING_1
  =
 ```
@@ -1087,8 +1107,8 @@ package discount 0.1.0
 profile: app
 edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 5 sites)
 lock: z3 5.1.0, sha256 fbf750751d1fa2967b75854dcf3da72c280f95c7e272993a3da9d94d244d2db4
-proven: 12 semantic obligations; security and authority by typing
-obligations: 12 proven, 0 refuted, 0 unknown; 0 cached
+proven: 15 semantic obligations; security and authority by typing
+obligations: 15 proven, 0 refuted, 0 unknown; 0 cached
 authority:
   discount.main (pub): @console: Console[print]
 handler authority:
@@ -1156,7 +1176,7 @@ The proofs say nothing about these: how long a run takes, whether it ends, how m
 
 ### A report of a package that does not check
 
-On the package with the wrong word, `una report .` prints the diagnostic on stderr, and the report on stdout, whose counts show the refuted obligation:
+On the package with the wrong value, `una report .` prints the diagnostic on stderr, and the report on stdout, whose counts show the refuted obligation:
 
 ```text include="steps/09-refuted/expected/commands/report.txt#L1-L7"
 $ una report .
@@ -1164,8 +1184,8 @@ package discount 0.1.0
 profile: app
 edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 5 sites)
 lock: z3 5.1.0, sha256 fbf750751d1fa2967b75854dcf3da72c280f95c7e272993a3da9d94d244d2db4
-proven: 11 semantic obligations; security and authority by typing
-obligations: 11 proven, 1 refuted, 0 unknown; 0 cached
+proven: 14 semantic obligations; security and authority by typing
+obligations: 14 proven, 1 refuted, 0 unknown; 0 cached
 ```
 
 It exits with code 1, so a release script that runs it stops there.
@@ -1196,7 +1216,7 @@ This change replaces the range test of `parse_percent` with `checked`, a test at
 ```diff include="steps/08-proven..steps/16-checked:src/discount.una" context="1" title="src/discount.una"
 --- a/src/discount.una
 +++ b/src/discount.una
-@@ -30,6 +30,3 @@
+@@ -32,6 +32,3 @@
      if none fail NotANumber(raw)
 -  if n < 0 or n > 90
 -    fail OutOfRange(value: n)
@@ -1263,8 +1283,9 @@ Each answers its own need. While you write, `una run .` shows what the program d
 $ una test .
 test discount "30 percent off a lamp" ... ok
 test discount "a typed percent above 90 is OutOfRange" ... ok
+test discount "a typed percent that is not a number is NotANumber" ... ok
 
-2 tests: 2 passed, 0 failed
+3 tests: 3 passed, 0 failed
 ```
 
 #### `una build .`
@@ -1293,16 +1314,16 @@ The trace is what the program asked of the outside world, in order, with the arg
 
 ```text include="steps/08-proven/expected/commands/test-json.txt"
 $ una --json test .
-{"schema":"una.test/2","tier":1,"redacted":false,"diagnostics":[],"tests":[{"module":"discount","name":"30 percent off a lamp","outcome":"pass","reason":null,"expectation":null,"result":{"kind":"ok","value":"1393"},"trace":[]},{"module":"discount","name":"a typed percent above 90 is OutOfRange","outcome":"pass","reason":null,"expectation":null,"result":{"kind":"fail","variant":"OutOfRange","value":"OutOfRange(95)"},"trace":[]}],"passed":2,"failed":0}
+{"schema":"una.test/2","tier":1,"redacted":false,"diagnostics":[],"tests":[{"module":"discount","name":"30 percent off a lamp","outcome":"pass","reason":null,"expectation":null,"result":{"kind":"ok","value":"1393"},"trace":[]},{"module":"discount","name":"a typed percent above 90 is OutOfRange","outcome":"pass","reason":null,"expectation":null,"result":{"kind":"fail","variant":"OutOfRange","value":"OutOfRange(95)"},"trace":[]},{"module":"discount","name":"a typed percent that is not a number is NotANumber","outcome":"pass","reason":null,"expectation":null,"result":{"kind":"fail","variant":"NotANumber","value":"NotANumber(\"thirty\")"},"trace":[]}],"passed":3,"failed":0}
 ```
 
 ### Every command checks first
 
-`una run`, `una test` and `una build` check the package first, at tier 1, and run nothing when the check reports an error. On the package with the wrong word, the run is `rejected`: nothing ran, `output` and `trace` are empty, and `diagnostics` holds the reason:
+`una run`, `una test` and `una build` check the package first, at tier 1, and run nothing when the check reports an error. On the package with the wrong value, the run is `rejected`: nothing ran, `output` and `trace` are empty, and `diagnostics` holds the reason:
 
 ```text include="steps/09-refuted/expected/commands/run.txt"
 $ una --json run .
-{"schema":"una.run/1","tier":1,"status":"rejected","output":[],"failure":null,"diagnostics":[{"schema":"una.diagnostic/1","code":"U5001","severity":"error","domain":"verification","message":"postcondition of `sale_price` is refuted","primary":{"file":"src/discount.una","start":{"line":24,"col":29},"end":{"line":24,"col":34}},"related":[{"file":"src/discount.una","start":{"line":20,"col":11},"end":{"line":20,"col":25},"message":"ensures clause"}],"obligation":{"id":"ob-8a05af02a5f7","kind":"postcondition","goal":"result >= cost","status":"refuted"},"counterexample":{"bindings":[{"name":"cost","value":1},{"name":"off","value":0},{"name":"price","value":0},{"name":"result","value":0}]},"repairs":[{"rank":1,"escape_cost":0,"description":"add a guard or an arm so that the failing path returns a value for which `result >= cost` holds","edit":null},{"rank":2,"escape_cost":0,"description":"adjust the `ensures` clause","edit":null}],"explain":"una explain U5001"}],"trace":[]}
+{"schema":"una.run/1","tier":1,"status":"rejected","output":[],"failure":null,"diagnostics":[{"schema":"una.diagnostic/1","code":"U5001","severity":"error","domain":"verification","message":"postcondition of `sale_price` is refuted","primary":{"file":"src/discount.una","start":{"line":26,"col":29},"end":{"line":26,"col":30}},"related":[{"file":"src/discount.una","start":{"line":22,"col":11},"end":{"line":22,"col":45},"message":"ensures clause"}],"obligation":{"id":"ob-90f61f27ce01","kind":"postcondition","goal":"result >= cost and result <= price","status":"refuted"},"counterexample":{"bindings":[{"name":"cost","value":2},{"name":"off","value":50},{"name":"price","value":2},{"name":"result","value":0}]},"repairs":[{"rank":1,"escape_cost":0,"description":"add a guard or an arm so that the failing path returns a value for which `result >= cost and result <= price` holds","edit":null},{"rank":2,"escape_cost":0,"description":"adjust the `ensures` clause","edit":null}],"explain":"una explain U5001"}],"trace":[]}
 ```
 
 So a program that runs, or an executable that exists, is always one that checked.
@@ -1351,7 +1372,7 @@ Someone worked out 30 percent off 19.90 by hand and wrote 13.90:
 ```diff include="steps/08-proven..steps/17-failing-test:src/discount.una" context="1" title="src/discount.una"
 --- a/src/discount.una
 +++ b/src/discount.una
-@@ -46,3 +46,3 @@
+@@ -48,3 +48,3 @@
    do sale_price(1990, cost: 1200, off: 30)
 -  expect result == 1393
 +  expect result == 1390
@@ -1366,11 +1387,12 @@ Does `una check .` accept the package? What does `una test .` print?
 ```text include="steps/17-failing-test/expected/commands/test.txt"
 $ una test .
 test discount "30 percent off a lamp" ... FAILED
-  src/discount.una:47: expect result == 1390
+  src/discount.una:49: expect result == 1390
   it is false, with `result` = `1393`
 test discount "a typed percent above 90 is OutOfRange" ... ok
+test discount "a typed percent that is not a number is NotANumber" ... ok
 
-2 tests: 1 passed, 1 failed
+3 tests: 2 passed, 1 failed
 ```
 
 The code computes 1393, which is right: 1990 - 1990 * 30 / 100 is 1990 - 597. The test was wrong, so the fix is in the test. A failed test says that the code and the person disagree; reading the value tells you which one is wrong.
@@ -1415,12 +1437,14 @@ pub capability Catalog
 
 ### The price
 
-`sale_price` promises `result >= product.cost` and names the requirement it is derived from. The verifier proves the promise on both paths of the `if`, which gives the `postcondition` obligation that `una trace PRICING_1` shows at the end of this section.
+`sale_price` promises a result between the product's cost and its price, and names the requirement it is derived from. It requires `product.cost <= product.price`: for a product already priced below cost, no sale price is both at least the cost and at most the price, so the caller must not ask for one. The verifier proves the promise on both paths of the `if`, which gives the `postcondition` obligation that `una trace PRICING_1` shows at the end of this section.
 
 ```una include="day-to-day/src/pricetags.una#sale_price" title="day-to-day/src/pricetags.una"
---- The price after `off` percent, never below cost.
+--- The price after `off` percent, never below cost and never above the price. A product sold
+--- below what it cost the store has no sale price.
 pub sale_price(product: Product, off: Percent) -> Cents
-  ensures result >= product.cost
+  requires product.cost <= product.price
+  ensures result >= product.cost and result <= product.price
   derived from PRICING_1
 =
   const discounted = product.price - product.price * off / 100
@@ -1439,17 +1463,22 @@ pub shown(amount: Cents) -> Text
   const pad = if cents < 10 then "0" else ""
   "{amount / 100}.{pad}{cents}"
 
---- The tag printed on the shelf for `sku` during a sale of `off` percent.
+--- The tag printed on the shelf for `sku` during a sale of `off` percent. A product priced
+--- below its cost keeps its price.
 pub tag(sku: Text, off: Percent) -> Text
   uses @catalog: Catalog[product]
 =
   const found = @catalog.product(sku)
   when found
-    is Some(product) -> "{sku}  {shown(product.price)} now {shown(sale_price(product, off: off))}"
+    is Some(product) ->
+      if product.cost > product.price
+        "{sku}  {shown(product.price)}, below cost, no sale"
+      else
+        "{sku}  {shown(product.price)} now {shown(sale_price(product, off: off))}"
     is None -> "{sku}  not in the catalog"
 ```
 
-`when found` takes the catalog's answer apart. With `Some(product)`, the tag shows the price and the sale price, each through `shown`. With `None`, it says that the catalog does not list the SKU. Both arms give a `Text`, and `tag` cannot fail: a missing product is an ordinary answer of the catalog, not a failure.
+`when found` takes the catalog's answer apart. With `Some(product)`, the tag shows the price and the sale price, each through `shown`. A product priced below its cost keeps its price with a note, and the `if` that sends it there is what proves the `requires` of `sale_price` in the `else` branch. With `None`, it says that the catalog does not list the SKU. Both arms give a `Text`, and `tag` cannot fail: a missing product is an ordinary answer of the catalog, not a failure.
 
 ### Running it
 
@@ -1508,9 +1537,11 @@ pub kind Product
 pub capability Catalog
   op product(sku: Text) -> Option[Product]
 
---- The price after `off` percent, never below cost.
+--- The price after `off` percent, never below cost and never above the price. A product sold
+--- below what it cost the store has no sale price.
 pub sale_price(product: Product, off: Percent) -> Cents
-  ensures result >= product.cost
+  requires product.cost <= product.price
+  ensures result >= product.cost and result <= product.price
   derived from PRICING_1
 =
   const discounted = product.price - product.price * off / 100
@@ -1523,13 +1554,18 @@ pub shown(amount: Cents) -> Text
   const pad = if cents < 10 then "0" else ""
   "{amount / 100}.{pad}{cents}"
 
---- The tag printed on the shelf for `sku` during a sale of `off` percent.
+--- The tag printed on the shelf for `sku` during a sale of `off` percent. A product priced
+--- below its cost keeps its price.
 pub tag(sku: Text, off: Percent) -> Text
   uses @catalog: Catalog[product]
 =
   const found = @catalog.product(sku)
   when found
-    is Some(product) -> "{sku}  {shown(product.price)} now {shown(sale_price(product, off: off))}"
+    is Some(product) ->
+      if product.cost > product.price
+        "{sku}  {shown(product.price)}, below cost, no sale"
+      else
+        "{sku}  {shown(product.price)} now {shown(sale_price(product, off: off))}"
     is None -> "{sku}  not in the catalog"
 
 --- A catalog held in memory, for this run and for tests.
@@ -1557,6 +1593,13 @@ test "a sale takes the percent off the price"
 test "a sale price stops at cost"
   do sale_price(Product(sku: "DESK-02", price: 12900, cost: 11000), off: 30)
   expect result == 11000
+
+test "a product priced below its cost keeps its price"
+  given @catalog = listed(empty_map().with(key: "VASE-03",
+      value: Product(sku: "VASE-03", price: 900, cost: 1000)
+    ))
+  do tag("VASE-03", off: 30)
+  expect result == "VASE-03  9.00, below cost, no sale"
 
 test "cents are shown with two digits"
   do shown(1905)
@@ -1601,9 +1644,10 @@ requirement PRICING_1 (active)
   source human
   owner pricing
 pricetags.sale_price
-  ensures result >= product.cost
+  requires product.cost <= product.price
+  ensures result >= product.cost and result <= product.price
   proven   ob-7c59f0c13fa3 refinement    result >= 0
-  proven   ob-a498f6efa270 postcondition result >= product.cost
+  proven   ob-a2a50f42a39d postcondition result >= product.cost and result <= product.price
 ```
 
 The first obligation is the result of `sale_price`, a `Cents`; the second is the promise. `una report .` shows what the package may do. Its `authority` section has two lines, `main` may print and `tag` may ask the catalog, and `assumptions` lists the operation of `Catalog` that the proofs take on trust:
@@ -1620,7 +1664,8 @@ assumptions:
 
 ```text include="day-to-day/expected/commands/contract.txt"
 $ una contract pricetags.tag
---- The tag printed on the shelf for `sku` during a sale of `off` percent.
+--- The tag printed on the shelf for `sku` during a sale of `off` percent. A product priced
+--- below its cost keeps its price.
 pub tag(sku: Text, off: Percent) -> Text
   uses @catalog: Catalog[product]
 ```
@@ -1638,9 +1683,9 @@ Every one of these commands exits with code 0 on this package, so a release scri
 
 ### Values worked out by hand
 
-The tests cover the price and the tag: a normal discount, the stop at cost, the formatting of cents, and a SKU the catalog does not list, each with a value worked out by hand. The last one installs the catalog with `given`, as `main` does with `with`.
+The tests cover the price and the tag: a normal discount, the stop at cost, a product priced below its cost, the formatting of cents, and a SKU the catalog does not list, each with a value worked out by hand. The tests of the tag install the catalog with `given`, as `main` does with `with`.
 
-```una include="day-to-day/src/pricetags.una#L67-L82" title="day-to-day/src/pricetags.una" caption="the tests"
+```una include="day-to-day/src/pricetags.una#L74-L96" title="day-to-day/src/pricetags.una" caption="the tests"
 test "a sale takes the percent off the price"
   do sale_price(Product(sku: "LAMP-01", price: 1990, cost: 1200), off: 30)
   expect result == 1393
@@ -1648,6 +1693,13 @@ test "a sale takes the percent off the price"
 test "a sale price stops at cost"
   do sale_price(Product(sku: "DESK-02", price: 12900, cost: 11000), off: 30)
   expect result == 11000
+
+test "a product priced below its cost keeps its price"
+  given @catalog = listed(empty_map().with(key: "VASE-03",
+      value: Product(sku: "VASE-03", price: 900, cost: 1000)
+    ))
+  do tag("VASE-03", off: 30)
+  expect result == "VASE-03  9.00, below cost, no sale"
 
 test "cents are shown with two digits"
   do shown(1905)
@@ -1665,19 +1717,20 @@ test "a SKU the catalog does not list gets no price"
 
 ### What a test checks that a proof does not
 
-A test and a proof check different things. The verifier proves that `sale_price` is never below cost, for every product and every percent. The tests check that the numbers are the ones a person expects: that 30 percent off 19.90 is 13.93, which no `ensures` clause states. A proof says "never below cost"; a test says "13.93". A function with a contract still needs a test of its ordinary case, and a function whose result has no rule to prove, such as `shown`, needs tests for its edge cases, such as a price with fewer than 10 cents.
+A test and a proof check different things. The verifier proves that `sale_price` is never below cost and never above the price, for every product priced at or above its cost and every percent. The tests check that the numbers are the ones a person expects: that 30 percent off 19.90 is 13.93, which no `ensures` clause states. A proof says "between cost and price"; a test says "13.93". A function with a contract still needs a test of its ordinary case, and a function whose result has no rule to prove, such as `shown`, needs tests for its edge cases, such as a price with fewer than 10 cents.
 
 ### Running the tests
 
 `una test .` prints:
 
-```text include="day-to-day/expected/commands/test.txt#L2-L7"
+```text include="day-to-day/expected/commands/test.txt#L2-L8"
 test pricetags "a sale takes the percent off the price" ... ok
 test pricetags "a sale price stops at cost" ... ok
+test pricetags "a product priced below its cost keeps its price" ... ok
 test pricetags "cents are shown with two digits" ... ok
 test pricetags "a SKU the catalog does not list gets no price" ... ok
 
-4 tests: 4 passed, 0 failed
+5 tests: 5 passed, 0 failed
 ```
 
 ## 18.8 Common mistakes
@@ -1692,7 +1745,7 @@ Put the body of the handler's operation on its own line:
 ```diff include="day-to-day..mistakes/1:src/pricetags.una" context="1" title="src/pricetags.una"
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -50,3 +50,4 @@
+@@ -57,3 +57,4 @@
  handler listed(products: Map[Text, Product]) for Catalog
 -  op product(sku) = products.get(key: sku)
 +  op product(sku) =
@@ -1701,15 +1754,15 @@ Put the body of the handler's operation on its own line:
 ```
 
 ```text include="mistakes/1/expected/rendered.txt"
-[U7001] Error: lines 51 to 52 are not in canonical form
-    ╭─[ src/pricetags.una:51:1 ]
+[U7001] Error: lines 58 to 59 are not in canonical form
+    ╭─[ src/pricetags.una:58:1 ]
     │
- 51 │ ╭─▶   op product(sku) =
- 52 │ ├─▶     products.get(key: sku)
+ 58 │ ╭─▶   op product(sku) =
+ 59 │ ├─▶     products.get(key: sku)
     │ │
-    │ ╰──────────────────────────────── lines 51 to 52 are not in canonical form
+    │ ╰──────────────────────────────── lines 58 to 59 are not in canonical form
     │
-    │     Help: repair 1: rewrite in canonical form, as `una fmt` does; edit src/pricetags.una:51:1..53:1 to "  op product(sku) = products.get(key: sku)\n"
+    │     Help: repair 1: rewrite in canonical form, as `una fmt` does; edit src/pricetags.una:58:1..60:1 to "  op product(sku) = products.get(key: sku)\n"
     │
     │     Note: run `una explain U7001` for an explanation
 ────╯
@@ -1729,7 +1782,7 @@ Leave out `off:` in the first test:
 ```diff include="day-to-day..mistakes/2:src/pricetags.una" context="1" title="src/pricetags.una"
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -67,3 +67,3 @@
+@@ -74,3 +74,3 @@
  test "a sale takes the percent off the price"
 -  do sale_price(Product(sku: "LAMP-01", price: 1990, cost: 1200), off: 30)
 +  do sale_price(Product(sku: "LAMP-01", price: 1990, cost: 1200), 30)
@@ -1738,7 +1791,7 @@ Leave out `off:` in the first test:
 
 ```text include="mistakes/2/expected/rendered.txt#L1,L8"
 [U2004] Error: argument 2 of `sale_price` needs a label; only the first argument may go without one
-    │ Help: repair 1: label it `off`; edit src/pricetags.una:68:67..68:69 to "off: 30"
+    │ Help: repair 1: label it `off`; edit src/pricetags.una:75:67..75:69 to "off: 30"
 ```
 
 *Why:* every argument after the first names its parameter, so a call reads the same without the header at hand. The message names the argument by its position, 2, and the repair names the label it needs, `off`, with the exact edit: from column 67 to 69 of line 68, the text `30` becomes `off: 30`.
@@ -1747,7 +1800,7 @@ Leave out `off:` in the first test:
 
 ```text include="mistakes/2/expected/commands/fix.txt"
 $ una fix --dry-run .
-fixed src/pricetags.una:68:67 U2004 label it `off`
+fixed src/pricetags.una:75:67 U2004 label it `off`
 ```
 
 See [U2004](/docs/errors/U2004/).
@@ -1756,24 +1809,24 @@ See [U2004](/docs/errors/U2004/).
 ### A promise the code breaks (U5001)
 
 :::mistake
-Return `product.price` where the price falls below cost:
+Return 0 where the price falls below cost, as if the clamp were at zero:
 
 ```diff include="day-to-day..mistakes/3:src/pricetags.una" context="1" title="src/pricetags.una"
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -30,3 +30,3 @@
+@@ -32,3 +32,3 @@
    const discounted = product.price - product.price * off / 100
 -  if discounted < product.cost then product.cost else discounted
-+  if discounted < product.cost then product.price else discounted
++  if discounted < product.cost then 0 else discounted
  
 ```
 
 ```text include="mistakes/3/expected/rendered.txt#L1,L18"
 [U5001] Error: postcondition of `sale_price` is refuted
-    │ Note 2: counterexample: off = 0, product = Product#0, product.cost = 1, product.price = 0, result = 0
+    │ Note 2: counterexample: off = 90, product = Product#0, product.cost = 2, product.price = 2, result = 0
 ```
 
-*Why:* a product can cost more than its price, as in the counterexample, and then the function returns a value below cost. Read the counterexample field by field: `product = Product#0` is a placeholder for the record, and its fields that matter follow, a cost of 1 and a price of 0. With those values the discounted price, 0, is below cost, so the changed line returns `product.price`, 0, and `result = 0` is not at least the cost of 1.
+*Why:* a large discount takes the price below cost, as in the counterexample, and then the changed line returns 0. Read the counterexample field by field: `product = Product#0` is a placeholder for the record, and its fields that matter follow, a cost and a price of 2. With `off = 90`, the discounted price is 2 - 2 * 90 / 100, which is 1 and below cost, so the changed line returns 0, and `result = 0` is not at least the cost of 2.
 
 *Fix:* return `product.cost` on that path. `una fix` has nothing to apply: the repairs have no edit. See [U5001](/docs/errors/U5001/).
 :::
@@ -1786,8 +1839,8 @@ Mistype the requirement's name:
 ```diff include="day-to-day..mistakes/4:src/pricetags.una" context="1" title="src/pricetags.una"
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -27,3 +27,3 @@
-   ensures result >= product.cost
+@@ -29,3 +29,3 @@
+   ensures result >= product.cost and result <= product.price
 -  derived from PRICING_1
 +  derived from PRICING_2
  =
@@ -1810,7 +1863,7 @@ Call `tag` in `main` without installing a catalog:
 ```diff include="day-to-day..mistakes/5:src/pricetags.una" context="1" title="src/pricetags.una"
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -63,3 +63,3 @@
+@@ -70,3 +70,3 @@
    for sku in ["LAMP-01", "DESK-02", "CHAIR-09"]
 -    const line = tag(sku, off: 30) with @catalog = listed(sample())
 +    const line = tag(sku, off: 30)
@@ -1819,14 +1872,14 @@ Call `tag` in `main` without installing a catalog:
 
 ```text include="mistakes/5/expected/rendered.txt#L1,L8"
 [U3001] Error: `tag` needs `@catalog: Catalog[product]`, which is not in scope here
-    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @catalog: Catalog[product]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold; edit src/pricetags.una:61:32..61:32 to "\n  uses @catalog: Catalog[product]"
+    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @catalog: Catalog[product]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold; edit src/pricetags.una:68:32..68:32 to "\n  uses @catalog: Catalog[product]"
 ```
 
 The repair is marked `(widens authority: …)`: it would declare the capability in `main`'s header, which gives `main` a power it does not have, so `una fix` does not apply it:
 
 ```text include="mistakes/5/expected/commands/fix.txt"
 $ una fix --dry-run .
-skipped src/pricetags.una:61:32 U3001 declare `uses @catalog: Catalog[product]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold: widens authority
+skipped src/pricetags.una:68:32 U3001 declare `uses @catalog: Catalog[product]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold: widens authority
 ```
 
 *Why:* `tag` needs a catalog, and `main` has none in scope. Even with the widening, `main` could not run: `main` may only do what the host grants it, and the catalog is the package's own capability, which no grant provides.
@@ -1853,7 +1906,7 @@ pub clearance_price(product: Product) -> Cents
   if product.price > product.cost then product.price - 500 else product.cost
 ```
 
-```una include="exercises/1/start/src/pricetags.una#L92-L94" title="exercises/1/start/src/pricetags.una"
+```una include="exercises/1/start/src/pricetags.una#L106-L108" title="exercises/1/start/src/pricetags.una"
 test "a clearance takes 5.00 off, but stops at cost"
   do clearance_price(Product(sku: "LAMP-01", price: 1500, cost: 1200))
   expect result == 1200
@@ -1862,9 +1915,9 @@ test "a clearance takes 5.00 off, but stops at cost"
 `una check .` reports two refuted obligations with the same counterexample:
 
 ```text include="exercises/1/start/expected/diagnostics.txt"
-error U5001 at src/pricetags.una:90:40: refinement `result >= 0` is refuted
+error U5001 at src/pricetags.una:104:40: refinement `result >= 0` is refuted
   counterexample: product = "Product#0", product.cost = 0, product.price = 1, result = -499
-error U5001 at src/pricetags.una:90:40: postcondition of `clearance_price` is refuted
+error U5001 at src/pricetags.una:104:40: postcondition of `clearance_price` is refuted
   counterexample: product = "Product#0", product.cost = 0, product.price = 1, result = -499
 ```
 
@@ -1882,13 +1935,13 @@ Compare the discounted price with the cost, not the price:
 ```diff include="exercises/1/start..exercises/1/answer:src/pricetags.una" context="1" title="src/pricetags.una"
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -83,4 +83,3 @@
+@@ -97,4 +97,3 @@
  
 ---- The price of a product on clearance: 5.00 off, never below cost. Exercise 1: make the
 ---- verifier accept it.
 +--- The price of a product on clearance: 5.00 off, never below cost.
  pub clearance_price(product: Product) -> Cents
-@@ -89,3 +88,3 @@
+@@ -103,3 +102,3 @@
  =
 -  if product.price > product.cost then product.price - 500 else product.cost
 +  if product.price - 500 > product.cost then product.price - 500 else product.cost
@@ -1911,7 +1964,7 @@ pub basket_total(skus: List[Text], off: Percent) -> Cents
   0
 ```
 
-```una include="exercises/2/start/src/pricetags.una#L91-L94" title="exercises/2/start/src/pricetags.una"
+```una include="exercises/2/start/src/pricetags.una#L105-L108" title="exercises/2/start/src/pricetags.una"
 test "a basket adds the sale prices of the products it lists"
   given @catalog = listed(sample())
   do basket_total(["LAMP-01", "DESK-02", "CHAIR-09"], off: 30)
@@ -1924,12 +1977,12 @@ test "a basket adds the sale prices of the products it lists"
 
 Check your answer with `una test .`. On the start package it reports:
 
-```text include="exercises/2/start/expected/commands/test.txt#L6-L10"
+```text include="exercises/2/start/expected/commands/test.txt#L7-L11"
 test pricetags "a basket adds the sale prices of the products it lists" ... FAILED
-  src/pricetags.una:94: expect result == 12393
+  src/pricetags.una:108: expect result == 12393
   it is false, with `result` = `0`
 
-5 tests: 4 passed, 1 failed
+6 tests: 5 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/2/answer`).
@@ -1938,19 +1991,21 @@ Replace the body:
 ```diff include="exercises/2/start..exercises/2/answer:src/pricetags.una" context="1" title="src/pricetags.una"
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -84,3 +84,3 @@
+@@ -98,3 +98,3 @@
  --- The total of a basket during a sale of `off` percent. A SKU the catalog does not list
 ---- adds nothing. Exercise 2: write the body.
 +--- adds nothing.
  pub basket_total(skus: List[Text], off: Percent) -> Cents
-@@ -88,3 +88,9 @@
+@@ -102,3 +102,11 @@
  =
 -  0
 +  var total: Cents = 0
 +  for sku in skus
 +    const found = @catalog.product(sku)
 +    total = when found
-+      is Some(product) -> total + sale_price(product, off: off)
++      is Some(product) -> if product.cost > product.price then total + product.price else total + sale_price(product,
++        off: off
++      )
 +      is None -> total
 +  total
  
@@ -1973,7 +2028,7 @@ pub basket_total(skus: List[Text], off: Percent) -> Cents
 ::::exercise
 The store adds a second rule: a member never pays more than the shelf price. `member_price` takes 1.00 off and is derived from both requirements. The start package adds the requirement, the function and two tests:
 
-```una include="exercises/3/start/src/pricetags.una#L84-L105" title="exercises/3/start/src/pricetags.una"
+```una include="exercises/3/start/src/pricetags.una#L98-L119" title="exercises/3/start/src/pricetags.una"
 requirement PRICING_2
   text "A member never pays more than the price on the shelf"
   source human
@@ -2001,7 +2056,7 @@ test "a member price stops at cost"
 `una check .` reports:
 
 ```text include="exercises/3/start/expected/diagnostics.txt"
-error U5001 at src/pricetags.una:97:46: postcondition of `member_price` is refuted
+error U5001 at src/pricetags.una:111:46: postcondition of `member_price` is refuted
   counterexample: product = "Product#0", product.cost = 1, product.price = 0, result = 1
 ```
 
@@ -2019,7 +2074,7 @@ Add a `requires` clause, which every caller then proves:
 ```diff include="exercises/3/start..exercises/3/answer:src/pricetags.una" context="1" title="src/pricetags.una"
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -90,4 +90,6 @@
+@@ -104,4 +104,6 @@
  --- The price a member pays: 1.00 off, never below cost and never above the shelf price.
 ---- Exercise 3: make the verifier accept it, without dropping either requirement.
 +--- A product whose cost is above its price cannot meet both requirements, so callers prove

@@ -1,9 +1,9 @@
 --- a/src/discount.una
 +++ b/src/discount.una
-@@ -18,7 +18,6 @@
- --- The price after `off` percent, never below `cost`.
+@@ -20,7 +20,6 @@
  pub sale_price(price: Cents, cost: Cents, off: Percent) -> Cents
-   ensures result >= cost
+   requires cost <= price
+   ensures result >= cost and result <= price
 -  derived from PRICING_1
  =
    const discounted = price - price * off / 100
