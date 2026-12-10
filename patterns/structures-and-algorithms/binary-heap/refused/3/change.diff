@@ -1,0 +1,11 @@
+--- a/src/dispatch.una
++++ b/src/dispatch.una
+@@ -67,7 +67,7 @@
+   ensures slots.len == old(slots).len
+ =
+   var hole: Nat = slot
+-  for until 2 * hole + 1 >= count decreases count - hole
++  for until 2 * hole + 1 >= count decreases hole
+     const child = earlier_child(slots, left: 2 * hole + 1, count)
+     when slots.at(index: child)
+       is None ->

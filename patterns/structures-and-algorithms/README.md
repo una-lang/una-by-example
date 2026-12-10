@@ -8,5 +8,6 @@ The classic algorithms and data structures, and the form each takes in Una. The 
 - [Breadth-first search](/patterns/structures-and-algorithms/breadth-first-search/): hops across a network in waves, with every write proven inside the table and a loop that always ends.
 - [Dijkstra's shortest paths](/patterns/structures-and-algorithms/dijkstra/): a priority queue of towns, and road lengths that their type keeps from being negative.
 - [Kruskal's minimum spanning tree](/patterns/structures-and-algorithms/kruskal/): the cheapest cables first, and a union-find table proven never to be read outside itself.
+- [Binary heap](/patterns/structures-and-algorithms/binary-heap/): a priority queue on one flat list, with its index formulas proven and every move proven to end.
 - [Topological sort](/patterns/structures-and-algorithms/topological-sort/): steps in an order that respects what each waits for, and a cycle as a declared failure.
 - [Longest common subsequence](/patterns/structures-and-algorithms/longest-common-subsequence/): dynamic programming over two rows, with every write proven inside its row.
