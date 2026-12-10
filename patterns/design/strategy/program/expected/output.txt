@@ -1,3 +1,3 @@
-flat: 5400
-by weight: 5900
-free above 40.00: 4500
+flat: 5400 cents
+by weight: 5900 cents
+free from 4000 cents: 4500 cents

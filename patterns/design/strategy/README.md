@@ -104,7 +104,7 @@ handler free_above(limit: Int) for Shipping
     else
       @otherwise.cost(parcel)
 
---- This season's offer: free above 40.00, and below it whatever rule the caller has in force.
+--- This season's offer: free from 4000 cents, and below it whatever rule the caller has in force.
 pub seasonal_total(parcel: Parcel) -> Int
   ensures result >= parcel.value
   uses @otherwise: Shipping[cost]
@@ -116,12 +116,12 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const parcel = Parcel(weight: 2300, value: 4500)
-  const a = total(parcel) with @shipping = flat(price: 900)
-  @console.print("flat: {a}")
-  const b = total(parcel) with @shipping = by_weight(light: 600, heavy: 1400)
-  @console.print("by weight: {b}")
-  const c = seasonal_total(parcel) with @otherwise = flat(price: 900)
-  @console.print("free above 40.00: {c}")
+  const flat_rate = total(parcel) with @shipping = flat(price: 900)
+  @console.print("flat: {flat_rate} cents")
+  const weighed = total(parcel) with @shipping = by_weight(light: 600, heavy: 1400)
+  @console.print("by weight: {weighed} cents")
+  const seasonal = seasonal_total(parcel) with @otherwise = flat(price: 900)
+  @console.print("free from 4000 cents: {seasonal} cents")
 
 test "a flat price is added to the value"
   given @shipping = flat(price: 900)
@@ -142,9 +142,9 @@ test "below the limit, the other rule prices the delivery"
 `una run .` prints:
 
 ```text include="program/expected/output.txt"
-flat: 5400
-by weight: 5900
-free above 40.00: 4500
+flat: 5400 cents
+by weight: 5900 cents
+free from 4000 cents: 4500 cents
 ```
 
 Three things to read in it:
