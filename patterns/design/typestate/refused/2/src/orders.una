@@ -1,0 +1,130 @@
+module orders
+
+--- An amount of money in cents, never below zero.
+pub kind Cents = Int where it >= 0
+
+--- An order number. The shop counts from 1.
+pub kind OrderId = Int where it > 0
+
+--- A receipt or a tracking code. An empty one identifies nothing.
+pub kind Label = Text where it.len > 0
+
+--- An order the customer is still filling.
+pub kind Draft
+  items: Nat
+  total: Cents
+
+--- An order the customer paid for, waiting for the warehouse.
+pub kind Paid
+  items: Nat
+  total: Cents
+  receipt: Label
+
+--- An order handed to the carrier.
+pub kind Shipped
+  total: Cents
+  receipt: Label
+  tracking: Label
+
+--- An order paid for, then refunded before it left the warehouse.
+pub kind Refunded
+  refund: Cents
+  receipt: Label
+
+--- An order in the state `S`. The state is part of the type: `Order[Draft]` and `Order[Paid]`
+--- are two types, and a function names the one it accepts.
+pub kind Order[S]
+  id: OrderId
+  state: S
+
+--- A new order, with nothing in it.
+pub open(id: OrderId) -> Order[Draft]
+  ensures result.id == id
+  ensures result.state.items == 0 and result.state.total == 0
+=
+  Order(id: id, state: Draft(items: 0, total: 0))
+
+--- The draft with one more item, at its price.
+pub add_item(take order: Order[Draft], price: Cents) -> Order[Draft]
+  ensures result.id == order.id
+  ensures result.state.items == order.state.items + 1
+  ensures result.state.total == order.state.total + price
+=
+  const total = order.state.total + price
+  Order(id: order.id, state: Draft(items: order.state.items + 1, total: total))
+
+--- Pays for a draft that holds at least one item. The amount paid is the draft's total.
+pub pay(take order: Order[Draft], receipt: Label) -> Order[Paid]
+  requires order.state.items > 0
+  ensures result.id == order.id
+  ensures result.state.items == order.state.items
+  ensures result.state.total == order.state.total
+  ensures result.state.receipt == receipt
+=
+  Order(id: order.id,
+    state: Paid(items: order.state.items, total: order.state.total, receipt: receipt)
+  )
+
+--- Hands a paid order to the carrier. Only a paid order can be shipped.
+pub ship(take order: Order[Paid], tracking: Label) -> Order[Shipped]
+  ensures result.id == order.id
+  ensures result.state.total == order.state.total
+  ensures result.state.receipt == order.state.receipt
+  ensures result.state.tracking == tracking
+=
+  Order(id: order.id,
+    state: Shipped(total: order.state.total, receipt: order.state.receipt, tracking: tracking)
+  )
+
+--- Gives the money back for a paid order that has not shipped: all of it.
+pub refund(take order: Order[Paid]) -> Order[Refunded]
+  ensures result.id == order.id
+  ensures result.state.refund == order.state.total
+  ensures result.state.receipt == order.state.receipt
+=
+  Order(id: order.id, state: Refunded(refund: order.state.total, receipt: order.state.receipt))
+
+--- How an order is named, whatever its state: one function for every `Order[S]`.
+pub heading[S](order: Order[S]) -> Text = "order {order.id}"
+
+--- A shipped order, for a person to read.
+pub shipped_line(order: Order[Shipped]) -> Text = "{heading(order)}: shipped, {order.state.total} cents paid with {order.state.receipt}, tracking {order.state.tracking}"
+
+--- A refunded order, for a person to read.
+pub refunded_line(order: Order[Refunded]) -> Text = "{heading(order)}: refunded, {order.state.refund} cents back on {order.state.receipt}"
+
+--- Order 1: two items, paid, then shipped.
+pub delivered() -> Order[Shipped]
+=
+  const draft = open(1)
+  const one = add_item(take draft, price: 2500)
+  const two = add_item(take one, price: 1999)
+  const paid = pay(take two, receipt: "rcpt-0042")
+  ship(take paid, tracking: "1Z-999-AA")
+
+--- Order 2: one item, paid, then refunded before it shipped.
+pub cancelled() -> Order[Refunded]
+=
+  const draft = open(2)
+  const one = add_item(take draft, price: 4500)
+  const paid = pay(take one, receipt: "rcpt-0043")
+  const sent = ship(take paid, tracking: "1Z-999-AB")
+  refund(take paid)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  @console.print(shipped_line(delivered()))
+  @console.print(refunded_line(cancelled()))
+
+test "a shipped order keeps the total that was paid"
+  do delivered()
+  expect result.state.total == 4499
+
+test "a refund gives back everything that was paid"
+  do cancelled()
+  expect result.state.refund == 4500
+
+test "a new order is named by its number"
+  do heading(open(3))
+  expect result == "order 3"
