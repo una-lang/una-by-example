@@ -17,14 +17,14 @@ Billing code is where a small slip costs real money: a coupon that is worth more
 ## What you'll build
 
 :::build
-The billing step of a small store. It prices the two lines of an invoice, applies a coupon, pays from store credit first and the rest by card, and checks two refunds against what was paid:
+The billing step of a small store. It prices the two lines of an invoice, applies a coupon, pays from store credit first and the rest by card, and checks two refunds against what was paid, paying the first back to the card first and the rest as store credit:
 
 ```text include="day-to-day/expected/output.txt"
 2 x LAMP-01 at 19.90: 39.80
 1 x DESK-02 at 149.00: 149.00
 subtotal 188.80, coupon -18.88, total 169.92
 store credit 50.00, card 119.92
-refund 39.80: paid back
+refund 150.00: 119.92 to the card, 30.08 as store credit
 refund 200.00: refused, only 169.92 was paid
 ```
 
@@ -1774,7 +1774,7 @@ Now the program from the start of the chapter. The store's billing step receives
 | A rate is between 0 and 100, a line orders 1 to 99 units | the refined kind `Percent`, and a range on a field |
 | A coupon never takes off more than the invoice is worth | `ensures result <= amount` on `discount` ([section 5.2](#s5-2)) |
 | Store credit pays first, and the two parts add up to the total | two `ensures` on `pay` |
-| A refund never pays back more than was paid | `requires asked <= paid` on `refund` ([section 5.1](#s5-1)), and a guard in its caller |
+| A refund never pays back more than was paid, to the card or as credit | `requires` and two `ensures` on `refund` ([section 5.1](#s5-1)), and a guard in its caller |
 | Where the two money rules come from | two requirements ([section 5.5](#s5-5)) |
 
 The verifier proves them all before the program runs. The invoice of this chapter has two lines; an invoice of any number of lines needs a list, which [section 10.1](/learn/collections/#s10-1) teaches. The parts below build the module in order, one declaration or a few at a time.
@@ -1881,19 +1881,24 @@ pub pay(total: Cents, credit: Cents) -> Payment
 
 ### Refunding
 
-`refund` requires that the customer asks for no more than was paid. Its body only returns what was asked, and its `ensures` follows from its `requires`. The rule lives in the header, where every caller must meet it:
+`refund` decides where a refund goes: back to the card first, and what the card did not pay as store credit. It requires that the customer asks for no more than was paid in all, and every caller must meet that. Its two `ensures` carry the rest of the rule, which the body does not spell out: the two parts add up to the refund, and neither pays back more than was paid that way. A refund of 150.00 on a card payment of 119.92 cannot all go to the card, and the verifier proves, on both branches, that the 30.08 left over stays within the 50.00 of store credit:
 
 ```una include="day-to-day/src/billing.una#refund" title="day-to-day/src/billing.una"
---- What a refund pays back: what was asked, which may not be more than what was paid.
-pub refund(paid: Cents, asked: Cents) -> Cents
-  requires asked <= paid
-  ensures result <= paid
+--- How a refund is paid back: to the card first, up to what the card paid, and the rest as
+--- store credit. The refund may not be more than what was paid in all.
+pub refund(payment: Payment, asked: Cents) -> Payment
+  requires asked <= payment.credit + payment.card
+  ensures result.credit + result.card == asked
+  ensures result.card <= payment.card and result.credit <= payment.credit
   derived from BILLING_2
 =
-  asked
+  if asked <= payment.card
+    Payment(credit: 0, card: asked)
+  else
+    Payment(credit: asked - payment.card, card: payment.card)
 ```
 
-`line_text` writes one line of the invoice. `refund_line` is a caller of `refund`. It writes one line of the refund report, and it guards the call: when the customer asks for more than was paid, it says so, and it calls `refund` only in the `else` branch, where `asked > paid` is false, so `asked <= paid` holds. `money` writes an amount for a person to read, and divides and takes the remainder by the literal 100 only, so it has no division obligation at all:
+`line_text` writes one line of the invoice. `refund_line` is a caller of `refund`. It writes one line of the refund report, and it guards the call: when the customer asks for more than was paid, it says so, and it calls `refund` only in the `else` branch, where `asked > paid` is false, so `asked <= paid` holds, and `paid` is the two parts of the payment added up. `money` writes an amount for a person to read, and divides and takes the remainder by the literal 100 only, so it has no division obligation at all:
 
 ```una include="day-to-day/src/billing.una#money..refund_line" title="day-to-day/src/billing.una"
 --- An amount for a person to read, such as 19.90.
@@ -1905,14 +1910,15 @@ pub money(cents: Cents) -> Text
 --- One line of the invoice as it is printed.
 pub line_text(line: Line) -> Text = "{line.quantity} x {line.sku} at {money(line.unit_cents)}: {money(line_total(line))}"
 
---- One line of the refund report: the refund, or why it is refused.
-pub refund_line(paid: Cents, asked: Cents) -> Text
+--- One line of the refund report: where the refund goes, or why it is refused.
+pub refund_line(payment: Payment, asked: Cents) -> Text
 =
+  const paid = payment.credit + payment.card
   if asked > paid
     "refund {money(asked)}: refused, only {money(paid)} was paid"
   else
-    const back = refund(paid, asked: asked)
-    "refund {money(back)}: paid back"
+    const back = refund(payment, asked: asked)
+    "refund {money(asked)}: {money(back.card)} to the card, {money(back.credit)} as store credit"
 ```
 
 The contracts leave some things open on purpose. `discount` does not say how a percentage is rounded, and `refund_line` does not promise its exact words. Those are choices of the business, not rules of safety, and the tests in [section 5.7](#s5-7) pin them down. A contract states what must never break, and a test states what the answer is for one case.
@@ -1936,8 +1942,8 @@ pub main() -> Unit
   const payment = pay(total, credit: 5000)
   @console.print("subtotal {money(gross)}, coupon -{money(off)}, total {money(total)}")
   @console.print("store credit {money(payment.credit)}, card {money(payment.card)}")
-  @console.print(refund_line(total, asked: 3980))
-  @console.print(refund_line(total, asked: 20000))
+  @console.print(refund_line(payment, asked: 15000))
+  @console.print(refund_line(payment, asked: 20000))
 ```
 
 Look at `const total: Cents = gross - off`. Subtracting two `Cents` can give a negative number, so the verifier must prove `gross - off >= 0`. It can, but only because `discount` promises `off <= gross`. Remove that `ensures`, and this line no longer checks, as [a caller that needs a promise the callee does not make](#a-caller-that-needs-a-promise-the-callee-does-not-make-u5001) shows. Contracts compose this way: each function's promise is the next function's fact.
@@ -1949,7 +1955,7 @@ In the `day-to-day` directory, `una run .` prints:
 1 x DESK-02 at 149.00: 149.00
 subtotal 188.80, coupon -18.88, total 169.92
 store credit 50.00, card 119.92
-refund 39.80: paid back
+refund 150.00: 119.92 to the card, 30.08 as store credit
 refund 200.00: refused, only 169.92 was paid
 ```
 
@@ -1966,10 +1972,15 @@ requirement BILLING_2 (active)
   source policy "Store billing rules"
   owner billing
 billing.refund
-  requires asked <= paid
-  ensures result <= paid
-  proven   ob-204eda00affc refinement    result >= 0
-  proven   ob-ef9bbe64fc88 postcondition result <= paid
+  requires asked <= payment.credit + payment.card
+  ensures result.credit + result.card == asked
+  ensures result.card <= payment.card and result.credit <= payment.credit
+  proven   ob-7bb6490a96f3 postcondition result.credit + result.card == asked
+  proven   ob-80e75e9de005 postcondition result.card <= payment.card and result.credit <= payment.credit
+  proven   ob-40111b93f0f8 refinement    0 >= 0
+  proven   ob-c7c06328f322 refinement    asked >= 0
+  proven   ob-9c2b700ab1ea refinement    (asked - payment.card) >= 0
+  proven   ob-7dfcb27199fb refinement    payment.card >= 0
 ```
 
 A person who answers for the refund policy can read this instead of the code: the rule, the function that implements it, the clauses of its header, and the proof. `una trace BILLING_1` lists `discount` and `pay` the same way.
@@ -2054,13 +2065,18 @@ pub pay(total: Cents, credit: Cents) -> Payment
     card: total - credit
   )
 
---- What a refund pays back: what was asked, which may not be more than what was paid.
-pub refund(paid: Cents, asked: Cents) -> Cents
-  requires asked <= paid
-  ensures result <= paid
+--- How a refund is paid back: to the card first, up to what the card paid, and the rest as
+--- store credit. The refund may not be more than what was paid in all.
+pub refund(payment: Payment, asked: Cents) -> Payment
+  requires asked <= payment.credit + payment.card
+  ensures result.credit + result.card == asked
+  ensures result.card <= payment.card and result.credit <= payment.credit
   derived from BILLING_2
 =
-  asked
+  if asked <= payment.card
+    Payment(credit: 0, card: asked)
+  else
+    Payment(credit: asked - payment.card, card: payment.card)
 
 --- An amount for a person to read, such as 19.90.
 pub money(cents: Cents) -> Text
@@ -2071,14 +2087,15 @@ pub money(cents: Cents) -> Text
 --- One line of the invoice as it is printed.
 pub line_text(line: Line) -> Text = "{line.quantity} x {line.sku} at {money(line.unit_cents)}: {money(line_total(line))}"
 
---- One line of the refund report: the refund, or why it is refused.
-pub refund_line(paid: Cents, asked: Cents) -> Text
+--- One line of the refund report: where the refund goes, or why it is refused.
+pub refund_line(payment: Payment, asked: Cents) -> Text
 =
+  const paid = payment.credit + payment.card
   if asked > paid
     "refund {money(asked)}: refused, only {money(paid)} was paid"
   else
-    const back = refund(paid, asked: asked)
-    "refund {money(back)}: paid back"
+    const back = refund(payment, asked: asked)
+    "refund {money(asked)}: {money(back.card)} to the card, {money(back.credit)} as store credit"
 
 --- Prices an invoice of two lines, pays it, and checks two refunds.
 pub main() -> Unit
@@ -2094,8 +2111,8 @@ pub main() -> Unit
   const payment = pay(total, credit: 5000)
   @console.print("subtotal {money(gross)}, coupon -{money(off)}, total {money(total)}")
   @console.print("store credit {money(payment.credit)}, card {money(payment.card)}")
-  @console.print(refund_line(total, asked: 3980))
-  @console.print(refund_line(total, asked: 20000))
+  @console.print(refund_line(payment, asked: 15000))
+  @console.print(refund_line(payment, asked: 20000))
 
 test "two lines add up"
   do subtotal(Line(sku: "LAMP-01", unit_cents: 1990, quantity: 2),
@@ -2120,12 +2137,16 @@ test "credit larger than the total leaves nothing for the card"
   do pay(1990, credit: 5000)
   expect result.card == 0
 
-test "a refund within what was paid pays back what was asked"
-  do refund(16992, asked: 3980)
-  expect result == 3980
+test "a refund goes back to the card first"
+  do refund(Payment(credit: 5000, card: 11992), asked: 3980)
+  expect result == Payment(credit: 0, card: 3980)
+
+test "what the card did not pay comes back as store credit"
+  do refund(Payment(credit: 5000, card: 11992), asked: 15000)
+  expect result == Payment(credit: 3008, card: 11992)
 
 test "a refund of more than was paid is refused"
-  do refund_line(16992, asked: 20000)
+  do refund_line(Payment(credit: 5000, card: 11992), asked: 20000)
   expect result == "refund 200.00: refused, only 169.92 was paid"
 
 test "an amount below 10 cents keeps its zero"
@@ -2137,9 +2158,9 @@ test "an amount below 10 cents keeps its zero"
 
 ### What the tests pin down
 
-A proof covers every input, so why write tests? Because a contract states only what you wrote in it. `discount` promises `result <= amount`, and a body that always returns 0 keeps that promise too. The tests pin down the values the business expects: 10% of 188.85 is 18.88, rounded down; credit pays before the card; a refund of more than was paid is refused, in these words.
+A proof covers every input, so why write tests? Because a contract states only what you wrote in it. `discount` promises `result <= amount`, and a body that always returns 0 keeps that promise too. The tests pin down the values the business expects: 10% of 188.85 is 18.88, rounded down; credit pays before the card; a refund goes back to the card before any of it becomes store credit; a refund of more than was paid is refused, in these words.
 
-```una include="day-to-day/src/billing.una#L119-L152" title="day-to-day/src/billing.una" caption="the tests"
+```una include="day-to-day/src/billing.una#L125-L162" title="day-to-day/src/billing.una" caption="the tests"
 test "two lines add up"
   do subtotal(Line(sku: "LAMP-01", unit_cents: 1990, quantity: 2),
     second: Line(sku: "DESK-02", unit_cents: 14900, quantity: 1)
@@ -2163,12 +2184,16 @@ test "credit larger than the total leaves nothing for the card"
   do pay(1990, credit: 5000)
   expect result.card == 0
 
-test "a refund within what was paid pays back what was asked"
-  do refund(16992, asked: 3980)
-  expect result == 3980
+test "a refund goes back to the card first"
+  do refund(Payment(credit: 5000, card: 11992), asked: 3980)
+  expect result == Payment(credit: 0, card: 3980)
+
+test "what the card did not pay comes back as store credit"
+  do refund(Payment(credit: 5000, card: 11992), asked: 15000)
+  expect result == Payment(credit: 3008, card: 11992)
 
 test "a refund of more than was paid is refused"
-  do refund_line(16992, asked: 20000)
+  do refund_line(Payment(credit: 5000, card: 11992), asked: 20000)
   expect result == "refund 200.00: refused, only 169.92 was paid"
 
 test "an amount below 10 cents keeps its zero"
@@ -2193,17 +2218,18 @@ Two habits make tests and proofs work together:
 
 `una test .` prints:
 
-```text include="day-to-day/expected/commands/test.txt#L2-L11"
+```text include="day-to-day/expected/commands/test.txt#L2-L12"
 test billing "two lines add up" ... ok
 test billing "a coupon worth more than the invoice takes the whole invoice" ... ok
 test billing "ten percent is rounded down" ... ok
 test billing "store credit pays first" ... ok
 test billing "credit larger than the total leaves nothing for the card" ... ok
-test billing "a refund within what was paid pays back what was asked" ... ok
+test billing "a refund goes back to the card first" ... ok
+test billing "what the card did not pay comes back as store credit" ... ok
 test billing "a refund of more than was paid is refused" ... ok
 test billing "an amount below 10 cents keeps its zero" ... ok
 
-8 tests: 8 passed, 0 failed
+9 tests: 9 passed, 0 failed
 ```
 
 ## 5.8 Common mistakes
@@ -2270,13 +2296,13 @@ Remove `ensures result <= amount` from `discount`:
 
 ```text include="mistakes/2/expected/rendered.txt#L1-L10,L18"
 [U5001] Error: refinement `(gross - off) >= 0` is refuted
-     ╭─[ src/billing.una:111:24 ]
+     ╭─[ src/billing.una:117:24 ]
      │
   19 │ pub kind Cents = Int where it >= 0
      │                            ───┬───
      │                               ╰───── where clause
      │
- 111 │   const total: Cents = gross - off
+ 117 │   const total: Cents = gross - off
      │                        ─────┬─────
      │                             ╰─────── refinement `(gross - off) >= 0` is refuted
      │ Note 2: counterexample: desk = Line#0, desk.quantity = 1, desk.sku = "DESK-02", desk.unit_cents = 14900, gross = 0, lamp = Line#1, lamp.quantity = 2, lamp.sku = "LAMP-01", lamp.unit_cents = 1990, off = 1, total = -1
@@ -2295,25 +2321,25 @@ In `refund_line`, swap `asked` and `paid` in the guard:
 ```diff include="day-to-day..mistakes/3:src/billing.una" context="1" title="src/billing.una"
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -95,3 +95,3 @@
- =
+@@ -101,3 +101,3 @@
+   const paid = payment.credit + payment.card
 -  if asked > paid
 +  if paid > asked
      "refund {money(asked)}: refused, only {money(paid)} was paid"
 ```
 
 ```text include="mistakes/3/expected/rendered.txt#L1-L10,L18"
-[U5001] Error: precondition `asked <= paid` of this call is refuted
-    ╭─[ src/billing.una:99:18 ]
-    │
- 78 │   requires asked <= paid
-    │            ──────┬──────
-    │                  ╰──────── requires clause
-    │
- 99 │     const back = refund(paid, asked: asked)
-    │                  ─────────────┬────────────
-    │                               ╰────────────── precondition `asked <= paid` of this call is refuted
-    │ Note 2: counterexample: asked = 1, paid = 0
+[U5001] Error: precondition `asked <= payment.credit + payment.card` of this call is refuted
+     ╭─[ src/billing.una:105:18 ]
+     │
+  79 │   requires asked <= payment.credit + payment.card
+     │            ───────────────────┬──────────────────
+     │                               ╰──────────────────── requires clause
+     │
+ 105 │     const back = refund(payment, asked: asked)
+     │                  ──────────────┬──────────────
+     │                                ╰──────────────── precondition `asked <= payment.credit + payment.card` of this call is refuted
+     │ Note 2: counterexample: asked = 1, paid = 0, payment = Payment#0, payment.card = 0, payment.credit = 0
 ```
 
 *Why:* the two names read alike, and `paid > asked` looks as plausible as `asked > paid`. The marks point at the `requires` clause of `refund` and at the call in the `else` branch. In that branch `paid > asked` is false, which allows `paid = 0` and `asked = 1`: a refund of 1 cent on an invoice that cost nothing. The precondition catches a swap that a quick review misses.
@@ -2382,7 +2408,7 @@ Give the coupon a rate of 110:
 ```diff include="day-to-day..mistakes/6:src/billing.una" context="1" title="src/billing.una"
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -110,3 +110,3 @@
+@@ -116,3 +116,3 @@
    const gross = subtotal(lamp, second: desk)
 -  const off = discount(gross, coupon: PercentOff(rate: 10))
 +  const off = discount(gross, coupon: PercentOff(rate: 110))
@@ -2428,7 +2454,7 @@ pub shipping(total: Cents) -> Cents
 
 Check your answer with `una check .`, then `una test .`, which runs these tests:
 
-```una include="exercises/1/start/src/billing.una#L162-L168" title="exercises/1/start/src/billing.una"
+```una include="exercises/1/start/src/billing.una#L172-L178" title="exercises/1/start/src/billing.una"
 test "an invoice from 50.00 ships free"
   do shipping(5000)
   expect result == 0
@@ -2444,11 +2470,11 @@ Give the body a branch:
 ```diff include="exercises/1/start..exercises/1/answer:src/billing.una" context="1" title="src/billing.una"
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -84,3 +84,2 @@
+@@ -89,3 +89,2 @@
  --- What shipping costs for an invoice of `total` cents: 4.95, and nothing from 50.00.
 ---- Exercise 1: make the body keep the contract.
  pub shipping(total: Cents) -> Cents
-@@ -89,3 +88,3 @@
+@@ -94,3 +93,3 @@
  =
 -  495
 +  if total >= 5000 then 0 else 495
@@ -2462,7 +2488,7 @@ Give the body a branch:
 ::::exercise
 A coupon can set the price of a whole invoice, such as "everything for 150.00". Add a variant `FixedPrice(cents: Cents)` to `Coupon`, and an arm for it in `discount`: it takes off the difference when the invoice costs more than the fixed price, and nothing otherwise. The start package ends with these tests, and `una check .` reports U1001, "cannot find name `FixedPrice`", until the variant exists:
 
-```una include="exercises/2/start/src/billing.una#L154-L160" title="exercises/2/start/src/billing.una"
+```una include="exercises/2/start/src/billing.una#L164-L170" title="exercises/2/start/src/billing.una"
 test "a fixed price below the subtotal takes off the difference"
   do discount(18880, coupon: FixedPrice(cents: 15000))
   expect result == 3880
@@ -2521,7 +2547,7 @@ pub refund_again(paid: Cents, already: Cents, asked: Cents) -> Cents
   ensures already + result <= paid
   derived from BILLING_2
 =
-  if asked > paid then 0 else refund(paid, asked: asked)
+  if asked > paid then 0 else asked
 ```
 
 ```text include="exercises/3/start/expected/rendered.txt#L1,L18"
@@ -2532,12 +2558,12 @@ pub refund_again(paid: Cents, already: Cents, asked: Cents) -> Cents
 The counterexample is a real run: a customer paid 0.01, already got 0.01 back, and asks for 0.01 again. `asked` is not more than `paid`, so the body pays it back, and the refunds together come to 0.02.
 
 :::hint
-*Hint:* the body may not rely on `refund` alone, since `refund` knows nothing of `already`. Write the test yourself: compare `already + asked` with `paid`, return 0 when it is more, and return `asked` otherwise. In the `else` branch, the verifier then knows `already + asked <= paid`, which is the promise.
+*Hint:* the body may not compare `asked` with `paid` alone, since that test knows nothing of `already`. Write the test yourself: compare `already + asked` with `paid`, return 0 when it is more, and return `asked` otherwise. In the `else` branch, the verifier then knows `already + asked <= paid`, which is the promise.
 :::
 
 Check your answer with `una test .`, which runs these tests:
 
-```una include="exercises/3/start/src/billing.una#L164-L170" title="exercises/3/start/src/billing.una"
+```una include="exercises/3/start/src/billing.una#L174-L180" title="exercises/3/start/src/billing.una"
 test "a second refund cannot pass what is left"
   do refund_again(16992, already: 10000, asked: 8000)
   expect result == 0
@@ -2553,20 +2579,20 @@ Refuse what would take the refunds above `paid`:
 ```diff include="exercises/3/start..exercises/3/answer:src/billing.una" context="1" title="src/billing.una"
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -85,3 +85,2 @@
+@@ -90,3 +90,2 @@
  --- than the customer paid, and a refund that would go above `paid` pays back nothing.
 ---- Exercise 3: refuse what would go above `paid`.
  pub refund_again(paid: Cents, already: Cents, asked: Cents) -> Cents
-@@ -91,3 +90,3 @@
+@@ -96,3 +95,3 @@
  =
--  if asked > paid then 0 else refund(paid, asked: asked)
+-  if asked > paid then 0 else asked
 +  if already + asked > paid then 0 else asked
  
 ```
 
 The function is `derived from BILLING_2`, so `una trace BILLING_2` now lists it next to `refund`, with its proofs:
 
-```text include="exercises/3/answer/expected/commands/trace.txt#L11-L15"
+```text include="exercises/3/answer/expected/commands/trace.txt#L16-L20"
 billing.refund_again
   requires already <= paid
   ensures already + result <= paid
