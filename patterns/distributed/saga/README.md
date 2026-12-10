@@ -84,7 +84,7 @@ pub kind Undo = Release(hold: Int) | Refund(receipt: Int)
 pub standard() -> Plan = Plan(steps: [Reserve, Charge], pivot: Ship)
 ```
 
-`perform` runs one step and passes its failure on; `compensate` runs one undo, and its header declares no failure. `unwind` pops the stack until it is empty, in a `for until` loop whose measure, the stack's length, the verifier proves falls at each turn ([Loops](/learn/loops/), [Collections](/learn/collections/)):
+`perform` runs one step and passes its failure on, and `conclude` does the same for the pivot; `compensate` runs one undo, and its header declares no failure. `unwind` pops the stack until it is empty, in a `for until` loop whose measure, the stack's length, the verifier proves falls at each turn ([Loops](/learn/loops/), [Collections](/learn/collections/)):
 
 ```una include="program/src/checkout.una#perform..unwind"
 --- Runs one step of `order`, and gives what undoes it.
@@ -102,6 +102,23 @@ pub perform(step: Step, order: Order) -> Undo
       const receipt = @payments.charge(order.key, cents: order.cents)
         if error pass
       Refund(receipt)
+
+--- Runs the pivot of `order`, and says how the order ended.
+pub conclude(pivot: Pivot, order: Order) -> Text
+  uses @carrier: Carrier[ship]
+  fails StepError
+=
+  when pivot
+    is Ship ->
+      const tracking = @carrier.ship(order.key)
+        if error pass
+      "{order.key}: shipped as {tracking}"
+
+--- Why an order stopped at its pivot.
+pub missed(pivot: Pivot) -> Text
+=
+  when pivot
+    is Ship -> "no carrier"
 
 --- Undoes one step, and says what it did.
 pub compensate(undo: Undo) -> Text
@@ -134,7 +151,7 @@ pub unwind(edit pending: Stack[Undo]) -> List[Text]
   done
 ```
 
-The saga is one function. It runs the plan's steps, keeps each outcome as a value with `attempt`, pushes each undo, and on the first failure stops and unwinds. Once every step has gone through, it ships; a refused shipment unwinds every step. The header names every operation the saga may perform, the undoing ones included:
+The saga is one function. It runs the plan's steps, keeps each outcome as a value with `attempt`, pushes each undo, and on the first failure stops and unwinds. Once every step has gone through, it runs the plan's pivot with `conclude`; a refused shipment unwinds every step. The header names every operation the saga may perform, the undoing ones included:
 
 ```una include="program/src/checkout.una#abandon..place"
 --- Unwinds `pending`, and reports why `order` stopped and what was undone.
@@ -171,11 +188,11 @@ pub place(order: Order, plan: Plan) -> Text
       const said = abandon(order, why: reason(step), edit pending)
       said
     is None ->
-      const shipped = attempt @carrier.ship(order.key)
-      when shipped
-        is Ok(tracking) -> "{order.key}: shipped as {tracking}"
+      const finished = attempt conclude(plan.pivot, order: order)
+      when finished
+        is Ok(said) -> said
         is Err(failure) ->
-          const said = abandon(order, why: "no carrier", edit pending)
+          const said = abandon(order, why: missed(plan.pivot), edit pending)
           said
 ```
 
@@ -266,6 +283,23 @@ pub perform(step: Step, order: Order) -> Undo
         if error pass
       Refund(receipt)
 
+--- Runs the pivot of `order`, and says how the order ended.
+pub conclude(pivot: Pivot, order: Order) -> Text
+  uses @carrier: Carrier[ship]
+  fails StepError
+=
+  when pivot
+    is Ship ->
+      const tracking = @carrier.ship(order.key)
+        if error pass
+      "{order.key}: shipped as {tracking}"
+
+--- Why an order stopped at its pivot.
+pub missed(pivot: Pivot) -> Text
+=
+  when pivot
+    is Ship -> "no carrier"
+
 --- Undoes one step, and says what it did.
 pub compensate(undo: Undo) -> Text
   uses @warehouse: Warehouse[release]
@@ -330,11 +364,11 @@ pub place(order: Order, plan: Plan) -> Text
       const said = abandon(order, why: reason(step), edit pending)
       said
     is None ->
-      const shipped = attempt @carrier.ship(order.key)
-      when shipped
-        is Ok(tracking) -> "{order.key}: shipped as {tracking}"
+      const finished = attempt conclude(plan.pivot, order: order)
+      when finished
+        is Ok(said) -> said
         is Err(failure) ->
-          const said = abandon(order, why: "no carrier", edit pending)
+          const said = abandon(order, why: missed(plan.pivot), edit pending)
           said
 
 --- A stand-in for the warehouse, with or without stock.
@@ -486,7 +520,8 @@ test checkout "no carrier performs the refund and the release" ... ok
 | Every failure of a step is handled in `place` | proven | A rule of the checker: each operation that can fail is handled where it is called, here with `if error pass` in `perform` and `attempt` in `place`. `place` declares no `fails`, so no failure leaves it. |
 | Undoing a step cannot fail | proven | `release` and `refund` declare no failure, so neither can `compensate` or `unwind`, and a handler of an operation without `fails` cannot fail. |
 | Unwinding ends | proven | The measure of the `for until` in `unwind`, which the verifier proves falls at each turn. Its `ensures`, that the stack is then empty, restates the loop's exit condition. |
-| The step that cannot be undone, shipping, runs after every step that can | proven | A rule of the checker: `Ship` is a `Pivot`, not a `Step`, so a plan cannot list it among its steps (refused/3). |
+| A plan cannot list the step that cannot be undone, shipping, among the steps that can | proven | A rule of the checker: `Ship` is a `Pivot`, not a `Step` (refused/3). |
+| `place` runs the pivot after every step of the plan has gone through, and never otherwise | by construction | `place` reads `plan.pivot` only after the loop over `plan.steps`, and only when no step failed. No contract states when an operation is performed, so a `place` that shipped first would still check. |
 | An order has at least one unit and a price of at least 0 cents | proven | The refinements of `Units` and `Cents`, obligations wherever an `Order` is built. |
 | `place` performs only the operations its header lists, the undoing ones included | proven | The `uses` clauses, with the operations each grants. |
 | A failed step, or a refused shipment, undoes every step before it, latest first, and none after it | by construction | Every step of a plan has an undo, and each that went through pushed it, the loop stops at the failure, and a `Stack` gives back its last push first (`spec/28`). No contract states the order of the undos, in this program, where no deadline or cancellation stops `place` midway; see Limits. |
@@ -514,14 +549,14 @@ An undo that may fail must be handled where it is called. Here `refund` declares
 
 ```text include="refused/1/expected/rendered.txt"
 [U3007] Error: `@payments.refund` can fail with `StepError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
-    ╭─[ src/checkout.una:94:7 ]
-    │
- 94 │       @payments.refund(receipt)
-    │       ────────────┬────────────
-    │                   ╰────────────── `@payments.refund` can fail with `StepError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
-    │
-    │ Note: run `una explain U3007` for an explanation
-────╯
+     ╭─[ src/checkout.una:111:7 ]
+     │
+ 111 │       @payments.refund(receipt)
+     │       ────────────┬────────────
+     │                   ╰────────────── `@payments.refund` can fail with `StepError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
+     │
+     │ Note: run `una explain U3007` for an explanation
+─────╯
 ```
 
 An undo the header does not grant is refused too. Here `place` may charge but not refund:
@@ -529,7 +564,7 @@ An undo the header does not grant is refused too. Here `place` may charge but no
 ```diff include="program..refused/2:src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -126,7 +126,7 @@
+@@ -143,7 +143,7 @@
  --- went through; if it fails, every step is undone.
  pub place(order: Order, plan: Plan) -> Text
    uses @warehouse: Warehouse[reserve, release]
@@ -544,24 +579,24 @@ An undo the header does not grant is refused too. Here `place` may charge but no
 
 ```text include="refused/2/expected/rendered.txt"
 [U3002] Error: `abandon` needs `@payments` to permit `refund`, which it does not here
-     ╭─[ src/checkout.una:144:20 ]
+     ╭─[ src/checkout.una:161:20 ]
      │
- 144 │       const said = abandon(order, why: reason(step), edit pending)
+ 161 │       const said = abandon(order, why: reason(step), edit pending)
      │                    ───────────────────────┬───────────────────────
      │                                           ╰───────────────────────── `abandon` needs `@payments` to permit `refund`, which it does not here
      │
-     │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): add `refund` to the `uses` clause of `@payments`; this is an authority change of the public header of `place`, which every caller in every module must then hold; edit src/checkout.una:129:3..129:35 to "uses @payments: Payments[charge, refund]"
+     │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): add `refund` to the `uses` clause of `@payments`; this is an authority change of the public header of `place`, which every caller in every module must then hold; edit src/checkout.una:146:3..146:35 to "uses @payments: Payments[charge, refund]"
      │
      │ Note: run `una explain U3002` for an explanation
 ─────╯
 [U3002] Error: `abandon` needs `@payments` to permit `refund`, which it does not here
-     ╭─[ src/checkout.una:151:24 ]
+     ╭─[ src/checkout.una:168:24 ]
      │
- 151 │           const said = abandon(order, why: "no carrier", edit pending)
-     │                        ───────────────────────┬───────────────────────
-     │                                               ╰───────────────────────── `abandon` needs `@payments` to permit `refund`, which it does not here
+ 168 │           const said = abandon(order, why: missed(plan.pivot), edit pending)
+     │                        ──────────────────────────┬──────────────────────────
+     │                                                  ╰──────────────────────────── `abandon` needs `@payments` to permit `refund`, which it does not here
      │
-     │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): add `refund` to the `uses` clause of `@payments`; this is an authority change of the public header of `place`, which every caller in every module must then hold; edit src/checkout.una:129:3..129:35 to "uses @payments: Payments[charge, refund]"
+     │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): add `refund` to the `uses` clause of `@payments`; this is an authority change of the public header of `place`, which every caller in every module must then hold; edit src/checkout.una:146:3..146:35 to "uses @payments: Payments[charge, refund]"
      │
      │ Note: run `una explain U3002` for an explanation
 ─────╯
@@ -609,6 +644,6 @@ In Una the steps and their undos are values of kinds, the coordinator is a funct
 - Declaring that an undo cannot fail moves the burden to its handler. A real refund over a network can fail; a handler that promises it cannot must retry, queue, or alert, and that work is assumed here.
 - A deadline or a cancellation around `place` stops it at its next call or operation, an undo included: a saga under a `within`, or in a task that can be canceled, may leave a charge unrefunded. Such a saga records its progress first, so the undo can be done later.
 - Over the host's `Http`, a response and every failure are labeled `internal`. A real carrier's tracking number would be `internal`, a failure it decides cannot be raised with a public `fail`, and the texts `place` returns would be `internal` too. The capabilities here are declared without labels, so handlers over `Http` cannot serve them as written, and this page does not show those clients.
-- The pivot is one fixed step. A saga whose steps after the pivot must still run, but can no longer be undone, would retry them until they succeed instead; this one has none.
+- The pivot is one fixed step. A general saga has a third kind of step, after the pivot: steps that can neither be undone nor be allowed to fail, such as a notice to the customer, which it retries until they succeed ([Retry with backoff](/patterns/distributed/retry-with-backoff/)). This plan has none.
 - A step and its undo are matched by the variants of `perform` and `compensate`, and a new kind of step needs an arm in each. The checker requires every arm of a `when`, so neither can be forgotten, but nothing ties a step to the right undo.
-- The verifier proves that every failure is handled, that undoing cannot fail, that unwinding ends, and that shipping comes last. It does not prove that the undo matches its step, that `refund` gives back what `charge` took: the receipt ties them, and the tests do not see the money.
+- The verifier proves that every failure is handled, that undoing cannot fail, that unwinding ends, and that a plan cannot put shipping among its undoable steps. That `place` ships last follows from its body. It does not prove that the undo matches its step, that `refund` gives back what `charge` took: the receipt ties them, and the tests do not see the money.

@@ -1,6 +1,6 @@
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -126,7 +126,7 @@
+@@ -143,7 +143,7 @@
  --- went through; if it fails, every step is undone.
  pub place(order: Order, plan: Plan) -> Text
    uses @warehouse: Warehouse[reserve, release]

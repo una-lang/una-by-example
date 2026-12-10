@@ -408,7 +408,7 @@ Three things to read in it:
 
 - The twelve positions, in order, are 40 (cache-b), 192 (cache-a), 274 (cache-c), 294 (cache-a), 345 and 387 (cache-c), 536 (cache-c), 546 (cache-b), 705 (cache-a), 745 (cache-b), 759 (cache-a) and 927 (cache-b). Cart 1018, at 928, is past the last of them: its walk goes round to 40, cache-b. Cart 1015, at 53, belongs to cache-a at 192.
 - Cache-d joins at 145, 650, 827 and 228. Carts 1015, at 53, and 1020, at 127, now meet 145 before 192; those two move, both from cache-a. The other six carts stay where they were: cart 1017, at 295, still meets 345 first, since 228 is behind it.
-- The shares are 345, 355 and 324 positions of 1024, where an even split is 341. One arc per node gives these names 242 to 391. Cache-d takes 313 positions, from all three nodes.
+- The shares are 345, 355 and 324 positions of 1024, where an even split is 341. One arc per node gives these names 242 to 391. These names split more evenly than most; Limits gives the typical figures. Cache-d takes 313 positions, from all three nodes.
 
 `una test .` prints:
 
@@ -558,7 +558,7 @@ In Una the ring is a sorted map copied into arrays, and the search over them car
 
 - The verifier proves the bounds of the search, not that the array is sorted: that the index found is the first position at or after the key, and that on a wrap every position is below it, follows from the order in which a map lists its keys, and the tests. Contracts cannot yet state that every item of an array is below the next.
 - A join rebuilds the two arrays, in O(n) for n positions, and a lookup is then O(log n). A ring that changes often would keep the positions in a balanced tree with a successor query instead; `Set.between` lists every position in a range, in O(log n + k) for the k it lists, so it is not that query.
-- Four virtual nodes per node are few: the shares here run from 324 to 355 positions, where 341 is even, but that depends on the names and on `stride`. Increment 1 is the simplest odd one; for these three names, increment 7 gives 169 to 500. Production rings often use hundreds per node. Each is one more position in the map, and the same lookup.
+- Four virtual nodes per node are few, and the shares here are a lucky case. They run from 324 to 355 positions, where 341 is even, but that depends on the names and on `stride`. Increment 1 is the simplest odd one, and for these three names it happens to spread unusually well: of the 512 odd increments, it ranks among the best few, and the median one leaves a spread of about 240 positions; increment 7 gives 169 to 500. Over random sets of three names at increment 1, the median spread is about 265 positions with four virtual nodes, against about 490 with one. Production rings often use hundreds per node. Each is one more position in the map, and the same lookup.
 - A node's four positions are distinct, but another node may hold one of them already. The first node keeps it, so a node can end with fewer than four positions on the ring, and a smaller share.
 - A polynomial hash with a multiplier is fast and spreads short names, but it is not a strong hash: an adversary can choose keys that pile on one node. A ring that faces untrusted keys uses a keyed hash.
 - It does not prove that the shop's servers agree on the nodes, or that a moved cart arrives.

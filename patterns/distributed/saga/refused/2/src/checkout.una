@@ -80,6 +80,23 @@ pub perform(step: Step, order: Order) -> Undo
         if error pass
       Refund(receipt)
 
+--- Runs the pivot of `order`, and says how the order ended.
+pub conclude(pivot: Pivot, order: Order) -> Text
+  uses @carrier: Carrier[ship]
+  fails StepError
+=
+  when pivot
+    is Ship ->
+      const tracking = @carrier.ship(order.key)
+        if error pass
+      "{order.key}: shipped as {tracking}"
+
+--- Why an order stopped at its pivot.
+pub missed(pivot: Pivot) -> Text
+=
+  when pivot
+    is Ship -> "no carrier"
+
 --- Undoes one step, and says what it did.
 pub compensate(undo: Undo) -> Text
   uses @warehouse: Warehouse[release]
@@ -144,11 +161,11 @@ pub place(order: Order, plan: Plan) -> Text
       const said = abandon(order, why: reason(step), edit pending)
       said
     is None ->
-      const shipped = attempt @carrier.ship(order.key)
-      when shipped
-        is Ok(tracking) -> "{order.key}: shipped as {tracking}"
+      const finished = attempt conclude(plan.pivot, order: order)
+      when finished
+        is Ok(said) -> said
         is Err(failure) ->
-          const said = abandon(order, why: "no carrier", edit pending)
+          const said = abandon(order, why: missed(plan.pivot), edit pending)
           said
 
 --- A stand-in for the warehouse, with or without stock.
