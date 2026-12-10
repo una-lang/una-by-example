@@ -1,0 +1,15 @@
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -10,10 +10,10 @@
+ pub const bulk_from: Int = max_units / 10 + 1
+ 
+ --- An order ships free from this total, in cents.
+-pub const free_from: Cents = 5000
++pub const free_from: Cents = shipping_fee * 10
+ 
+ --- What shipping costs below `free_from`.
+-pub const shipping_fee: Cents = 495
++pub const shipping_fee: Cents = free_from / 10
+ 
+ --- The name printed on every packing slip.
+ pub const store_name: Text = "Corner Store"

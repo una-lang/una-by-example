@@ -2,8 +2,8 @@
 learn: "5"
 title: Contracts and the verifier
 editions: ["0.5"]
-codes: [U1001, U1005, U1006, U1007, U2014, U5001, U5002]
-time: 65
+codes: [U1001, U1005, U1006, U1007, U1011, U2014, U2041, U5001, U5002]
+time: 70
 builds: The billing step of a store, which prices an invoice, applies a coupon, splits the payment and checks refunds
 prerequisites: ["2", "3", "4"]
 template: 2
@@ -32,7 +32,7 @@ You will learn to:
 
 - state what a function needs with `requires`, and what it promises with `ensures`;
 - read a counterexample, and turn it into a fix and a test;
-- make the rules of your data part of its type, with refined kinds and predicates;
+- make the rules of your data part of its type, with refined kinds, predicates and named constants;
 - list what the verifier proved with `una obligations`, and tell a refuted proof (U5001) from one the solver could not decide (U5002);
 - trace a contract back to the business rule it comes from, with `requirement` and `una trace`.
 :::
@@ -1184,11 +1184,178 @@ gift wrap, standard
 
 `thank_you(6200)` proves that 6200 is a `Cents` and that `ships_free(6200)` holds, which the verifier computes from the body of `ships_free`.
 
+### Named values in contracts: module constants
+
+The rules of a store are full of numbers: a line holds at most 99 units, an order ships free from 50.00, shipping costs 4.95. So far each number is written where it is used, `99` in `Quantity` and again in the guard of `one_more`, `5000` in `ships_free`. When the limit changes, every copy must change with it. A **module constant** gives such a value a name, once, at the top level of the module, and every kind, contract and line of code uses the name. It works like the price list on the wall of a shop: everyone reads the same figure, and a change to the list changes it for everyone at once.
+
+A constant is not a variable. The compiler computes its value once, when it checks the program, and every use sees exactly that value: the verifier proves contracts with it, and the running program uses it as if the value were written in its place. Loading a module still runs no code.
+
+#### How to write a constant
+
+The step of this part declares a constant for each rule of the shelf:
+
+```una include="steps/26-constants/src/shelf.una#Cents..store_name" title="steps/26-constants/src/shelf.una" caption="the constants" verified="check, run"
+--- An amount of money in cents. It is never negative.
+kind Cents = Int where it >= 0
+
+--- The most units of one SKU that a line may order.
+pub const max_units: Int in 1..1000 = 99
+
+--- A line of at least this many units is a bulk line: a tenth of the limit, and one more.
+pub const bulk_from: Int = max_units / 10 + 1
+
+--- An order ships free from this total, in cents.
+pub const free_from: Cents = 5000
+
+--- What shipping costs below `free_from`.
+pub const shipping_fee: Cents = 495
+
+--- The name printed on every packing slip.
+pub const store_name: Text = "Corner Store"
+```
+
+A constant is a line at the top level of the module, like a function:
+
+- `pub` exports it, as it exports a function; without `pub`, only its own module sees it.
+- `const` and a lower-case name, as for a function.
+- `:` and the type, which is required. It may be refined: `Int in 1..1000` is proven of the value once, where the constant is declared.
+- `=` and the value, a **constant expression**: literals, `-`, the arithmetic of integers, of `F64` and of decimals of one scale, `and`, `or`, `not`, comparisons, constructors and lists of constant expressions, parentheses, and the names of other constants, declared before or after.
+
+`bulk_from` is computed from another constant: `max_units / 10 + 1` is 10. A call is not a constant expression, not even a call of the prelude's `min`, as [a call as a constant's value](#a-call-as-a-constants-value-u2041) shows.
+
+#### Constants in kinds, and a constant of a record kind
+
+A constant of an integer type may be the end of a range, and any scalar constant may appear in a `where` clause. A constant may also hold a record:
+
+```una include="steps/26-constants/src/shelf.una#Quantity..first_line" title="steps/26-constants/src/shelf.una"
+--- How many units of one SKU a line may order: a range whose end is a constant.
+kind Quantity = Int in 1..max_units
+
+--- One line of a cart.
+kind Line
+  sku: Text
+  quantity: Quantity
+
+--- A line of `bulk_from` units or more: a constant in a `where` clause.
+kind BulkLine = Line where it.quantity >= bulk_from
+
+--- The line a new cart starts with: a constant of a record kind.
+pub const first_line: Line = Line(sku: "LAMP-01", quantity: 1)
+```
+
+- `Int in 1..max_units` is the range `1..99`. Change `max_units`, and the kind changes with it.
+- `BulkLine` is a line of at least `bulk_from` units, so of at least 10.
+- `first_line` is a whole `Line`. Building it proves that its quantity, 1, is in `1..99`, once, when the program is checked.
+
+#### Constants in contracts
+
+A constant of a scalar type, an integer, a float, a decimal, a `Bool`, a `Text` or `Unit`, may appear in `requires` and `ensures`, where it stands for its value:
+
+```una include="steps/26-constants/src/shelf.una#shipping..free_units" title="steps/26-constants/src/shelf.una"
+--- What shipping costs for an order of `total` cents: constants in `ensures`.
+shipping(total: Cents) -> Cents
+  ensures result <= shipping_fee
+  ensures total >= free_from implies result == 0
+=
+  if total >= free_from then 0 else shipping_fee
+
+--- The line with `units` more units: a constant in `requires`.
+add_units(line: Line, units: Int) -> Line
+  requires units >= 1
+  requires line.quantity + units <= max_units
+  ensures result.quantity == line.quantity + units
+=
+  Line(sku: line.sku, quantity: line.quantity + units)
+
+--- The free units of a bulk line: one for every 10 units.
+free_units(line: BulkLine) -> Int
+  ensures result >= 1
+=
+  line.quantity / 10
+```
+
+`shipping` promises a result of at most `shipping_fee`, and nothing from `free_from` on. The clause reads as the rule, and it names the same constant as the body, so the two cannot drift apart. `add_units` requires that the line stays within `max_units`, and its `ensures` tells each caller the new quantity, which `main` needs to prove that the result is a bulk line.
+
+#### Running the constants
+
+`main` prints the constants and uses `first_line`:
+
+```una include="steps/26-constants/src/shelf.una#main" title="steps/26-constants/src/shelf.una"
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  @console.print("{store_name}: at most {max_units} units a line, bulk from {bulk_from}")
+  @console.print("shipping {shipping(3980)}, then {shipping(5970)}")
+  const lamps = add_units(first_line, units: 11)
+  @console.print("{lamps.quantity} x {lamps.sku}, {free_units(lamps)} free")
+```
+
+`una run .` prints:
+
+```text include="steps/26-constants/expected/output.txt"
+Corner Store: at most 99 units a line, bulk from 10
+shipping 495, then 0
+12 x LAMP-01, 1 free
+```
+
+`add_units(first_line, units: 11)` checks because the verifier knows the fields of `first_line`: 1 + 11 is at most 99. The result has 12 units, so it is a `BulkLine`, and `free_units` gives one free unit.
+
+#### Proven once, when the program is checked
+
+`una obligations .` lists the questions of the step. Among its lines:
+
+```text include="steps/26-constants/expected/commands/obligations.txt#L2-L4,L10,L16"
+proven   ob-e5d383a6aac2 refinement    src/shelf.una:7:39 99 in 1..1000
+proven   ob-1d81b6769153 refinement    src/shelf.una:13:30 5000 >= 0
+proven   ob-d2302c7ca3e7 refinement    src/shelf.una:16:33 495 >= 0
+proven   ob-4ec857c19ab0 refinement    src/shelf.una:48:33 (line.quantity + units) in 1..99
+proven   ob-9168fd3bb0a0 refinement    src/shelf.una:62:63 lamps.quantity >= 10
+```
+
+- The first three are the refined constants, each proven once, at its declaration: 99 is in `1..1000`, and 5000 and 495 are `Cents`. No use of them proves it again.
+- In a range or a `where` clause, the goal shows the value: `1..99` for `1..max_units`, and 10 for `bulk_from`.
+- In a `requires` or `ensures` clause, the goal keeps the name, as in `result <= shipping_fee`, and the solver uses the value.
+
+#### A record constant in a clause
+
+A clause may name a scalar constant, not a record or a list one. The refinement language has no records, so a record constant in a clause is U2014, even when the clause reads only one of its fields:
+
+```diff include="steps/26-constants..steps/28-record-in-clause:src/shelf.una" context="1" title="src/shelf.una"
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -44,2 +44,3 @@
+   requires units >= 1
++  requires line.quantity >= first_line.quantity
+   requires line.quantity + units <= max_units
+```
+
+```text include="steps/28-record-in-clause/expected/rendered.txt"
+[U2014] Error: the record, variant or list constant `first_line` is outside the refinement language
+    ╭─[ src/shelf.una:45:29 ]
+    │
+ 45 │   requires line.quantity >= first_line.quantity
+    │                             ─────┬────
+    │                                  ╰────── the record, variant or list constant `first_line` is outside the refinement language
+    │
+    │ Note: run `una explain U2014` for an explanation
+────╯
+```
+
+Name the number itself with a scalar constant, such as `max_units`, and use that in the clause.
+
+#### Constants and editions
+
+> [!IMPORTANT]
+> Module constants are a construct of edition `0.5`, which this chapter uses. Edition `0.5` is a preview, so the construct may still change until a later release makes the edition stable. In editions `0.1` to `0.4`, `const` at the top level is U0101.
+
+Two errors belong to constants alone: a value that is not a constant expression, U2041, and constants that name each other, U1011. [Common mistakes](#s5-8) shows both, in [a call as a constant's value](#a-call-as-a-constants-value-u2041) and [two constants that name each other](#two-constants-that-name-each-other-u1011).
+
 ### The refinement language
 
 The condition of a refinement, and every `requires` and `ensures` clause, is written in the **refinement language**, the part of Una the solver decides:
 
 - whole number, `Bool` and text literals, the parameters, `result`, `it`, fields, and `.len`;
+- module constants of a scalar type, which stand for their values;
 - `+`, `-` and unary `-`; `*` when one side is a literal; `/` and `mod` by a literal that is not zero;
 - the comparisons `==`, `!=`, `<`, `<=`, `>`, `>=`, and `in` a range, `is` a variant;
 - `and`, `or`, `not`, `implies`;
@@ -1209,6 +1376,7 @@ Several tools state a rule about a value. Choose by where the rule belongs:
 | Is about one function's arguments together, such as "the coupon is no larger than the price" | `requires` |
 | Relates the result to the arguments | `ensures` |
 | Has a name in the business, and appears in several clauses | a `reflect` predicate, used in them |
+| Is one number that several kinds and clauses share, such as a limit or a threshold | a module constant, `const` |
 | Can only be decided by running code, such as the format of a barcode | a test at run time ([section 7.5](/learn/failure/#s7-5)) |
 | Concerns data from outside the program | a check where it enters ([section 7.6](/learn/failure/#s7-6)) |
 :::
@@ -1242,6 +1410,31 @@ free units: 2
 ```
 
 24 units give two free units: 24 / 10 rounds down to 2. With 9 units the call does not check: `free_units` takes a `BulkLine`, and the verifier refutes the condition of `BulkLine` where the line enters the kind. The program never runs with a bulk line of 9 units.
+:::
+
+In the step of [module constants](#named-values-in-contracts-module-constants), set the limit of a line to 0:
+
+```diff include="steps/26-constants..steps/27-no-units:src/shelf.una" context="1" title="src/shelf.una"
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -6,3 +6,3 @@
+ --- The most units of one SKU that a line may order.
+-pub const max_units: Int in 1..1000 = 99
++pub const max_units: Int in 1..1000 = 0
+ 
+```
+
+Does the program still check? If not, how many errors does `una check .` report, and where?
+
+:::answer Show the answer
+It does not check, and it reports two errors:
+
+```text include="steps/27-no-units/expected/rendered.txt#L1,L14"
+[U5001] Error: refinement `0 in 1..1000` is refuted
+[U5001] Error: refinement `1 in 1..0` is refuted
+```
+
+The first is at the constant itself: its refined type is checked once, where the constant is declared, and 0 is not in `1..1000`. The second follows from it: `Quantity` is now `1..0`, a range with no value, so `first_line`, with its quantity of 1, no longer fits. Neither error has a counterexample, since the goals name no variable: the values themselves are the case.
 :::
 
 ## 5.4 What the verifier proves
@@ -2204,7 +2397,7 @@ test billing "an amount below 10 cents keeps its zero" ... ok
 
 ## 5.8 Common mistakes
 
-Each mistake is a small change to `day-to-day/src/billing.una`, followed by what `una check .` reports. Read each diagnostic the same way: the first line names the obligation and its goal, the marks show the clause that asks and the code that does not deliver, and `Note 2`, when there is one, is the counterexample.
+Each of the first six mistakes is a small change to `day-to-day/src/billing.una`, and each of the last two a change to the step of [module constants](#named-values-in-contracts-module-constants), followed by what `una check .` reports. Read each diagnostic the same way: the first line names the obligation and its goal, the marks show the clause that asks and the code that does not deliver, and `Note 2`, when there is one, is the counterexample.
 
 ### A coupon that can be worth more than the order (U5001)
 
@@ -2394,6 +2587,74 @@ Give the coupon a rate of 110:
 *Fix:* a rate from 0 to 100. A rate that a person types while the program runs is checked once, where it enters the program, as [section 7.6](/learn/failure/#s7-6) shows. See [U5001](/docs/errors/U5001/).
 :::
 
+### A call as a constant's value (U2041)
+
+:::mistake
+In the step of module constants, cap the bulk threshold with the prelude's `min`:
+
+```diff include="steps/26-constants..mistakes/7:src/shelf.una" context="1" title="src/shelf.una"
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -9,3 +9,3 @@
+ --- A line of at least this many units is a bulk line: a tenth of the limit, and one more.
+-pub const bulk_from: Int = max_units / 10 + 1
++pub const bulk_from: Int = min(max_units, 10)
+ 
+```
+
+```text include="mistakes/7/expected/rendered.txt"
+[U2041] Error: a call is not a constant expression; a constant's value is computed at check time, so compute this in a function
+    ╭─[ src/shelf.una:10:28 ]
+    │
+ 10 │ pub const bulk_from: Int = min(max_units, 10)
+    │                            ─────────┬────────
+    │                                     ╰────────── a call is not a constant expression; a constant's value is computed at check time, so compute this in a function
+    │
+    │ Note: run `una explain U2041` for an explanation
+────╯
+```
+
+*Why:* `min` is a pure function, so a call of it looks as safe as `max_units / 10 + 1`. But a constant's value is computed when the program is checked, and the checker runs no functions: a call, of the prelude or of your own code, is not a constant expression. The mark covers the whole call.
+
+*Fix:* write the value with the operators of a constant expression, as `max_units / 10 + 1`, or compute it in a function and call that function where the value is needed. See [U2041](/docs/errors/U2041/).
+:::
+
+### Two constants that name each other (U1011)
+
+:::mistake
+State the threshold of free shipping as ten times the fee, and the fee as a tenth of the threshold:
+
+```diff include="steps/26-constants..mistakes/8:src/shelf.una" context="1" title="src/shelf.una"
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -12,6 +12,6 @@
+ --- An order ships free from this total, in cents.
+-pub const free_from: Cents = 5000
++pub const free_from: Cents = shipping_fee * 10
+ 
+ --- What shipping costs below `free_from`.
+-pub const shipping_fee: Cents = 495
++pub const shipping_fee: Cents = free_from / 10
+ 
+```
+
+```text include="mistakes/8/expected/rendered.txt"
+[U1011] Error: constant `free_from` depends on itself through `shipping_fee`
+    ╭─[ src/shelf.una:13:11 ]
+    │
+ 13 │ pub const free_from: Cents = shipping_fee * 10
+    │           ────┬────
+    │               ╰────── constant `free_from` depends on itself through `shipping_fee`
+    │
+    │ Note: run `una explain U1011` for an explanation
+────╯
+```
+
+*Why:* each line reads as a true statement of the rule, and a constant may name a constant declared after it. But to compute `free_from`, the checker needs `shipping_fee`, which needs `free_from`: there is no order in which to compute them. The message names the constant and the one it goes through.
+
+*Fix:* give one of the two a literal value, `pub const shipping_fee: Cents = 495`, and compute the other from it. See [U1011](/docs/errors/U1011/).
+:::
+
 ## 5.9 Exercises
 
 The exercises come with the chapter's download, `05-contracts.tar.gz`. Each starts from `exercises/N/start`: the day-to-day program with the exercise's tests, and a stub, a function to finish, when there is one. `una check .` or `una test .` fails there until the exercise is done. Run `una fmt .` before `una check .`: it lays the code out in canonical form, for example a body of one expression on the header's line.
@@ -2577,7 +2838,7 @@ billing.refund_again
 ### With your agent
 
 :::agents
-The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. Only U1007 carries an exact edit, which `una fix` applies: it marks a `generated` requirement `proposed`. U5001, U5002, U1005, U1006 and U2014 are repaired by hand: only the author knows whether the code or the contract is wrong.
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. Only U1007 carries an exact edit, which `una fix` applies: it marks a `generated` requirement `proposed`. U5001, U5002, U1005, U1006, U1011, U2014 and U2041 are repaired by hand: only the author knows whether the code or the contract is wrong.
 
 A rule to paste into the agent's instructions: *every call proves the callee's `requires`, every return proves the `ensures`, and unknown is an error; a contract is never weakened to make a proof pass.*
 
@@ -2612,6 +2873,7 @@ U5001, as the agent reads it in `una --json check .`:
 - `requires` is what a caller must prove; `ensures` is what every return promises. Callers know a function by its header alone.
 - A counterexample shows where a contract breaks. Fix the code or the contract, and keep a real case as a test.
 - Put a rule that holds of every value on its kind, `Int where it >= 0`, and name a shared rule with a `reflect` predicate.
+- Name a number that several kinds and contracts share with a module constant, `pub const max_units: Int in 1..1000 = 99`: its value is computed, and its type proven, once, when the program is checked.
 - Clauses multiply and divide only by literals. Of a product of two values the solver knows only its sign; for a bound, bind it with `const` and guard it.
 - `una obligations .` lists every question and its status. U5001 is refuted, U5002 unknown; both are errors.
 - Record business rules as requirements, tie functions to them with `derived from`, and follow them with `una trace`.
@@ -2620,9 +2882,9 @@ U5001, as the agent reads it in `una --json check .`:
 ### Reference
 
 :::reference
-- Construct pages: [`requires`](/docs/language/functions/requires/), [`ensures`](/docs/language/functions/ensures/), [`where` and refinements](/docs/language/types/where/), [`predicate`](/docs/language/types/predicate/), [`kind`](/docs/language/types/kind/), [`requirement`](/docs/language/requirements/requirement/), [`test`](/docs/language/examples/test/), [verification](/docs/language/verification/)
+- Construct pages: [`requires`](/docs/language/functions/requires/), [`ensures`](/docs/language/functions/ensures/), [`where` and refinements](/docs/language/types/where/), [`predicate`](/docs/language/types/predicate/), [`const` at the top level](/docs/language/types/const/), [`kind`](/docs/language/types/kind/), [`requirement`](/docs/language/requirements/requirement/), [`test`](/docs/language/examples/test/), [verification](/docs/language/verification/)
 - Prelude: [`Nat`, `min`](/docs/std/)
 - Commands: [`una check`](/docs/cli/check/), [`una obligations`](/docs/cli/obligations/), [`una trace`](/docs/cli/trace/), [`una report`](/docs/cli/report/)
-- Diagnostics: [U1001](/docs/errors/U1001/), [U1002](/docs/errors/U1002/) (a name declared twice), [U1005](/docs/errors/U1005/) (a requirement identifier of the wrong form), [U1006](/docs/errors/U1006/), [U1007](/docs/errors/U1007/), [U2002](/docs/errors/U2002/), [U2012](/docs/errors/U2012/) (`result` outside `ensures`), [U2014](/docs/errors/U2014/), [U2015](/docs/errors/U2015/) (a predicate body that is not allowed), [U5001](/docs/errors/U5001/), [U5002](/docs/errors/U5002/), [U5003](/docs/errors/U5003/) (the solver is missing or not the pinned version)
+- Diagnostics: [U1001](/docs/errors/U1001/), [U1002](/docs/errors/U1002/) (a name declared twice), [U1005](/docs/errors/U1005/) (a requirement identifier of the wrong form), [U1006](/docs/errors/U1006/), [U1007](/docs/errors/U1007/), [U1011](/docs/errors/U1011/) (a constant that depends on itself), [U2002](/docs/errors/U2002/), [U2012](/docs/errors/U2012/) (`result` outside `ensures`), [U2014](/docs/errors/U2014/), [U2015](/docs/errors/U2015/) (a predicate body that is not allowed), [U2041](/docs/errors/U2041/) (a value that is not a constant expression), [U5001](/docs/errors/U5001/), [U5002](/docs/errors/U5002/), [U5003](/docs/errors/U5003/) (the solver is missing or not the pinned version)
 - Specification: [functions and contracts](/docs/spec/04-functions-and-contracts/), [types](/docs/spec/03-types/), [verification](/docs/spec/12-verification/), [requirements and tests](/docs/spec/08-requirements-and-examples/)
 :::
