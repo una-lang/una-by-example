@@ -20,15 +20,17 @@ All figures on this page are hypothetical.
 
 A verified component is a small program that makes one decision and proves it, run beside the system that needs it. The system sends it the inputs and gets back a verdict; it does not link to it, share memory with it or load it into its own process. Reach for it when one rule carries most of the risk and the rest of the system is large, old or written in another language. When the whole system can be written in Una, no process boundary is needed: call the function.
 
-In this entry the Python client starts the executable, sends it one request per fund, and stops it:
+In this entry the client does not start the executable. Whoever runs the component, a shell or the check of this entry, starts it with no arguments and waits for its `serving on` line. The client takes only the base URL and sends one request per fund. It passes the executable nothing, and has no say in how it is started:
 
 ```mermaid
 sequenceDiagram
-  accTitle: client.py starts the Una executable, posts the two figures of a fund, gets a verdict or a refusal, and stops the executable
-  participant P as client.py
+  accTitle: The shell starts the Una executable with no arguments, then runs client.py with the base URL; client.py posts the two figures of a fund and gets a verdict or a refusal; the shell stops the executable
+  participant S as shell or check
   participant U as covenant_check
-  P->>U: start the executable
-  U-->>P: serving on 127.0.0.1:8090
+  participant P as client.py
+  S->>U: start, with no arguments
+  U-->>S: serving on 127.0.0.1:8090
+  S->>P: run with http://127.0.0.1:8090
   P->>U: POST /covenant with net_assets_cents and subordinated_cents
   alt the figures break the boundary
     U-->>P: 400 and the reason
@@ -37,10 +39,9 @@ sequenceDiagram
   else the tranche meets the floor
     U-->>P: 200 meets_floor and the headroom in cents
   end
-  P->>U: SIGTERM
+  P-->>S: one line per fund, and the exit code
+  S->>U: stop
 ```
-
-The executable drains its requests on SIGTERM and exits with code 0.
 
 ## Una's form
 
@@ -75,12 +76,12 @@ The HTTP and JSON boundary: `handle`, the input checks, and their tests:
 ```una title="program/src/api.una" verified="check, test" include="program/src/api.una"
 ```
 
-The Python client, with the standard library only. It starts the executable, waits for its `serving on` line, sends six funds, and stops it:
+The Python client, 46 lines with the standard library only. It takes the base URL as its only argument and sends six funds; it does not start, wait for or stop any process. A connection that fails, such as one to an executable that is not running, ends the run on the first fund with `the call failed:` and the reason, and exit code 1:
 
 ```python include="program/client.py"
 ```
 
-After `una build .`, `python3 -I client.py` prints:
+To run it by hand, `una build .`, then start `target/una/covenant_check` in one terminal and wait for its `serving on` line. In a second terminal, `python3 -I client.py http://127.0.0.1:8090` prints:
 
 ```text include="program/expected/client.txt"
 ```
@@ -111,7 +112,8 @@ Three things to read in it:
 | The rule on the example fund, at the floor, one cent either side of it, a floor inside a cent, zero tranche, a fund all subordinated, the smallest and the largest fund; and at the boundary, two funds it decides, seven inputs it refuses and two requests it does not serve | tested | 22 tests, in the interpreter, for the inputs they name. |
 | The executable answers the client over a real socket | tested | The run of `client.py` above, for six inputs. |
 | The figures are correct, and 18.00% is the right floor | assumed | Una checks the code against the rule, not the rule against the world. |
-| The Python side, the JSON it writes, the TCP connection and the process | assumed | `client.py` is ordinary Python, and none of it is verified. |
+| The Python side and the JSON it writes | assumed | `client.py` is ordinary Python, and none of it is verified. |
+| The process boundary: the TCP connection, who starts the executable, and with which arguments | assumed | No proof on this page covers how the executable is started. The client passes it nothing; whoever starts it must pass nothing either. |
 | The host's HTTP server, the native runtime and the solver | assumed | The report lists them as the trusted base. Timing and resource use are outside the model. |
 | The executable is the program that was checked | assumed | `una build` compiles the checked package; that is part of the toolchain's trusted base, not of this proof. |
 
@@ -173,7 +175,7 @@ Without the contract, the same product cannot be proven not to overflow:
 
 The usual way to give a system a check it can trust is to write it in the system's own language, with a review and a set of tests, or to call a library through a foreign-function interface. The tests cover the inputs they name. A library loaded into the process shares its memory and its authority, and a comment states what it promises.
 
-Here the check is a separate process with one grant, and its promises are `ensures` that the solver proves for every input. The price is a process boundary: a request costs a round trip over a loopback socket, the client must start and stop the executable, and the figures cross as JSON, which the boundary checks again before the rule sees them. The client stays ordinary code, and what it does with a verdict is not proven.
+Here the check is a separate process with one grant, and its promises are `ensures` that the solver proves for every input. The price is a process boundary: a request costs a round trip over a loopback socket, something other than the client must start and stop the executable, and the figures cross as JSON, which the boundary checks again before the rule sees them. The client stays ordinary code, and what it does with a verdict is not proven.
 
 ## Limits
 

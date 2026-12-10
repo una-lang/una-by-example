@@ -1,16 +1,14 @@
 """Calls the Una covenant check over HTTP and JSON. Standard library only."""
-import json, subprocess, sys, urllib.error, urllib.request
-
-URL = "http://127.0.0.1:8090/covenant"
+import json, sys, urllib.error, urllib.request
 
 class Refused(Exception):
     """The Una side refused the input at its boundary (HTTP 400)."""
 
-def check(net_assets_cents, subordinated_cents):
+def check(base_url, net_assets_cents, subordinated_cents):
     """Returns ("meets_floor", headroom) or ("below_floor", shortfall), all in cents."""
     body = json.dumps({"net_assets_cents": net_assets_cents,
                        "subordinated_cents": subordinated_cents}).encode()
-    request = urllib.request.Request(URL, data=body, method="POST",
+    request = urllib.request.Request(base_url + "/covenant", data=body, method="POST",
                                      headers={"content-type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=5) as reply:
@@ -28,30 +26,21 @@ def check(net_assets_cents, subordinated_cents):
         return "below_floor", answer["shortfall_cents"]
     raise RuntimeError(f"unexpected reply {status} {answer!r}")
 
-def main(executable):
-    try:
-        server = subprocess.Popen([executable], stderr=subprocess.PIPE, text=True)
-    except OSError as failure:
-        sys.exit(f"the component could not be started: {failure}")
-    try:
-        line = server.stderr.readline()  # "serving on ..." once it listens
-        if not line.startswith("serving on"):
-            sys.exit(f"the component did not start: {line.strip()!r}")
-        cases = [(9_600_000_000, 1_600_000_000), (9_600_000_000, 1_728_000_000),
-                 (9_600_000_000, 1_727_999_999), (0, 0), (100, 101), (100.5, 20)]
-        for net, subordinated in cases:
-            try:
-                verdict, cents = check(net, subordinated)
-                print(f"{net} {subordinated}: {verdict}, {cents} cents")
-            except Refused as reason:
-                print(f"{net} {subordinated}: refused at the boundary: {reason}")
-            except (RuntimeError, OSError, ValueError, KeyError) as failure:
-                print(f"{net} {subordinated}: the call failed: {failure}")
-                return 1
-        return 0
-    finally:
-        server.terminate()
-        server.wait(timeout=15)
+def main(base_url):
+    cases = [(9_600_000_000, 1_600_000_000), (9_600_000_000, 1_728_000_000),
+             (9_600_000_000, 1_727_999_999), (0, 0), (100, 101), (100.5, 20)]
+    for net, subordinated in cases:
+        try:
+            verdict, cents = check(base_url, net, subordinated)
+            print(f"{net} {subordinated}: {verdict}, {cents} cents")
+        except Refused as reason:
+            print(f"{net} {subordinated}: refused at the boundary: {reason}")
+        except (RuntimeError, OSError, ValueError, KeyError) as failure:
+            print(f"{net} {subordinated}: the call failed: {failure}")
+            return 1
+    return 0
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "target/una/covenant_check"))
+    if len(sys.argv) != 2:
+        sys.exit("usage: python3 -I client.py BASE_URL, such as http://127.0.0.1:8090")
+    sys.exit(main(sys.argv[1].rstrip("/")))
