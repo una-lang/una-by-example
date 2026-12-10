@@ -2060,7 +2060,7 @@ A rule to paste into the agent's instructions: *an `if` with `else` gives a valu
 
 Not for the agent to decide alone:
 
-- Which arm takes the values a `when` misses, as in [Ranges that leave a gap](#ranges-that-leave-a-gap-u5001): an `else` prices every weight above 30,000. A negative weight is ruled out by the field's kind, `Nat`, not priced by an arm.
+- Which arm takes the values a `when` misses, as in [Ranges that leave a gap](#ranges-that-leave-a-gap-u5001): an `else` prices every weight above 30,000.
 - The value a guard gives where the rule breaks, such as the refund of 0 in [A guard that does not rule out the bad value](#a-guard-that-does-not-rule-out-the-bad-value-u5001). It is the program's answer.
 - An `else` for a missing variant (U2007), which also takes every variant added to the kind later.
 
