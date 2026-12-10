@@ -3,12 +3,12 @@ pattern: 1
 title: Rate limiter
 summary: A remote service allows only a few calls per second, and a client must hold back the rest instead of being cut off.
 editions: ["0.5"]
-codes: [U5001]
+codes: [U4003, U5001]
 ---
 
 # Rate limiter
 
-A token bucket that the sending loop owns as a value, with a refinement type that keeps its count from 0 to its burst on every path.
+A token bucket that the sending loop owns as a value, with a refinement type that keeps its count from 0 to its burst on every path, beside the limiter of Una's standard library, which the runtime keeps for you.
 
 ## The problem
 
@@ -72,10 +72,47 @@ pub admit(now: Int, edit bucket: Bucket) -> Bool
 
 What makes the form Una's own is that the bucket's rules are types and contracts, held on every path: no subtraction can take the count below zero, no refill can push it past the burst, and the verifier finds the path that would.
 
+Una also has a limiter of its own, `limiter` in the standard module `std.limit`, which the program uses beside its bucket. The runtime keeps its bucket, so there is no Una source to verify, and it is a handler of the capability `Limit`, installed with `with` or a test's `given` like any other ([Capabilities](/learn/capabilities/)). `limiter(at_most: 3, per: 1500 * millisecond, waiting: 10)` holds a burst of 3 and gives one token back every 500 ms, the service's allowance again. A call of `@limit.acquire()` takes a token at once when one is left and no call is waiting. Otherwise it waits in the limiter's queue, first come first served, on the run's clock. When `waiting` calls already wait, it fails at once with `RateLimited`, the one variant of `Limited`. With `waiting: 0`, a call that finds no token fails at once.
+
+Whether a call got a token depends on timing: how fast the code before it ran, and what other tasks sharing the limiter did. So Una labels that outcome `internal`, an information-flow label ([Information flow](/learn/information-flow/)). Code that branches on it runs under an `internal` condition, and may only perform operations that accept `internal`. That is why the service has a second capability here, whose operation says so, and why the count that comes back is an `internal Int`:
+
+```una include="program/src/notices.una#Notifier..send_limited"
+--- The same service, for a sender that the runtime's limiter holds back. Whether a call goes
+--- out depends on timing, which is `internal` data, so the operation accepts `internal`.
+pub capability Notifier
+  op notify(customer: Text) -> Unit
+    accepts internal
+
+--- A stand-in for the service that does nothing.
+pub handler silent() for Notifier
+  op notify(customer) = unit
+
+--- Sends each notice once `@limit` gives a token, and gives how many went out. A notice that
+--- finds the limiter's queue full is held back. The count depends on timing, so it is `internal`.
+pub send_limited(notices: List[Notice]) -> internal Int
+  uses @notifier: Notifier[notify]
+  uses @limit: Limit[acquire]
+=
+  var sent: internal Int = 0
+  for notice in notices
+    const turn = attempt @limit.acquire()
+    when turn
+      is Ok(value) ->
+        @notifier.notify(notice.customer)
+        sent = sent + 1
+      is Err(reason) -> unit
+  sent
+```
+
+The console accepts only `public` data, so neither the count nor a stand-in that prints each call can reach it: the first is refused where `main` would print it, the second in the handler, as the third refused change below shows. A program that uses `std.limit` learns how many calls went out through operations that accept `internal`, not through its console. `RateLimited` is a value the program must handle, not an exception that ends it: `attempt` turns it into a `Result`, and the `when` holds the notice back.
+
 ## The program
 
 ```una title="program/src/notices.una" verified="check, run, test" include="program/src/notices.una"
 module notices
+
+import std.limit (Limit, limiter)
+import std.time (millisecond)
 
 --- What the bucket holds: from none to a burst of 3.
 pub kind Tokens = Int where it >= 0 and it <= 3
@@ -153,6 +190,32 @@ pub handler printing() for Api
 pub handler quiet() for Api
   op notify(customer) = unit
 
+--- The same service, for a sender that the runtime's limiter holds back. Whether a call goes
+--- out depends on timing, which is `internal` data, so the operation accepts `internal`.
+pub capability Notifier
+  op notify(customer: Text) -> Unit
+    accepts internal
+
+--- A stand-in for the service that does nothing.
+pub handler silent() for Notifier
+  op notify(customer) = unit
+
+--- Sends each notice once `@limit` gives a token, and gives how many went out. A notice that
+--- finds the limiter's queue full is held back. The count depends on timing, so it is `internal`.
+pub send_limited(notices: List[Notice]) -> internal Int
+  uses @notifier: Notifier[notify]
+  uses @limit: Limit[acquire]
+=
+  var sent: internal Int = 0
+  for notice in notices
+    const turn = attempt @limit.acquire()
+    when turn
+      is Ok(value) ->
+        @notifier.notify(notice.customer)
+        sent = sent + 1
+      is Err(reason) -> unit
+  sent
+
 --- Sends the morning's notices, and says how many went out.
 pub main() -> Unit
   uses @console: Console[print]
@@ -171,6 +234,18 @@ test "notices 500 ms apart all pass"
       Notice(customer: "c", at: 1000), Notice(customer: "d", at: 1500)
     ])
   expect result == 4
+
+test "with a queue, the limiter makes every notice wait its turn"
+  given @notifier = silent()
+  given @limit = limiter(at_most: 3, per: 1500 * millisecond, waiting: 10)
+  do send_limited(morning())
+  expect result == 7
+
+test "with no queue, a notice that finds no token is held back"
+  given @notifier = silent()
+  given @limit = limiter(at_most: 3, per: 1500 * millisecond, waiting: 0)
+  do send_limited(morning())
+  expect result == 3
 ```
 
 `una run .` prints:
@@ -184,11 +259,12 @@ notify customer-7
 5 of 7 sent
 ```
 
-Three things to read in it:
+Four things to read in it:
 
 - Five notices are ready between 0 and 30 ms. The first three go out, the burst; customer-4 and customer-5 are held back. At 600 ms one token has come back, and customer-6's notice goes. By 1700 ms two more have come back, and customer-7's goes.
 - The times are values from a fixed schedule, so the run is the same every time. A real sender would read them from the `Clock` capability.
 - The service is a capability whose stand-ins are handlers written in Una. The real service, and whether its allowance is the one written here, are assumed.
+- `main` sends through the hand-written bucket only, because the outcome of the limiter cannot be printed. Its two tests show it: with a queue, every notice waits for its token and all 7 go out; with `waiting: 0`, the burst of 3 goes out and the other 4 find no token and are held back. A test runs on a virtual clock, so the waits take no real time.
 
 `una test .` prints:
 
@@ -196,8 +272,10 @@ Three things to read in it:
 $ una test .
 test notices "a burst passes 3, and refills let more through later" ... ok
 test notices "notices 500 ms apart all pass" ... ok
+test notices "with a queue, the limiter makes every notice wait its turn" ... ok
+test notices "with no queue, a notice that finds no token is held back" ... ok
 
-2 tests: 2 passed, 0 failed
+4 tests: 4 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -210,6 +288,11 @@ test notices "notices 500 ms apart all pass" ... ok
 | A call is admitted only when a token is left, and takes one | by construction | The two branches of `admit`; the tests show it. |
 | A notice is sent only when admitted | by construction | The `if admitted` around the one call of `@api.notify`. |
 | A burst passes 3 and refills let more through; notices 500 ms apart all pass | tested | Two tests, for the schedules they name. |
+| A notice goes to the limited service only with a token from `@limit` | by construction | The `Ok` arm of the `when` in `send_limited` around the one call of `@notifier.notify`. |
+| The limiter's arguments are in range: `at_most` and `per` at least 1, `waiting` at least 0 | proven | Refinement obligations at each installation of `limiter`. |
+| No outcome of the limiter reaches the console | proven | The information-flow rules: `Limited` is labeled `internal`, and the console accepts `public` only (refused change 3). |
+| With a queue all 7 notices go out; with `waiting: 0` only the burst of 3 | tested | Two tests, on the virtual clock of a test. |
+| The limiter keeps a burst of `at_most` and one token every `per` divided by `at_most`, first come first served | assumed | The runtime's implementation of `std.limit`, which has no Una source. |
 | The service's allowance is a burst of 3 and one call per 500 ms | assumed | A fact about the service, written here as constants. |
 
 A bucket that hands out tokens it does not have is refused. Here `admit` loses its guard:
@@ -217,7 +300,7 @@ A bucket that hands out tokens it does not have is refused. Here `admit` loses i
 ```diff include="program..refused/1:src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -29,12 +29,8 @@
+@@ -32,12 +32,8 @@
    ensures result implies bucket.tokens < 3
  =
    const ready = refill(bucket, now: now)
@@ -238,13 +321,13 @@ A bucket that hands out tokens it does not have is refused. Here `admit` loses i
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: refinement `(ready.tokens - 1) >= 0 and (ready.tokens - 1) <= 3` is refuted
-    ╭─[ src/notices.una:32:27 ]
+    ╭─[ src/notices.una:35:27 ]
     │
-  4 │ pub kind Tokens = Int where it >= 0 and it <= 3
+  7 │ pub kind Tokens = Int where it >= 0 and it <= 3
     │                             ─────────┬─────────
     │                                      ╰─────────── where clause
     │
- 32 │   bucket = Bucket(tokens: ready.tokens - 1, counted: ready.counted)
+ 35 │   bucket = Bucket(tokens: ready.tokens - 1, counted: ready.counted)
     │                           ────────┬───────
     │                                   ╰───────── refinement `(ready.tokens - 1) >= 0 and (ready.tokens - 1) <= 3` is refuted
     │
@@ -265,7 +348,7 @@ A refill without its cap is refused too. Here a long quiet spell adds every toke
 ```diff include="program..refused/2:src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -19,7 +19,7 @@
+@@ -22,7 +22,7 @@
    ensures result.tokens >= bucket.tokens
  =
    const earned = (now - bucket.counted) / 500
@@ -280,13 +363,13 @@ A refill without its cap is refused too. Here a long quiet spell adds every toke
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: refinement `tokens >= 0 and tokens <= 3` is refuted
-    ╭─[ src/notices.una:23:18 ]
+    ╭─[ src/notices.una:26:18 ]
     │
-  4 │ pub kind Tokens = Int where it >= 0 and it <= 3
+  7 │ pub kind Tokens = Int where it >= 0 and it <= 3
     │                             ─────────┬─────────
     │                                      ╰─────────── where clause
     │
- 23 │   Bucket(tokens: tokens, counted: bucket.counted + earned * 500)
+ 26 │   Bucket(tokens: tokens, counted: bucket.counted + earned * 500)
     │                  ───┬──
     │                     ╰──── refinement `tokens >= 0 and tokens <= 3` is refuted
     │
@@ -302,15 +385,53 @@ A refill without its cap is refused too. Here a long quiet spell adds every toke
 ────╯
 ```
 
+A stand-in for the limited service that prints each call is refused as well. Here `announcing` serves `Notifier` with the console:
+
+```diff include="program..refused/3:src/notices.una"
+--- a/src/notices.una
++++ b/src/notices.una
+@@ -89,6 +89,11 @@
+ pub handler silent() for Notifier
+   op notify(customer) = unit
+ 
++--- A stand-in for the service that prints each call.
++pub handler announcing() for Notifier
++  uses @console: Console[print]
++  op notify(customer) = @console.print("notify {customer}")
++
+ --- Sends each notice once `@limit` gives a token, and gives how many went out. A notice that
+ --- finds the limiter's queue full is held back. The count depends on timing, so it is `internal`.
+ pub send_limited(notices: List[Notice]) -> internal Int
+```
+
+`una check .` answers with [U4003](/docs/errors/U4003/): a caller of `notify` may pass `internal` data, the timing of the limiter, and the console would reveal it.
+
+```text include="refused/3/expected/rendered.txt"
+[U4003] Error: `@console.print` accepts `public` data, and it runs in an operation body whose callers may pass `internal` data, which it would reveal
+    ╭─[ src/notices.una:95:25 ]
+    │
+ 95 │   op notify(customer) = @console.print("notify {customer}")
+    │                         ─────────────────┬─────────────────
+    │                                          ╰─────────────────── `@console.print` accepts `public` data, and it runs in an operation body whose callers may pass `internal` data, which it would reveal
+    │
+    │ Note: run `una explain U4003` for an explanation
+────╯
+```
+
 ## What it replaces elsewhere
 
 Elsewhere a rate limiter is often an object from a library, shared by the code that calls a service, with its count in a private field updated under a lock, and its bounds in configuration. A test either waits for real time or replaces the clock through a hook.
 
-In Una the bucket is a value with typed bounds, owned by one loop, and the clock is a parameter. Una also has a limiter in its standard library, `std.limit`, which the runtime provides: a capability whose `acquire` waits on the run's clock, real or virtual, and can bound requests made by many tasks. Whether a call got a token there depends on timing, so its outcome is labeled `internal`, and code that branches on it cannot print to the console. This page writes the bucket in Una to show its rules as proven types.
+In Una the bucket is a value with typed bounds, owned by one loop, and the clock is a parameter. Where the bucket is the runtime's, `limiter` from `std.limit`, the capability is passed in like any other, and a test installs it with a virtual clock instead of a hook. What differs most is the label: the checker tracks that whether a call got through is a fact about timing, and keeps it from the console and from any operation that has not said it accepts it.
+
+Choose the bucket written in Una when its rules are part of what you want proven, or its outcome must be printed or stored as `public` data. Choose `limiter` when several tasks share one allowance, or when a call should wait for its token rather than be dropped.
 
 ## Limits
 
-- One bucket belongs to one loop, so it limits one sender. Tasks that send side by side cannot share it; they would share an instance of `std.limit`, or limits on an `http` grant, which the runtime enforces below every handler.
+- One bucket belongs to one loop, so it limits one sender. Tasks that send side by side cannot share it; they would share one installation of `limiter`, which serves every task inside the `with` that installs it.
+- The verifier proves nothing about `limiter`'s bucket itself: the runtime keeps it, and its rate, its queue and its waits are assumed. How long a call waits is timing, outside what the checker models.
+- When the service is reached over HTTP, the run can also limit the grant itself: in `ita.una`, an `http` grant takes lines such as `at most 3 per second`, `at most 8 at once` and `waiting at most 1000`, and the runtime enforces them below every handler. A request that finds the grant's queue full fails with `HttpError.RateLimited`. una 0.5.5 checks such a manifest, but this book's check does not yet accept an `http` grant, with or without limit lines, so no package here shows one.
+- `limiter` and limits on grants came in edition 0.4. The edition ledger lists no unsettled point for either, but they stay part of a preview edition, and their meaning may still change while it is one.
 - A notice that is held back is dropped here. A real sender keeps it and tries again when a token comes back, which is a queue, not shown.
 - Notices must come in order of time. One older than the bucket's count is held back, a choice the code makes because the verifier cannot know that a list is sorted.
 - The verifier proves the bounds of the count. It does not prove that the allowance written here matches the service's: that is a fact the service's documentation states.
