@@ -58,7 +58,7 @@ pub capability Shipping
     ensures result >= 0
 ```
 
-What makes this Una's own is the last line: the capability's operation carries an `ensures` clause. Every handler is verified against it when the package is checked, and every caller may rely on it. So a rule can be swapped, and no rule can break the promise. [Capabilities](/learn/capabilities/) and [contracts](/learn/contracts/) are the two chapters behind this page.
+What makes this Una's own is the last line: the capability's operation carries an `ensures` clause. Every handler is proven against it when the package is checked, and every caller may rely on it. So a rule can be swapped, and no rule can break the promise. [Capabilities](/learn/capabilities/) and [contracts](/learn/contracts/) are the two chapters behind this page.
 
 ## The program
 
@@ -168,7 +168,7 @@ test checkout "below the limit, the other rule prices the delivery" ... ok
 
 | Claim | Status | How |
 | --- | --- | --- |
-| No rule gives a negative price | proven | Each handler's body is verified against `ensures result >= 0`. |
+| No rule gives a negative price | proven | Each handler's body is proven against `ensures result >= 0`. |
 | The customer never pays less than the parcel's value | proven | The `ensures` of `total` and of `seasonal_total`, for every parcel and every rule. |
 | `total` can do nothing but ask for a price | proven | Its header declares `Shipping[cost]` and nothing else: no console, no files, no network. |
 | The three rules give the prices the shop expects | tested | Three tests, for the inputs they name. |

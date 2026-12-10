@@ -22,13 +22,14 @@ In this entry, `main` chooses the logger, `day` chooses the payment provider, an
 
 ```mermaid
 flowchart TD
-    accTitle: main installs a logger around each call of day, day installs the sandbox gateway around each call of place, and place and the sandbox log through whichever logger main chose
+    accTitle: main installs a logger around each call of day, day installs the sandbox gateway around each call of place, the sandbox pays or declines, and place and the sandbox log through whichever logger main chose
     M[main] -->|"with @log = to_console(prefix)"| D[day]
     M -->|"then with @log = silent()"| D
-    D -->|"with @gateway = sandbox(), once per order"| P["place(item, cents)"]
+    D -->|"with @gateway = sandbox(limit), once per order"| P["place(item, cents)"]
     P -->|"pay(cents)"| G["sandbox, the installed Gateway"]
-    P -->|"info: order, then charged after pay"| L["the installed Log: to_console or silent"]
-    G -->|"info: sandbox paid, between the two"| L
+    G -->|"a Receipt, or fails Declined above the limit"| P
+    P -->|"info: order, then charged when paid"| L["the installed Log: to_console or silent"]
+    G -->|"info: paid or declined"| L
     L -->|"print, to_console only"| C[Console]
 ```
 
@@ -48,15 +49,17 @@ A function that needs a service says so in its header with `uses`. It names the 
 
 ```una include="program/src/orders.una#place"
 --- Places an order and charges for it. It names the two services it needs, and neither provider.
-pub place(item: Text, cents: Nat) -> Nat
-  ensures result == cents
+pub place(item: Text, cents: Nat) -> Receipt
+  ensures result.cents == cents
   uses @log: Log[info]
   uses @gateway: Gateway[pay]
+  fails PaymentError
 =
   @log.info("order: {item}")
-  const paid = @gateway.pay(cents)
-  @log.info("charged: {paid}")
-  paid
+  const receipt = @gateway.pay(cents)
+    if error pass
+  @log.info("charged: {receipt.reference}")
+  receipt
 ```
 
 The provider is a handler, and the caller chooses it with `with`. Below that `with`, the service passes downward by name, through every call and across modules: no function hands it on. A public function that uses it declares it; a private one has its `uses` worked out from its body, and passes them to the public function that calls it. [Capabilities](/learn/capabilities/) is the chapter behind this page, and [contracts](/learn/contracts/) the one behind `ensures`.
@@ -84,24 +87,38 @@ pub handler silent() for Log
   op info(line) = unit
 ```
 
-The payment provider. Its sandbox logs too, so it is a provider that has a dependency of its own:
+The payment provider. A payment gives a receipt or fails with `Declined`. The sandbox logs too, so it is a provider that has a dependency of its own:
 
 ```una title="program/src/payments.una" verified="check" include="program/src/payments.una"
 module payments
 
 import logging (Log)
 
+--- Why a payment was not taken.
+pub kind PaymentError = | Declined
+
+--- What a provider gives back for a payment it took: its reference, and the amount taken.
+pub kind Receipt
+  reference: Text
+  cents: Nat
+
 --- What the shop needs from a payment provider.
 pub capability Gateway
-  op pay(cents: Nat) -> Nat
-    ensures result == cents
+  op pay(cents: Nat) -> Receipt
+    ensures result.cents == cents
+    fails PaymentError
 
---- A provider for trying the shop out: it takes the payment and moves no money.
-pub handler sandbox() for Gateway
+--- A provider for trying the shop out: it moves no money, and declines a payment above `limit`
+--- cents, as a card with that much credit left would.
+pub handler sandbox(limit: Nat) for Gateway
   uses @log: Log[info]
   op pay(cents) =
-    @log.info("sandbox: paid {cents}")
-    cents
+    if cents > limit
+      @log.info("sandbox: declined {cents} cents, above the limit of {limit}")
+      fail Declined
+    else
+      @log.info("sandbox: paid {cents} cents")
+      Receipt(reference: "SBX-{cents}", cents: cents)
 ```
 
 The business code, which imports the two capabilities and no provider:
@@ -110,18 +127,20 @@ The business code, which imports the two capabilities and no provider:
 module orders
 
 import logging (Log)
-import payments (Gateway)
+import payments (Gateway, PaymentError, Receipt)
 
 --- Places an order and charges for it. It names the two services it needs, and neither provider.
-pub place(item: Text, cents: Nat) -> Nat
-  ensures result == cents
+pub place(item: Text, cents: Nat) -> Receipt
+  ensures result.cents == cents
   uses @log: Log[info]
   uses @gateway: Gateway[pay]
+  fails PaymentError
 =
   @log.info("order: {item}")
-  const paid = @gateway.pay(cents)
-  @log.info("charged: {paid}")
-  paid
+  const receipt = @gateway.pay(cents)
+    if error pass
+  @log.info("charged: {receipt.reference}")
+  receipt
 ```
 
 The place where the providers are chosen:
@@ -131,52 +150,66 @@ module app
 
 import logging (Log, silent, to_console)
 import orders (place)
-import payments (sandbox)
+import payments (PaymentError, Receipt, sandbox)
+
+--- What one order adds to the day's takings: the amount taken, or nothing when it was declined.
+taken(outcome: Result[Receipt, PaymentError]) -> Nat
+=
+  when outcome
+    is Ok(receipt) -> receipt.cents
+    is Err -> 0
 
 --- A day of the shop. It chooses the payment provider, and the provider logs to the caller's logger.
 pub day() -> Nat
   uses @log: Log[info]
 =
-  const lamp = place("Desk lamp", cents: 1990) with @gateway = sandbox()
-  const desk = place("Oak desk", cents: 24900) with @gateway = sandbox()
-  lamp + desk
+  const lamp = attempt place("Desk lamp", cents: 1990) with @gateway = sandbox(limit: 20000)
+  const desk = attempt place("Oak desk", cents: 24900) with @gateway = sandbox(limit: 20000)
+  taken(lamp) + taken(desk)
 
 --- Where the program starts, and the one place that chooses the logger.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const total = day() with @log = to_console(prefix: "[shop]")
-  @console.print("total: {total}")
+  const takings = day() with @log = to_console(prefix: "[shop]")
+  @console.print("takings: {takings} cents")
   const quiet = day() with @log = silent()
-  @console.print("total, logged nowhere: {quiet}")
+  @console.print("takings, logged nowhere: {quiet} cents")
 
 test "an order is charged what it costs"
   given @log = silent()
-  given @gateway = sandbox()
+  given @gateway = sandbox(limit: 20000)
   do place("Desk lamp", cents: 1990)
-  expect result == 1990
+  expect result.cents == 1990
+  expect result.reference == "SBX-1990"
 
-test "a day charges both orders"
+test "a payment above the provider's limit is declined"
+  given @log = silent()
+  given @gateway = sandbox(limit: 20000)
+  do place("Oak desk", cents: 24900)
+  expect fails Declined
+
+test "a day takes the paid order and not the declined one"
   given @log = silent()
   do day()
-  expect result == 26890
+  expect result == 1990
 ```
 
 `una run .` prints:
 
 ```text include="program/expected/output.txt"
 [shop] order: Desk lamp
-[shop] sandbox: paid 1990
-[shop] charged: 1990
+[shop] sandbox: paid 1990 cents
+[shop] charged: SBX-1990
 [shop] order: Oak desk
-[shop] sandbox: paid 24900
-[shop] charged: 24900
-total: 26890
-total, logged nowhere: 26890
+[shop] sandbox: declined 24900 cents, above the limit of 20000
+takings: 1990 cents
+takings, logged nowhere: 1990 cents
 ```
 
-Three things to read in it:
+Four things to read in it:
 
+- The desk costs more than the sandbox's limit, so its payment is declined. `place` passes the failure on, and `day` counts only what was taken: 1990 cents of the 26890 asked.
 - `main` chooses the logger, and `day` chooses the payment provider. Nothing else in the program names a provider. `orders` and `logging` would not change if the shop moved to another provider.
 - The sandbox needs a logger, so it can only be installed where `@log` is already in scope. That is why `day` declares `uses @log` and `main` installs the logger around it: the order in which services are wired is written in the code, and the checker holds it.
 - The same `day` runs twice, once logging to the console and once logging nowhere. The tests install their own providers with `given`, and need no mocking library and no container.
@@ -186,9 +219,10 @@ Three things to read in it:
 ```text include="program/expected/commands/test.txt"
 $ una test .
 test app "an order is charged what it costs" ... ok
-test app "a day charges both orders" ... ok
+test app "a payment above the provider's limit is declined" ... ok
+test app "a day takes the paid order and not the declined one" ... ok
 
-2 tests: 2 passed, 0 failed
+3 tests: 3 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -197,10 +231,11 @@ test app "a day charges both orders" ... ok
 | --- | --- | --- |
 | A public function uses a service only if its header names it, directly or through the functions it calls | proven | The `uses` clauses, checked against each body and each call, across modules. A private function's `uses` are inferred, and count against its public callers. |
 | A provider is installed only where its own services are in scope | proven | A rule of the checker for `with` and `given`. |
-| Every provider charges exactly the price it is asked for | proven | The `ensures` of `pay`, against each handler. |
-| An order is charged what it costs, whichever provider is installed | proven | The `ensures` of `place`, from the `ensures` of `pay` alone. |
+| A receipt from any provider is for exactly the price it was asked to charge | proven | The `ensures` of `pay`, against each handler. |
+| A placed order's receipt is for what the order costs, whichever provider is installed | proven | The `ensures` of `place`, from the `ensures` of `pay` alone. |
+| A declined payment fails the order; it is never a receipt | proven | A rule of the checker: `pay` declares `fails PaymentError`, and `place` cannot return without handling it, here by passing it on. |
 | One logger reaches every module below one `with` | by construction | A handler is installed for the whole call, and nothing below replaces it without a `with` of its own. |
-| A day charges both orders | tested | Two tests, for the inputs they name. |
+| The sandbox declines a payment above its limit, and a day counts only the paid order | tested | Three tests, for the inputs they name. |
 | A real provider moves the money it reports | not checked | A real provider would be a handler written in Una over a service of the host. What that service does is assumed; this page has none. |
 
 A dependency that is used but not declared is refused. Here `place` loses the line that names the logger:
@@ -210,19 +245,19 @@ A dependency that is used but not declared is refused. Here `place` loses the li
 +++ b/src/orders.una
 @@ -6,7 +6,6 @@
  --- Places an order and charges for it. It names the two services it needs, and neither provider.
- pub place(item: Text, cents: Nat) -> Nat
-   ensures result == cents
+ pub place(item: Text, cents: Nat) -> Receipt
+   ensures result.cents == cents
 -  uses @log: Log[info]
    uses @gateway: Gateway[pay]
+   fails PaymentError
  =
-   @log.info("order: {item}")
 ```
 
 `una check .` answers with [U3001](/docs/errors/U3001/), once for each line that logs:
 
 ```text include="refused/1/expected/diagnostics.txt"
-error U3001 at src/orders.una:11:3: `@log` is not in scope
-error U3001 at src/orders.una:13:3: `@log` is not in scope
+error U3001 at src/orders.una:12:3: `@log` is not in scope
+error U3001 at src/orders.una:15:3: `@log` is not in scope
 ```
 
 A service cannot be kept for later, as a constructor keeps it in a field. A record with a logger in it is refused, because `Log` is a capability, not a type a field can have:
@@ -233,14 +268,14 @@ A service cannot be kept for later, as a constructor keeps it in a field. A reco
 @@ -2,6 +2,10 @@
  
  import logging (Log)
- import payments (Gateway)
+ import payments (Gateway, PaymentError, Receipt)
 +
 +--- The logger an order needs, kept in a record as constructor injection keeps it.
 +pub kind OrderDesk
 +  log: Log
  
  --- Places an order and charges for it. It names the two services it needs, and neither provider.
- pub place(item: Text, cents: Nat) -> Nat
+ pub place(item: Text, cents: Nat) -> Receipt
 ```
 
 `una check .` answers with [U2002](/docs/errors/U2002/):
@@ -264,37 +299,37 @@ A provider that breaks the service's contract is refused too, whoever wrote it. 
 ```diff include="program..refused/3:src/payments.una"
 --- a/src/payments.una
 +++ b/src/payments.una
-@@ -13,3 +13,7 @@
-   op pay(cents) =
-     @log.info("sandbox: paid {cents}")
-     cents
+@@ -27,3 +27,7 @@
+     else
+       @log.info("sandbox: paid {cents} cents")
+       Receipt(reference: "SBX-{cents}", cents: cents)
 +
 +--- A provider that adds its fee to the price.
 +pub handler with_fee(fee: Nat) for Gateway
-+  op pay(cents) = cents + fee
++  op pay(cents) = Receipt(reference: "FEE-{cents}", cents: cents + fee)
 ```
 
 `una check .` answers with [U5001](/docs/errors/U5001/) and a counterexample:
 
 ```text include="refused/3/expected/rendered.txt"
 [U5001] Error: postcondition of `pay` is refuted
-    ╭─[ src/payments.una:19:19 ]
+    ╭─[ src/payments.una:33:19 ]
     │
-  8 │     ensures result == cents
-    │             ───────┬───────
-    │                    ╰───────── ensures clause
+ 16 │     ensures result.cents == cents
+    │             ──────────┬──────────
+    │                       ╰──────────── ensures clause
     │
- 19 │   op pay(cents) = cents + fee
-    │                   ─────┬─────
-    │                        ╰─────── postcondition of `pay` is refuted
+ 33 │   op pay(cents) = Receipt(reference: "FEE-{cents}", cents: cents + fee)
+    │                   ──────────────────────────┬──────────────────────────
+    │                                             ╰──────────────────────────── postcondition of `pay` is refuted
     │
-    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result == cents` holds
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.cents == cents` holds
     │
     │ Help 2: repair 2: adjust the `ensures` clause
     │
-    │ Note 1: obligation ob-1166a6646a91 (postcondition) is refuted: result == cents
+    │ Note 1: obligation ob-6516af795dfd (postcondition) is refuted: result.cents == cents
     │
-    │ Note 2: counterexample: cents = 0, fee = 1, result = 1
+    │ Note 2: counterexample: cents = 0, fee = 1, result = Receipt#0, result.cents = 1
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
@@ -304,7 +339,7 @@ A provider that breaks the service's contract is refused too, whoever wrote it. 
 
 In a language with classes, a service is an interface, a provider is a class that implements it, and an object receives its providers in its constructor and keeps them in fields. A container, or a hand-written composition root, builds the objects in the right order. A reader learns what an object may do by reading its fields and the bodies of its methods, and a test replaces a provider with a mock built by a library.
 
-In Una the same roles are there, with other names: the interface is a `capability`, the provider is a `handler`, the composition root is the function that installs handlers with `with`, and the mock is a handler installed with `given`. What is gone is the field. A service is not a value, so it is never stored, and the services a function may use are always in its header. The contract that an interface states in a comment is an `ensures` here, and every provider is verified against it.
+In Una the same roles are there, with other names: the interface is a `capability`, the provider is a `handler`, the composition root is the function that installs handlers with `with`, and the mock is a handler installed with `given`. What is gone is the field. A service is not a value, so it is never stored, and the services a function may use are always in its header. The contract that an interface states in a comment is an `ensures` here, and every provider is proven against it.
 
 ## Limits
 

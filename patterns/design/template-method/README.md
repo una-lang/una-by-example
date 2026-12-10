@@ -61,7 +61,7 @@ pub payslip(hours: Nat) -> Payslip
   Payslip(gross: gross, withheld: withheld, net: gross - withheld)
 ```
 
-`payslip` promises that the net pay is not negative and that the three amounts add up. It proves both from the promises of the two steps, without knowing a single handler. A handler is verified against the same promises on its own. The two proofs meet at the capability, so any handler that is accepted works under the sequence. [Capabilities](/learn/capabilities/) and [contracts](/learn/contracts/) are the chapters behind this page.
+`payslip` promises that the net pay is not negative and that the three amounts add up. It proves both from the promises of the two steps, without knowing a single handler. A handler is proven against the same promises on its own. The two proofs meet at the capability, so any handler that is accepted works under the sequence. [Capabilities](/learn/capabilities/) and [contracts](/learn/contracts/) are the chapters behind this page.
 
 ## The program
 

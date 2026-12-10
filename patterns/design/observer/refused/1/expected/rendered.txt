@@ -1,7 +1,7 @@
 [U3016] Error: this type argument is, or holds, a function type with `uses` or `fails`, which is second-class, so it cannot instantiate a type parameter; take the function as a parameter of function type instead
-    ╭─[ src/stock.una:49:38 ]
+    ╭─[ src/stock.una:55:38 ]
     │
- 49 │ handler to_callbacks(callbacks: List[fn(Change) -> Unit uses @console: Console[print]]) for Changes
+ 55 │ handler to_callbacks(callbacks: List[fn(Change) -> Unit uses @console: Console[print]]) for Changes
     │                                      ────────────────────────┬───────────────────────
     │                                                              ╰───────────────────────── this type argument is, or holds, a function type with `uses` or `fails`, which is second-class, so it cannot instantiate a type parameter; take the function as a parameter of function type instead
     │

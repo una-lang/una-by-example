@@ -8,7 +8,7 @@ codes: [U5001]
 
 # Adapter
 
-A handler of the capability the code needs, that uses the capability the provider offers, and is verified against the promises of both.
+A handler of the capability the code needs, that uses the capability the provider offers, and is proven against the promises of both.
 
 ## The problem
 

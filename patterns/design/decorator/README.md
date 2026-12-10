@@ -74,7 +74,7 @@ pub archive_logged(month: Text) -> Int
 
 Decorators stack the same way: each `with` puts one more in front. The [Strategy](/patterns/design/strategy/) page shows a handler made of another rule under another name; here the name is the same, so a decorator can be added or removed without touching any header below it.
 
-What makes the form Una's own is the contract of the capability. `save` promises to answer a count between 0 and the length of the body, and every handler is verified against it, decorators included. A decorator that changes the answer must keep the promise, and one that relies on the store around it gets the promise for free. [Capabilities](/learn/capabilities/) and [contracts](/learn/contracts/) are the chapters behind this page.
+What makes the form Una's own is the contract of the capability. `save` promises to answer a count between 0 and the length of the body, and every handler is proven against it, decorators included. A decorator that changes the answer must keep the promise, and one that relies on the store around it gets the promise for free. [Capabilities](/learn/capabilities/) and [contracts](/learn/contracts/) are the chapters behind this page.
 
 ## The program
 
@@ -292,7 +292,7 @@ A decorator needs something to decorate. Install the log where no store is in fo
 
 The Decorator pattern is usually a class that implements an interface and holds another object of the same interface in a field, passed to its constructor. Each method does its own step and calls the one inside. Stacking is building objects inside objects, and what each layer must keep is a comment on the interface. Functional code often does the same with a function that takes a function and returns a wrapped one.
 
-In Una there is no field and no wrapped value: the layer is a handler, the thing inside it is whatever handler was in force, and the stack is the nesting of `with`. The interface's promise is an `ensures` that every layer is verified against.
+In Una there is no field and no wrapped value: the layer is a handler, the thing inside it is whatever handler was in force, and the stack is the nesting of `with`. The interface's promise is an `ensures` that every layer is proven against.
 
 ## Limits
 
