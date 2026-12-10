@@ -1,0 +1,17 @@
+[U7008] Error: the `drive` section's module `standby` declares `requires` on `step`, which no call of the host establishes, so nothing would prove it
+    ╭─[ ita.una:10:10 ]
+    │
+ 10 │   module standby
+    │          ───┬───
+    │             ╰───── the `drive` section's module `standby` declares `requires` on `step`, which no call of the host establishes, so nothing would prove it
+    │
+    ├─[ src/standby.una:86:3 ]
+    │
+ 86 │   requires input.missed == 0
+    │   ─────────────┬────────────
+    │                ╰────────────── the `requires` clause
+    │
+    │ Help: repair 1: remove the `requires` clause from `step` and check the condition in its body
+    │
+    │ Note: run `una explain U7008` for an explanation
+────╯

@@ -1,0 +1,10 @@
+--- a/src/standby.una
++++ b/src/standby.una
+@@ -84,6 +84,7 @@
+ --- `silence_limit` ticks of silence.
+ pub step(edit state: Standby, input: Tick) -> Unit
+   uses @console: Console[print]
++  diverges
+ =
+   const before = state
+   const reading = attempt @beats.latest() with @beats = recorded(at: input.at, trace: morning())

@@ -1,0 +1,19 @@
+--- a/src/standby.una
++++ b/src/standby.una
+@@ -84,12 +84,12 @@
+ --- `silence_limit` ticks of silence.
+ pub step(edit state: Standby, input: Tick) -> Unit
+   uses @console: Console[print]
++  fails LinkDown
+ =
+   const before = state
+-  const reading = attempt @beats.latest() with @beats = recorded(at: input.at, trace: morning())
+-  state = when reading
+-    is Ok(beat) -> heard(before, beat: beat)
+-    is Err -> unheard(before)
++  const beat = @beats.latest() with @beats = recorded(at: input.at, trace: morning())
++    if error pass
++  state = heard(before, beat: beat)
+   @console.print("{input.at} ms: {report(before, after: state)}")
+   if state.promoted and not before.promoted
+     @console.print("{input.at} ms: primary silent too long, the standby takes over")

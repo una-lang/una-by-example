@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `heard` is refuted
+    ╭─[ src/standby.una:38:5 ]
+    │
+ 32 │   ensures beat <= state.last implies result.silent == state.silent + 1
+    │           ──────────────────────────────┬─────────────────────────────
+    │                                         ╰─────────────────────────────── ensures clause
+    │
+ 38 │     Standby(last: beat, silent: 0, promoted: state.promoted, failed_reads: state.failed_reads)
+    │     ─────────────────────────────────────────────┬────────────────────────────────────────────
+    │                                                  ╰────────────────────────────────────────────── postcondition of `heard` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `beat <= state.last implies result.silent == state.silent + 1` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-07eb73602354 (postcondition) is refuted: beat <= state.last implies result.silent == state.silent + 1
+    │
+    │ Note 2: counterexample: beat = 0, result = Standby#1, result.silent = 0, state = Standby#2, state.failed_reads = 0, state.last = 0, state.promoted = true, state.silent = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
