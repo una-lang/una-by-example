@@ -1,0 +1,27 @@
+[U2001] Error: argument `net` of `tax` must be `Decimal[2]`, found `Decimal[4]`
+    ╭─[ src/invoice.una:43:25 ]
+    │
+ 43 │   const sales_tax = tax(net, rate: 0.0825)
+    │                         ─┬─
+    │                          ╰─── argument `net` of `tax` must be `Decimal[2]`, found `Decimal[4]`
+    │
+    │ Note: run `una explain U2001` for an explanation
+────╯
+[U2001] Error: argument `total` of `first_payment` must be `Decimal[2]`, found `Decimal[4]`
+    ╭─[ src/invoice.una:46:48 ]
+    │
+ 46 │   @console.print("first payment {first_payment(total, parts: 7)}, then 6 of {installment(total, parts: 7)}")
+    │                                                ──┬──
+    │                                                  ╰──── argument `total` of `first_payment` must be `Decimal[2]`, found `Decimal[4]`
+    │
+    │ Note: run `una explain U2001` for an explanation
+────╯
+[U2001] Error: argument `total` of `installment` must be `Decimal[2]`, found `Decimal[4]`
+    ╭─[ src/invoice.una:46:90 ]
+    │
+ 46 │   @console.print("first payment {first_payment(total, parts: 7)}, then 6 of {installment(total, parts: 7)}")
+    │                                                                                          ──┬──
+    │                                                                                            ╰──── argument `total` of `installment` must be `Decimal[2]`, found `Decimal[4]`
+    │
+    │ Note: run `una explain U2001` for an explanation
+────╯

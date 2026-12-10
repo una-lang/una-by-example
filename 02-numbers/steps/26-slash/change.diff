@@ -1,0 +1,11 @@
+--- a/src/invoice.una
++++ b/src/invoice.una
+@@ -12,7 +12,7 @@
+ pub installment(total: Decimal[2], parts: Int) -> Decimal[2]
+   requires parts >= 1
+ =
+-  total.divide(by: parts.to_decimal(), scale: 2, rounding: TowardZero)
++  total / parts.to_decimal()
+ 
+ --- The first payment: one installment, and the cents the equal payments leave over.
+ pub first_payment(total: Decimal[2], parts: Int) -> Decimal[2]

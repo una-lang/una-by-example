@@ -1,0 +1,2 @@
+error U5001 at src/invoice.una:7:60: precondition `(net * rate) drops no nonzero digit at scale 2` of this call is refuted
+  counterexample: net = "0.01", rate = "-0.0001"
