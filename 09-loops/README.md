@@ -547,7 +547,7 @@ pub weeks_of_stock(stock: Int, sales: Int) -> Int
 15 units, 20 sold in the first week: 0 weeks
 ```
 
-With 100 units and 20 sold in the first week, the function answers 1 + the weeks of 80 units at 22 a week, then 58 units at 24, then 34 units at 26, then 8 units at 28, which is 0: 4 weeks. The verifier proves that each call keeps `requires sales >= 1` ([section 5.1](/learn/contracts/#s5-1)). It does not prove that the calls end: una does not check that a recursion ends. The argument is this text's: each call lowers the stock by at least 1, and the calls stop once the stock is below the sales. When you know an upper limit, such as "at most 52 weeks", a range up to that limit with an `if` in the body is the other choice.
+With 100 units and 20 sold in the first week, the function answers 1 + the weeks of 80 units at 22 a week, then 58 units at 24, then 34 units at 26, then 8 units at 28, which is 0: 4 weeks. The verifier proves that each call keeps `requires sales >= 1` ([section 5.1](/learn/contracts/#s5-1)). It does not prove that the calls end: una does not check that a recursion ends. The argument is this text's: each call lowers the stock by at least 1, and the calls stop once the stock is below the sales. Two limits apply. Below 10 units a week, a tenth rounds down to 0, so the sales stop growing and the count is a plain division again. And a recursion that goes too deep stops at run time with U6003, at the maximum call depth of 10000 ([section 16.4](/learn/memory/#s16-4)). When you know an upper limit, such as "at most 52 weeks", a range up to that limit with an `if` in the body is the other choice.
 
 Edition `0.5` also has loops that end on a condition, rather than after a number of turns fixed before they start: `for until`, which runs until a condition holds and names a measure that proves it ends, and `for ever`, which runs until it is stopped. This chapter does not teach them; their [construct page](/docs/language/control-flow/for-ever/) does.
 
@@ -1879,10 +1879,12 @@ Write `units_sold`, the units the shelf really sells over the weeks of the plan.
 pub units_sold(product: Product, weeks: Int) -> Units = 0
 ```
 
-```una include="exercises/1/start/src/restock.una#L174-L180" title="exercises/1/start/src/restock.una"
-test "the desk sells 8 of the 12 units asked for in four weeks"
-  do units_sold(desk(), weeks: 4)
-  expect result == 8
+```una include="exercises/1/start/src/restock.una#L174-L182" title="exercises/1/start/src/restock.una"
+test "a shelf that runs short in its third week sells 9 of the 12 units asked for"
+  do units_sold(Product(sku: "VASE-03", on_hand: 7, weekly_sales: 3, reorder_at: 1, batch: 2),
+    weeks: 4
+  )
+  expect result == 9
 
 test "no weeks, no sales"
   do units_sold(lamp(), weeks: 0)
@@ -1896,8 +1898,8 @@ test "no weeks, no sales"
 Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L14-L19"
-test restock "the desk sells 8 of the 12 units asked for in four weeks" ... FAILED
-  src/restock.una:176: expect result == 8
+test restock "a shelf that runs short in its third week sells 9 of the 12 units asked for" ... FAILED
+  src/restock.una:178: expect result == 9
   it is false, with `result` = `0`
 test restock "no weeks, no sales" ... ok
 
@@ -1926,7 +1928,7 @@ A sum over the weeks, whose term depends on the stock that the weeks before left
  
 ```
 
-The desk holds 2 units and customers ask for 3 a week, so each week sells 2, and its order of 2 refills the shelf: 8 units in four weeks, not 12. `stock - sale` is proved in both branches of the `if`: either the stock is at least the sales, or the sale is the whole stock. The empty range of 0 weeks runs no turn, so `sold` keeps 0, and the second test passes with no special case.
+The vase of the first test starts with 7 units and sells 3 a week. It sells 3 in each of the first two weeks and keeps 1, at its reorder point, so it orders nothing. The third week sells that last unit, and the order of 2 that follows is all the fourth week can sell: 3 + 3 + 1 + 2 = 9 units, not 12. `stock - sale` is proved in both branches of the `if`: either the stock is at least the sales, or the sale is the whole stock. The empty range of 0 weeks runs no turn, so `sold` keeps 0, and the second test passes with no special case.
 :::
 ::::
 

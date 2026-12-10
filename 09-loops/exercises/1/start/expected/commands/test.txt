@@ -11,8 +11,8 @@ test restock "the lamp orders two batches in four weeks" ... ok
 test restock "the lamp is never short" ... ok
 test restock "the desk is short every week" ... ok
 test restock "a week with an order says how many units" ... ok
-test restock "the desk sells 8 of the 12 units asked for in four weeks" ... FAILED
-  src/restock.una:176: expect result == 8
+test restock "a shelf that runs short in its third week sells 9 of the 12 units asked for" ... FAILED
+  src/restock.una:178: expect result == 9
   it is false, with `result` = `0`
 test restock "no weeks, no sales" ... ok
 

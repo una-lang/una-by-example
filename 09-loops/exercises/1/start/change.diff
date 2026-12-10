@@ -11,14 +11,16 @@
  --- One line of the plan: the week, the units left after its sales, and its order, if any.
  pub plan_line(week: Int, left: Units, order: Units) -> Text
  =
-@@ -166,3 +170,11 @@
+@@ -166,3 +170,13 @@
  test "a week with an order says how many units"
    do plan_line(2, left: 4, order: 10)
    expect result == "  week 2: 4 left, order 10"
 +
-+test "the desk sells 8 of the 12 units asked for in four weeks"
-+  do units_sold(desk(), weeks: 4)
-+  expect result == 8
++test "a shelf that runs short in its third week sells 9 of the 12 units asked for"
++  do units_sold(Product(sku: "VASE-03", on_hand: 7, weekly_sales: 3, reorder_at: 1, batch: 2),
++    weeks: 4
++  )
++  expect result == 9
 +
 +test "no weeks, no sales"
 +  do units_sold(lamp(), weeks: 0)

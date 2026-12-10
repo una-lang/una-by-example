@@ -853,7 +853,7 @@ $ una --json run .
 {"schema":"una.run/1","tier":1,"status":"aborted","output":["12 units at 3 a week: 4 weeks"],"failure":null,"diagnostics":[{"schema":"una.diagnostic/1","code":"U6003","severity":"error","domain":"runtime","message":"this call exceeds the maximum call depth of 10000","primary":{"file":"src/restock.una","start":{"line":7,"col":42},"end":{"line":7,"col":80}},"related":[],"repairs":[],"explain":"una explain U6003"}],"trace":[{"seq":1,"instance":"host:Console","capability":"Console","op":"print","args":{"line":"\"12 units at 3 a week: 4 weeks\""},"outcome":{"kind":"ok","value":"unit"}}]}
 ```
 
-The first line was printed, and then `status` is `aborted`, with U6003 at the call that went one level too deep. Without the limit, the program would use memory until the machine ran out. The limit turns that into a clear stop, at the line that caused it. The fix is the base case of [chapter 9](/learn/loops/#una-has-no-while): `if stock < per_week then 0`, with the `requires per_week >= 1` that keeps every call moving toward it.
+The first line was printed, and then `status` is `aborted`, with U6003 at the call that went one level too deep. Without the limit, the program would use memory until the machine ran out. The limit turns that into a clear stop, at the line that caused it. The fix is a base case like the one of [chapter 9](/learn/loops/#una-has-no-while), written for this function: `if stock < per_week then 0`, with the `requires per_week >= 1` that keeps every call moving toward it.
 
 ### How the limits are set
 
