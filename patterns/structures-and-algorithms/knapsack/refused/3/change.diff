@@ -1,0 +1,11 @@
+--- a/src/van.una
++++ b/src/van.una
+@@ -16,7 +16,7 @@
+ pub kind Parcel
+   label: Text
+   weight: Mass
+-  value: Worth
++  value: Int of Cent
+ 
+ --- The table once every parcel is in. Entry `room` of `best` is the most value that fits in
+ --- `room` kilograms, from 0 up to the capacity. `taken` holds one row of flags per parcel, in the

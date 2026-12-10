@@ -1,0 +1,8 @@
+$ una test .
+test van "a parcel is loaded at most once" ... ok
+test van "the load is worth the table's answer" ... ok
+test van "the best value per kilogram first is not the best load" ... ok
+test van "a parcel heavier than the van stays behind" ... ok
+test van "an empty van takes nothing" ... ok
+
+5 tests: 5 passed, 0 failed
