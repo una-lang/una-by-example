@@ -19,7 +19,7 @@ patterns/
 
 The groups are `structures-and-algorithms`, `design` and `distributed`. A group's directory exists once it has an entry. `<slug>` is the entry's name in lower case, words joined by hyphens: `template-method`.
 
-A package holds the files a package of a template 2 chapter holds, and nothing else. `program/` is whole: its `expected/output.txt` is what `una run .` prints, byte for byte, and `expected/commands/test.txt` shows `una test .`. A `refused/N` is an overlay: `base.txt` holds the one line `program`, and beside it are only the files that differ, as full copies a reader can read, and `change.diff`, the change they make: a unified diff of the copies against `program/`, as `python3 -B scripts/overlay.py record refused/N` writes it, as in every overlay of a chapter (TEMPLATE.md). Each copy must be its `program/` file with `change.diff` applied exactly, so a copy cannot drift from the program. After a change to `program/`, `overlay.py refresh` rewrites the copies from the diffs, and reports a diff that no longer applies, whose intent must be looked at again.
+A package holds the files a package of a template 2 chapter holds, and nothing else. `program/` is whole: its `expected/output.txt` is what `una run .` prints, byte for byte, and `expected/commands/test.txt` shows `una test .`. A served program is the one exception; see "A served entry" below. A `refused/N` is an overlay: `base.txt` holds the one line `program`, and beside it are only the files that differ, as full copies a reader can read, and `change.diff`, the change they make: a unified diff of the copies against `program/`, as `python3 -B scripts/overlay.py record refused/N` writes it, as in every overlay of a chapter (TEMPLATE.md). Each copy must be its `program/` file with `change.diff` applied exactly, so a copy cannot drift from the program. After a change to `program/`, `overlay.py refresh` rewrites the copies from the diffs, and reports a diff that no longer applies, whose intent must be looked at again.
 
 ## The page
 
@@ -74,7 +74,7 @@ Every other fenced block is an include of a file of the entry's packages, writte
 For each entry, `scripts/check.py` checks that:
 
 - the entry holds only `README.md`, `program/` and `refused/`, with no symbolic link;
-- `program/` checks clean at tier 1, is in canonical form, prints `expected/output.txt` when run, and passes `una test .`;
+- `program/` checks clean at tier 1, is in canonical form, prints `expected/output.txt` when run, and passes `una test .`; a served program is built, started by the check and called by its client instead of run (see "A served entry");
 - each `refused/N` is reported by `una check` exactly as its `expected/diagnostics.txt` says, and rendered as its `expected/rendered.txt`;
 - each `refused/N` copy is its `program/` file with `change.diff` applied, hunk by hunk at the lines it names, with no fuzz, and `change.diff` is in the form `overlay.py record` writes;
 - the page has `pattern: 1`, the fields above and no others, its title line, the seven parts in order, and `codes` equal to the codes its packages show;
@@ -82,6 +82,30 @@ For each entry, `scripts/check.py` checks that:
 - every block is an include whose body is the included text, and every package is shown.
 
 The two index pages hold prose and links only, and a group's page links every entry of the group.
+
+## A served entry
+
+A pattern whose program is a server called from another language, such as a verified component behind HTTP, cannot be run with `una run .`: a server never exits. Such an entry is served, and it is the one exception to "no network" of `TEMPLATE.md`:
+
+```text
+      program/
+        ita.una  ita.lock  src/
+        client.py           the client, in Python, standard library only
+        expected/
+          client.txt        what `python3 -I client.py` prints, byte for byte
+          commands/
+            build.txt       `$ una build .` and what it prints
+            test.txt        `$ una test .`, as in every entry
+```
+
+- The program's `ita.una` has one `serve` section, with `module <name>` only, no `entry`, and exactly one grant `serve "http://127.0.0.1:<port>"`: plain HTTP on the loopback address, a port from 1024 to 65535 that no other entry serves, and only its limit lines (`at most 16 at once`, `body at most 4 KiB`, `answer within 5 seconds` and the other items of the grant, except `hosts`, `certificate`, `key` and `tls12`). Another address, `0.0.0.0`, `[::]`, `[::1]` and `localhost` included, a second serve grant, and any other network grant fail the check. Its other grants are those of every package.
+- `expected/output.txt` is replaced by two outputs. On a fresh copy, the check runs `una build .` and compares what it prints with `expected/commands/build.txt`.
+- Then the check, not the client, starts the server: `target/una/<name>`, `<name>` the head of `ita.una`, with no argument, so it runs with the grants of `ita.una` and nothing else. It runs with the environment `una` gets, no input, and a process group of its own. It must write `serving on 127.0.0.1:<port> (granted by the package)` on stderr, the port of its grant. It must write no other `serving on` line until the client ends. The check then removes the executable from the copy, so that file cannot be started again.
+- The check runs `python3 -I -S client.py http://127.0.0.1:<port>`, the interpreter by its absolute path, in a fresh temporary directory outside the copy that holds only `client.py`, with no input and an environment of its own: an empty `PATH`, `HOME` and `TMPDIR` that directory, `LANG=C.UTF-8`, `NO_COLOR=1` and `no_proxy=*`. The client gets the URL and only makes its calls. It must end with exit code 0, print `expected/client.txt` byte for byte, and leave no process of its group running. `-S` makes a client that imports anything outside the standard library fail.
+- After the client, the check sends SIGTERM to the server, which must exit with code 0 within 5 seconds, and then kills both process groups. From the server's start to the client's end the limit is 60 seconds; past it both groups are killed and the check fails. The server's own output is not compared beyond its `serving on` line: the page does not show it, and what the client prints shows the replies.
+- `client.py` is host code. The client cannot find the copy or `una` through the paths the check gives it, but it remains uncontained host code: it runs with the user's authority, the check neither verifies nor contains it, and it is reviewed as the scripts under `scripts/` are. A process that leaves its process group or its session (such as with `setsid` or a double fork) is not tracked by the check, and nothing stops it.
+- `una run .` is not a command of a served program; `una test .` and the other commands are.
+- The page may show `program/client.py` and `program/expected/client.txt`. The overlays `refused/N` are checked as in every entry, and hold no client.
 
 ## Not yet
 
