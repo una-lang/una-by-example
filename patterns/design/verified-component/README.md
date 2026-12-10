@@ -113,7 +113,7 @@ Three things to read in it:
 | The executable answers the client over a real socket | tested | The run of `client.py` above, for six inputs. |
 | The figures are correct, and 18.00% is the right floor | assumed | Una checks the code against the rule, not the rule against the world. |
 | The Python side and the JSON it writes | assumed | `client.py` is ordinary Python, and none of it is verified. |
-| The process boundary: the TCP connection, who starts the executable, and with which arguments | assumed | No proof on this page covers how the executable is started. The client passes it nothing; whoever starts it must pass nothing either. |
+| The process boundary: the TCP connection, who starts the executable, and with which arguments | assumed | No proof on this page covers how the executable is started. The launcher, a shell or the entry's check, starts it with no arguments and waits for `serving on 127.0.0.1:8090 (granted by the package)` on stderr; the client takes only the URL. A launcher that passes a `--grant` flag widens the component's authority, and the `serving on` line shows it. |
 | The host's HTTP server, the native runtime and the solver | assumed | The report lists them as the trusted base. Timing and resource use are outside the model. |
 | The executable is the program that was checked | assumed | `una build` compiles the checked package; that is part of the toolchain's trusted base, not of this proof. |
 
