@@ -162,15 +162,15 @@ pub main() -> Unit
   @console.print("{orders.len} cells: {inline_bytes(orders)} bytes inline, {shared_bytes(column)} bytes shared")
 
 test "reading the column back gives the texts that were stored"
-  do values(store(["b", "a", "b", "c", "a"]))
-  expect result == ["b", "a", "b", "c", "a"]
+  do values(store(["Europe", "Asia Pacific", "Europe", "Africa", "Asia Pacific"]))
+  expect result == ["Europe", "Asia Pacific", "Europe", "Africa", "Asia Pacific"]
 
 test "a text stored a hundred times is kept once"
   do store(sample(["only"], rows: 100)).strings.texts.len
   expect result == 1
 
 test "each distinct text gets the next index, in the order first seen"
-  do store(["b", "a", "b", "c", "a"]).cells
+  do store(["Europe", "Asia Pacific", "Europe", "Africa", "Asia Pacific"]).cells
   expect result == [0, 1, 0, 2, 1]
 
 test "a shared column costs each text once and an index per cell"
