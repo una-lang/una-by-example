@@ -13,6 +13,8 @@ sys.dont_write_bytecode = True
 
 import os  # noqa: E402
 import shutil  # noqa: E402
+import tempfile  # noqa: E402
+import time  # noqa: E402
 import unittest  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -20,6 +22,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check  # noqa: E402
 import overlay  # noqa: E402
 import patterns  # noqa: E402
+import served  # noqa: E402
+import template2  # noqa: E402
 import test_template2 as shared  # noqa: E402
 from test_template2 import edit, write  # noqa: E402
 
@@ -430,8 +434,330 @@ class Patterns(shared.Base):
         self.assertIn("patterns/design/strategy/README.md: the parts must be", err.getvalue())
 
 
+# --- A served entry (una-by-example#155, scripts/served.py). Everything here is fake: the stub
+# `una` builds a Python script that stands for the executable, prints the line a server prints
+# once it listens, and stops on SIGTERM; the client starts it, reads that line and stops it.
+# Nothing opens a socket.
+
+SERVED_ITA = ('ita counter\n  version 0.1.0\n  edition 0.2\n\nrun\n  grants\n    console\n'
+              '    serve "http://127.0.0.1:8090"\n      at most 16 at once\n      body at most 4 KiB\n'
+              '      answer within 5 seconds\n\nserve\n  module rules\n')
+
+# What the stub's `build .` writes as target/una/<name>: a script that serves nothing. With `HANG`
+# in a source file it ignores SIGTERM; with `DETACH` it also closes its stdout, so that only a look
+# at its process group finds it. It writes its pid to server.pid in the copy it runs in.
+SERVER = r'''import os, signal, sys, time
+open("server.pid", "w").write(str(os.getpid()))
+signal.signal(signal.SIGTERM, signal.SIG_IGN if HANG else (lambda *a: sys.exit(0)))
+sys.stderr.write("serving on 127.0.0.1:8090 (granted by the package)\n")
+sys.stderr.flush()
+if DETACH:
+    os.close(1)
+while True:
+    time.sleep(0.05)
+'''
+BUILD = r"""if args == ["build", "."]:
+    name = re.search(r"^ita ([a-z0-9_]+)", open("ita.una").read(), re.M).group(1)
+    hang = any("HANG" in text for _, text in files)
+    detach = any("DETACH" in text for _, text in files)
+    os.makedirs("target/una", exist_ok=True)
+    exe = "target/una/" + name
+    with open(exe, "w") as out:
+        out.write("#!" + sys.executable + "\n" + SERVER.replace("HANG", str(hang)).replace("DETACH", str(detach)))
+    os.chmod(exe, 0o755)
+    print("built " + exe)
+    sys.exit(0)
+"""
+SERVED_STUB = shared.STUB[:-len("sys.exit(2)\n")] + "SERVER = " + repr(SERVER) + "\n" + BUILD + "sys.exit(2)\n"
+
+CLIENT = '''import subprocess, sys
+server = subprocess.Popen([sys.argv[1]], stderr=subprocess.PIPE, text=True)
+print("started:", server.stderr.readline().split(" (")[0])
+server.terminate()
+print("stopped:", server.wait(timeout=30))
+'''
+CLIENT_OUTPUT = "started: serving on 127.0.0.1:8090\nstopped: 0\n"
+
+
+def served_entry(root, group="design", slug="strategy"):
+    """The entry of `entry`, made a served one: ita.una with a serve section, client.py, its
+    output and build.txt instead of output.txt, all on the page. Returns its directory."""
+    directory = entry(root, group, slug)
+    program = os.path.join(directory, "program")
+    for name in ("una.toml", "verification.lock", os.path.join("expected", "output.txt")):
+        os.remove(os.path.join(program, name))
+    name = slug.replace("-", "_")
+    write(os.path.join(program, "ita.una"), SERVED_ITA.replace("counter", name))
+    write(os.path.join(program, "ita.lock"), "-- Written by `una ita`; do not edit.\nlock 1\n")
+    write(os.path.join(program, "client.py"), CLIENT)
+    write(os.path.join(program, "expected", "client.txt"), CLIENT_OUTPUT)
+    write(os.path.join(program, "expected", "commands", "build.txt"), f"$ una build .\nbuilt target/una/{name}\n")
+    write(os.path.join(directory, "README.md"), PAGE.replace('verified="check, run, test"', 'verified="check, test"').replace(
+        '```text include="program/expected/output.txt"\n```',
+        '```python include="program/client.py"\n```\n\n```text include="program/expected/client.txt"\n```'))
+    changed, problems = patterns.fill(root)
+    assert not problems, problems
+    return directory
+
+
+def gone(pid, seconds=3):
+    """Whether the process `pid` ended within `seconds`."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return True
+        time.sleep(0.05)
+    return False
+
+
+class Manifest(unittest.TestCase):
+    """check.manifest with and without `served`, on manifests alone."""
+
+    def setUp(self):
+        self.base = tempfile.mkdtemp(prefix="una-by-example-served-")
+
+    def tearDown(self):
+        shutil.rmtree(self.base, ignore_errors=True)
+
+    def manifest(self, text, served=True):
+        write(os.path.join(self.base, "ita.una"), text)
+        failures = check.Failures()
+        return check.manifest(self.base, "p", failures, served=served), failures.items
+
+    def refused(self, text, wants, served=True):
+        good, items = self.manifest(text, served)
+        self.assertFalse(good, text)
+        self.assertTrue(any(wants in item for item in items), f"no failure with {wants!r} in:\n" + "\n".join(items))
+
+    def test_the_served_form_passes(self):
+        self.assertEqual(self.manifest(SERVED_ITA), (True, []))
+
+    def test_every_limit_line_of_the_grant(self):
+        lines = ["at most 16 at once", "at most 600 per minute", "waiting at most 0", "connections at most 64",
+                 "requests at most 10", "headers at most 50", "peer at most 4", "line at most 8 KiB",
+                 "header at most 16 KiB", "body at most 0 KiB", "buffers at most 8 MiB", "replies at most 8 MiB",
+                 "delivered at most 8 MiB", "peer_buffers none", "peer_replies at most 1 MiB",
+                 "idle within 5 seconds", "read within 1 second", "write within 30 seconds"]
+        text = SERVED_ITA.replace("      at most 16 at once\n", "".join(f"      {line}\n" for line in lines))
+        self.assertEqual(self.manifest(text), (True, []))
+
+    def test_outside_a_served_entry_nothing_serves(self):
+        self.refused(SERVED_ITA, "the grant 'serve \"http://127.0.0.1:8090\"' is not allowed", served=False)
+        self.refused(SERVED_ITA, "no section `serve` in una-by-example", served=False)
+
+    def test_only_the_loopback_address(self):
+        for address in ("http://0.0.0.0:8090", "http://[::]:8090", "http://[::1]:8090", "http://localhost:8090",
+                        "http://127.0.0.2:8090", "http://127.1:8090", "https://127.0.0.1:8090",
+                        "http://127.0.0.1:8090/", "http://127.0.0.1", "http://10.0.0.1:8090", "HTTP://127.0.0.1:8090"):
+            self.refused(SERVED_ITA.replace("http://127.0.0.1:8090", address), "no other address and no other network grant")
+
+    def test_a_port_in_range(self):
+        for port in ("80", "1023", "08090", "65536", "70000", "0"):
+            self.refused(SERVED_ITA.replace(":8090", ":" + port), "a port from 1024 to 65535")
+        for port in ("1024", "65535"):
+            self.assertEqual(self.manifest(SERVED_ITA.replace(":8090", ":" + port)), (True, []))
+
+    def test_exactly_one_serve_grant(self):
+        for port in ("8091", "8090"):
+            self.refused(SERVED_ITA.replace("\nserve\n", f'    serve "http://127.0.0.1:{port}"\n\nserve\n'),
+                         "a served program has exactly one serve grant")
+        none = SERVED_ITA.replace('    serve "http://127.0.0.1:8090"\n      at most 16 at once\n      body at most 4 KiB\n'
+                                  '      answer within 5 seconds\n', "")
+        self.refused(none, "0 serve grant(s)")
+
+    def test_no_other_network_grant(self):
+        for grant in ('http "https://example.com"', 'connect "http://127.0.0.1:9000"', "net", "env", 'files "/etc" read',
+                      'serve "http://127.0.0.1:8091" at most 1 at once'):
+            self.refused(SERVED_ITA.replace("    console\n", f"    console\n    {grant}\n"), "is not allowed")
+
+    def test_limit_lines_only_under_the_serve_grant(self):
+        self.refused(SERVED_ITA.replace("    console\n", "    console\n      at most 1 at once\n"), "is not allowed")
+        for line in ('hosts "*"', 'hosts "shop.example"', 'certificate "tls/chain.pem"', 'key "tls/key.pem"', "tls12",
+                     "at most 16 at once now", "body at most 4 MiB", "answer within 5 minutes", "at most -1 at once"):
+            self.refused(SERVED_ITA.replace("      at most 16 at once\n", f"      {line}\n"), "is not allowed")
+        self.refused(SERVED_ITA.replace("      at most 16 at once\n", "      at most 16 at once\n        at most 1 at once\n"),
+                     "is not allowed")
+
+    def test_the_serve_section(self):
+        self.refused(SERVED_ITA.replace("  module rules\n", "  module rules\n  within 1000\n"), "holds only `module <name>`")
+        self.refused(SERVED_ITA.replace("  module rules\n", "  module rules\n  module other\n"), "2 module line(s)")
+        self.refused(SERVED_ITA.replace("\nserve\n  module rules\n", "\n"), "0 module line(s)")
+        self.refused(SERVED_ITA + "\nserve\n  module rules\n", "or twice")
+
+    def test_no_entry_beside_the_serve_section(self):
+        self.refused(SERVED_ITA.replace("run\n  grants\n", "run\n  entry rules\n  grants\n"), "a served program has no `entry`")
+
+    def test_a_dependency_still_holds_its_head_only(self):
+        write(os.path.join(self.base, "deps", "tags", "ita.una"), "ita tags\n  version 0.1.0\n  edition 0.2\n\nserve\n  module x\n")
+        write(os.path.join(self.base, "deps", "tags", "src", "x.una"), "module x\n")
+        text = SERVED_ITA.replace("\nrun\n", '\nneeds\n  tags from path "deps/tags"\n    accept name\n\nrun\n')
+        self.refused(text, "a dependency's ita.una holds its head only")
+
+    def test_una_toml_never_serves(self):
+        write(os.path.join(self.base, "una.toml"), shared.TOML)
+        failures = check.Failures()
+        self.assertFalse(check.manifest(self.base, "p", failures, served=True))
+        self.assertIn("p: a served program's manifest is ita.una", failures.items)
+
+
+class Served(shared.Base):
+    """A served entry, end to end, against the stub."""
+
+    def setUp(self):
+        super().setUp()
+        write(self.una, SERVED_STUB)
+        self.entry = served_entry(self.root)
+        self.program = os.path.join(self.entry, "program")
+        self.page = os.path.join(self.entry, "README.md")
+        self.seconds = served.CLIENT_SECONDS
+        served.CLIENT_SECONDS = 3
+
+    def tearDown(self):
+        served.CLIENT_SECONDS = self.seconds
+        super().tearDown()
+
+    run_patterns = Patterns.run_patterns
+    assertFails = Patterns.assertFails
+
+    def pids(self):
+        out = []
+        for base, _, names in os.walk(os.path.join(self.base, "scratch")):
+            if "server.pid" in names:
+                out.append(int(check.read(os.path.join(base, "server.pid"))))
+        return out
+
+    def hang(self, marker):
+        source = os.path.join(self.program, "src", "rules.una")
+        write(source, check.read(source) + f"-- {marker}\n")
+        overlay.main(["refresh", os.path.join(self.entry, "refused", "1")])
+        patterns.fill(self.root)
+
+    def test_passes_and_counts(self):
+        items, counted = self.run_patterns()
+        self.assertEqual(items, [])
+        self.assertEqual(counted, [1, 2, 1])  # the build is a command
+        pids = self.pids()
+        self.assertEqual(len(pids), 1)
+        self.assertTrue(gone(pids[0]))
+
+    def test_the_build_output_is_compared(self):
+        write(os.path.join(self.program, "expected", "commands", "build.txt"), "$ una build .\nbuilt target/una/other\n")
+        self.assertFails("program/commands/build.txt: `una build .` prints")
+        write(os.path.join(self.program, "expected", "commands", "build.txt"), "$ una run .\n")
+        self.assertFails("the first line must be `$ una build .`")
+
+    def test_the_client_output_is_compared(self):
+        write(os.path.join(self.program, "expected", "client.txt"), "started: serving on 127.0.0.1:8090\nstopped: 1\n")
+        patterns.fill(self.root)
+        self.assertFails("the client prints 'started: serving on 127.0.0.1:8090\\nstopped: 0\\n', not expected/client.txt")
+
+    def test_a_failing_client(self):
+        write(os.path.join(self.program, "client.py"), CLIENT + "sys.exit(3)\n")
+        patterns.fill(self.root)
+        self.assertFails("`python3 -I client.py` exited with 3")
+
+    def test_the_client_runs_without_site_packages(self):
+        write(os.path.join(self.program, "client.py"), "import sys\nprint(sys.flags.no_site, sys.flags.isolated)\n" + CLIENT)
+        write(os.path.join(self.program, "expected", "client.txt"), "1 1\n" + CLIENT_OUTPUT)
+        patterns.fill(self.root)
+        self.assertEqual(self.run_patterns()[0], [])
+
+    def test_the_client_has_a_minimal_environment(self):
+        # macOS adds __CF_USER_TEXT_ENCODING to every process; nothing of the caller's reaches it.
+        os.environ["UNA_BY_EXAMPLE_SECRET"] = "1"
+        try:
+            write(os.path.join(self.program, "client.py"), "import os\nprint(sorted(n for n in os.environ if not n.startswith('__CF')))\n" + CLIENT)
+            names = sorted(["PATH", "HOME", "TMPDIR", "LANG", "NO_COLOR", "no_proxy"])
+            write(os.path.join(self.program, "expected", "client.txt"), str(names) + "\n" + CLIENT_OUTPUT)
+            patterns.fill(self.root)
+            self.assertEqual(self.run_patterns()[0], [])
+        finally:
+            del os.environ["UNA_BY_EXAMPLE_SECRET"]
+
+    def test_a_served_program_that_does_not_stop_is_killed(self):
+        self.hang("HANG")
+        started = time.monotonic()
+        self.assertFails("the client run did not end within 3 seconds")
+        self.assertLess(time.monotonic() - started, 3 + served.GRACE_SECONDS + 10)
+        pids = self.pids()
+        self.assertEqual(len(pids), 1)
+        self.assertTrue(gone(pids[0]), "the served process outlived the time limit")
+
+    def test_a_process_left_running_is_found_and_killed(self):
+        self.hang("HANG DETACH")
+        write(os.path.join(self.program, "client.py"), CLIENT.replace("server.terminate()\n", "").replace(
+            'print("stopped:", server.wait(timeout=30))\n', 'print("stopped: 0")\n'))
+        patterns.fill(self.root)
+        self.assertFails("the client ended, but a process it started was still running")
+        pids = self.pids()
+        self.assertEqual(len(pids), 1)
+        self.assertTrue(gone(pids[0]), "the process left running was not killed")
+
+    def test_a_client_that_never_ends_is_killed(self):
+        write(os.path.join(self.program, "client.py"), "import time\nwhile True:\n    time.sleep(0.05)\n")
+        patterns.fill(self.root)
+        self.assertFails("did not end within 3 seconds")
+
+    def test_no_output_txt_and_the_files_it_needs(self):
+        write(os.path.join(self.program, "expected", "output.txt"), "flat: 900\n")
+        self.assertFails("a served program is not run with `una run .`: its expected/ holds no output.txt")
+        os.remove(os.path.join(self.program, "expected", "output.txt"))
+        for name in ("client.py", "expected/client.txt", "expected/commands/build.txt"):
+            moved = os.path.join(self.base, "moved")
+            shutil.move(os.path.join(self.program, *name.split("/")), moved)
+            self.assertFails(f"a served program has {name}")
+            shutil.move(moved, os.path.join(self.program, *name.split("/")))
+
+    def test_una_run_is_not_a_command_of_a_served_program(self):
+        for args in ("run .", "--json run ."):
+            write(os.path.join(self.program, "expected", "commands", "run.txt"), f"$ una {args}\n")
+            self.assertFails("program/commands/run.txt: a served program is not run with `una run .`: it never exits")
+
+    def test_the_overlays_are_checked_as_before(self):
+        refused = os.path.join(self.entry, "refused", "1")
+        write(os.path.join(refused, "expected", "commands", "run.txt"), "$ una run .\n")
+        self.assertFails("refused/1/commands/run.txt: a served program is not run with `una run .`")
+        os.remove(os.path.join(refused, "expected", "commands", "run.txt"))
+        write(os.path.join(refused, "expected", "diagnostics.txt"), "error U3007 at src/rules.una:6:3: `parse_order` can fail\n")
+        self.assertFails("refused/1: `una check` reports")
+
+    def test_an_overlay_holds_no_client(self):
+        write(os.path.join(self.entry, "refused", "1", "client.py"), CLIENT)
+        self.assertFails("refused/1/client.py: not a file a package holds")
+
+    def test_an_overlay_cannot_widen_the_grant(self):
+        refused = os.path.join(self.entry, "refused", "1")
+        write(os.path.join(refused, "ita.una"), SERVED_ITA.replace("counter", "strategy").replace("127.0.0.1", "0.0.0.0"))
+        overlay.main(["record", refused])
+        self.assertFails("no other address and no other network grant")
+
+    def test_each_served_entry_has_a_port_of_its_own(self):
+        served_entry(self.root, slug="adapter")
+        edit(os.path.join(self.root, "patterns", "design", "README.md"), "\n- [Strategy]",
+             "\n- [Adapter](/patterns/design/adapter/): a port.\n- [Strategy]")
+        self.assertFails("patterns/design/strategy/program: the port 8090 is already served by patterns/design/adapter")
+
+    def test_a_chapter_never_serves(self):
+        failures = check.Failures()
+        package = template2.Package("day-to-day", self.program)
+        template2.package_rules({"day-to-day": package}, "06-failure", failures)
+        self.assertIn("06-failure/day-to-day/client.py: not a file a package holds", " ".join(failures.items))
+        self.assertFalse(check.manifest(self.program, "06-failure/day-to-day", check.Failures()))
+
+    def test_a_program_without_a_serve_section_holds_no_client(self):
+        write(os.path.join(self.program, "ita.una"), SERVED_ITA.replace("counter", "strategy").split("\nserve\n")[0])
+        self.assertFails("program/client.py: not a file a package holds")
+
+    def test_only_the_program_shows_its_client(self):
+        edit(self.page, 'include="program/client.py"', 'include="refused/1/client.py"')
+        self.assertFails("include=refused/1/client.py: refused/1/client.py: a block shows")
+
 def main():
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(Patterns)
+    suite = unittest.TestSuite()
+    for case in (Patterns, Manifest, Served):
+        suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(case))
     result = unittest.TextTestRunner(verbosity=1, stream=sys.stderr).run(suite)
     return 0 if result.wasSuccessful() else 1
 

@@ -522,6 +522,11 @@ class Package:
         self.runs = False
         self.tested = None
         self.copies = 0
+        # A served entry of patterns/ (scripts/served.py): its program and the overlays over it.
+        self.served = False
+        # Files this package may hold and show beyond PACKAGE_FILE and INCLUDABLE: served.FILES
+        # for the program of a served entry, nothing anywhere else.
+        self.extra = ()
 
     @property
     def overlay(self):
@@ -614,7 +619,7 @@ def package_rules(found, where, failures, home="chapter"):
         if os.path.islink(package.directory):
             continue
         for relative in package.files():
-            if not PACKAGE_FILE.match(relative):
+            if not PACKAGE_FILE.match(relative) and relative not in package.extra:
                 failures.add(f"{here}/{relative}", "not a file a package holds: una.toml, verification.lock, src/**/*.una, base.txt in an overlay, "
                              "ita.una, ita.lock and deps/<name>/ita.una and src/**/*.una from edition 0.4, "
                              "and expected/output.txt, diagnostics.txt, rendered.txt and commands/<name>.txt")
@@ -696,7 +701,7 @@ def tested(una_path, package, scratch):
     target = package.outcome_of()
     if target.tested is None:
         copy = fresh(target, scratch)
-        if not base.manifest(copy, target.ref, base.Failures()):
+        if not base.manifest(copy, target.ref, base.Failures(), served=target.served):
             target.tested = -1
         else:
             target.tested = una(una_path, ["test", "."], copy).returncode
@@ -716,14 +721,23 @@ def check_packages(una_path, packages, where, failures, scratch):
         if not os.path.isdir(expected):
             continue
         before = len(failures.items)
-        codes |= base.outcome(una_path, fresh(package, scratch), expected, here, failures)
-        count += base.commands(una_path, None, expected, here, failures, fresh=lambda: fresh(package, scratch))
+        skip = ()
+        if package.served and not package.overlay:
+            # A served program: `una build .` and its client run stand for `una run .`.
+            import served
+
+            codes |= served.outcome(una_path, fresh(package, scratch), package.directory, expected, here, failures)
+            skip, count = (served.BUILD,), count + 1
+        else:
+            codes |= base.outcome(una_path, fresh(package, scratch), expected, here, failures, served=package.served)
+        count += base.commands(una_path, None, expected, here, failures, fresh=lambda: fresh(package, scratch),
+                               served=package.served, skip=skip)
         package.runs = os.path.isfile(os.path.join(expected, "output.txt"))
-        package.clean = package.runs and len(failures.items) == before
+        package.clean = (package.runs or (package.served and not package.overlay)) and len(failures.items) == before
         shown = os.path.join(expected, "rendered.txt")
         if os.path.isfile(shown):
             copy = fresh(package, scratch)
-            printed = rendered(una_path, copy) if base.manifest(copy, here, base.Failures()) else ""
+            printed = rendered(una_path, copy) if base.manifest(copy, here, base.Failures(), served=package.served) else ""
             if printed != base.read(shown):
                 failures.add(f"{here}/expected/rendered.txt", "is not what `una --color never check .` prints on stderr (normalized):\n" + printed)
     for ref, package in packages.items():
@@ -806,7 +820,7 @@ def resolve(block, packages, chapter_dir):
     package, relative = package_of(packages, path)
     if package is None:
         return None, relative
-    if not INCLUDABLE.match(relative):
+    if not INCLUDABLE.match(relative) and relative not in package.extra:
         return None, f"{path}: a block shows una.toml, src/**/*.una or an expected/ file, or from edition 0.4 ita.una, ita.lock or deps/<name>/ita.una and src/**/*.una, not {relative}"
     file = package.file(relative)
     if file is None:

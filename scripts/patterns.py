@@ -10,6 +10,11 @@ release, which checks clean, runs and passes its tests, and the overlays `refuse
 and is checked in the same way (template2.package_rules, template2.check_packages), and every
 fenced block of the page is an include of a package's file (template2.check_blocks).
 
+One exception (una-by-example#155): a program whose ita.una has a `serve` section is served. It
+may hold one loopback serve grant (check.ITA_SERVE_GRANT), `client.py` and
+`expected/client.txt`, and instead of `expected/output.txt` it is built and called by its client
+(scripts/served.py). No two served entries share a port. Its overlays are checked as any other's.
+
 `patterns/README.md` and each `patterns/<group>/README.md` are index pages: prose and links
 only, and a group's page links every entry of the group.
 
@@ -25,6 +30,7 @@ import os  # noqa: E402
 import re  # noqa: E402
 
 import check as base  # noqa: E402
+import served  # noqa: E402
 import template2  # noqa: E402
 
 DIRECTORY = "patterns"
@@ -49,6 +55,30 @@ PROGRAM = "program"
 REFUSED = "refused"
 # The edition a manifest names: una.toml up to edition 0.3, ita.una from edition 0.4.
 EDITION = re.compile(r'^(?:edition = "([0-9]+\.[0-9]+)"|  edition ([0-9]+\.[0-9]+))$', re.M)
+# A program serves when its ita.una opens a `serve` section; its grant is then held to
+# check.ITA_SERVE_GRANT, and the program to scripts/served.py.
+SERVE_SECTION = re.compile(r"^serve[ \t]*(--.*)?$", re.M)
+SERVE_GRANT_LINE = re.compile(r'^ +serve +"http://127\.0\.0\.1:([0-9]+)"', re.M)
+
+
+def serves(directory):
+    """Whether the package in `directory` is a served program: its ita.una, a plain file, opens a
+    `serve` section."""
+    path = os.path.join(directory, "ita.una")
+    if not plain_file(path):
+        return False
+    try:
+        return bool(SERVE_SECTION.search(base.read(path)))
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def served_ports(directory):
+    """The loopback ports the grants of the served program in `directory` name."""
+    try:
+        return [int(p) for p in SERVE_GRANT_LINE.findall(base.read(os.path.join(directory, "ita.una")))]
+    except (OSError, UnicodeDecodeError, ValueError):
+        return []
 
 
 def route(*parts):
@@ -117,12 +147,25 @@ def entry_packages(entry_dir, where, failures):
         else:
             for name in names:
                 found[f"{REFUSED}/{name}"] = template2.Package(f"{REFUSED}/{name}", os.path.join(refused, name))
+    program_package = found.get(PROGRAM)
+    if program_package is not None and not program_package.overlay and serves(program_package.directory):
+        # The one served exception: the program and every overlay over it are held to it.
+        program_package.extra = served.FILES
+        for package in found.values():
+            package.served = True
     template2.package_rules(found, where, failures, home="entry")
     for ref, package in found.items():
         here = f"{where}/{ref}"
         if ref == PROGRAM:
             # An overlay here is refused by package_rules: its base would be an overlay.
-            if not package.overlay and not os.path.isfile(os.path.join(package.directory, "expected", "output.txt")):
+            if package.served:
+                expected = os.path.join(package.directory, "expected")
+                for name in (served.CLIENT, served.CLIENT_OUTPUT, f"expected/commands/{served.BUILD}"):
+                    if not os.path.isfile(os.path.join(package.directory, *name.split("/"))):
+                        failures.add(here, f"a served program has {name}: the client, what it prints, and `una build .`")
+                if os.path.lexists(os.path.join(expected, "output.txt")):
+                    failures.add(here, "a served program is not run with `una run .`: its expected/ holds no output.txt")
+            elif not package.overlay and not os.path.isfile(os.path.join(package.directory, "expected", "output.txt")):
                 failures.add(here, "the program checks clean and runs: its expected/ holds output.txt")
             continue
         if not package.overlay or package.reference_only:
@@ -292,6 +335,7 @@ def check_patterns(root, una_path, failures, scratch):
             continue
         check_index(os.path.join(top, group, "README.md"), f"{DIRECTORY}/{group}/README.md",
                     [route(g, slug) for g, slug in found if g == group], failures)
+    ports = {}
     for group, slug in found:
         if os.path.islink(os.path.join(top, group)):
             continue
@@ -311,7 +355,12 @@ def check_patterns(root, una_path, failures, scratch):
         if program is not None and not program.overlay and newest is not None and edition_of(program.directory) != newest:
             failures.add(f"{where}/{PROGRAM}", f"an entry is written in the newest edition of the release, {newest}; "
                          f"its manifest names {edition_of(program.directory)}")
-        if program is not None and not program.overlay and program.runs:
+        if program is not None and program.served:
+            for port in served_ports(program.directory):
+                if port in ports:
+                    failures.add(f"{where}/{PROGRAM}", f"the port {port} is already served by {ports[port]}; each served entry has a port of its own")
+                ports.setdefault(port, where)
+        if program is not None and not program.overlay and (program.runs or program.served):
             code = template2.tested(una_path, program, room)
             if code != 0:
                 failures.add(f"{where}/{PROGRAM}", f"the program passes its tests, but `una test .` {template2.exits(code)}")
