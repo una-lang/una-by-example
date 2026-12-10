@@ -43,6 +43,8 @@ flowchart LR
 
 The queue cannot lower a priority, so a town can wait in it twice and its older entry is skipped, and the main loop takes a fixed number of turns, one more than the number of roads, where the textbook form loops while the queue is not empty.
 
+With this lazy deletion, for V towns and E roads, the search takes O((V + E) log E) time and O(V + E) space. Every push after the first follows a road out of a town as it is settled, and each town is settled once, so the queue receives at most E + 1 entries, and each push and pop costs O(log E) comparisons, amortized. A stale entry costs one pop and one comparison. Counting the roads and making the table cost O(V + E). The table holds V entries and the queue at most E + 1. A queue that could lower a priority would hold at most V entries, for O((V + E) log V); since E is below V², log E is below 2 log V, and the two bounds are the same.
+
 ## Una's form
 
 The rule "no negative road" is in the type of a road. A field of type `Nat` holds only whole numbers from 0 up, and every value that flows into it is a proof obligation:
@@ -54,7 +56,7 @@ pub kind Road
   km: Nat
 ```
 
-The waiting towns are a `PriorityQueue` from `std.collections`, made with `lowest_first()`, so `pop_ranked` gives the town of the least distance, with that distance. The function's header promises one entry per town, and asks for a depot that is a town:
+The waiting towns are a `PriorityQueue` from `std.collections`, made with `lowest_first()`, so `pop_ranked` gives the town of the least distance, with that distance. A town no road reaches keeps -1, the value every entry starts with. A distance is a sum of `Nat` lengths, never below 0, so -1 cannot be mistaken for one, and the test `known == -1` reads as "not reached yet". A `List[Option[Int]]` would say it in its type, at the price of a `when` at every read, and the verifier would prove nothing more with it. The function's header promises one entry per town, and asks for a depot that is a town:
 
 ```una include="program/src/roads.una#shortest"
 --- The shortest distance from `start` to each town of `map`, or -1 for a town it cannot reach.
@@ -137,13 +139,13 @@ pub shortest(map: List[List[Road]], start: Int) -> List[Int]
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const a = [Road(to: 1, km: 7), Road(to: 2, km: 9), Road(to: 5, km: 14)]
-  const b = [Road(to: 0, km: 7), Road(to: 2, km: 10), Road(to: 3, km: 15)]
-  const c = [Road(to: 0, km: 9), Road(to: 1, km: 10), Road(to: 3, km: 11), Road(to: 5, km: 2)]
-  const d = [Road(to: 1, km: 15), Road(to: 2, km: 11), Road(to: 4, km: 6)]
-  const e = [Road(to: 3, km: 6), Road(to: 5, km: 9)]
-  const f = [Road(to: 0, km: 14), Road(to: 2, km: 2), Road(to: 4, km: 9)]
-  const map = [a, b, c, d, e, f, []]
+  const map = [[Road(to: 1, km: 7), Road(to: 2, km: 9), Road(to: 5, km: 14)],
+    [Road(to: 0, km: 7), Road(to: 2, km: 10), Road(to: 3, km: 15)],
+    [Road(to: 0, km: 9), Road(to: 1, km: 10), Road(to: 3, km: 11), Road(to: 5, km: 2)],
+    [Road(to: 1, km: 15), Road(to: 2, km: 11), Road(to: 4, km: 6)],
+    [Road(to: 3, km: 6), Road(to: 5, km: 9)],
+    [Road(to: 0, km: 14), Road(to: 2, km: 2), Road(to: 4, km: 9)], []
+  ]
   const from_zero = shortest(map, start: 0)
   @console.print("km from town 0: {from_zero}")
 
@@ -193,6 +195,7 @@ test roads "a road of length zero is allowed" ... ok
 | The search ends | by construction | Every loop walks a range or a list fixed before it starts. |
 | One more turn than the number of roads is enough | not checked | It follows from Dijkstra's argument, which needs the lengths to be at least 0. No contract states it. |
 | The distances are the shortest | tested | The run and three tests, for the maps they name. |
+| The search takes O((V + E) log E) time and O(V + E) space | by construction | At most E + 1 pushes and pops, each O(log E) as the standard library states, and each town settled once. No test measures time. |
 
 Read a road from data that gives meters, and forget that the data can be wrong, and the package is refused:
 
