@@ -8,7 +8,7 @@ codes: [U5001]
 
 # 0/1 knapsack
 
-Dynamic programming over one row of a table, filled from the largest room down, with every read and write proven inside the row and the chosen load proven to fit the van.
+Dynamic programming over one row of a table, filled from the largest room down, with every read and write proven inside the row and the weight of the load proven within the van's capacity.
 
 ## The problem
 
@@ -98,7 +98,7 @@ pub fill(parcels: List[Parcel], capacity: Int of Kilogram) -> Table
 
 The loop's variable carries `0 <= step <= last - weight`, so the verifier proves `weight <= room <= last`: the read at `room - weight` and the read and write at `room` are inside the row, and so is the write to `rooms`. `loaded` is declared `Worth`, so the sum of an entry and a fee is proven at least 0 before it goes in. The units do not reach the indexes: `magnitude()` gives the number of kilograms as a plain `Int` where the program counts rooms.
 
-The walk back is a recursive function. Its contract is the invariant of the walk: the parcels it chooses weigh at most the room it starts with, and their value is at most the value of all the parcels it passes. `chosen` is an `edit` parameter, a list the walk adds to for its caller:
+The walk back is a recursive function. Its contract is the invariant of the walk: the weight it reports is at most the room it starts with, and the value it reports is at most the value of all the parcels it passes. The contract speaks of those two numbers, not of the list: that they are the sums of the parcels in `chosen` follows from the code, where the branch that takes a parcel adds it to both, and a test adds the list up again. `chosen` is an `edit` parameter, a list the walk adds to for its caller:
 
 ```una include="program/src/van.una#recover"
 --- Walks back from parcel `index` to the first with `room` kilograms left, and adds to `chosen`,
@@ -232,6 +232,22 @@ pub pack(parcels: List[Parcel], capacity: Int of Kilogram) -> Plan
   )
   Plan(chosen, load)
 
+--- The total weight of `parcels`, added up again from the list.
+weight_of(parcels: List[Parcel]) -> Int of Kilogram
+=
+  var total: Int of Kilogram = 0
+  for parcel in parcels
+    total = total + parcel.weight
+  total
+
+--- The total value of `parcels`, added up again from the list.
+value_of(parcels: List[Parcel]) -> Int of Cent
+=
+  var total: Int of Cent = 0
+  for parcel in parcels
+    total = total + parcel.value
+  total
+
 --- The parcels offered for one van, one morning.
 offered() -> List[Parcel] = [Parcel(label: "pallet of tiles", weight: 420, value: 38000),
   Parcel(label: "washing machine", weight: 75, value: 12500),
@@ -245,10 +261,11 @@ offered() -> List[Parcel] = [Parcel(label: "pallet of tiles", weight: 420, value
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const plan = pack(offered(), capacity: 1000)
+  const capacity: Int of Kilogram = 1000
+  const plan = pack(offered(), capacity)
   for parcel in plan.chosen
     @console.print("{parcel.label}: {parcel.weight} kg, {parcel.value} cents")
-  @console.print("load: {plan.load.weight} of 1000 kg, {plan.load.value} of {plan.load.offered} cents")
+  @console.print("load: {plan.load.weight} of {capacity} kg, {plan.load.value} of {plan.load.offered} cents")
 
 test "a parcel is loaded at most once"
   do fill([Parcel(label: "crate", weight: 2, value: 300)], capacity: 4)
@@ -257,6 +274,12 @@ test "a parcel is loaded at most once"
 test "the load is worth the table's answer"
   do pack(offered(), capacity: 1000)
   expect Some(result.load.value) == fill(offered(), capacity: 1000).best.at(index: 1000)
+
+test "the load's weight and value are those of the chosen parcels"
+  do pack(offered(), capacity: 1000)
+  expect result.load.weight == 980
+  expect result.load.weight == weight_of(result.chosen)
+  expect result.load.value == value_of(result.chosen)
 
 test "the best value per kilogram first is not the best load"
   do pack([Parcel(label: "tools", weight: 10, value: 6000),
@@ -289,7 +312,8 @@ load: 980 of 1000 kg, 151500 of 198500 cents
 Three things to read in it:
 
 - `fill` keeps one row of values, written in place. The rows of flags are kept only because the walk back needs them; a program that wants only the best value drops `taken` and needs O(W) space.
-- The walk back checks `parcel.weight <= room` as well as the flag. In a correct table the flag is set only where the parcel fits, so the check never turns a parcel away. The verifier cannot see that, since it knows nothing about the flags' values; the check is what lets it prove that the load fits.
+- The walk back checks `parcel.weight <= room` as well as the flag. In a correct table the flag is set only where the parcel fits, so the check never turns a parcel away. The verifier cannot see that, since it knows nothing about the flags' values; the check is what lets it prove that the reported weight fits.
+- When `taken` has no row for a parcel, `took` is `false`. That arm is never reached, since `fill` adds one row per parcel, and if it were, it would leave the parcel out, never overload the van.
 - `recover` adds a parcel to `chosen` after the call for the parcels before it returns, so the list comes out in the order the parcels were offered, though the walk goes from the last to the first.
 
 `una test .` prints:
@@ -298,11 +322,12 @@ Three things to read in it:
 $ una test .
 test van "a parcel is loaded at most once" ... ok
 test van "the load is worth the table's answer" ... ok
+test van "the load's weight and value are those of the chosen parcels" ... ok
 test van "the best value per kilogram first is not the best load" ... ok
 test van "a parcel heavier than the van stays behind" ... ok
 test van "an empty van takes nothing" ... ok
 
-5 tests: 5 passed, 0 failed
+6 tests: 6 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -312,10 +337,11 @@ test van "an empty van takes nothing" ... ok
 | The row has one entry per kilogram of room, 0 to the capacity | proven | The `ensures` of `fill`, from the contract of `array_filled` and of `set`, which keeps the length. |
 | Every `get` and `set` of the row, and every `set` of the flags, is inside its array | proven | The preconditions of `get` and `set`, at each call. The walk back reads the flags with `at`, which gives `None` outside and never fails. |
 | Every entry of the row is at least 0 | proven | The element type `Worth`, at each write. |
-| The chosen parcels weigh at most the van's capacity | proven | The `ensures` of `recover` and of `pack`, by induction over the walk. |
-| The value of the load is at most the value of all the parcels | proven | The same `ensures`: `value <= offered`. |
+| The weight the walk reports is at most the van's capacity | proven | The `ensures` of `recover` and of `pack`, by induction over the walk. |
+| The weight and value reported are the sums of the parcels in `chosen` | by construction | The branch that takes a parcel appends it and adds its weight and value; the test "the load's weight and value are those of the chosen parcels" adds the list up again. |
+| The value the walk reports is at most the value of all the parcels | proven | The same `ensures`: `value <= offered`. |
 | `offered` is the sum of the values of all the parcels | by construction | Each step of the walk adds its parcel's value, chosen or not. |
-| The value of the load is the best value that fits | tested | The run, five tests, and an independent check by exhaustive search on 500 random sets of parcels. |
+| The value of the load is the best value that fits | tested | The run, six tests, and, outside the entry, an exhaustive search on 500 random sets of parcels run for its review. |
 | The value of the load is the table's answer | tested | The test "the load is worth the table's answer". |
 | No parcel is loaded twice | tested | The test "a parcel is loaded at most once" fails when the inner loop runs upwards. |
 | The computation ends | by construction | Both loops walk a list or a range fixed before they start, and the walk back lowers `index` by one at each call. |
@@ -335,6 +361,56 @@ Drop the check that the parcel fits from the walk back, trusting the flags alone
          const rest = recover(parcels, taken, index: index - 1, room: room - parcel.weight,
            edit chosen
          )
+@@ -97,22 +97,6 @@
+   )
+   Plan(chosen, load)
+ 
+---- The total weight of `parcels`, added up again from the list.
+-weight_of(parcels: List[Parcel]) -> Int of Kilogram
+-=
+-  var total: Int of Kilogram = 0
+-  for parcel in parcels
+-    total = total + parcel.weight
+-  total
+-
+---- The total value of `parcels`, added up again from the list.
+-value_of(parcels: List[Parcel]) -> Int of Cent
+-=
+-  var total: Int of Cent = 0
+-  for parcel in parcels
+-    total = total + parcel.value
+-  total
+-
+ --- The parcels offered for one van, one morning.
+ offered() -> List[Parcel] = [Parcel(label: "pallet of tiles", weight: 420, value: 38000),
+   Parcel(label: "washing machine", weight: 75, value: 12500),
+@@ -126,11 +110,10 @@
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+-  const capacity: Int of Kilogram = 1000
+-  const plan = pack(offered(), capacity)
++  const plan = pack(offered(), capacity: 1000)
+   for parcel in plan.chosen
+     @console.print("{parcel.label}: {parcel.weight} kg, {parcel.value} cents")
+-  @console.print("load: {plan.load.weight} of {capacity} kg, {plan.load.value} of {plan.load.offered} cents")
++  @console.print("load: {plan.load.weight} of 1000 kg, {plan.load.value} of {plan.load.offered} cents")
+ 
+ test "a parcel is loaded at most once"
+   do fill([Parcel(label: "crate", weight: 2, value: 300)], capacity: 4)
+@@ -139,12 +122,6 @@
+ test "the load is worth the table's answer"
+   do pack(offered(), capacity: 1000)
+   expect Some(result.load.value) == fill(offered(), capacity: 1000).best.at(index: 1000)
+-
+-test "the load's weight and value are those of the chosen parcels"
+-  do pack(offered(), capacity: 1000)
+-  expect result.load.weight == 980
+-  expect result.load.weight == weight_of(result.chosen)
+-  expect result.load.value == value_of(result.chosen)
+ 
+ test "the best value per kilogram first is not the best load"
+   do pack([Parcel(label: "tools", weight: 10, value: 6000),
 ```
 
 `una check .` answers with [U5001](/docs/errors/U5001/). The precondition of the recursive call, a room of at least 0, is refuted: the verifier knows the flag is set, not what it means, and finds a parcel of 1 kilogram with no room left:
@@ -379,6 +455,56 @@ Let the inner loop run one room further down, to a room below the parcel's weigh
        const room = last - step
        const loaded: Worth = best.get(index: room - weight) + parcel.value
        if loaded > best.get(index: room)
+@@ -97,22 +97,6 @@
+   )
+   Plan(chosen, load)
+ 
+---- The total weight of `parcels`, added up again from the list.
+-weight_of(parcels: List[Parcel]) -> Int of Kilogram
+-=
+-  var total: Int of Kilogram = 0
+-  for parcel in parcels
+-    total = total + parcel.weight
+-  total
+-
+---- The total value of `parcels`, added up again from the list.
+-value_of(parcels: List[Parcel]) -> Int of Cent
+-=
+-  var total: Int of Cent = 0
+-  for parcel in parcels
+-    total = total + parcel.value
+-  total
+-
+ --- The parcels offered for one van, one morning.
+ offered() -> List[Parcel] = [Parcel(label: "pallet of tiles", weight: 420, value: 38000),
+   Parcel(label: "washing machine", weight: 75, value: 12500),
+@@ -126,11 +110,10 @@
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+-  const capacity: Int of Kilogram = 1000
+-  const plan = pack(offered(), capacity)
++  const plan = pack(offered(), capacity: 1000)
+   for parcel in plan.chosen
+     @console.print("{parcel.label}: {parcel.weight} kg, {parcel.value} cents")
+-  @console.print("load: {plan.load.weight} of {capacity} kg, {plan.load.value} of {plan.load.offered} cents")
++  @console.print("load: {plan.load.weight} of 1000 kg, {plan.load.value} of {plan.load.offered} cents")
+ 
+ test "a parcel is loaded at most once"
+   do fill([Parcel(label: "crate", weight: 2, value: 300)], capacity: 4)
+@@ -139,12 +122,6 @@
+ test "the load is worth the table's answer"
+   do pack(offered(), capacity: 1000)
+   expect Some(result.load.value) == fill(offered(), capacity: 1000).best.at(index: 1000)
+-
+-test "the load's weight and value are those of the chosen parcels"
+-  do pack(offered(), capacity: 1000)
+-  expect result.load.weight == 980
+-  expect result.load.weight == weight_of(result.chosen)
+-  expect result.load.value == value_of(result.chosen)
+ 
+ test "the best value per kilogram first is not the best load"
+   do pack([Parcel(label: "tools", weight: 10, value: 6000),
 ```
 
 The read below the start of the row is refuted, with a van of capacity 0 and a parcel of 1 kilogram:
@@ -417,6 +543,56 @@ Let a parcel's value be any number of cents, as a parcel that costs money to car
  
  --- The table once every parcel is in. Entry `room` of `best` is the most value that fits in
  --- `room` kilograms, from 0 up to the capacity. `taken` holds one row of flags per parcel, in the
+@@ -97,22 +97,6 @@
+   )
+   Plan(chosen, load)
+ 
+---- The total weight of `parcels`, added up again from the list.
+-weight_of(parcels: List[Parcel]) -> Int of Kilogram
+-=
+-  var total: Int of Kilogram = 0
+-  for parcel in parcels
+-    total = total + parcel.weight
+-  total
+-
+---- The total value of `parcels`, added up again from the list.
+-value_of(parcels: List[Parcel]) -> Int of Cent
+-=
+-  var total: Int of Cent = 0
+-  for parcel in parcels
+-    total = total + parcel.value
+-  total
+-
+ --- The parcels offered for one van, one morning.
+ offered() -> List[Parcel] = [Parcel(label: "pallet of tiles", weight: 420, value: 38000),
+   Parcel(label: "washing machine", weight: 75, value: 12500),
+@@ -126,11 +110,10 @@
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
+-  const capacity: Int of Kilogram = 1000
+-  const plan = pack(offered(), capacity)
++  const plan = pack(offered(), capacity: 1000)
+   for parcel in plan.chosen
+     @console.print("{parcel.label}: {parcel.weight} kg, {parcel.value} cents")
+-  @console.print("load: {plan.load.weight} of {capacity} kg, {plan.load.value} of {plan.load.offered} cents")
++  @console.print("load: {plan.load.weight} of 1000 kg, {plan.load.value} of {plan.load.offered} cents")
+ 
+ test "a parcel is loaded at most once"
+   do fill([Parcel(label: "crate", weight: 2, value: 300)], capacity: 4)
+@@ -139,12 +122,6 @@
+ test "the load is worth the table's answer"
+   do pack(offered(), capacity: 1000)
+   expect Some(result.load.value) == fill(offered(), capacity: 1000).best.at(index: 1000)
+-
+-test "the load's weight and value are those of the chosen parcels"
+-  do pack(offered(), capacity: 1000)
+-  expect result.load.weight == 980
+-  expect result.load.weight == weight_of(result.chosen)
+-  expect result.load.value == value_of(result.chosen)
+ 
+ test "the best value per kilogram first is not the best load"
+   do pack([Parcel(label: "tools", weight: 10, value: 6000),
 ```
 
 Two claims fall. An entry of the row could become negative, and so could the value of the load, which then exceeds no bound:

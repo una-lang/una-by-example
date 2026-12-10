@@ -97,6 +97,22 @@ pub pack(parcels: List[Parcel], capacity: Int of Kilogram) -> Plan
   )
   Plan(chosen, load)
 
+--- The total weight of `parcels`, added up again from the list.
+weight_of(parcels: List[Parcel]) -> Int of Kilogram
+=
+  var total: Int of Kilogram = 0
+  for parcel in parcels
+    total = total + parcel.weight
+  total
+
+--- The total value of `parcels`, added up again from the list.
+value_of(parcels: List[Parcel]) -> Int of Cent
+=
+  var total: Int of Cent = 0
+  for parcel in parcels
+    total = total + parcel.value
+  total
+
 --- The parcels offered for one van, one morning.
 offered() -> List[Parcel] = [Parcel(label: "pallet of tiles", weight: 420, value: 38000),
   Parcel(label: "washing machine", weight: 75, value: 12500),
@@ -110,10 +126,11 @@ offered() -> List[Parcel] = [Parcel(label: "pallet of tiles", weight: 420, value
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const plan = pack(offered(), capacity: 1000)
+  const capacity: Int of Kilogram = 1000
+  const plan = pack(offered(), capacity)
   for parcel in plan.chosen
     @console.print("{parcel.label}: {parcel.weight} kg, {parcel.value} cents")
-  @console.print("load: {plan.load.weight} of 1000 kg, {plan.load.value} of {plan.load.offered} cents")
+  @console.print("load: {plan.load.weight} of {capacity} kg, {plan.load.value} of {plan.load.offered} cents")
 
 test "a parcel is loaded at most once"
   do fill([Parcel(label: "crate", weight: 2, value: 300)], capacity: 4)
@@ -122,6 +139,12 @@ test "a parcel is loaded at most once"
 test "the load is worth the table's answer"
   do pack(offered(), capacity: 1000)
   expect Some(result.load.value) == fill(offered(), capacity: 1000).best.at(index: 1000)
+
+test "the load's weight and value are those of the chosen parcels"
+  do pack(offered(), capacity: 1000)
+  expect result.load.weight == 980
+  expect result.load.weight == weight_of(result.chosen)
+  expect result.load.value == value_of(result.chosen)
 
 test "the best value per kilogram first is not the best load"
   do pack([Parcel(label: "tools", weight: 10, value: 6000),
