@@ -59,7 +59,7 @@ root_of(parent: List[Int], site: Int) -> Int
     is None -> site
 ```
 
-A contract can name the table's length, not what is stored in it. So the verifier cannot know that every entry of the table is a site, and the function checks it: the line `if 0 <= above and above < parent.len` is the price of that. In return, the result can be written to with `set` without a second thought, and a table that points outside itself, by a bug elsewhere, ends the search instead of crashing it. The offers are ordered by a `PriorityQueue` from `std.collections`, made with `lowest_first()`. [Contracts](/learn/contracts/), [loops](/learn/loops/) and [collections](/learn/collections/) teach the parts.
+A contract can name the table's length, not what is stored in it. So the verifier cannot know that every entry of the table is a site, and the function checks it: the line `if 0 <= above and above < parent.len` is the price of that. In return, the result can be written to with `set` without a second thought, and a table that points outside itself, by a bug elsewhere, ends the search instead of crashing it. The offers are ordered by a `PriorityQueue` from `std.collections`, made with `lowest_first()`. [Contracts](/learn/contracts/), [loops](/learn/loops/) and [collections](/learn/collections/#s10-6) teach the parts.
 
 ## The program
 

@@ -1,0 +1,37 @@
+module tally
+
+import std.collections (HashMap, HashSet, empty_hash_map, to_hash_set)
+
+--- How many units each SKU sold, in a map: one `update` per sale.
+units_by_sku(skus: List[Text]) -> Map[Text, Int]
+=
+  var units: Map[Text, Int] = empty_map()
+  for sku in skus
+    edit units.update(key: sku, initial: 0, change: fn(count) -> count + 1)
+  units
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const counted = units_by_sku(["RUG-07", "LAMP-01", "RUG-07"])
+  @console.print("{counted}")
+  var sold: HashMap[Text, Int] = empty_hash_map()
+  edit sold.set(key: "RUG-07", value: 2)
+  edit sold.set(key: "LAMP-01", value: 1)
+  edit sold.set(key: "DESK-02", value: 4)
+  edit sold.set(key: "RUG-07", value: 3)
+  const rugs = sold.get(key: "RUG-07")
+  const vases = sold.get(key: "VASE-03")
+  @console.print("{sold} {sold.len} {rugs} {vases}")
+  edit sold.update(key: "LAMP-01", initial: 0, change: fn(units) -> units + 5)
+  edit sold.update(key: "VASE-03", initial: 0, change: fn(units) -> units + 1)
+  edit sold.remove(key: "DESK-02")
+  @console.print("{sold.keys()} {sold.values()}")
+  var again: HashMap[Text, Int] = empty_hash_map()
+  edit again.set(key: "VASE-03", value: 1)
+  edit again.set(key: "LAMP-01", value: 6)
+  edit again.set(key: "RUG-07", value: 3)
+  @console.print("{again} {sold.same_entries(as: again)}")
+  const tags: HashSet[Text] = ["sale", "new", "sale", "gift"].to_hash_set()
+  const gift = tags.has(item: "gift")
+  @console.print("{tags} {gift}")
