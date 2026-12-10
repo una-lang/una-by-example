@@ -8,7 +8,7 @@ codes: [U5001]
 
 # Union-find
 
-Groups that only ever merge, kept in a table where each warehouse points to the one above it, with union by rank and path compression, and a proof that the table is never read or written outside itself.
+Groups that only ever merge, kept in a table where each warehouse points to the one above it, with union by rank and path compression, and a proof that the table is never written outside itself.
 
 ## The problem
 
@@ -64,9 +64,9 @@ With union by rank alone, a find takes O(log n) steps. With neither rule, a line
 
 ## Una's form
 
-The table is two lists, held in two `var` bindings: `parent`, the warehouse above each warehouse, and `rank`, the rank of each root. A root is its own parent, so there is no marker for "nothing above". [Kruskal's minimum spanning tree](/patterns/structures-and-algorithms/kruskal/) keeps the same table as one list of records, with -1 for a root. The two lists are separate here on purpose: in una 0.5.5, a list held in a field of a record is copied when it is updated, and the table is updated on almost every event.
+The table is two lists, held in two `var` bindings: `parent`, the warehouse above each warehouse, and `rank`, the rank of each root. A root is its own parent, so there is no marker for "nothing above". [Kruskal's minimum spanning tree](/patterns/structures-and-algorithms/kruskal/) keeps the same table as one list of records, with -1 for a root; that layout works as well, since one `set` changes one entry. This entry keeps the textbook form of two lists instead, so a root needs no marker. What both layouts avoid is one record that holds the lists in its fields: in una 0.5.5, a list held in a field of a record is copied when it is updated, and the table is updated on almost every event.
 
-A contract can name the length of a list, not what is stored in it ([Contracts](/learn/contracts/)). So what the verifier can prove is about positions: every position read or written is inside its table, every warehouse a search returns is a position of the table, and every value written into `parent` is one. The search for a root is a recursive function, and its header says so:
+A contract can name the length of a list, not what is stored in it ([Contracts](/learn/contracts/)). So what the verifier can prove is about positions: every position written is inside its table, and so is every position read by `root_of` and `rank_of`; every warehouse a search returns is a position of the table, and every value written into `parent` is one. The search for a root is a recursive function, and its header says so:
 
 ```una include="program/src/links.una#root_of"
 --- The root of the group that holds `site`: the warehouse reached by going up from `site` until
@@ -84,7 +84,7 @@ root_of(parent: List[Int], site: Int) -> Int
     is None -> site
 ```
 
-The verifier cannot know that every entry of `parent` is a warehouse, so `root_of` checks the entry it reads: the half `is_site(above, count: parent.len)` is the price of that, and the first `refused/N` below removes it. In return, every caller may use the root as a position with no other guard. The `None` arm cannot run, since `site` is inside the table, and `at` returns `None` only outside it.
+The verifier cannot know that every entry of `parent` is a warehouse, so `root_of` checks the entry it reads: the half `is_site(above, count: parent.len)` is the price of that, and the first `refused/N` below removes it. In return, every caller may use the root as a position with no other guard. The `None` arm cannot run, since `site` is inside the table, and `at` returns `None` only outside it. The `None` arm of `rank_of` cannot run either: its `requires` puts `root` inside the table of ranks, so it never answers its 0.
 
 The table changes only in `point`, which takes `parent` as an `edit` parameter: it receives the caller's table, changes it with `set`, and hands it back ([Memory](/learn/memory/)). `unite` finds both roots, picks the root of the joined group by rank, and walks from each end of the road:
 
@@ -409,6 +409,7 @@ Points worth reading in it:
 - Every call of `unite`, and every search for a question, meets its `requires` because of the `if` just before it, which checks both warehouses against the table with the predicate `is_site`. An event that names a warehouse off the map is answered before it touches the table: the last line of the log.
 - `rank` is made from `parent` with `map`, so the verifier knows the two have the same length. `point`, `compress` and `unite` each promise to keep the lengths, so the loop over the events keeps knowing it, and every call of `unite` meets `rank.len == parent.len`.
 - Each `set` in `point` writes at a position where `at` has just found an entry, and writes a `top` that its `requires` proves is a warehouse.
+- After its first step, `point` reads at positions taken from the table itself, which the verifier cannot bound. Its `None -> stop` arm is what makes such a read safe: a walk that meets an entry outside the table ends there, as the check in `root_of` ends a search. On a table this code builds, that arm never runs.
 - The rank of a warehouse that is no longer a root stays as it was, as in the textbook form: only the ranks of roots are read.
 - The tests read the table a day leaves: the flood day ends with five warehouses one step below the harbor and the bonded store alone, a line of eight stays one step deep whichever end it is joined from, and a question points the warehouses it passes at their root.
 
@@ -431,7 +432,8 @@ test links "a question points every warehouse on its way straight at the root" .
 
 | Claim | Status | How |
 | --- | --- | --- |
-| Every read and write of `parent` and `rank` is inside its table | proven | The `requires` of `root_of`, `rank_of`, `point` and `unite`, and the precondition of `set` in `point` and `unite`. |
+| Every write of `parent` and `rank`, and every read in `root_of` and `rank_of`, is inside its table | proven | The `requires` of `root_of`, `rank_of` and `unite`, and the precondition of `set` in `point` and `unite`. |
+| A walk of `point` that meets an entry outside the table stops there | by construction | `at` answers `None` outside a list, and the `None` arm of `point` stops. The positions `point` reads after its first step come from the table, and no contract bounds them. |
 | A search answers a warehouse of the map | proven | The `ensures` of `root_of`. |
 | Every value written into `parent` is a warehouse of the map | proven | The `requires` of `point` on `top`, met at each call by the `ensures` of `root_of`. The entries the table starts with are by construction: entry k is k. |
 | The two tables keep their lengths, and stay as long as each other | proven | The `ensures` of `point`, `compress` and `unite`, and `rank` made from `parent` by `map`. |
@@ -525,7 +527,7 @@ Forget, in the header of `unite`, that the two tables have the same length, and 
 
 ## What it replaces elsewhere
 
-Union-find is written the same way in most languages: two arrays of integers, or one array of records, with the two rules, and a recursive or two-pass find. The arrays are trusted: an entry that points outside them, or a table of ranks shorter than the table of parents, is an exception at run time or a read of the wrong memory. Here every position is proven inside its table, and the one entry the verifier cannot see, the one read from the table itself, is checked where it is read. Many languages also offer the structure in a library; Una's standard library does not yet, so the entry writes it out.
+Union-find is written the same way in most languages: two arrays of integers, or one array of records, with the two rules, and a recursive or two-pass find. The arrays are trusted: an entry that points outside them, or a table of ranks shorter than the table of parents, is an exception at run time or a read of the wrong memory. Here every write is proven inside its table, and an entry read from the table itself, which the verifier cannot see, is checked where it is read: by the guard in `root_of`, and by the `None` arm of the walk in `point`. Many languages also offer the structure in a library; Una's standard library does not yet, so the entry writes it out.
 
 ## Limits
 
