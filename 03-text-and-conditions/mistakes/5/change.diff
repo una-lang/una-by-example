@@ -7,5 +7,5 @@
 -pub fit_name(name: Text) -> Text = if name.len > 24 then name.slice(start: 0, end: 24) else name
 +pub fit_name(name: Text) -> Text = name.slice(start: 0, end: 24)
  
- --- Cents as an amount with two decimals, for an amount that is not negative: 1990 is "19.90".
- pub money(cents: Int) -> Text = "{cents / 100}.{cents mod 100 / 10}{cents mod 10}"
+ --- Cents as an amount with two decimals: 1990 is "19.90", and a refund of -150 is "-1.50".
+ pub money(cents: Int) -> Text

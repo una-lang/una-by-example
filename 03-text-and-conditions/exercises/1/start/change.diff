@@ -1,6 +1,6 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -121,3 +121,18 @@
+@@ -129,3 +129,18 @@
  test "a SKU that does not look right asks for a check"
    do shelf_label("mug 4", name: "Tea mug", cents: 650, percent: 0, grams: 0, units: 8)
    expect result == "Tea mug: check the SKU \"mug 4\""

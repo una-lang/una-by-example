@@ -1,4 +1,4 @@
-error U2001 at src/labels.una:49:16: an operand of `+` must be `Int`, found `Text`
-error U2001 at src/labels.una:49:22: an operand of `+` must be `Int`, found `Text`
-error U2001 at src/labels.una:49:30: an operand of `+` must be `Int`, found `Text`
-error U2001 at src/labels.una:50:71: expected `Text`, found `Int`
+error U2001 at src/labels.una:53:16: an operand of `+` must be `Int`, found `Text`
+error U2001 at src/labels.una:53:22: an operand of `+` must be `Int`, found `Text`
+error U2001 at src/labels.una:53:30: an operand of `+` must be `Int`, found `Text`
+error U2001 at src/labels.una:54:71: expected `Text`, found `Int`

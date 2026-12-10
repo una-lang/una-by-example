@@ -6,6 +6,7 @@ test labels "a SKU that ends with its dash does not either" ... ok
 test labels "a long name is cut to 24 characters" ... ok
 test labels "a short name is kept as it is" ... ok
 test labels "an amount keeps the zero of its cents" ... ok
+test labels "a refund keeps its sign and its cents" ... ok
 test labels "a discount over 90 percent is not a sale" ... ok
 test labels "a discount rounds down to a whole cent" ... ok
 test labels "a product not sold by weight has no price per kilogram" ... ok
@@ -13,4 +14,4 @@ test labels "a sale shows the old and the new price" ... ok
 test labels "an empty shelf is sold out" ... ok
 test labels "a SKU that does not look right asks for a check" ... ok
 
-13 tests: 13 passed, 0 failed
+14 tests: 14 passed, 0 failed

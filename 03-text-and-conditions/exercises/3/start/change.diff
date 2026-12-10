@@ -1,6 +1,6 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -86,9 +86,13 @@
+@@ -90,9 +90,13 @@
    do valid_sku("LAMP-")
    expect not result
  

@@ -1,34 +1,34 @@
 [U2001] Error: an operand of `+` must be `Int`, found `Text`
-    ╭─[ src/labels.una:49:16 ]
+    ╭─[ src/labels.una:53:16 ]
     │
- 49 │   const line = sku + " | " + fit_name(name)
+ 53 │   const line = sku + " | " + fit_name(name)
     │                ─┬─
     │                 ╰─── an operand of `+` must be `Int`, found `Text`
     │
     │ Note: run `una explain U2001` for an explanation
 ────╯
 [U2001] Error: an operand of `+` must be `Int`, found `Text`
-    ╭─[ src/labels.una:49:22 ]
+    ╭─[ src/labels.una:53:22 ]
     │
- 49 │   const line = sku + " | " + fit_name(name)
+ 53 │   const line = sku + " | " + fit_name(name)
     │                      ──┬──
     │                        ╰──── an operand of `+` must be `Int`, found `Text`
     │
     │ Note: run `una explain U2001` for an explanation
 ────╯
 [U2001] Error: an operand of `+` must be `Int`, found `Text`
-    ╭─[ src/labels.una:49:30 ]
+    ╭─[ src/labels.una:53:30 ]
     │
- 49 │   const line = sku + " | " + fit_name(name)
+ 53 │   const line = sku + " | " + fit_name(name)
     │                              ───────┬──────
     │                                     ╰──────── an operand of `+` must be `Int`, found `Text`
     │
     │ Note: run `una explain U2001` for an explanation
 ────╯
 [U2001] Error: expected `Text`, found `Int`
-    ╭─[ src/labels.una:50:71 ]
+    ╭─[ src/labels.una:54:71 ]
     │
- 50 │   const noted = if units < 5 then "{line} | {stock_note(units)}" else line
+ 54 │   const noted = if units < 5 then "{line} | {stock_note(units)}" else line
     │                                                                       ──┬─
     │                                                                         ╰─── expected `Text`, found `Int`
     │

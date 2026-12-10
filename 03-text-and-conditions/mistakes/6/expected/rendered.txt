@@ -1,7 +1,7 @@
 [U0101] Error: unexpected end of line, expected `else`
-    ╭─[ src/labels.una:42:67 ]
+    ╭─[ src/labels.una:46:67 ]
     │
- 42 │ pub stock_note(units: Int) -> Text = if units <= 0 then "sold out"
+ 46 │ pub stock_note(units: Int) -> Text = if units <= 0 then "sold out"
     │                                                                   ┬
     │                                                                   ╰── unexpected end of line, expected `else`
     │
