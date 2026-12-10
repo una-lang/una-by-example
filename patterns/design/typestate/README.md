@@ -31,11 +31,11 @@ stateDiagram-v2
     Paid --> Refunded: refund, the whole total back
 ```
 
-There is no arrow out of `Shipped` or `Refunded`, so no function takes an order in those stages to another one. Each step also takes the order it is given: the order before the step can no longer be used, so one paid order cannot be both shipped and refunded.
+There is no arrow out of `Shipped` or `Refunded`, so no function takes an order in those stages to another one. Each step also takes the binding it is given: the name that held the order before the step cannot be used again, so the same `paid` cannot be handed to `ship` and then to `refund`. A copy of the order made before the step is another binding, and it can; the last part of the page says what that leaves open.
 
 ## Una's form
 
-Each stage is a record kind with the fields known in it, and nothing else. A refined kind keeps amounts at zero or more and codes non-empty. The order itself is a generic kind: `Order[S]` has a number and a state of type `S`, and `Order[Draft]` and `Order[Paid]` are two different types.
+Each stage is a record kind with the fields known in it, and nothing else. The stage kinds are private to the module, written `kind` without `pub`: another module can use an `Order[Paid]` that `pay` returns, but it cannot write a `Paid` of its own. A refined kind keeps amounts at zero or more and codes non-empty. The order itself is a generic kind: `Order[S]` has a number and a state of type `S`, and `Order[Draft]` and `Order[Paid]` are two different types.
 
 ```una include="program/src/orders.una#Cents..Order"
 --- An amount of money in cents, never below zero.
@@ -48,24 +48,24 @@ pub kind OrderId = Int where it > 0
 pub kind Label = Text where it.len > 0
 
 --- An order the customer is still filling.
-pub kind Draft
+kind Draft
   items: Nat
   total: Cents
 
 --- An order the customer paid for, waiting for the warehouse.
-pub kind Paid
+kind Paid
   items: Nat
   total: Cents
   receipt: Label
 
 --- An order handed to the carrier.
-pub kind Shipped
+kind Shipped
   total: Cents
   receipt: Label
   tracking: Label
 
 --- An order paid for, then refunded before it left the warehouse.
-pub kind Refunded
+kind Refunded
   refund: Cents
   receipt: Label
 
@@ -76,7 +76,7 @@ pub kind Order[S]
   state: S
 ```
 
-A step is a function whose header carries the rule. Its parameter's type says which stage it accepts, its return type which stage comes next, `requires` what else must hold before it, and each `ensures` ties the new order to the old one. The parameter is passed with `take`, so the caller's binding ends at the call: the old stage is gone once the new one exists.
+A step is a function whose header carries the rule. Its parameter's type says which stage it accepts, its return type which stage comes next, `requires` what else must hold before it, and each `ensures` ties the new order to the old one. The parameter is passed with `take`, so the caller's binding ends at the call: the caller cannot hand the same name to a second step.
 
 ```una include="program/src/orders.una#pay"
 --- Pays for a draft that holds at least one item. The amount paid is the draft's total.
@@ -99,7 +99,7 @@ Code that is the same in every stage is written once, as a generic function:
 pub heading[S](order: Order[S]) -> Text = "order {order.id}"
 ```
 
-What makes the form Una's own is that three tools stack on one header. The type checker refuses a step in the wrong stage, `take` refuses a second step from the same stage, and the verifier proves that each step keeps the order's number and carries its money forward. [Kinds](/learn/kinds/) teaches record and generic kinds, [contracts](/learn/contracts/) refined kinds, `requires` and `ensures`, and [memory](/learn/memory/) `take`.
+What makes the form Una's own is that three tools stack on one header. The type checker refuses a step in the wrong stage, `take` refuses a second use of a binding a step has taken, and the verifier proves that each step keeps the order's number and carries its money forward. [Kinds](/learn/kinds/) teaches record and generic kinds, [contracts](/learn/contracts/) refined kinds, `requires` and `ensures`, and [memory](/learn/memory/) `take`.
 
 ## The program
 
@@ -116,24 +116,24 @@ pub kind OrderId = Int where it > 0
 pub kind Label = Text where it.len > 0
 
 --- An order the customer is still filling.
-pub kind Draft
+kind Draft
   items: Nat
   total: Cents
 
 --- An order the customer paid for, waiting for the warehouse.
-pub kind Paid
+kind Paid
   items: Nat
   total: Cents
   receipt: Label
 
 --- An order handed to the carrier.
-pub kind Shipped
+kind Shipped
   total: Cents
   receipt: Label
   tracking: Label
 
 --- An order paid for, then refunded before it left the warehouse.
-pub kind Refunded
+kind Refunded
   refund: Cents
   receipt: Label
 
@@ -263,9 +263,10 @@ test orders "a new order is named by its number" ... ok
 
 | Claim | Status | How |
 | --- | --- | --- |
-| Items are added to a draft only, and only a paid order is shipped or refunded | proven | A rule of the checker: each step's parameter has one stage's type. |
-| One order in one stage takes one step: a paid order is never both shipped and refunded | proven | A rule of the checker: `take` ends the binding at the call. |
-| An order with no item is never paid | proven | The `requires` of `pay`, at each call. |
+| Items are added to a draft only, and only a paid order is shipped or refunded | proven | A rule of the checker: each step's parameter has one stage's type. A paid order written as a literal is the fourth limit below. |
+| A binding a step has taken is not used again | proven | A rule of the checker: `take` ends the binding at the call. |
+| One order takes one step from each stage: a paid order is never both shipped and refunded | not checked | A copy made before the step takes a second one: the first limit below. |
+| `pay` never returns a paid order with no item | proven | The `requires` of `pay`, at each call. A paid order written as a literal in the module is not held to it. |
 | Each step keeps the order's number, and the total paid is the total of the items | proven | The `ensures` of `open`, `add_item` and `pay`. |
 | A shipped order keeps its total and receipt, and a refund is the whole total | proven | The `ensures` of `ship` and `refund`. |
 | Amounts are never below zero, order numbers start at 1, and no code is empty | proven | The refined kinds, at each place a value enters one. |
@@ -319,7 +320,7 @@ Ship a paid order, then refund the same order:
  pub main() -> Unit
 ```
 
-Both calls have the right types: `paid` is an `Order[Paid]`, and both `ship` and `refund` accept one. `una check .` answers with [U2017](/docs/errors/U2017/), because `ship` took the order:
+Both calls have the right types: `paid` is an `Order[Paid]`, and both `ship` and `refund` accept one. `una check .` answers with [U2017](/docs/errors/U2017/), because `ship` took the binding `paid`. That is exactly what this refusal shows: the same name cannot reach two steps. It does not show that the order cannot; a copy, `const copy = paid`, made before `ship`, is the first limit below.
 
 ```text include="refused/2/expected/rendered.txt"
 [U2017] Error: `paid` was passed by `take`, so it cannot be used afterwards
@@ -352,7 +353,7 @@ Add one cent too many to each item:
  --- Pays for a draft that holds at least one item. The amount paid is the draft's total.
 ```
 
-The types still match, so the type checker has nothing to say. The verifier refutes the third `ensures` of `add_item` with [U5001](/docs/errors/U5001/), and its counterexample is an empty order and a price of 0, whose new total is 1:
+The types still match, so the type checker has nothing to say. The verifier refutes the third `ensures` of `add_item` with [U5001](/docs/errors/U5001/), and its counterexample is an order whose total is 0 and a price of 0, whose new total is 1:
 
 ```text include="refused/3/expected/rendered.txt"
 [U5001] Error: postcondition of `add_item` is refuted
@@ -378,18 +379,19 @@ The types still match, so the type checker has nothing to say. The verifier refu
 ────╯
 ```
 
-The counterexample names the state's values `S#0` and `S#1`, after the type parameter of `Order[S]`; they are the `Draft` before and after the step.
+The state's values appear in the counterexample as `S#0` and `S#1`.
 
 ## What it replaces elsewhere
 
-Where a language has no typestate, an order is one class with a status field, and each method starts by checking the status: `ship` throws when the order is not paid. The rule is right, but it is found at run time, on the order that takes the wrong path, and a test must take that path to find it first. A language with generic types can carry the stage in a type parameter, as this page does, with phantom types or one class per stage. What is usually left open is the old value: after `ship`, the variable that held the paid order still holds it, and nothing stops a second call from it. Languages with move semantics or linear types close that gap, as `take` does here.
+Where a language has no typestate, an order is one class with a status field, and each method starts by checking the status: `ship` throws when the order is not paid. The rule is right, but it is found at run time, on the order that takes the wrong path, and a test must take that path to find it first. A language with generic types can carry the stage in a type parameter, as this page does, with phantom types or one class per stage. What is usually left open is the old value: after `ship`, the variable that held the paid order still holds it, and nothing stops a second call from it. Languages with linear types, or with move semantics for a value that cannot be copied, close that gap for the value itself.
 
-In Una all three checks sit in the step's header: the stage in the parameter's type, single use in `take`, and the arithmetic in `ensures`, proven for every input the step accepts.
+In Una a value is copied when it is bound again, and `take` ends a binding, not the value: it closes the gap for the name, not for a copy. What Una adds is that the checks sit in the step's header: the stage in the parameter's type, the end of the binding in `take`, and the arithmetic in `ensures`, proven for every input the step accepts.
 
 ## Limits
 
+- `take` ends a binding, not a value. Values in Una are copied, so `const copy = paid` before `ship(take paid, ...)` leaves a second paid order that `refund(take copy)` accepts, and the package checks. One order taking two steps from the same stage is kept out by review, not by the checker.
 - The stage must be known where the code is written. An order whose stage is decided while the program runs, read from a file or a queue, needs a sum kind and a `when`, as in [State](/patterns/design/state/), and the type checker no longer separates the stages for it.
-- A type parameter cannot be limited to the four stages. `Order[Int]` is a valid type, and a generic function such as `heading` accepts an order in any stage. A step allowed from two stages, such as a cancel from `Draft` or `Paid`, is two functions, one for each.
-- The type records the stage, not the path that led to it. Code in the package can write `Order(id: 5, state: Paid(items: 1, total: 0, receipt: "x"))` and get a paid order nobody paid for. Una makes a declaration `pub` or private, not a field, so the steps cannot be the only way into a stage.
+- A type parameter cannot be limited to the four stages. `Order[Int]` is a valid type, and a generic function such as `heading` accepts an order in any stage. A step allowed from two stages, such as a cancel from `Draft` or `Paid`, is two functions, one for each. And a generic step, `skip[S](take order: Order[S], ...) -> Order[Shipped]`, would check and move an order in any stage to `Shipped`.
+- The type records the stage, not the path that led to it. Code in the module `orders` can write `Order(id: 5, state: Paid(items: 0, total: 0, receipt: "x"))` and get a paid order nobody paid for, with no item. If `Paid` were `pub`, any module that imports `Order` and `Paid` could, in this package or another. Making the stage kinds private stops that in other modules, which get [U1004](/docs/errors/U1004/). It does not stop the module itself, and it does not stop another module from writing `Order(id: 9, state: paid.state)`, which puts a real paid state under another number: `Order` is `pub`, and Una makes a declaration `pub` or private, not a field.
 - `take` makes every step a statement of its own, bound with `const`: two steps cannot be nested in one expression, and a test's `do` line cannot take a value. The tests call `delivered` and `cancelled`, which run the steps.
 - The `ensures` clauses say how each step relates its result to its input. They say nothing about an order that is never shipped or refunded: a draft that is dropped is not a mistake for the checker.

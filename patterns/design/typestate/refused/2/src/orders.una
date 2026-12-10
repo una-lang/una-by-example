@@ -10,24 +10,24 @@ pub kind OrderId = Int where it > 0
 pub kind Label = Text where it.len > 0
 
 --- An order the customer is still filling.
-pub kind Draft
+kind Draft
   items: Nat
   total: Cents
 
 --- An order the customer paid for, waiting for the warehouse.
-pub kind Paid
+kind Paid
   items: Nat
   total: Cents
   receipt: Label
 
 --- An order handed to the carrier.
-pub kind Shipped
+kind Shipped
   total: Cents
   receipt: Label
   tracking: Label
 
 --- An order paid for, then refunded before it left the warehouse.
-pub kind Refunded
+kind Refunded
   refund: Cents
   receipt: Label
 
