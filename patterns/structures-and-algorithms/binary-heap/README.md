@@ -436,11 +436,12 @@ test dispatch "an empty heap has no call due" ... ok
 | A move down picks one of the two children, and never a free slot past `count` | proven | The `ensures` of `earlier_child`. |
 | Every write into `slots` is inside the list | proven | The precondition of `set` at each call, from the loop conditions and the guards. |
 | Every loop of a move, and the dispatch loop of `main`, ends | proven | The `decreases_bound` and `decreases_step` obligations of each `for until`. |
-| A push adds one call, a pop of a waiting call takes one out, and `count` never passes `slots.len` | proven | The `ensures` of `enqueue` and `dispatch_next`. |
+| A push raises `count` by one, a pop of a waiting call lowers it by one, and `count` never passes `slots.len` | proven | The `ensures` of `enqueue` and `dispatch_next`. |
 | `next_due` and `dispatch_next` give `None` exactly when no call waits | proven | Their `ensures`. |
-| `heap_of` keeps every slot | proven | Its `ensures` on the length. |
+| `heap_of` gives a list as long as its input | proven | Its `ensures` on the length. |
 | Calls go out by deadline, and on equal deadlines by ticket | tested | Two runs of 300 pseudo-random calls, one test of a tie, and the run. |
 | A call that went out never comes back | tested | The test of a freed slot. |
+| A pushed call is stored in the heap, and `heap_of` loses no call | tested | The two runs of 300 calls compare everything that comes out with the prelude's `sort` of what went in. |
 | Every parent goes out before its children after each operation | not checked | A contract cannot read the elements of a list, so the heap property is stated here and shown only by the order the tests see. |
 | A push or a pop takes O(log n) comparisons, `heap_of` O(n) | by construction | Each turn of a move goes one level up or down, and the tree has about log2 n levels. |
 | The guards on `count > slots.len` and `hole < slots.len`, and the `None` arms, never change the result | by construction | Every operation keeps `count <= slots.len`, and a hole stays inside the list. |
@@ -574,10 +575,10 @@ The binary heap is the same in every language: a flat array, the index formulas 
 ## Limits
 
 - **Use the standard library's queue.** `PriorityQueue` from `std.collections` is the queue for real code, and in una 0.5.5 it is much faster: 160,000 calls pushed and taken out took 0.59 s of user time with it, and 19 s with this heap, both under `una run` on the same machine. This entry exists to show the structure.
-- **Stability.** `PriorityQueue` is stable: among equal priorities, the item pushed first comes out first, by a counter of pushes it keeps inside. This heap has no such counter. It breaks ties by the `ticket` field, so it gives arrival order only because the desk numbers tickets in arrival order. Two calls with the same deadline and the same ticket come out in an order nothing fixes.
+- **Stability.** `PriorityQueue` is stable: among equal priorities, the item pushed first comes out first, by a counter of pushes it keeps inside. This heap has no such counter. It breaks ties by the `ticket` field, so it gives arrival order only because the desk numbers tickets in arrival order. Two calls with the same deadline and the same ticket come out in an order that is the same on every run of the same operations, but that no rule of this heap states.
 - **Decrease-key.** Neither has one. `PriorityQueue` cannot lower a waiting item's priority, so Dijkstra pushes a town again and skips the stale entry. A hand-built heap can add the operation with a table from ticket to slot, updated on every move, and then move the call up. This one does not.
 - **Shape.** `PriorityQueue` is a 4-ary heap, generic over its item and priority, lowest or highest first. This one is binary, holds `Call` only, and orders by `before`.
 - **Memory.** `PriorityQueue` shrinks its buffer by half when fewer than a quarter of its slots are in use. In una 0.5.5 no operation removes the last element of a `List`, so this heap keeps a list as long as the most calls that ever waited at once, and space is O(that peak).
-- **Two values that must agree.** `slots` and `count` travel separately, and each operation requires `count <= slots.len`. A loop forgets that fact after each turn, so a caller that loops must state it again, as the loops in the program do. A record holding both could carry it in a refined type, but una 0.5.5 can copy a list held in a record field when a loop updates it, which would make a push O(n).
+- **Two values that must agree.** `slots` and `count` travel separately, and each operation requires `count <= slots.len`. A loop forgets that fact after each turn, so a caller that loops must state it again, as the loops in the program do. A record holding both could carry it in a refined type, but una 0.5.5 is reported, in una#3026, to copy a list held in a record field when a loop updates it, which would make a push O(n). This page did not measure that case.
 - **Not proven.** The heap property and the order of what comes out are tested, not proven. The contracts can speak of the length of `slots`, not of the calls in it.
 - **Time.** The bounds are counts of comparisons and moves. Doubling the number of calls in a test run doubled the time of pushing them, about doubled the time of `heap_of`, and a little more than doubled the time of taking them all out, as O(log n) per pop predicts.
