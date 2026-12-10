@@ -1,6 +1,6 @@
 --- a/src/report.una
 +++ b/src/report.una
-@@ -86,7 +86,7 @@
+@@ -92,7 +92,7 @@
    var units: Map[Text, Int] = empty_map()
    for line in lines
      const before = units.get(key: line.sku).or_else(default: 0)

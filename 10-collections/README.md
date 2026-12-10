@@ -699,7 +699,7 @@ pub promoted(charge: Int, promotion: fn(Int) -> Int) -> Int
   max(0, b: min(promotion(charge), b: charge))
 ```
 
-```una include="steps/12-shipping-quotes/src/shipping.una#L73-L78" title="steps/12-shipping-quotes/src/shipping.una"
+```una include="steps/12-shipping-quotes/src/shipping.una#L77-L82" title="steps/12-shipping-quotes/src/shipping.una"
   const charge = quote(4_500, grams: 3_200, zone: 3)
   show(1044, charge)
   const weekend = promoted(charge, promotion: half_off)
@@ -1766,21 +1766,27 @@ The program is one module, and each part uses one idea of this chapter: records 
 
 ### The records
 
-Two kinds: one for a line of the export, and one for what a category sold.
+Two refined kinds of [section 5.3](/learn/contracts/#s5-3), `Units` and `Cents`, hold a number that is never below zero. Two records use them: one for a line of the export, and one for what a category sold.
 
-```una include="day-to-day/src/report.una#Line..Summary" title="day-to-day/src/report.una" caption="the records"
+```una include="day-to-day/src/report.una#Units..Summary" title="day-to-day/src/report.una" caption="the records"
+--- A number of units, never below zero.
+pub kind Units = Int where it >= 0
+
+--- An amount in cents, never below zero.
+pub kind Cents = Int where it >= 0
+
 --- One line of an order: a SKU, its category, how many units, and the price of one unit in cents.
 pub kind Line
   sku: Text
   category: Text
-  quantity: Int
-  cents: Int
+  quantity: Units
+  cents: Cents
 
 --- What one category sold: its units and its revenue in cents.
 pub kind Summary
   category: Text
-  units: Int
-  cents: Int
+  units: Units
+  cents: Cents
 ```
 
 ### Reading a line
@@ -1804,8 +1810,8 @@ int_field(fields: Map[Text, Json], name: Text) -> Option[Int]
     is Number(value) -> Some(value)
     else -> None
 
---- An order line from one line of the export, or `None` when the line cannot be read.
---- A line without a category counts under "other".
+--- An order line from one line of the export, or `None` when the line cannot be read or
+--- holds a negative quantity or price. A line without a category counts under "other".
 pub read_line(text: Text) -> Option[Line]
 =
   const json = text.parse_json()
@@ -1824,13 +1830,13 @@ pub read_line(text: Text) -> Option[Line]
             is Some(units) ->
               when cents
                 is None -> None
-                is Some(price) -> Some(Line(sku: code, category: category, quantity: units,
-                    cents: price
+                is Some(price) -> if units < 0 or price < 0 then None else Some(Line(sku: code,
+                    category: category, quantity: units, cents: price
                   ))
     else -> None
 ```
 
-A missing category has a sensible default, so `or_else` gives "other". A missing SKU, quantity or price has none: the line cannot be used, so the result is `None`. Each `when` handles one of these fields, and the three nest: the `Line` is built only in the innermost arm, where all three are `Some`.
+A missing category has a sensible default, so `or_else` gives "other". A missing SKU, quantity or price has none: the line cannot be used, so the result is `None`. Each `when` handles one of these fields, and the three nest: the `Line` is built only in the innermost arm, where all three are `Some`. Even there, a negative quantity or price gives `None`: the export comes from another system, and a line of -2 lamps is an error in the data, not a refund. That `if` is also what lets the checker prove that `units` is a `Units` and `price` a `Cents`.
 
 ### Keeping the lines that could be read
 
@@ -1879,7 +1885,7 @@ pub units_by_sku(lines: List[Line]) -> Map[Text, Int]
   units
 ```
 
-The default for a new category is a `Summary` with zeros, so the same lines handle the first line of a category and every later one. No list of categories is written anywhere: a category the store adds tomorrow gets its own entry the first time a line names it.
+The default for a new category is a `Summary` with zeros, so the same lines handle the first line of a category and every later one. The new totals stay `Units` and `Cents`, and the checker proves it: a sum of two numbers that are not negative is not negative, and so is a product of two. No list of categories is written anywhere: a category the store adds tomorrow gets its own entry the first time a line names it.
 
 ### The best seller
 
@@ -1907,6 +1913,7 @@ pub headline(best: Option[Entry[Text, Int]]) -> Text
 ```una include="day-to-day/src/report.una#money..totals_json" title="day-to-day/src/report.una" caption="output"
 --- Cents as a decimal amount: 13930 is "139.30".
 pub money(cents: Int) -> Text
+  requires cents >= 0
 =
   const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
@@ -1924,7 +1931,7 @@ pub totals_json(summaries: List[Summary], skipped: Int) -> Text
   Object(fields).to_json()
 ```
 
-For an amount that is not negative, `cents / 100` is the whole part and `cents mod 100` the cents left over. The `if … then … else` on one line chooses the form with a leading zero.
+`requires cents >= 0` says what `money` is for: an amount that is not negative. For one, `cents / 100` is the whole part and `cents mod 100` the cents left over; for -150, `/` rounds down and would give -2. The checker proves the precondition where `main` calls `money`, since `summary.cents` is a `Cents`. The `if … then … else` on one line chooses the form with a leading zero.
 
 ### Running it
 
@@ -1971,18 +1978,24 @@ The whole file, to read in one piece or to copy:
 ```una include="day-to-day/src/report.una" title="day-to-day/src/report.una" caption="the whole program" verified="check, run, test"
 module report
 
+--- A number of units, never below zero.
+pub kind Units = Int where it >= 0
+
+--- An amount in cents, never below zero.
+pub kind Cents = Int where it >= 0
+
 --- One line of an order: a SKU, its category, how many units, and the price of one unit in cents.
 pub kind Line
   sku: Text
   category: Text
-  quantity: Int
-  cents: Int
+  quantity: Units
+  cents: Cents
 
 --- What one category sold: its units and its revenue in cents.
 pub kind Summary
   category: Text
-  units: Int
-  cents: Int
+  units: Units
+  cents: Cents
 
 --- The text in the field `name` of a JSON object, or `None` when it is missing or not a string.
 text_field(fields: Map[Text, Json], name: Text) -> Option[Text]
@@ -2000,8 +2013,8 @@ int_field(fields: Map[Text, Json], name: Text) -> Option[Int]
     is Number(value) -> Some(value)
     else -> None
 
---- An order line from one line of the export, or `None` when the line cannot be read.
---- A line without a category counts under "other".
+--- An order line from one line of the export, or `None` when the line cannot be read or
+--- holds a negative quantity or price. A line without a category counts under "other".
 pub read_line(text: Text) -> Option[Line]
 =
   const json = text.parse_json()
@@ -2020,8 +2033,8 @@ pub read_line(text: Text) -> Option[Line]
             is Some(units) ->
               when cents
                 is None -> None
-                is Some(price) -> Some(Line(sku: code, category: category, quantity: units,
-                    cents: price
+                is Some(price) -> if units < 0 or price < 0 then None else Some(Line(sku: code,
+                    category: category, quantity: units, cents: price
                   ))
     else -> None
 
@@ -2075,6 +2088,7 @@ pub headline(best: Option[Entry[Text, Int]]) -> Text
 
 --- Cents as a decimal amount: 13930 is "139.30".
 pub money(cents: Int) -> Text
+  requires cents >= 0
 =
   const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
@@ -2130,6 +2144,10 @@ test "a line without a quantity is skipped"
   do read_line("\{\"sku\": \"CHAIR-09\", \"category\": \"furniture\"\}")
   expect result == None
 
+test "a line with a negative quantity is skipped"
+  do read_line("\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": -2, \"cents\": 1990\}")
+  expect result == None
+
 test "a line that is not JSON is skipped"
   do read_line("LAMP-01, 2")
   expect result == None
@@ -2157,9 +2175,9 @@ test "amounts keep two digits of cents"
 
 ### One test per path
 
-Each path through the program gets a test: a complete line, a line that uses the default category, a line without a quantity, a line that is not JSON, two lines of one category, a tie for the best seller, a day without sales, and an amount with a leading zero in its cents. Each test calls one function with a `do` line and checks the result with an `expect` line, as in [chapter 1](/learn/hello/#s1-7), so each one names the case it covers. [Chapter 14](/learn/testing/#s14-1) covers tests in full.
+Each path through the program gets a test: a complete line, a line that uses the default category, a line without a quantity, a line with a negative quantity, a line that is not JSON, two lines of one category, a tie for the best seller, a day without sales, and an amount with a leading zero in its cents. Each test calls one function with a `do` line and checks the result with an `expect` line, as in [chapter 1](/learn/hello/#s1-7), so each one names the case it covers. [Chapter 14](/learn/testing/#s14-1) covers tests in full.
 
-```una include="day-to-day/src/report.una#L150-L182" title="day-to-day/src/report.una" caption="the tests"
+```una include="day-to-day/src/report.una#L157-L193" title="day-to-day/src/report.una" caption="the tests"
 test "a line with every field is read"
   do read_line("\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": 2, \"cents\": 1990\}")
   expect result == Some(Line(sku: "LAMP-01", category: "lighting", quantity: 2, cents: 1990))
@@ -2170,6 +2188,10 @@ test "a line without a category counts under other"
 
 test "a line without a quantity is skipped"
   do read_line("\{\"sku\": \"CHAIR-09\", \"category\": \"furniture\"\}")
+  expect result == None
+
+test "a line with a negative quantity is skipped"
+  do read_line("\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": -2, \"cents\": 1990\}")
   expect result == None
 
 test "a line that is not JSON is skipped"
@@ -2207,17 +2229,18 @@ Every function the tests call is pure, with no `uses` line, so a test only gives
 
 In the `day-to-day` directory, `una test .` prints:
 
-```text include="day-to-day/expected/commands/test.txt#L2-L11"
+```text include="day-to-day/expected/commands/test.txt#L2-L12"
 test report "a line with every field is read" ... ok
 test report "a line without a category counts under other" ... ok
 test report "a line without a quantity is skipped" ... ok
+test report "a line with a negative quantity is skipped" ... ok
 test report "a line that is not JSON is skipped" ... ok
 test report "two lines of one category add up" ... ok
 test report "on a tie, the first SKU in order is the best seller" ... ok
 test report "a day without sales has no best seller" ... ok
 test report "amounts keep two digits of cents" ... ok
 
-8 tests: 8 passed, 0 failed
+9 tests: 9 passed, 0 failed
 ```
 
 ## 10.8 Common mistakes
@@ -2232,7 +2255,7 @@ Read the first line of the export as `export[0]`:
 ```diff include="day-to-day..mistakes/1:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -141,2 +141,3 @@
+@@ -148,2 +148,3 @@
    const lines = read_all(export)
 +  const first = export[0]
    const skipped = export.len - lines.len
@@ -2255,7 +2278,7 @@ Leave out the default when reading the units so far:
 ```diff include="day-to-day..mistakes/2:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -87,3 +87,3 @@
+@@ -93,3 +93,3 @@
    for line in lines
 -    const before = units.get(key: line.sku).or_else(default: 0)
 +    const before = units.get(key: line.sku)
@@ -2279,7 +2302,7 @@ Remove the `is None` arm of `headline`:
 ```diff include="day-to-day..mistakes/3:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -102,3 +102,2 @@
+@@ -108,3 +108,2 @@
      is Some(entry) -> "best seller: {entry.key}, {entry.value} units"
 -    is None -> "no sales"
  
@@ -2303,7 +2326,7 @@ Sort the lines as they are read:
 ```diff include="day-to-day..mistakes/4:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -140,3 +140,3 @@
+@@ -147,3 +147,3 @@
    const export = sample_export()
 -  const lines = read_all(export)
 +  const lines = read_all(export).sort()
@@ -2327,7 +2350,7 @@ Write the update in `units_by_sku` as a plain call:
 ```diff include="day-to-day..mistakes/5:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -88,3 +88,3 @@
+@@ -94,3 +94,3 @@
      const before = units.get(key: line.sku).or_else(default: 0)
 -    edit units.set(key: line.sku, value: before + line.quantity)
 +    units.set(key: line.sku, value: before + line.quantity)
@@ -2351,7 +2374,7 @@ Remove `if error use Null` from `read_line`:
 ```diff include="day-to-day..mistakes/6:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -36,3 +36,2 @@
+@@ -42,3 +42,2 @@
    const json = text.parse_json()
 -    if error use Null
    when json
@@ -2374,14 +2397,14 @@ Write a JSON object in a text literal without escaping its braces:
 ```diff include="day-to-day..mistakes/7:src/report.una" context="0"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -133 +133 @@
+@@ -140 +140 @@
 -  lines = lines.append(item: "\{\"sku\": \"VASE-03\", \"quantity\": 2, \"cents\": 2400\}")
 +  lines = lines.append(item: "{\"sku\": \"VASE-03\", \"quantity\": 2, \"cents\": 2400}")
 ```
 
 ```text include="mistakes/7/expected/rendered.txt#L1,L8"
 [U0007] Error: unescaped `{` in text, where no interpolation can start; write `\{`
-     │ Help: repair 1: write `\{`; edit src/report.una:133:31..133:32 to "\\{"
+     │ Help: repair 1: write `\{`; edit src/report.una:140:31..140:32 to "\\{"
 ```
 
 *Why:* JSON is full of braces, and in a Una text `{` starts an interpolation. The message says that the brace cannot start one here, and the help line gives the exact edit, with the line and the columns of the brace.
@@ -2397,7 +2420,7 @@ Name the members' rule of the shipping report before passing it:
 ```diff include="steps/12-shipping-quotes..mistakes/8:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -76,3 +76,4 @@
+@@ -80,3 +80,4 @@
    show(1045, charge: weekend)
 -  const members = promoted(lamps, promotion: fn(cents) -> cents * 80 / 100)
 +  const members_rule = fn(cents) -> cents * 80 / 100
@@ -2423,7 +2446,7 @@ The exercises come with the chapter's download, `10-collections.tar.gz`. Each st
 ::::exercise
 Write `skus_in(lines, category)`, the SKUs sold in one category, each once, in SKU order. The start package ends with:
 
-```una include="exercises/1/start/src/report.una#L184-L193" title="exercises/1/start/src/report.una"
+```una include="exercises/1/start/src/report.una#L195-L204" title="exercises/1/start/src/report.una"
 --- The SKUs sold in `category`, each once, in SKU order.
 pub skus_in(lines: List[Line], category: Text) -> List[Text] = []
 
@@ -2442,13 +2465,13 @@ test "a category that sold nothing has no SKUs"
 
 Check your answer with `una test .`. On the start package it reports:
 
-```text include="exercises/1/start/expected/commands/test.txt#L10-L15"
+```text include="exercises/1/start/expected/commands/test.txt#L11-L16"
 test report "each SKU of a category appears once" ... FAILED
-  src/report.una:189: expect result == ["LAMP-01", "SHADE-05"]
+  src/report.una:200: expect result == ["LAMP-01", "SHADE-05"]
   it is false, with `result` = `[]`
 test report "a category that sold nothing has no SKUs" ... ok
 
-10 tests: 9 passed, 1 failed
+11 tests: 10 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/1/answer`).
@@ -2457,7 +2480,7 @@ Give `skus_in` its body:
 ```diff include="exercises/1/start..exercises/1/answer:src/report.una" context="1" title="src/report.una"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -184,3 +184,6 @@
+@@ -195,3 +195,6 @@
  --- The SKUs sold in `category`, each once, in SKU order.
 -pub skus_in(lines: List[Line], category: Text) -> List[Text] = []
 +pub skus_in(lines: List[Line], category: Text) -> List[Text]
@@ -2476,7 +2499,7 @@ Give `skus_in` its body:
 ::::exercise
 The report says how many lines it skipped. Write `skipped_lines(export)`, the numbers of those lines in the export, counting from 1, and print them on the first line of the report: `8 lines, 1 skipped: [5]`. The start package ends with:
 
-```una include="exercises/2/start/src/report.una#L184-L189" title="exercises/2/start/src/report.una"
+```una include="exercises/2/start/src/report.una#L195-L200" title="exercises/2/start/src/report.una"
 --- The numbers of the lines that could not be read, counting from 1.
 pub skipped_lines(export: List[Text]) -> List[Int] = []
 
@@ -2497,12 +2520,12 @@ Give `skipped_lines` its body, and print its result in `main`:
 ```diff include="exercises/2/start..exercises/2/answer:src/report.una" context="1" title="src/report.una"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -142,3 +142,3 @@
+@@ -149,3 +149,3 @@
    const skipped = export.len - lines.len
 -  @console.print("{export.len} lines, {skipped} skipped")
 +  @console.print("{export.len} lines, {skipped} skipped: {skipped_lines(export)}")
    const summaries = by_category(lines).values()
-@@ -184,3 +184,12 @@
+@@ -195,3 +195,12 @@
  --- The numbers of the lines that could not be read, counting from 1.
 -pub skipped_lines(export: List[Text]) -> List[Int] = []
 +pub skipped_lines(export: List[Text]) -> List[Int]
@@ -2527,7 +2550,7 @@ The test covers a line that is not JSON and an object without a SKU, around a li
 ::::exercise
 Write `ranked(summaries)`, the categories from the highest revenue to the lowest, and print them after the category lines: `by revenue: furniture, textiles, lighting, other`. When two categories have the same revenue, they keep the order of `summaries`. The start package ends with:
 
-```una include="exercises/3/start/src/report.una#L184-L193" title="exercises/3/start/src/report.una"
+```una include="exercises/3/start/src/report.una#L195-L204" title="exercises/3/start/src/report.una"
 --- The categories, the highest revenue first. On a tie they keep the order of `summaries`,
 --- which is name order when they come from `by_category`.
 pub ranked(summaries: List[Summary]) -> List[Text] = []
@@ -2552,12 +2575,12 @@ Give `ranked` its body, and print its result in `main`:
 ```diff include="exercises/3/start..exercises/3/answer:src/report.una" context="1" title="src/report.una"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -146,2 +146,4 @@
+@@ -153,2 +153,4 @@
      @console.print("{summary.category}: {summary.units} units, {money(summary.cents)}")
 +  const order = ranked(summaries).join(separator: ", ")
 +  @console.print("by revenue: {order}")
    @console.print(headline(best_seller(units_by_sku(lines))))
-@@ -185,3 +187,14 @@
+@@ -196,3 +198,14 @@
  --- which is name order when they come from `by_category`.
 -pub ranked(summaries: List[Summary]) -> List[Text] = []
 +pub ranked(summaries: List[Summary]) -> List[Text]
@@ -2584,7 +2607,7 @@ Give `ranked` its body, and print its result in `main`:
 ::::exercise
 Members pay 300 cents less for shipping. Write `member_discount(charge)`, and print a sixth line of the shipping report, for order 1047, with the charge of order 1044 at the members' price. The start package ends with:
 
-```una include="exercises/4/start/src/shipping.una#L116-L125" title="exercises/4/start/src/shipping.una"
+```una include="exercises/4/start/src/shipping.una#L120-L129" title="exercises/4/start/src/shipping.una"
 --- A promotion for members: 300 cents off the charge.
 pub member_discount(charge: Int) -> Int = charge
 
@@ -2609,12 +2632,12 @@ Give `member_discount` its body, and print order 1047 in `main`:
 ```diff include="exercises/4/start..exercises/4/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -78,2 +78,4 @@
+@@ -82,2 +82,4 @@
    show(1046, charge: members)
 +  const member = promoted(charge, promotion: member_discount)
 +  show(1047, charge: member)
  
-@@ -116,3 +118,3 @@
+@@ -120,3 +122,3 @@
  --- A promotion for members: 300 cents off the charge.
 -pub member_discount(charge: Int) -> Int = charge
 +pub member_discount(charge: Int) -> Int = charge - 300
@@ -2630,7 +2653,7 @@ Give `member_discount` its body, and print order 1047 in `main`:
 ::::exercise
 Write `both(first, second)`, which gives back a new promotion: `first`, then `second` on what `first` gives. The start package ends with:
 
-```una include="exercises/5/start/src/shipping.una#L116-L125" title="exercises/5/start/src/shipping.una"
+```una include="exercises/5/start/src/shipping.una#L120-L129" title="exercises/5/start/src/shipping.una"
 --- A promotion made of two: `first`, then `second` on what `first` gives.
 pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
 
@@ -2655,7 +2678,7 @@ Give back a lambda that applies both:
 ```diff include="exercises/5/start..exercises/5/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -116,3 +116,5 @@
+@@ -120,3 +120,5 @@
  --- A promotion made of two: `first`, then `second` on what `first` gives.
 -pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
 +pub both(first: fn(Int) -> Int,
