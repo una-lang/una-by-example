@@ -31,7 +31,7 @@ You will learn to:
 
 - name a package's edition in its manifest, and know what stays fixed for it;
 - recognize what edition `0.2` adds, and the diagnostics a construct of a later edition gives;
-- use edition `0.3`, a preview, and its stricter rules;
+- use the stricter rules of edition `0.3`, which `0.5` keeps;
 - move a package forward with `una check`, `una fix` and, to `ita.una`, `una migrate`;
 - lock a function's authority in the manifest, so that a change to it shows up in review.
 :::
@@ -259,9 +259,9 @@ An edition is either **stable** or a **preview**:
 | --- | --- | --- |
 | `0.1` | Stable | A later release does not change what it accepts or rejects, except to fix a soundness or security error |
 | `0.2` | Stable | The same promise |
-| `0.3` | Preview | It may still get stricter in a later release, never looser for the programs `0.2` can express |
-| `0.4` | Preview | It may change in a later release, never in silence: a construct that changes or leaves gives a diagnostic; described in `ita.una` ([section 19.5](#s19-5)) |
-| `0.5` | Preview | The same terms as `0.4`; also described in `ita.una`, and the edition of this chapter's program |
+| `0.3` | Preview | It may still get stricter in a later release, never looser for the programs `0.2` can express. Planned to become stable with `0.4` and `0.5`, then to retire, by a plan still to be published |
+| `0.4` | Preview | It may change in a later release, never in silence: a construct that changes or leaves gives a diagnostic; described in `ita.una` ([section 19.5](#s19-5)). Planned to retire as `0.3` is |
+| `0.5` | Preview | The same terms as `0.4`; also described in `ita.una`, and the edition of this chapter's program. The edition for new code |
 
 A package on a stable edition keeps its meaning in every release that serves the edition. For `0.1` and `0.2`, that is every release before the one that retires them (ADR 0140). After it, such a package moves to a later edition, or stays with an older release, which gets no more fixes.
 
@@ -753,19 +753,21 @@ Each diagnostic names its repair. U3025's repair deletes the clause, an exact ed
 - **The stable editions do not move.** Whatever happens to `0.3`, a release keeps what `0.1` and `0.2` accept and reject, except to fix a soundness or security error.
 
 > [!IMPORTANT]
-> A package that checks today on `0.3` may get a new obligation or a new error after an upgrade. Use `0.3` where its rules help, and rerun `una check .` and `una test .` after each upgrade.
+> A package that checks today on a preview, `0.3` to `0.5`, may get a new obligation or a new error after an upgrade. Rerun `una check .` and `una test .` after each upgrade.
 
-### When to choose `0.3`
+### What `0.3` adds, and where it lives on
+
+Edition `0.3` is where these rules first came, and every later edition has them: `0.4` and `0.5` are cumulative, so `0.5`, the edition for new code, has every construct and rule of `0.3` ([section 19.5](#s19-5)). The choice for a package is whether it wants these rules, a preview's, or must stay on a stable edition. `0.3` itself is planned to retire after the previews become stable ([Stable editions and previews](#stable-editions-and-previews)), so it is not the edition to start on.
 
 :::decide
 **Which to use:**
 
 | Your package… | Edition |
 | --- | --- |
-| Needs a condition on an operation, a locked contract, a boundary, a narrowed rebinding or units | `0.3` |
-| Should stay exactly as it is across upgrades | `0.2` |
-| Has failure handling you want the checker to keep honest | `0.3` |
-| Is maintained by a team that cannot react to a new error after an upgrade | `0.2` |
+| Needs a condition on an operation, a locked contract, a boundary, a narrowed rebinding or units | `0.5`, which has every rule of `0.3` |
+| Has failure handling you want the checker to keep honest | `0.5`, for the same reason |
+| Is on `0.2`, and must stay exactly as it is across upgrades | Keep `0.2`, a stable edition, until its planned retirement |
+| Is on `0.3` already | Plan its move to `0.5` ([section 19.5](#s19-5)): `0.3` is planned to retire |
 :::
 
 ### Check yourself: grams and kilograms
@@ -935,11 +937,12 @@ The table sums up which edition a package should name:
 
 | Your package… | Edition |
 | --- | --- |
-| Is stable code that you do not want to touch | Keep its edition: every release that lists it in `una --version` serves it |
-| Uses loops, maps or `together`, and should stay on a stable edition | `0.2`, until its planned retirement (ADR 0140) |
-| Needs a condition on an operation, a locked contract, a boundary, a narrowed rebinding or units | `0.3`, the preview |
-| Needs another package, or the constructs of long-running programs | `0.4` or `0.5`, the previews, with `ita.una` ([section 19.5](#s19-5)) |
-| Is new | `0.5`, the newest preview: `0.1` and `0.2` are planned to retire (ADR 0140) |
+| Is on `0.1` or `0.2`, and is code you do not want to touch | Keep its edition until its planned retirement |
+| Uses loops, maps or `together`, and should stay on a stable edition | `0.2`, until its planned retirement |
+| Needs a condition on an operation, a locked contract, a boundary, a narrowed rebinding or units | `0.5`, the newest preview, which has every rule of `0.3` |
+| Needs another package, or the constructs of long-running programs | `0.5`, with `ita.una` ([section 19.5](#s19-5)) |
+| Is on `0.3` or `0.4` | Move it to `0.5`: both are planned to retire after the previews become stable |
+| Is new | `0.5`, the newest edition: `0.1` and `0.2` are planned to retire, and so are `0.3` and `0.4` |
 :::
 
 ### Check yourself: a parameter named `take`, moved
@@ -1975,7 +1978,7 @@ As the agent reads it:
 - A release that serves a stable edition keeps what it accepts and rejects, except for soundness or security fixes. `0.1` and `0.2` are planned to retire (ADR 0140).
 - `0.2` adds loops, `let edit`, `edit`, `take`, `together`, maps and JSON, makes `old` a keyword, reserves `weak`.
 - `0.3` adds conditions on operations, narrowed rebindings, locked contracts, boundaries, units, refined type arguments and `test` (`example` is U0103; `una fix .` rewrites it), and rejects dead failure handling.
-- `0.3` to `0.5` are previews; `0.4` and `0.5` use `ita.una` and `ita.lock`; `una migrate` reaches `0.4`.
+- `0.3` to `0.5` are previews; new code: `0.5`. `ita.una` from `0.4`; `una migrate` reaches it.
 - `0.5` writes `let` as `const` or `var` (U7007, which `una fix .` rewrites).
 - To move: change the edition; run `una check .` and `una fix .`, repair by hand, then `una test .`.
 - A word that is a construct of a later edition gets no rename: change the edition.
