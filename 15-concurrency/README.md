@@ -455,8 +455,7 @@ pub main() -> Unit
   const north = empty_map().with(key: "LAMP-01", value: 4)
   const rough = estimate("LAMP-01") with @north = shelves(north), @south = offline("south")
   @console.print("estimate: {rough}")
-  const exact = total("LAMP-01") with @north = shelves(north), @south = offline("south")
-    if error use -1
+  const exact = attempt total("LAMP-01") with @north = shelves(north), @south = offline("south")
   @console.print("total: {exact}")
 ```
 
@@ -465,10 +464,10 @@ What does `una run .` print?
 :::answer Show the answer
 ```text include="steps/06-estimate/expected/output.txt"
 estimate: 4
-total: -1
+total: Err(Offline("south"))
 ```
 
-In `estimate`, each branch handles its own failure, so the south branch gives 0 and the block ends normally: 4 + 0. In `total`, the south branch passes its failure on, so the block fails, `total` fails with it, and the clause of `main`, `if error use -1`, gives -1. Running the branches at the same time changes neither answer.
+In `estimate`, each branch handles its own failure, so the south branch gives 0 and the block ends normally: 4 + 0. In `total`, the south branch passes its failure on, so the block fails, `total` fails with it, and `main` keeps that failure with `attempt` ([section 7.4](/learn/failure/#s7-4)): `Err(Offline("south"))` names the warehouse that did not answer. Running the branches at the same time changes neither answer.
 :::
 
 ## 15.2 Building a list at the same time: `together for`
@@ -506,13 +505,14 @@ last_days(weeks: Int) -> List[Int]
   together for week in 1..weeks
     week * 7
 
---- A body of several lines: its last line is the task's value.
-sizes(skus: List[Text]) -> List[Text]
+--- A body of several lines, the sale price of each price at 15 percent off: its last line is
+--- the task's value.
+sale_prices(prices: List[Int]) -> List[Text]
 =
-  together for sku in skus
-    const size = sku.len
-    const word = if size == 1 then "character" else "characters"
-    "{sku}: {size} {word}"
+  together for cents in prices
+    const off = cents * 15 / 100
+    const sale = cents - off
+    "{sale} cents, {off} off"
 
 --- A `together for` inside a `together for`: the label of each SKU of each order.
 order_labels(orders: List[List[Text]]) -> List[List[Text]]
@@ -528,7 +528,7 @@ pub main() -> Unit
   @console.print("{labels([])}")
   @console.print("{last_days(3)}")
   @console.print("{last_days(0)}")
-  @console.print("{sizes(skus)}")
+  @console.print("{sale_prices([1_990, 15_900, 4_500])}")
   const lamps = ["LAMP-01"]
   const desks = ["DESK-02", "DESK-05"]
   @console.print("{order_labels([lamps, desks])}")
@@ -545,7 +545,7 @@ pub main() -> Unit
 []
 [7, 14, 21]
 []
-["LAMP-01: 7 characters", "DESK-02: 7 characters", "RUG-07: 6 characters"]
+["1692 cents, 298 off", "13515 cents, 2385 off", "3825 cents, 675 off"]
 [["label LAMP-01"], ["label DESK-02", "label DESK-05"]]
 ["shelf DESK-02", "shelf DESK-05"]
 ```
@@ -560,14 +560,14 @@ pub main() -> Unit
 
 #### A body of several lines
 
-The body of `sizes` has three lines. The first two are `const` lines of the task's own, and the last line is the task's value. A name made in the body is the task's own: each task has its own `size` and its own `word`.
+The body of `sale_prices` has three lines. The first two are `const` lines of the task's own, and the last line is the task's value. A name made in the body is the task's own: each task has its own `off` and its own `sale`.
 
 #### Where it stands: after `const`, as the last line, or in an assignment
 
 `together for` gives a value, so it stands where a value goes:
 
 - after `const`, as in `labels`: `const made = together for sku in skus`, or after `var`;
-- as the last line of a body, as in `last_days` and `sizes`, where it is the function's result;
+- as the last line of a body, as in `last_days` and `sale_prices`, where it is the function's result;
 - after `=` in an assignment to a `var` name ([chapter 9](/learn/loops/#s9-2)), as `shelf = together for sku in desks` in `main`.
 
 #### One inside another
@@ -914,19 +914,19 @@ What the record cannot fix is the moment each effect reaches the outside world. 
 ```una include="steps/14-printing-tasks/src/announce.una" title="steps/14-printing-tasks/src/announce.una" verified="check, run"
 module announce
 
---- Prints a line for each SKU from its own task, and gives back the length of each SKU.
-announce(skus: List[Text]) -> List[Int]
+--- Prints a line for each SKU from its own task, and gives back the shelf label of each SKU.
+announce(skus: List[Text]) -> List[Text]
   uses @console: Console[print]
 =
   together for sku in skus
     @console.print("checking {sku}")
-    sku.len
+    "label {sku}"
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const lengths = announce(["LAMP-01", "RUG-07", "DESK-02"])
-  @console.print("lengths: {lengths}")
+  const labels = announce(["LAMP-01", "RUG-07", "DESK-02"])
+  @console.print("labels: {labels}")
 ```
 
 `una run .` prints:
@@ -935,10 +935,10 @@ pub main() -> Unit
 checking LAMP-01
 checking RUG-07
 checking DESK-02
-lengths: [7, 6, 7]
+labels: ["label LAMP-01", "label RUG-07", "label DESK-02"]
 ```
 
-`una run` gives the lines in task order every time, for the reason of [The interpreter and an executable](#the-interpreter-and-an-executable). But tasks that run at the same time may print in any order: a program built into an executable may print `checking RUG-07` first. Each task's own lines keep their order, and the result, `lengths: [7, 6, 7]`, is always the same. When the order of the lines matters, print after the block, from the results, as every other program of this chapter does.
+`una run` gives the lines in task order every time, for the reason of [The interpreter and an executable](#the-interpreter-and-an-executable). But tasks that run at the same time may print in any order: a program built into an executable may print `checking RUG-07` first. Each task's own lines keep their order, and the result, the list of labels in the order of the SKUs, is always the same. When the order of the lines matters, print after the block, from the results, as every other program of this chapter does.
 
 ### The interpreter and an executable
 

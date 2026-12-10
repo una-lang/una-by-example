@@ -457,21 +457,21 @@ The step tries each operator on 7 units packed 2 to a box:
   @console.print("{units + per_box}, {units - per_box} and {units * per_box}")
   @console.print("{units / per_box} full boxes, {units mod per_box} unit left over")
   @console.print("{-units} and {per_box - units}")
-  @console.print("{2 + 3 * 4} and {(2 + 3) * 4}")
-  @console.print("{20 - 6 - 4} and {20 - (6 - 4)}")
-  @console.print("{1_000_000 * 1_000_000}")
+  @console.print("{units + 5 * per_box} after 5 boxes arrive, {(units + per_box - 1) / per_box} boxes to pack them")
+  @console.print("{units - 2 - 3} left after sales of 2 and 3")
+  @console.print("{30_000_000_000_000 * 100} cents in 30 trillion units of money")
 ```
 
 ```text include="steps/10-operators/expected/output.txt#L1-L6"
 9, 5 and 14
 3 full boxes, 1 unit left over
 -7 and -5
-14 and 20
-10 and 18
-1000000000000
+17 after 5 boxes arrive, 4 boxes to pack them
+2 left after sales of 2 and 3
+3000000000000000 cents in 30 trillion units of money
 ```
 
-`7 / 2` gives 3 full boxes and drops the half, and `7 mod 2` gives the 1 unit left over. `20 - (6 - 4)` computes the parentheses first: 20 − 2 is 18. `1_000_000 * 1_000_000` is exact, with all its zeros.
+`7 / 2` gives 3 full boxes and drops the half, and `7 mod 2` gives the 1 unit left over. In `units + 5 * per_box`, the multiplication comes first: 7 + 10 is 17. `(units + per_box - 1) / per_box` computes the parentheses first: 8 / 2 is 4, the boxes that hold all 7 units, the last one half full. `units - 2 - 3` goes from left to right: 7 − 2 is 5, then 5 − 3 is 2. `30_000_000_000_000 * 100` is exact, with all its zeros.
 
 ### Money as `Int` cents
 
@@ -493,15 +493,17 @@ pub main() -> Unit
   @console.print("15% off: {discount} cents off, {order - discount} to pay")
   const refund = -1_205
   @console.print("refund: {refund / 100} and {refund mod 100}")
-  const past_64_bits = 9_223_372_036_854_775_807 + 1
-  @console.print("no overflow: {past_64_bits}")
+  const year_cents = 10_000_000_000
+  const rate = 1_234_567_890
+  const converted = year_cents * rate
+  @console.print("converted: {converted / 1_000_000_000} cents, by way of {converted}")
 ```
 
 1. **`const order = 2 * lamp + rug`.** Multiplication first, then addition: 2 lamps at 1990 cents and a rug at 4500.
 2. **`order / 100` and `order mod 100`.** Division of two `Int` values gives a whole number and drops the remainder; `mod` gives the remainder. Together they split cents into whole units of money and cents.
 3. **`order * 15 / 100`.** A percentage. Multiply first, then divide, so that nothing is dropped before the division.
 4. **`refund / 100` and `refund mod 100`.** Division of a negative amount.
-5. **`9_223_372_036_854_775_807 + 1`.** The largest value that many languages can hold in a whole number, plus one.
+5. **`year_cents * rate`.** A year of sales, 10_000_000_000 cents, converted to another currency at the rate 1.234567890, kept as a whole number of billionths, `1_234_567_890`. The product is divided by 1_000_000_000 to give cents again.
 :::
 
 `una run .` prints:
@@ -510,7 +512,7 @@ pub main() -> Unit
 order: 8480 cents, or 84 units and 80 cents
 15% off: 1272 cents off, 7208 to pay
 refund: -13 and 95
-no overflow: 9223372036854775808
+converted: 12345678900 cents, by way of 12345678900000000000
 ```
 
 The discount is 15 percent of 8480 cents, 1272: the exact value is 1272.0, so nothing is dropped. Where a percentage does not come out whole, `/` drops the fraction, and so rounds down. The refund line is the subject of [Euclidean division](#euclidean-division).
@@ -555,7 +557,7 @@ the count is off by 3
 
 #### No 64-bit limit
 
-The last line of `prices` shows that `Int` has no 64-bit limit: the sum is exact. Many languages store whole numbers in 64 **bits**, binary digits, and a sum past the largest 64-bit value wraps around to a large negative number, or stops the program. In Una it is just a larger number.
+The last line of `prices` shows that `Int` has no 64-bit limit: the product is exact. Many languages store whole numbers in 64 **bits**, binary digits, whose largest value is 9_223_372_036_854_775_807, and a result past it wraps around to a large negative number, or stops the program. The product `year_cents * rate`, 12_345_678_900_000_000_000, is past it, so there the conversion would print a wrong amount. In Una it is just a larger number, and the division after it gives the right cents.
 
 #### Euclidean division
 
@@ -650,10 +652,10 @@ The step `arithmetic` ends with two more lines:
 
 ```una include="steps/10-operators/src/arithmetic.una#L15-L16" title="steps/10-operators/src/arithmetic.una"
   @console.print("{1990 * 3 / 100}")
-  @console.print("{-7 / 2} and {-7 mod 2}")
+  @console.print("{-units / per_box} and {-units mod per_box}")
 ```
 
-What do they print? The first is three units at 19.90, in whole units of money.
+What do they print? The first is three units at 19.90, in whole units of money. The second divides a shortage of 7 units, `-units`, into boxes of 2.
 
 :::answer Show the answer
 ```text include="steps/10-operators/expected/output.txt#L7-L8"
@@ -661,7 +663,7 @@ What do they print? The first is three units at 19.90, in whole units of money.
 -4 and 1
 ```
 
-`1990 * 3` is 5970, and `/ 100` drops the remainder: 59. In `-7 / 2`, the minus sign comes first, and Euclidean division keeps the remainder at 0 or above: −4 × 2 is −8, and −7 − (−8) is 1. So the quotient is −4 and the remainder 1.
+`1990 * 3` is 5970, and `/ 100` drops the remainder: 59. In `-units / per_box`, the minus sign comes first, so it is −7 divided by 2, and Euclidean division keeps the remainder at 0 or above: −4 × 2 is −8, and −7 − (−8) is 1. So the quotient is −4 and the remainder 1.
 :::
 
 ## 2.3 Fixed-width integers
@@ -745,9 +747,9 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const copies: U8 = 200
-  const offset: I8 = -128
-  const largest: U64 = 18_446_744_073_709_551_615
-  @console.print("{copies}, {offset} and {largest}")
+  const freezer: I8 = -18
+  const scans: U64 = 5_000_000_000
+  @console.print("{copies}, {freezer} and {scans}")
   @console.print("{copies.to_int() + 100} as an Int")
   @console.print("{copies.wrapping_add(by: 100)} wrapped, {copies.saturating_add(by: 100)} saturated")
   const count = 42
@@ -755,13 +757,13 @@ pub main() -> Unit
 ```
 
 ```text include="steps/17-widths/expected/output.txt#L1-L4"
-200, -128 and 18446744073709551615
+200, -18 and 5000000000
 300 as an Int
 44 wrapped, 255 saturated
 42 as a U8
 ```
 
-`copies.to_int() + 100` is an `Int`, so 300 is fine. In a `U8`, 200 + 100 wraps around to 44, since 300 − 256 is 44, or saturates at 255. `count.to_u8()` narrows the `Int` 42: the verifier knows that `count` is 42, so it proves that it fits.
+`freezer` is a freezer's temperature in degrees Celsius, which a sensor reports as one signed byte, and `scans` is a scanner's count of scans since it was installed, past the 4294967295 that a `U32` holds. `copies.to_int() + 100` is an `Int`, so 300 is fine. In a `U8`, 200 + 100 wraps around to 44, since 300 − 256 is 44, or saturates at 255. `count.to_u8()` narrows the `Int` 42: the verifier knows that `count` is 42, so it proves that it fits.
 
 ### Label copies as one byte: `U8`
 
@@ -823,7 +825,7 @@ A literal that does not fit its type is refused before any proof. Write `300` fo
    │                       ╰─── the literal `300` does not fit `U8`, which holds `0` to `255`
 ```
 
-The message gives the range of the type, so you can see why: a `U8` holds 0 to 255. A minus sign with its literal counts as one literal, so `-128` fits an `I8`.
+The message gives the range of the type, so you can see why: a `U8` holds 0 to 255. A minus sign with its literal counts as one literal, so `-18` fits an `I8`, and so does `-128`, the smallest `I8`.
 
 #### Types do not mix
 

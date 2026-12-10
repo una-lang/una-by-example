@@ -477,13 +477,21 @@ A failure path is behavior, as much as a returned value is. A coupon code that d
 
 ### Why every failure path needs a test
 
-Here is a coupon function where an unknown code takes nothing off, instead of failing, and its one test:
+Here is a coupon function where an unknown code takes nothing off, instead of failing, and its one test. The codes the store accepts are a map ([section 10.4](/learn/collections/#s10-4)), and `or_else(default: 0)` gives 0 for a code the map does not hold:
 
 ```una include="steps/08-happy-only/src/coupons.una" title="steps/08-happy-only/src/coupons.una" verified="check, run, test"
 module coupons
 
+--- The coupon codes the store accepts, each with the percent it takes off.
+codes() -> Map[Text, Int]
+=
+  var percents: Map[Text, Int] = empty_map()
+  edit percents.set(key: "SPRING10", value: 10)
+  edit percents.set(key: "VIP25", value: 25)
+  percents
+
 --- The percent that a coupon code takes off. An unknown code takes nothing off.
-pub percent_off(code: Text) -> Int = if code == "SPRING10" then 10 else if code == "VIP25" then 25 else 0
+pub percent_off(code: Text) -> Int = codes().get(key: code).or_else(default: 0)
 
 --- The price of a cart after a coupon, in cents.
 pub apply_coupon(code: Text, cents: Int) -> Int = cents - cents * percent_off(code) / 100
@@ -535,11 +543,20 @@ module coupons
 --- Why a coupon was not accepted.
 pub kind CouponError = Unknown(code: Text) | BelowMinimum(minimum: Int)
 
+--- The coupon codes the store accepts, each with the percent it takes off.
+codes() -> Map[Text, Int]
+=
+  var percents: Map[Text, Int] = empty_map()
+  edit percents.set(key: "SPRING10", value: 10)
+  edit percents.set(key: "VIP25", value: 25)
+  percents
+
 --- The percent that a coupon code takes off.
 pub percent_off(code: Text) -> Int
   fails CouponError
 =
-  if code == "SPRING10" then 10 else if code == "VIP25" then 25 else fail Unknown(code)
+  codes().get(key: code)
+    if none fail Unknown(code)
 
 --- The price of a cart after a coupon, in cents. A coupon needs a cart of at least 20.00.
 pub apply_coupon(code: Text, cents: Int) -> Int
@@ -576,10 +593,11 @@ test "the code is checked before the amount"
   expect fails Unknown
 ```
 
-1. **`expect result == 4500`.** The happy path: 10 percent off 50.00.
-2. **`expect fails Unknown`.** `apply_coupon` fails with `CouponError`, and `Unknown` is one of its variants. You name the variant only, without its fields.
-3. **`"a small cart is BelowMinimum, even with a good code"`.** The second failure path gets its own test.
-4. **`"the code is checked before the amount"`.** When both inputs are wrong, the order of the checks decides which failure the caller sees. A test pins that order down, so a later edit that swaps the checks fails a test.
+1. **`if none fail Unknown(code)`.** A code the map does not hold is now a failure, with the code it was given ([section 7.3](/learn/failure/#s7-3)).
+2. **`expect result == 4500`.** The happy path: 10 percent off 50.00.
+3. **`expect fails Unknown`.** `apply_coupon` fails with `CouponError`, and `Unknown` is one of its variants. You name the variant only, without its fields.
+4. **`"a small cart is BelowMinimum, even with a good code"`.** The second failure path gets its own test.
+5. **`"the code is checked before the amount"`.** When both inputs are wrong, the order of the checks decides which failure the caller sees. A test pins that order down, so a later edit that swaps the checks fails a test.
 :::
 
 ```text include="steps/09-failures/expected/commands/test.txt"
@@ -598,7 +616,7 @@ test coupons "the code is checked before the amount" ... ok
 
 The expectations of a test are checked in order, and the first that does not hold fails it. Two mistakes are common. Here are both, written on purpose:
 
-```una include="steps/10-misread/src/coupons.una#L30-L36" title="steps/10-misread/src/coupons.una"
+```una include="steps/10-misread/src/coupons.una#L39-L45" title="steps/10-misread/src/coupons.una"
 test "SPRING10 on 50.00 is refused"
   do apply_coupon("SPRING10", cents: 5000)
   expect fails BelowMinimum
@@ -611,10 +629,10 @@ test "WINTER5 takes 5 percent off"
 ```text include="steps/10-misread/expected/commands/test.txt"
 $ una test .
 test coupons "SPRING10 on 50.00 is refused" ... FAILED
-  src/coupons.una:32: expect fails BelowMinimum
+  src/coupons.una:41: expect fails BelowMinimum
   the `do` line completed with `4500`
 test coupons "WINTER5 takes 5 percent off" ... FAILED
-  src/coupons.una:36: expect result == 4750
+  src/coupons.una:45: expect result == 4750
   the `do` line failed with `Unknown("WINTER5")`, so `result` has no value
 
 2 tests: 0 passed, 2 failed
@@ -635,7 +653,7 @@ A `do` line may nest several calls, and more than one of them may fail or use a 
 
 A `do` line takes no handling clause. Handle the unknown code on the `do` line of a new test, as a statement elsewhere would:
 
-```una include="steps/11-clause-on-do/src/coupons.una#L46-L49" title="steps/11-clause-on-do/src/coupons.una"
+```una include="steps/11-clause-on-do/src/coupons.una#L55-L58" title="steps/11-clause-on-do/src/coupons.una"
 test "an unknown code, handled on the do line"
   do apply_coupon("WINTER5", cents: 5000)
     if error use 0
@@ -648,7 +666,7 @@ test "an unknown code, handled on the do line"
 
 The test ends at the `do` line, so Una expects an `expect` line where the clause stands. To look at the failure as a value instead, put `attempt` in front of the call ([section 7.4](/learn/failure/#s7-4)). The `do` line then gives a `Result`, `Err` for a failure, and an `expect` line can test its variant with `is`:
 
-```una include="steps/12-attempt-on-do/src/coupons.una#L46-L48" title="steps/12-attempt-on-do/src/coupons.una"
+```una include="steps/12-attempt-on-do/src/coupons.una#L55-L57" title="steps/12-attempt-on-do/src/coupons.una"
 test "an unknown code, kept as a value"
   do attempt apply_coupon("WINTER5", cents: 5000)
   expect result is Err
@@ -679,7 +697,7 @@ Prefer `expect fails Unknown`: it names the variant and reads as the rule. Use `
 
 A new test, at the end of the coupon step:
 
-```una include="steps/13-wrong-order/src/coupons.una#L46-L48" title="steps/13-wrong-order/src/coupons.una"
+```una include="steps/13-wrong-order/src/coupons.una#L55-L57" title="steps/13-wrong-order/src/coupons.una"
 test "a small cart with a lowercase code is BelowMinimum"
   do apply_coupon("vip25", cents: 1500)
   expect fails BelowMinimum
@@ -692,7 +710,7 @@ No:
 
 ```text include="steps/13-wrong-order/expected/commands/test.txt#L6-L8"
 test coupons "a small cart with a lowercase code is BelowMinimum" ... FAILED
-  src/coupons.una:48: expect fails BelowMinimum
+  src/coupons.una:57: expect fails BelowMinimum
   the `do` line failed with `Unknown("vip25")`
 ```
 

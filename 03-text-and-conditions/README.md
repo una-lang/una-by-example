@@ -696,10 +696,12 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const units = 3
+  const domestic = true
+  const gift = false
   @console.print("{units == 3} {units != 3} {units < 3} {units <= 3} {units > 3} {units >= 3}")
-  @console.print("{true and true} {true and false} {false and false}")
-  @console.print("{true or false} {false or false}")
-  @console.print("{not true} {not false}")
+  @console.print("{domestic and units > 0} {domestic and gift} {gift and units > 5}")
+  @console.print("{domestic or gift} {gift or units > 5}")
+  @console.print("{not domestic} {not gift}")
   @console.print("{in_stock(units)} {in_stock(0)} {not in_stock(0)}")
   const few = units < 5
   @console.print("few left: {few}")
@@ -743,7 +745,7 @@ Three operators join conditions into larger ones:
 - `a or b` is `true` when at least one of them is `true`;
 - `not a` is `true` when `a` is `false`, and `false` when `a` is `true`.
 
-`units > 1 and units < 5` asks whether `units` lies between the two: 3 does, so it is `true`. `units < 1 or units > 5` asks whether it lies outside them, and gives `false`. Una has one more such operator, `implies`, used mostly in the contracts of [chapter 5](/learn/contracts/).
+In the second to fourth lines, `domestic` says that a parcel goes to an address in the country, and `gift` that it is wrapped as a gift: `domestic and gift` is `false`, since the parcel is not a gift, and `domestic or gift` is `true`. `units > 1 and units < 5` asks whether `units` lies between the two: 3 does, so it is `true`. `units < 1 or units > 5` asks whether it lies outside them, and gives `false`. Una has one more such operator, `implies`, used mostly in the contracts of [chapter 5](/learn/contracts/).
 
 #### A function that answers a question
 
@@ -991,8 +993,8 @@ module choices
 --- Whether a parcel counts as heavy: an `if` as a function's whole body.
 weight_class(grams: Int) -> Text = if grams > 2_000 then "heavy" else "light"
 
---- The name of a shipping zone: an `else if` chain.
-zone_name(zone: Int) -> Text = if zone == 1 then "home" else if zone == 2 then "neighbors" else "world"
+--- How soon a parcel arrives, by how far it travels: an `else if` chain.
+delivery_time(km: Int) -> Text = if km <= 10 then "same day" else if km <= 300 then "next day" else "three days"
 
 --- The handling fee of an order: an `if` in parentheses, as one part of a sum.
 handling(goods: Int) -> Int = 190 + (if goods >= 10_000 then 0 else 300)
@@ -1013,7 +1015,7 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   @console.print("{weight_class(2_300)}, {weight_class(800)}")
-  @console.print("{zone_name(1)}, {zone_name(2)}, {zone_name(7)}")
+  @console.print("{delivery_time(4)}, {delivery_time(120)}, {delivery_time(900)}")
   @console.print("{handling(4_500)}, {handling(12_000)}")
   @console.print("{box_for(800)}; {box_for(3_200)}; {box_for(9_000)}")
   const units = 1
@@ -1024,7 +1026,7 @@ pub main() -> Unit
 
 ```text include="steps/27-if-forms/expected/output.txt"
 heavy, light
-home, neighbors, world
+same day, next day, three days
 490, 190
 small box; medium box for 4 kg; large box
 1 unit
@@ -1037,7 +1039,7 @@ a regular order
 
 #### More than two cases: `else if`
 
-The value after `else` may be another `if`. `if zone == 1 then "home" else if zone == 2 then "neighbors" else "world"` tries the conditions in order, and the first that holds gives the value. The last `else` takes every case that no condition took, here every zone but 1 and 2.
+The value after `else` may be another `if`. `if km <= 10 then "same day" else if km <= 300 then "next day" else "three days"` tries the conditions in order, and the first that holds gives the value. The last `else` takes every case that no condition took, here every distance above 300 km. A chain fits thresholds in order, as here, where each condition takes the distances the one before it left. To pick a name or a number for each of many codes, a table fits better than a chain: [chapter 10](/learn/collections/) shows one.
 
 #### As part of a larger expression: in parentheses
 
@@ -1246,13 +1248,11 @@ Each stock level now gets the sentence that fits it, and the rule for each case 
 
 ### Check yourself: `if`
 
-`wrap_fee` prices gift wrapping:
+`wrap_fee` prices gift wrapping, and caps the fee with `min` ([section 2.2](/learn/numbers/#s2-2)):
 
 ```una include="steps/34-if-check/src/wrapping.una#wrap_fee" title="src/wrapping.una"
 --- The gift-wrapping fee of an order: nothing without a gift, 150 cents a unit, 500 at most.
-wrap_fee(units: Int,
-  gift: Bool
-) -> Int = if not gift then 0 else if units > 3 then 500 else 150 * units
+wrap_fee(units: Int, gift: Bool) -> Int = if gift then min(150 * units, b: 500) else 0
 ```
 
 `main` prints `wrap_fee(2, gift: true)`, `wrap_fee(5, gift: true)` and `wrap_fee(5, gift: false)`, separated by commas. Predict the line.
@@ -1262,7 +1262,7 @@ wrap_fee(units: Int,
 300, 500, 0
 ```
 
-2 units as a gift take the last branch, 150 × 2 = 300. 5 units as a gift pass the second condition, `units > 3`, and pay the most, 500. Without a gift, the first condition, `not gift`, holds, and the other branches are never worked out.
+2 units as a gift cost 150 × 2 = 300, below the cap, so `min` gives 300. 5 units as a gift would cost 750, and `min` caps them at 500. Without a gift, the condition is `false`, the `else` branch gives 0, and the `then` branch is never worked out.
 :::
 
 ## 3.5 Day-to-day: shelf labels

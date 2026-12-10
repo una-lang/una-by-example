@@ -9,10 +9,10 @@ test shipping "a promotion never raises the charge" ... ok
 test shipping "a promotion never makes the charge negative" ... ok
 test shipping "a free order says so" ... ok
 test shipping "half off twice is a quarter, rounded up each time" ... FAILED
-  src/shipping.una:121: expect result == 773
+  src/shipping.una:119: expect result == 773
   it is false, with `result` = `1545`
 test shipping "the second promotion applies to what the first gives" ... FAILED
-  src/shipping.una:125: expect result == 1_245
+  src/shipping.una:123: expect result == 1_245
   it is false, with `result` = `1545`
 
 11 tests: 9 passed, 2 failed

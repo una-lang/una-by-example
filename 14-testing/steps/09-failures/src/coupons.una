@@ -3,11 +3,20 @@ module coupons
 --- Why a coupon was not accepted.
 pub kind CouponError = Unknown(code: Text) | BelowMinimum(minimum: Int)
 
+--- The coupon codes the store accepts, each with the percent it takes off.
+codes() -> Map[Text, Int]
+=
+  var percents: Map[Text, Int] = empty_map()
+  edit percents.set(key: "SPRING10", value: 10)
+  edit percents.set(key: "VIP25", value: 25)
+  percents
+
 --- The percent that a coupon code takes off.
 pub percent_off(code: Text) -> Int
   fails CouponError
 =
-  if code == "SPRING10" then 10 else if code == "VIP25" then 25 else fail Unknown(code)
+  codes().get(key: code)
+    if none fail Unknown(code)
 
 --- The price of a cart after a coupon, in cents. A coupon needs a cart of at least 20.00.
 pub apply_coupon(code: Text, cents: Int) -> Int
