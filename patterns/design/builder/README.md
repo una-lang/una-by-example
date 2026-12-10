@@ -53,8 +53,8 @@ pub kind Draft
   title: Text
   start: Int
   finish: Int
-  seats: Int
-  guests: Int
+  seats: Nat
+  guests: Nat
 
 --- A meeting that can be put on the calendar: it has a title, it ends after it starts, within one
 --- day, and everyone invited has a seat.
@@ -91,35 +91,32 @@ pub kind Draft
   title: Text
   start: Int
   finish: Int
-  seats: Int
-  guests: Int
+  seats: Nat
+  guests: Nat
 
 --- A meeting that can be put on the calendar: it has a title, it ends after it starts, within one
 --- day, and everyone invited has a seat.
 pub kind Meeting = Draft where it.title.len >= 1 and 0 <= it.start and it.start < it.finish and it.finish <= 24 and it.guests <= it.seats
 
 --- Why a draft cannot be booked yet.
-pub kind BookingError = NoTitle | BadHours(start: Int, finish: Int) | Full(seats: Int, guests: Int)
+pub kind BookingError = NoTitle | BadHours(start: Int, finish: Int) | Full(seats: Nat, guests: Nat)
 
 --- A draft with a title and nothing else.
 pub draft(title: Text) -> Draft = Draft(title: title, start: 0, finish: 0, seats: 0, guests: 0)
 
 --- Sets the hours.
 pub hours(edit draft: Draft, start: Int, finish: Int) -> Unit
-  ensures draft.start == start and draft.finish == finish
 =
   draft.start = start
   draft.finish = finish
 
 --- Picks a room by its number of seats.
-pub room(edit draft: Draft, seats: Int) -> Unit
-  ensures draft.seats == seats
+pub room(edit draft: Draft, seats: Nat) -> Unit
 =
   draft.seats = seats
 
 --- Invites one more person.
 pub invite(edit draft: Draft) -> Unit
-  ensures draft.guests == old(draft).guests + 1
 =
   draft.guests = draft.guests + 1
 
@@ -219,7 +216,7 @@ test "a meeting is at least an hour long"
 
 Three things to read in it:
 
-- `planning` builds a draft in a `var`, the binding that can change, with one call for each step. Everything else is a `const`. Each step says what it changes in its `ensures`, with `old(draft)` for the value before.
+- `planning` builds a draft in a `var`, the binding that can change, with one call for each step. Everything else is a `const`. Each step is one assignment, so it has no `ensures`: one would only repeat its body.
 - `length` subtracts two hours and promises at least 1, with no check in its body. The fact it needs comes with its parameter's kind.
 - `book_copy` exists because `take` ends a binding. A caller that wants to keep its draft books a copy of it, and the tests call that.
 
@@ -241,7 +238,8 @@ test booking "a meeting is at least an hour long" ... ok
 | --- | --- | --- |
 | Every `Meeting` has a title, ends after it starts within one day, and seats its guests | proven | The condition of the kind, at each place a value enters it. |
 | A meeting lasts at least one hour | proven | The `ensures` of `length`, from the kind of its parameter. |
-| Each step sets what its header says | proven | The `ensures` of `hours`, `room` and `invite`. |
+| Each step sets the field it names, and no other | by construction | Each step is one or two assignments to the fields it names. |
+| A room never has fewer than 0 seats, and a meeting never fewer than 0 guests | proven | `seats` and `guests` are `Nat`, and each assignment proves it. |
 | A booked draft is not used again | proven | `take`: a later use of the binding is refused. |
 | The planning meeting is booked, and a crowded one is not | tested | Four tests, for the drafts they name. |
 
@@ -250,7 +248,7 @@ Hand a draft to a function that needs a meeting, and the package is refused, tho
 ```diff include="program..refused/1:src/booking.una"
 --- a/src/booking.una
 +++ b/src/booking.una
-@@ -99,7 +99,7 @@
+@@ -96,7 +96,7 @@
    uses @console: Console[print]
  =
    const ready = planning()
@@ -262,8 +260,8 @@ Hand a draft to a function that needs a meeting, and the package is refused, tho
 ```
 
 ```text include="refused/1/expected/diagnostics.txt"
-error U5001 at src/booking.una:102:23: refinement `ready.title.len >= 1 and 0 <= ready.start and ready.start < ready.finish and ready.finish <= 24 and ready.guests <= ready.seats` is refuted
-  counterexample: ready = "Draft#0", ready.finish = 25, ready.guests = 0, ready.seats = -1, ready.start = -1, ready.title = "Text#0", ready.title.len = 0
+error U5001 at src/booking.una:99:23: refinement `ready.title.len >= 1 and 0 <= ready.start and ready.start < ready.finish and ready.finish <= 24 and ready.guests <= ready.seats` is refuted
+  counterexample: ready = "Draft#0", ready.finish = 25, ready.guests = 1, ready.seats = 0, ready.start = -1, ready.title = "Text#0", ready.title.len = 0
 ```
 
 `planning` promises nothing about the draft it returns, so the verifier assumes nothing, and shows a draft that breaks the condition. The answer is [U5001](/docs/errors/U5001/). Change a draft after booking it, and the answer is [U2017](/docs/errors/U2017/):
@@ -271,7 +269,7 @@ error U5001 at src/booking.una:102:23: refinement `ready.title.len >= 1 and 0 <=
 ```diff include="program..refused/2:src/booking.una"
 --- a/src/booking.una
 +++ b/src/booking.una
-@@ -83,9 +83,11 @@
+@@ -80,9 +80,11 @@
  pub book_copy(draft: Draft) -> Meeting
    fails BookingError
  =
@@ -289,13 +287,13 @@ error U5001 at src/booking.una:102:23: refinement `ready.title.len >= 1 and 0 <=
 
 ```text include="refused/2/expected/rendered.txt"
 [U2017] Error: `copy` was passed by `take`, so it cannot be used afterwards
-    ╭─[ src/booking.una:89:15 ]
+    ╭─[ src/booking.una:86:15 ]
     │
- 87 │   const meeting = book(take copy)
+ 84 │   const meeting = book(take copy)
     │                             ──┬─
     │                               ╰─── passed by `take` here
     │
- 89 │   invite(edit copy)
+ 86 │   invite(edit copy)
     │               ──┬─
     │                 ╰─── `copy` was passed by `take`, so it cannot be used afterwards
     │

@@ -1,2 +1,2 @@
-error U5001 at src/shipping.una:32:5: precondition `pounds >= 1` of this call is refuted
-  counterexample: grams = 0, pounds = 0
+error U5001 at src/shipping.una:33:3: postcondition of `billed_pounds` is refuted
+  counterexample: grams = 0, result = 0
