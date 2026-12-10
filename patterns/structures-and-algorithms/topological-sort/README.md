@@ -46,7 +46,7 @@ Most versions loop while a step is ready; this one takes exactly one turn per st
 
 The cycle is not a special value hidden in the result. It is a failure, declared in the header with `fails`, and the header also promises that a plan that comes back holds one entry per step:
 
-```una include="program/src/build.una#Planning..order_of"
+```una include="program/src/build.una#L5-L13"
 --- Why no order exists.
 pub kind Planning = | Cycle(left: Int)
 
@@ -56,32 +56,11 @@ pub kind Planning = | Cycle(left: Int)
 pub order_of(unlocks: List[List[Int]]) -> List[Int]
   ensures result.len == unlocks.len
   fails Planning
-=
-  var waits = unlocks.map(each: fn(next) -> 0)
-  for next in unlocks
-    for step in next
-      when waits.at(index: step)
-        is Some(count) ->
-          edit waits.set(index: step, item: count + 1)
-        is None -> unit
-  var ready: Queue[Int] = empty_queue()
-  for step in 0..<unlocks.len
-    if waits.at(index: step) == Some(0)
-      edit ready.push(item: step)
-  var done: List[Int] = []
-  for turn in 0..<unlocks.len
-    const next = edit ready.pop()
-    when next
-      is Some(step) ->
-        done = done.append(item: step)
-        for later in unlocks.at(index: step).or_else(default: [])
-          when waits.at(index: later)
-            is Some(count) ->
-              edit waits.set(index: later, item: count - 1)
-              if count == 1
-                edit ready.push(item: later)
-            is None -> unit
-      is None -> unit
+```
+
+The body counts, for each step, how many steps it waits for, and places a step once that count reaches zero. It ends with this check:
+
+```una include="program/src/build.una#L40-L42"
   if done.len != unlocks.len
     fail Cycle(left: unlocks.len - done.len)
   done

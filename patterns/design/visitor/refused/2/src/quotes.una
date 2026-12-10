@@ -1,7 +1,7 @@
 module quotes
 
---- A price quote, as a tree: an item at a price, two quotes added up, a quote with an
---- amount taken off, or a quote given away.
+--- A price quote, as a tree: an item at a price, two quotes added up, or a quote with an
+--- amount taken off. Cents throughout.
 pub kind Quote = Item(name: Text, cents: Nat) | Both(a: Quote, b: Quote) | Off(by: Nat,
   of: Quote
 ) | Free(of: Quote)
