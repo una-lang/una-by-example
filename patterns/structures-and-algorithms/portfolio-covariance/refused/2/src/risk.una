@@ -71,9 +71,9 @@ test "two assets that move against each other cancel out"
   )
   expect result.is_zero()
 
-test "weights in tenths add up to one within the tolerance"
+test "weights that miss one by a rounding error are accepted"
   do variance(matrix(rows: 3, columns: 3, elements: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]),
-    with: array([0.1, 0.2, 0.7])
+    with: array([0.2, 0.1, 0.7])
   )
   expect result.ieee_gt(other: 0.0)
 

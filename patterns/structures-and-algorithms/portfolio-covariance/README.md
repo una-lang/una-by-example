@@ -16,7 +16,7 @@ A desk holds three assets, equities, bonds and gold, and wants one number for th
 
 ## How it works
 
-The returns form a matrix R of T days by n assets. Subtract from each column its mean, which gives the centered matrix X. The sample covariance is C = X'X / (T - 1), an n by n matrix: element (i, j) is the average product of the deviations of assets i and j, positive when they move together and negative when they move apart, and the diagonal holds each asset's own variance. For weights w that add up to 1, the variance of the portfolio's daily return is w'Cw, and its square root is the volatility. Reach for it when a risk figure must account for how the parts move together, as a portfolio, a set of sensors on one machine or the errors of several measurements do. With few days and many assets the sample covariance is a poor estimate, and a shrinkage or factor model is the better tool.
+The returns form a matrix R of T days by n assets. Subtract from each column its mean, which gives the centered matrix X. The sample covariance is C = X'X / (T - 1), an n by n matrix: element (i, j) is the sum of the products of the deviations of assets i and j, over the days, divided by T - 1: positive when they move together and negative when they move apart, and the diagonal holds each asset's own variance. For weights w that add up to 1, the variance of the portfolio's daily return is w'Cw, and its square root is the volatility. Reach for it when a risk figure must account for how the parts move together, as a portfolio, a set of sensors on one machine or the errors of several measurements do. With few days and many assets the sample covariance is a poor estimate, and a shrinkage or factor model is the better tool.
 
 This entry's program computes it with matrix kernels, from 17 days of returns of three assets:
 
@@ -78,18 +78,18 @@ pub variance(covariance: Matrix[F64], weights: Array[F64]) -> F64
 
 **`with:` and `and:` are labels.** In edition `0.5`, the words `with` and `and` right before a `:` in a call are argument labels, as in `weights.dot(with: ...)` and `centered.add_product(of: ..., and: ...)`. Everywhere else they stay keywords, so a function cannot name its own parameter `with` (the second refusal below shows it). In editions `0.1` to `0.4` such a call is a syntax error.
 
-**The order of the sums is fixed, and not settled yet.** A sum of floats depends on the order of its terms. In binary64, `(0.1 + 0.2) + 0.7` is `1.0`, but `0.1 + (0.2 + 0.7)` is `0.9999999999999999`. So every kernel fixes its order, and every engine, the interpreter and native code on every target, must give the same bits ([numerics, section 17](/docs/spec/29-numerics/)):
+**The order of the sums is fixed, and not settled yet.** A sum of floats depends on the order of its terms. In binary64, `(0.2 + 0.1) + 0.7` is `1.0`, but `(0.2 + 0.7) + 0.1` is `0.9999999999999999`. So every kernel fixes its order, and every engine, the interpreter and native code on every target, must give the same bits ([numerics, section 17](/docs/spec/29-numerics/)):
 
-- `sum` adds the elements into 32 lanes, element k into lane k mod 32, then combines the lanes in a fixed tree. Its last digits can differ from those of a loop from left to right; a program that needs that order writes `fold`.
+- `sum` adds the elements into 32 lanes, element k into lane k mod 32, then combines the lanes in a fixed tree. Its last digits can differ from those of a loop from left to right: for `array([0.2, 0.1, 0.7])` the tree adds `(0.2 + 0.7) + 0.1`, and 0.5.5 gives `0.9999999999999999` where the loop gives `1.0`. A program that needs the order of the loop writes `fold`.
 - `dot`, `multiply`, `multiply_array` and `add_product` cut each inner product into blocks of 64 terms, run each block as one chain of fused multiply-adds, and add the blocks in order.
 
-Edition `0.5` is a preview. The lane width (32) and the block size (64) are its unsettled points: their meaning may still change before the edition is stable, without a change of syntax ([edition](/docs/configure/package/edition/)). `una report` lists them for this package, on its `edition:` line:
+Edition `0.5` is a preview. The lane width (32) and the block size (64) are the unsettled points of these kernels' chains; every other part of the chains is settled. Until the edition is stable, the two numbers may still change, without a change of syntax ([edition](/docs/configure/package/edition/)). Other constructs of the edition have unsettled points of their own, which the edition's page lists. `una report` lists them for this package, on its `edition:` line:
 
 ```text include="program/expected/commands/report.txt#L4"
 edition: 0.5 (preview): Array, Matrix and Tensor (ADR 0120, 32 sites), dot (ADR 0120, 1 site; unsettled: the accumulation order of 0120's kernels (L, KB)), matrix kernels (ADR 0120, 4 sites; unsettled: the accumulation order of 0120's kernels (L, KB)), sum (ADR 0120, 1 site; unsettled: the accumulation order of 0120's kernels (L, KB)), with: and and: labels (ADR 0120, 2 sites), ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 11 sites)
 ```
 
-That is why `variance` compares the total of the weights with a tolerance, not with `==`: weights in tenths add up to 1 in one order and miss it by one unit in the last place in another. [Numbers](/learn/numbers/), [contracts](/learn/contracts/), [functions](/learn/functions/) (labeled arguments) and [failure](/learn/failure/) teach the parts.
+That is why `variance` compares the total of the weights with a tolerance, not with `==`: the weights `[0.2, 0.1, 0.7]` mean the whole portfolio, and their `sum` misses 1 by one unit in the last place. A test shows that `variance` accepts them; with `total != 1.0` in place of the tolerance, that test fails. [Numbers](/learn/numbers/), [contracts](/learn/contracts/), [functions](/learn/functions/) (labeled arguments) and [failure](/learn/failure/) teach the parts.
 
 ## The program
 
@@ -167,9 +167,9 @@ test "two assets that move against each other cancel out"
   )
   expect result.is_zero()
 
-test "weights in tenths add up to one within the tolerance"
+test "weights that miss one by a rounding error are accepted"
   do variance(matrix(rows: 3, columns: 3, elements: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]),
-    weights: array([0.1, 0.2, 0.7])
+    weights: array([0.2, 0.1, 0.7])
   )
   expect result.ieee_gt(other: 0.0)
 
@@ -204,7 +204,7 @@ $ una test .
 test risk "two assets that move together" ... ok
 test risk "one asset alone keeps its own variance" ... ok
 test risk "two assets that move against each other cancel out" ... ok
-test risk "weights in tenths add up to one within the tolerance" ... ok
+test risk "weights that miss one by a rounding error are accepted" ... ok
 test risk "weights that add up to more than one fail" ... ok
 
 5 tests: 5 passed, 0 failed
@@ -221,6 +221,7 @@ test risk "weights that add up to more than one fail" ... ok
 | The covariance and the variance have the right values | tested | The run and the tests, for the matrices they name. |
 | The printed digits do not depend on the order of the sums | by construction | Whole-number returns and means, a divisor of 16 and weights in quarters make every partial sum exact. |
 | A mix whose weights miss 1 by more than 10^-9 is refused | tested | The run and the last test. |
+| A mix whose weights miss 1 only by a rounding error is accepted | tested | The fourth test, with weights whose `sum` is `0.9999999999999999` in 0.5.5. |
 | The interpreter and native code print the same bits | not checked | The kernels' rules require it; this entry runs only `una run`. |
 | The covariance is symmetric, and its variances are never negative | not checked | It follows from X'X, but no contract can state a fact about every element. |
 

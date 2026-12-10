@@ -2,7 +2,7 @@ $ una test .
 test risk "two assets that move together" ... ok
 test risk "one asset alone keeps its own variance" ... ok
 test risk "two assets that move against each other cancel out" ... ok
-test risk "weights in tenths add up to one within the tolerance" ... ok
+test risk "weights that miss one by a rounding error are accepted" ... ok
 test risk "weights that add up to more than one fail" ... ok
 
 5 tests: 5 passed, 0 failed
