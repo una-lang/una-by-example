@@ -45,14 +45,14 @@ Una moves the rules into the header and proves them:
 
 :::steps
 1. **A contract is part of the header.** `requires` states what must hold of the arguments, and `ensures` what holds of the result. A reader learns what a function does from its header alone.
-2. **The verifier proves every contract.** Every call must meet `requires`. For every input that meets `requires`, `ensures` holds whenever the function returns; that the function ends is not proven. `una check` turns each rule into a question for the solver Z3, at the version `ita.lock` pins. A rule that fails for some such input is refuted, and the diagnostic shows that input: a counterexample.
-3. **Nothing unproven passes.** When the solver cannot decide a question, the result is an error too, never a silent pass. A program that checks holds no value that breaks its contracts, and its contracts cost nothing when it runs. The exceptions are visible in the code: a test that runs with the program, `checked` ([chapter 7](/learn/failure/#s7-5)), and the contracts of the standard library, which are trusted, not proven. A proof also relies on Z3 and on how `una` turns the code into questions for it.
+2. **The verifier proves every contract, for every input that meets `requires`.** `una check` turns each rule into a question for the solver Z3. A rule that fails for some input is refuted, and the diagnostic shows that input: a counterexample.
+3. **Nothing unproven passes.** When the solver cannot decide a question, the result is an error too, never a silent pass. A program that checks holds no value that breaks its contracts, and its contracts cost nothing when it runs. The exceptions are visible in the code: a test that runs with the program, `checked` ([chapter 7](/learn/failure/#s7-5)), and the contracts of the standard library, which are trusted, not proven.
 :::
 
 The price: you state your rules in a small language the solver understands, and sometimes add a guard to give it a fact. In return, the checker finds the input that breaks a rule before a customer does.
 
 > [!KEY]
-> A contract is a rule the verifier proves before the program runs: every call meets `requires`, and for every input that meets `requires`, `ensures` holds whenever the function returns. When it cannot prove the rule, it does not pass the program: it shows an input that breaks the rule, or says that it cannot decide.
+> A contract is proven before the program runs, for every input that meets `requires`. When the verifier cannot prove it, it does not pass the program: it shows an input that breaks the rule, or says that it cannot decide.
 
 ## 5.1 Preconditions: `requires`
 
@@ -1255,6 +1255,8 @@ The verifier works through your program the same way. Its checklist is the list 
 - **proven:** the fact holds for every input that meets the function's `requires`;
 - **refuted:** some such input breaks it, and the verifier shows that input;
 - **unknown:** the solver could not decide.
+
+A proven `ensures` holds whenever the function returns; the verifier does not prove that the function ends. And a proof is as sound as Z3 and as the way `una` turns the code into questions for it.
 
 A program checks only when every obligation is proven. You never write an obligation yourself: `una` derives them from what you wrote, the contracts, the refined kinds, the divisions and a few other constructs. This section shows how to see them, what each kind asks, and what to do when the solver cannot answer.
 
