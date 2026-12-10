@@ -15,10 +15,18 @@ pub capability Quotes
     ensures result >= 1
     fails QuoteError
 
+--- A price a supplier quotes, in cents: at least 1.
+pub kind Price = Int where it >= 1
+
 --- One supplier's answer: its price, or none when it failed or was too slow.
 pub kind Offer
   supplier: Text
   cents: Option[Int]
+
+--- A supplier's price, once it has come.
+pub kind Quote
+  supplier: Text
+  cents: Int
 
 --- Asks one supplier, and waits for it at most 200 ms.
 ask(supplier: Text, sku: Text) -> Offer
@@ -38,22 +46,27 @@ pub gather(suppliers: List[Text], sku: Text) -> List[Offer]
     ask(supplier, sku: sku)
   offers
 
---- The better of the best offer so far and `offer`: the one with a price, and the lower price.
-better(best: Option[Offer], offer: Offer) -> Option[Offer]
+--- The cheaper of two quotes; on a tie, `kept`, the one that came first.
+pub cheaper(kept: Quote, quote: Quote) -> Quote
+  ensures result.cents <= kept.cents and result.cents <= quote.cents
+  ensures result == kept or result == quote
 =
-  when offer.cents
-    is None -> best
-    is Some(cents) ->
-      when best
-        is None -> Some(offer)
-        is Some(kept) -> if cents < kept.cents.or_else(default: cents + 1) then Some(offer) else best
+  if quote.cents < kept.cents then quote else kept
 
---- The cheapest of the offers that came, or `None` when none came.
-pub cheapest(offers: List[Offer]) -> Option[Offer]
+--- The cheapest of the offers that came with a price, or `None` when none did.
+pub cheapest(offers: List[Offer]) -> Option[Quote]
 =
-  var best: Option[Offer] = None
+  var best: Option[Quote] = None
   for offer in offers
-    best = better(best, offer: offer)
+    when offer.cents
+      is None -> unit
+      is Some(cents) ->
+        const quote = Quote(supplier: offer.supplier, cents: cents)
+        when best
+          is None ->
+            best = Some(quote)
+          is Some(kept) ->
+            best = Some(cheaper(kept, quote: quote))
   best
 
 --- What a buyer reads: who sells `sku` cheapest, at what price.
@@ -61,7 +74,7 @@ pub summary(offers: List[Offer], sku: Text) -> Text
 =
   const best = cheapest(offers)
   when best
-    is Some(offer) -> "{sku}: {offer.supplier} at {offer.cents.or_else(default: 0)} cents"
+    is Some(quote) -> "{sku}: {quote.supplier} at {quote.cents} cents"
     is None -> "{sku}: no offer"
 
 --- Asks every supplier for `sku`, and gives the summary.
@@ -71,50 +84,56 @@ pub verdict(suppliers: List[Text], sku: Text) -> Text
   const offers = gather(suppliers, sku: sku)
   summary(offers, sku: sku)
 
---- A stand-in for the suppliers: north and south answer at once, east is down.
-pub handler catalog() for Quotes
+--- A stand-in for the suppliers, which quotes the prices of `prices` at once. A supplier
+--- with no price there is down.
+pub handler catalog(prices: Map[Text, Price]) for Quotes
   op price(supplier, sku) =
-    if supplier == "north"
-      1200
-    else if supplier == "south"
-      1150
-    else if supplier == "west"
-      0
-    else
-      fail Unavailable
+    when prices.get(key: supplier)
+      is Some(cents) -> cents
+      is None -> 0
 
---- The same suppliers on the test's virtual clock, with south taking `delay` to answer.
-pub handler south_takes(delay: Delay) for Quotes
+--- The same suppliers on the test's virtual clock, with `slow` taking `delay` to answer.
+pub handler slowed(prices: Map[Text, Price], slow: Text, delay: Delay) for Quotes
   op price(supplier, sku) =
-    if supplier == "north"
-      1200
-    else if supplier == "south"
+    if supplier == slow
       elapse(delay)
-      1150
-    else
-      fail Unavailable
+    when prices.get(key: supplier)
+      is Some(cents) -> cents
+      is None -> fail Unavailable
+
+--- What the suppliers ask for a desk lamp today. East is down, so it has no price.
+pub lamp_prices() -> Map[Text, Price]
+=
+  var prices: Map[Text, Price] = empty_map()
+  edit prices.set(key: "north", value: 1200)
+  edit prices.set(key: "south", value: 1150)
+  prices
 
 --- Asks three suppliers for a desk lamp, and prints every offer and the verdict.
 pub main() -> Unit
   uses @console: Console[print]
 =
   const suppliers = ["north", "south", "east"]
-  const offers = gather(suppliers, sku: "LAMP-01") with @quotes = catalog()
+  const offers = gather(suppliers, sku: "LAMP-01") with @quotes = catalog(lamp_prices())
   for offer in offers
     @console.print("{offer.supplier}: {offer.cents}")
   @console.print(summary(offers, sku: "LAMP-01"))
 
 test "the cheapest supplier that answers in time wins"
-  given @quotes = south_takes(delay: 50 * millisecond)
+  given @quotes = slowed(lamp_prices(), slow: "south", delay: 50 * millisecond)
   do verdict(["north", "south", "east"], sku: "LAMP-01")
   expect result == "LAMP-01: south at 1150 cents"
 
 test "a supplier slower than 200 ms is left out"
-  given @quotes = south_takes(delay: 500 * millisecond)
+  given @quotes = slowed(lamp_prices(), slow: "south", delay: 500 * millisecond)
   do verdict(["north", "south", "east"], sku: "LAMP-01")
   expect result == "LAMP-01: north at 1200 cents"
 
 test "no supplier, no offer"
-  given @quotes = catalog()
+  given @quotes = catalog(lamp_prices())
   do verdict(["east"], sku: "LAMP-01")
   expect result == "LAMP-01: no offer"
+
+test "on a tie, the supplier asked first wins"
+  do cheaper(Quote(supplier: "north", cents: 1150), quote: Quote(supplier: "south", cents: 1150))
+  expect result.supplier == "north"

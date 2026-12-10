@@ -22,15 +22,15 @@ The schedule of this entry plays two nodes, the lock service's lease and the sto
 
 ```mermaid
 sequenceDiagram
-    accTitle: Node a takes the lease with token 1 and writes, stalls past the end of its lease, node b takes the lease with token 2 and writes, and the storage refuses the late write of a with token 1
-    participant A as node a
+    accTitle: Node 1 takes the lease with token 1 and writes, stalls past the end of its lease, node 2 takes the lease with token 2 and writes, and the storage refuses the late write of node 1 with token 1
+    participant A as node-1
     participant L as lease
-    participant B as node b
+    participant B as node-2
     participant S as storage
     A->>L: acquire at 0 ms
     L-->>A: granted, token 1, until 3000 ms
     B->>L: acquire at 500 ms
-    L-->>B: refused, a holds it until 3000 ms
+    L-->>B: refused, node-1 holds it until 3000 ms
     A->>S: write balance=100 with token 1 at 1000 ms
     S-->>A: stored, fence is now 1
     A->>L: renew at 2000 ms
@@ -43,7 +43,7 @@ sequenceDiagram
     A->>S: write balance=120 with token 1 at 6500 ms
     S-->>A: refused, token 1 is below fence 2
     A->>L: renew at 7000 ms
-    L-->>A: refused, b holds it with token 2
+    L-->>A: refused, node-2 holds it with token 2
     B->>L: renew at 7500 ms
     L-->>B: renewed, token 2, until 10500 ms
 ```
@@ -221,15 +221,15 @@ pub replay(steps: List[Step]) -> Cluster
     log = log.append(item: line)
   Cluster(lease, store, held, log)
 
---- Node a leads, then stalls for 4.5 seconds, long past its lease; node b takes over, and a
---- wakes up still sure that it leads.
-pub schedule() -> List[Step] = [Step(node: "a", at: 0, action: Acquire),
-  Step(node: "b", at: 500, action: Acquire),
-  Step(node: "a", at: 1000, action: Write(value: "balance=100")),
-  Step(node: "a", at: 2000, action: Renew), Step(node: "b", at: 5500, action: Acquire),
-  Step(node: "b", at: 6000, action: Write(value: "balance=80")),
-  Step(node: "a", at: 6500, action: Write(value: "balance=120")),
-  Step(node: "a", at: 7000, action: Renew), Step(node: "b", at: 7500, action: Renew)
+--- Node 1 leads, then stalls for 4.5 seconds, long past its lease; node 2 takes over, and
+--- node 1 wakes up still sure that it leads.
+pub schedule() -> List[Step] = [Step(node: "node-1", at: 0, action: Acquire),
+  Step(node: "node-2", at: 500, action: Acquire),
+  Step(node: "node-1", at: 1000, action: Write(value: "balance=100")),
+  Step(node: "node-1", at: 2000, action: Renew), Step(node: "node-2", at: 5500, action: Acquire),
+  Step(node: "node-2", at: 6000, action: Write(value: "balance=80")),
+  Step(node: "node-1", at: 6500, action: Write(value: "balance=120")),
+  Step(node: "node-1", at: 7000, action: Renew), Step(node: "node-2", at: 7500, action: Renew)
 ]
 
 --- Plays the schedule, and prints each step and what the storage holds at the end.
@@ -246,47 +246,47 @@ test "a stale leader's write is refused, and the new leader's write stays"
   expect result == Store(value: "balance=80", fence: 2)
 
 test "a lease cannot be taken while it is in force"
-  do replay([Step(node: "a", at: 0, action: Acquire),
-      Step(node: "b", at: 2999, action: Acquire)
+  do replay([Step(node: "node-1", at: 0, action: Acquire),
+      Step(node: "node-2", at: 2999, action: Acquire)
     ]).lease
-  expect result == Lease(holder: "a", token: 1, expires: 3000)
+  expect result == Lease(holder: "node-1", token: 1, expires: 3000)
 
 test "an ended lease goes to the next node, with a higher token"
-  do replay([Step(node: "a", at: 0, action: Acquire),
-      Step(node: "b", at: 3000, action: Acquire)
+  do replay([Step(node: "node-1", at: 0, action: Acquire),
+      Step(node: "node-2", at: 3000, action: Acquire)
     ]).lease
-  expect result == Lease(holder: "b", token: 2, expires: 6000)
+  expect result == Lease(holder: "node-2", token: 2, expires: 6000)
 
 test "a renewal keeps the token and moves the end"
-  do replay([Step(node: "a", at: 0, action: Acquire),
-      Step(node: "a", at: 1000, action: Renew)
+  do replay([Step(node: "node-1", at: 0, action: Acquire),
+      Step(node: "node-1", at: 1000, action: Renew)
     ]).lease
-  expect result == Lease(holder: "a", token: 1, expires: 4000)
+  expect result == Lease(holder: "node-1", token: 1, expires: 4000)
 
 test "a node with no lease does not write"
-  do replay([Step(node: "c", at: 0, action: Write(value: "balance=0"))]).store
+  do replay([Step(node: "node-3", at: 0, action: Write(value: "balance=0"))]).store
   expect result == Store(value: "", fence: 0)
 ```
 
 `una run .` prints:
 
 ```text include="program/expected/output.txt"
-0 ms: a acquires the lease with token 1, until 3000
-500 ms: b is refused, a holds the lease until 3000
-1000 ms: a writes balance=100 with token 1: stored
-2000 ms: a renews the lease with token 1, until 5000
-5500 ms: b acquires the lease with token 2, until 8500
-6000 ms: b writes balance=80 with token 2: stored
-6500 ms: a writes balance=120 with token 1: refused, the storage has seen token 2
-7000 ms: a cannot renew, b holds the lease with token 2
-7500 ms: b renews the lease with token 2, until 10500
+0 ms: node-1 acquires the lease with token 1, until 3000
+500 ms: node-2 is refused, node-1 holds the lease until 3000
+1000 ms: node-1 writes balance=100 with token 1: stored
+2000 ms: node-1 renews the lease with token 1, until 5000
+5500 ms: node-2 acquires the lease with token 2, until 8500
+6000 ms: node-2 writes balance=80 with token 2: stored
+6500 ms: node-1 writes balance=120 with token 1: refused, the storage has seen token 2
+7000 ms: node-1 cannot renew, node-2 holds the lease with token 2
+7500 ms: node-2 renews the lease with token 2, until 10500
 the storage holds balance=80, written with token 2
 ```
 
 Three things to read in it:
 
-- Node a takes the lease at 0 ms with token 1, and b is refused while it is in force. At 2000 ms a renews it, so it runs to 5000 ms, and the token stays 1.
-- Then a stalls. At 5500 ms its lease has ended, and b takes it with token 2 and writes. At 6500 ms a wakes up and writes with token 1, which it still holds: the storage has seen token 2 and refuses it. The balance stays b's.
+- Node 1 takes the lease at 0 ms with token 1, and node 2 is refused while it is in force. At 2000 ms node 1 renews it, so it runs to 5000 ms, and the token stays 1.
+- Then node 1 stalls. At 5500 ms its lease has ended, and node 2 takes it with token 2 and writes. At 6500 ms node 1 wakes up and writes with token 1, which it still holds: the storage has seen token 2 and refuses it. The balance stays node 2's.
 - The times are values of a fixed schedule, so the run is the same every time. A real node would read them from the `Clock` capability.
 
 `una test .` prints:

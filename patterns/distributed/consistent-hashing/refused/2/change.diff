@@ -1,11 +1,11 @@
 --- a/src/shards.una
 +++ b/src/shards.una
-@@ -49,7 +49,7 @@
-   ensures not sooner(key, at: second.at, other: result.at)
-   ensures result == first or (result == second and sooner(key, at: second.at, other: first.at))
+@@ -116,7 +116,7 @@
+   ensures nodes.spots.get(index: result) >= key or (result == 0 and nodes.spots.get(index: nodes.spots.len - 1) < key)
  =
--  if sooner(key, at: second.at, other: first.at) then second else first
-+  if second.at - key < first.at - key then second else first
+   const after = lower(nodes.spots, key: key, low: 0, high: nodes.spots.len)
+-  if after == nodes.spots.len then 0 else after
++  if after == nodes.spots.len then nodes.spots.len - 1 else after
  
- --- The node that owns `key`: the first one clockwise from it, past the top back to 0.
- pub owner(nodes: Ring, key: Position) -> Node = nodes.rest.fold(initial: nodes.first,
+ --- The node that owns `key`: the node at the first position clockwise from it.
+ pub owner(nodes: Ring, key: Position) -> Text = nodes.names.get(index: owning(nodes, key: key))

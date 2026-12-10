@@ -1,11 +1,11 @@
 --- a/src/shards.una
 +++ b/src/shards.una
-@@ -24,7 +24,7 @@
-   rest: List[Node]
+@@ -22,7 +22,7 @@
+   at: Position
  
  --- One step of Horner's rule: the hash so far times the base, plus the next byte, on the ring.
--pub horner(hash: Position, byte: U8) -> Position = (hash * base + byte.to_int()) mod ring
-+pub horner(hash: Position, byte: U8) -> Position = hash * base + byte.to_int()
+-pub horner(hash: Position, byte: U8) -> Position = (hash * base + byte.to_i64()) mod ring
++pub horner(hash: Position, byte: U8) -> Position = hash * base + byte.to_i64()
  
  --- The position of a name: a polynomial hash of its bytes, then spread.
  pub position(name: Text) -> Position

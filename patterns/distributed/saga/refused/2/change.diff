@@ -1,11 +1,11 @@
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -35,7 +35,7 @@
- --- undone, the latest first. Undoing cannot fail: its operations declare no failure.
- pub place(order: Order) -> Text
+@@ -115,7 +115,7 @@
+ --- when a step fails, the undos on the stack run, the latest first.
+ pub place(order: Order, plan: List[Step]) -> Text
    uses @warehouse: Warehouse[reserve, release]
 -  uses @payments: Payments[charge, refund]
 +  uses @payments: Payments[charge]
    uses @carrier: Carrier[ship]
  =
-   const reserved = attempt @warehouse.reserve(order.sku, units: order.units)
+   var pending: Stack[Undo] = empty_stack()

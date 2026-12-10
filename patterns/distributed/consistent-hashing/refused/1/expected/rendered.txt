@@ -1,11 +1,11 @@
 [U5001] Error: refinement `result >= 0 and result < 1024` is refuted
-    ╭─[ src/shards.una:27:52 ]
+    ╭─[ src/shards.una:25:52 ]
     │
- 14 │ pub kind Position = Int where it >= 0 and it < ring
+ 17 │ pub kind Position = I64 where it >= 0 and it < ring
     │                               ──────────┬──────────
     │                                         ╰──────────── where clause
     │
- 27 │ pub horner(hash: Position, byte: U8) -> Position = hash * base + byte.to_int()
+ 25 │ pub horner(hash: Position, byte: U8) -> Position = hash * base + byte.to_i64()
     │                                                    ─────────────┬─────────────
     │                                                                 ╰─────────────── refinement `result >= 0 and result < 1024` is refuted
     │

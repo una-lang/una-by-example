@@ -1,30 +1,28 @@
 module shards
 
 --- The number of positions on the ring, 0 to 1023.
-pub const ring: Int = 1024
+pub const ring: I64 = 1024
 
 --- The base of the polynomial hash of a name.
-pub const base: Int = 31
+pub const base: I64 = 31
 
 --- An odd multiplier near 1024 times the golden ratio's fraction. Multiplying by it spreads
 --- names that differ only in their last letter, which the polynomial hash leaves side by side.
-pub const spread: Int = 633
+pub const spread: I64 = 633
+
+--- How many positions each node takes on the ring: its virtual nodes.
+pub const replicas: Int = 4
 
 --- A position on the ring.
-pub kind Position = Int where it >= 0 and it < ring
+pub kind Position = I64 where it >= 0 and it < ring
 
---- A cache node, and the position it sits at.
+--- A cache node, and one position it sits at.
 pub kind Node
   name: Text
   at: Position
 
---- A ring of at least one node, in no particular order.
-pub kind Ring
-  first: Node
-  rest: List[Node]
-
 --- One step of Horner's rule: the hash so far times the base, plus the next byte, on the ring.
-pub horner(hash: Position, byte: U8) -> Position = (hash * base + byte.to_int()) mod ring
+pub horner(hash: Position, byte: U8) -> Position = (hash * base + byte.to_i64()) mod ring
 
 --- The position of a name: a polynomial hash of its bytes, then spread.
 pub position(name: Text) -> Position
@@ -34,58 +32,138 @@ pub position(name: Text) -> Position
     hash = horner(hash, byte: byte)
   (hash * spread) mod ring
 
---- A node at the position of its name.
-pub node(name: Text) -> Node = Node(name: name, at: position(name))
-
---- Whether a walk clockwise from `key` reaches `at` strictly before `other`: positions from
---- `key` up come first, in order, then the positions below `key`, past the top back to 0.
-pub predicate reflect sooner(key: Int, at: Int,
-  other: Int
-) -> Bool = (at >= key and (other < key or at < other)) or (at < key and other < key and at < other)
-
---- Of two nodes, the one a walk clockwise from `key` reaches first. On a tie, `first`.
-pub nearer(first: Node, second: Node, key: Position) -> Node
-  ensures not sooner(key, at: first.at, other: result.at)
-  ensures not sooner(key, at: second.at, other: result.at)
-  ensures result == first or (result == second and sooner(key, at: second.at, other: first.at))
+--- The positions of the node `name`, its virtual nodes: the position of its name, then each one
+--- spread again, which carries it far from the one before.
+pub virtuals(name: Text) -> List[Node]
 =
-  if sooner(key, at: second.at, other: first.at) then second else first
+  var at: Position = position(name)
+  var placed: List[Node] = []
+  for copy in 1..replicas
+    placed = placed.append(item: Node(name: name, at: at))
+    at = (at * spread) mod ring
+  placed
 
---- The node that owns `key`: the first one clockwise from it, past the top back to 0.
-pub owner(nodes: Ring, key: Position) -> Node = nodes.rest.fold(initial: nodes.first,
-  step: fn(best, next) -> nearer(best, second: next, key: key)
+--- `placed`, the positions taken on a ring with the name of the node at each, with `node` at
+--- its position, unless a node sits there already: the first one keeps it.
+pub claim(placed: Map[Position, Text], node: Node) -> Map[Position, Text]
+  ensures result.has(key: node.at) and result.len >= 1
+  ensures placed.has(key: node.at) implies result == placed
+=
+  if placed.has(key: node.at) then placed else placed.with(key: node.at, value: node.name)
+
+--- `placed` with every position of the node `name`.
+pub occupy(placed: Map[Position, Text], name: Text) -> Map[Position, Text]
+=
+  const positions = virtuals(name)
+  positions.fold(initial: placed, step: fn(taken, node) -> claim(taken, node: node))
+
+--- Where the nodes sit, and the same as two arrays for the lookup: `spots`, the positions in
+--- ascending order, and `names`, the node at each position, index by index.
+pub kind Layout
+  placed: Map[Position, Text]
+  spots: Array[I64]
+  names: Array[Text]
+
+--- A ring of at least one position, with one name for each.
+pub kind Ring = Layout where it.spots.len >= 1 and it.names.len == it.spots.len
+
+--- The ring of `placed`, where `anchor` was placed before. Claiming its position again changes
+--- nothing, and tells the verifier that the ring holds a position. The arrays are the map's
+--- keys and values, in its ascending order: O(n) to build.
+pub settle(placed: Map[Position, Text], anchor: Node) -> Ring
+=
+  const held = claim(placed, node: anchor)
+  Layout(placed: held, spots: array(held.keys()), names: array(held.values()))
+
+--- The ring of the nodes `first` and `rest`, placed in that order.
+pub ring_of(first: Text, rest: List[Text]) -> Ring
+=
+  const placed = rest.fold(initial: occupy(empty_map(), name: first),
+    step: fn(taken, name) -> occupy(taken, name: name)
+  )
+  settle(placed, anchor: Node(name: first, at: position(first)))
+
+--- The ring with the node `name` added.
+pub grown(nodes: Ring, name: Text) -> Ring = settle(occupy(nodes.placed, name: name),
+  anchor: Node(name: name, at: position(name))
 )
 
---- The ring with one node more.
-pub grown(nodes: Ring, joined: Node) -> Ring = Ring(first: nodes.first,
-  rest: nodes.rest.append(item: joined)
-)
+--- The index from `low` to `high` where `key` would go in `spots`, found by halving the range, in
+--- O(log n): the position just before it is below `key`, and the one at it, when there is one,
+--- is at least `key`. The bounds start that way, and each halving keeps them so.
+pub lower(spots: Array[I64], key: I64, low: Int, high: Int) -> Int
+  requires 0 <= low and low <= high and high <= spots.len
+  requires low == 0 or spots.get(index: low - 1) < key
+  requires high == spots.len or spots.get(index: high) >= key
+  ensures low <= result and result <= high
+  ensures result == 0 or spots.get(index: result - 1) < key
+  ensures result == spots.len or spots.get(index: result) >= key
+=
+  if low == high
+    low
+  else
+    const middle = low + (high - low) / 2
+    if spots.get(index: middle) < key
+      lower(spots, key: key, low: middle + 1, high: high)
+    else
+      lower(spots, key: key, low: low, high: middle)
+
+--- The index of the position that owns `key`: the first at or after it, or, when every position
+--- is below `key`, past the top of the ring back to index 0.
+pub owning(nodes: Ring, key: Position) -> Int
+  ensures 0 <= result and result < nodes.spots.len
+  ensures result == 0 or nodes.spots.get(index: result - 1) < key
+  ensures nodes.spots.get(index: result) >= key or (result == 0 and nodes.spots.get(index: nodes.spots.len - 1) < key)
+=
+  const after = lower(nodes.spots, key: key, low: 0, high: nodes.spots.len)
+  if after == nodes.spots.len then 0 else after
+
+--- The node that owns `key`: the node at the first position clockwise from it.
+pub owner(nodes: Ring, key: Position) -> Text = nodes.names.get(index: owning(nodes, key: key))
 
 --- The cache nodes, which hold the keys. Moving a key copies it over the network.
 pub capability Cluster
   op move(key: Text, source: Text, target: Text) -> Unit
 
---- Moves to `joined` the keys it takes over when it joins `nodes`, and gives how many moved.
-pub join(nodes: Ring, joined: Node, keys: List[Text]) -> Int
+--- Moves the keys that the node `joined` takes over when it joins `nodes`, and gives how many
+--- moved.
+pub join(nodes: Ring, joined: Text, keys: List[Text]) -> Int
   uses @cluster: Cluster[move]
 =
-  const after = grown(nodes, joined: joined)
+  const after = grown(nodes, name: joined)
   var moved = 0
   for key in keys
     const was = owner(nodes, key: position(key))
     const now = owner(after, key: position(key))
-    if now.name != was.name
-      @cluster.move(key, source: was.name, target: now.name)
+    if now != was
+      @cluster.move(key, source: was, target: now)
       moved = moved + 1
   moved
 
 --- Three cache nodes.
-pub cluster() -> Ring = Ring(first: node("cache-a"), rest: [node("cache-b"), node("cache-c")])
+pub cluster() -> Ring = ring_of("cache-a", rest: ["cache-b", "cache-c"])
 
 --- The keys of eight shopping carts.
 pub carts() -> List[Text] = ["cart:1013", "cart:1014", "cart:1015", "cart:1016", "cart:1017",
   "cart:1018", "cart:1019", "cart:1020"
 ]
+
+--- How many of the ring's positions `name` owns: the share of the keys that land on it.
+pub share(nodes: Ring, name: Text) -> Int
+=
+  var owned = 0
+  for spot in 0..ring - 1
+    if owner(nodes, key: spot) == name
+      owned = owned + 1
+  owned
+
+--- The node `name` and its positions, as a line of the output.
+pub placement(name: Text) -> Text
+=
+  var line = "{name} at"
+  for node in virtuals(name)
+    line = "{line} {node.at}"
+  line
 
 --- A stand-in for the cluster that prints each move.
 pub handler printing() for Cluster
@@ -101,29 +179,48 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const nodes = cluster()
-  for name in ["cache-a", "cache-b", "cache-c"]
-    @console.print("{name} at {position(name)}")
+  const names = ["cache-a", "cache-b", "cache-c"]
+  for name in names
+    @console.print("{placement(name)}, owns {share(nodes, name: name)} of {ring}")
   for key in carts()
-    @console.print("{key} at {position(key)} on {owner(nodes, key: position(key)).name}")
-  const newcomer = node("cache-d")
-  @console.print("{newcomer.name} joins at {newcomer.at}")
+    @console.print("{key} at {position(key)} on {owner(nodes, key: position(key))}")
+  const newcomer = "cache-d"
+  const after = grown(nodes, name: newcomer)
+  @console.print("{placement(newcomer)} joins, owns {share(after, name: newcomer)} of {ring}")
   const moved = join(nodes, joined: newcomer, keys: carts()) with @cluster = printing()
   @console.print("{moved} of {carts().len} keys moved")
 
-test "a join moves only the keys between the newcomer and the node before it"
-  given @cluster = quiet()
-  do join(cluster(), joined: node("cache-d"), keys: carts())
-  expect result == 3
+--- Two nodes at one position each, 10 and 20.
+pub pair() -> Ring
+=
+  const placed: Map[Position, Text] = empty_map()
+  settle(placed.with(key: 10, value: "low").with(key: 20, value: "high"),
+    anchor: Node(name: "low", at: 10)
+  )
 
-test "a node that joins where another sits takes nothing"
+test "a join moves only the keys whose first position clockwise is now the newcomer's"
   given @cluster = quiet()
-  do join(cluster(), joined: Node(name: "twin", at: position("cache-a")), keys: carts())
-  expect result == 0
+  do join(cluster(), joined: "cache-d", keys: carts())
+  expect result == 2
+
+test "every position of the ring has one owner"
+  do ["cache-a", "cache-b", "cache-c"].fold(initial: 0,
+    step: fn(sum, name) -> sum + share(cluster(), name: name)
+  )
+  expect result == ring.to_int()
 
 test "a key at a node's own position is that node's"
-  do owner(Ring(first: Node(name: "low", at: 10), rest: [Node(name: "high", at: 20)]), key: 20)
-  expect result.name == "high"
+  do owner(pair(), key: 20)
+  expect result == "high"
 
-test "a key past the last node goes round to the first"
-  do owner(Ring(first: Node(name: "low", at: 10), rest: [Node(name: "high", at: 20)]), key: 21)
-  expect result.name == "low"
+test "a key past the last position goes round to the first"
+  do owner(pair(), key: 21)
+  expect result == "low"
+
+test "a key below the first position goes to it"
+  do owner(pair(), key: 0)
+  expect result == "low"
+
+test "a node that comes to a taken position leaves it to the node there"
+  do claim(pair().placed, node: Node(name: "twin", at: 10)).get(key: 10)
+  expect result == Some("low")
