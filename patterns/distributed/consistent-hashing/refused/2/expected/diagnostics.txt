@@ -1,4 +1,4 @@
-error U5001 at src/shards.una:119:36: postcondition of `owning` is refuted
+error U5001 at src/shards.una:124:36: postcondition of `owning` is refuted
   counterexample: key = 0, nodes = "Layout#0", nodes.names = "Array#0", nodes.names.len = 2, nodes.spots = "Array#0", nodes.spots.len = 2, result = 1
-error U5001 at src/shards.una:119:36: postcondition of `owning` is refuted
+error U5001 at src/shards.una:124:36: postcondition of `owning` is refuted
   counterexample: key = 0, nodes = "Layout#0", nodes.names = "Array#0", nodes.names.len = 2, nodes.spots = "Array#0", nodes.spots.len = 2, result = 1

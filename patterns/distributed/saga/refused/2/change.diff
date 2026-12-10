@@ -1,8 +1,8 @@
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -115,7 +115,7 @@
- --- when a step fails, the undos on the stack run, the latest first.
- pub place(order: Order, plan: List[Step]) -> Text
+@@ -126,7 +126,7 @@
+ --- went through; if it fails, every step is undone.
+ pub place(order: Order, plan: Plan) -> Text
    uses @warehouse: Warehouse[reserve, release]
 -  uses @payments: Payments[charge, refund]
 +  uses @payments: Payments[charge]

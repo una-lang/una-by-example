@@ -21,12 +21,12 @@ pub kind Price = Int where it >= 1
 --- One supplier's answer: its price, or none when it failed or was too slow.
 pub kind Offer
   supplier: Text
-  cents: Option[Int]
+  cents: Option[Price]
 
 --- A supplier's price, once it has come.
 pub kind Quote
   supplier: Text
-  cents: Int
+  cents: Price
 
 --- Asks one supplier, and waits for it at most 200 ms.
 ask(supplier: Text, sku: Text) -> Offer

@@ -1,6 +1,6 @@
 --- a/src/shards.una
 +++ b/src/shards.una
-@@ -116,7 +116,7 @@
+@@ -121,7 +121,7 @@
    ensures nodes.spots.get(index: result) >= key or (result == 0 and nodes.spots.get(index: nodes.spots.len - 1) < key)
  =
    const after = lower(nodes.spots, key: key, low: 0, high: nodes.spots.len)

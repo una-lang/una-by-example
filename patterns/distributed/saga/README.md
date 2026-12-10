@@ -3,12 +3,12 @@ pattern: 1
 title: Saga
 summary: An order takes several remote steps with no transaction across them, and when a late step fails the earlier ones must be undone.
 editions: ["0.5"]
-codes: [U3002, U3007]
+codes: [U2001, U3002, U3007]
 ---
 
 # Saga
 
-Each remote step is an operation that may fail, each undo is an operation that may not, and a stack of undos, filled as the steps go through, decides the order in which they are unwound.
+Each remote step is an operation that may fail, each undo is an operation that may not, a stack of undos, filled as the steps go through, decides the order in which they are unwound, and the type of a plan puts the one step that cannot be undone last.
 
 ## The problem
 
@@ -22,12 +22,14 @@ The saga of this entry runs a list of steps in turn. Each step that goes through
 
 ```mermaid
 flowchart TD
-    accTitle: place runs each step of the plan, a step that goes through pushes its undo or keeps the tracking number, and a step that fails stops the plan and pops every undo, the latest first, until the stack is empty
-    S["Next step of the plan: Reserve, Charge, then Ship"] --> P{"perform the step"}
-    P -->|"Reserve or Charge goes through"| U["Push Release(hold) or Refund(receipt) onto the stack"]
+    accTitle: place runs each step of the plan that can be undone, pushing its undo, then the pivot, Ship, and a refused step or a refused shipment pops every undo, the latest first, until the stack is empty
+    S["Next step of the plan: Reserve, then Charge"] --> P{"perform the step"}
+    P -->|"it goes through"| U["Push Release(hold) or Refund(receipt) onto the stack"]
     U --> S
-    P -->|"Ship goes through"| T["Keep the tracking number: the order is shipped"]
+    S -->|"no step left"| V{"The pivot: ship"}
+    V -->|"the carrier takes it"| T["The order is shipped, and nothing is undone"]
     P -->|"the step is refused"| W{"Is the stack empty?"}
+    V -->|"no carrier"| W
     W -->|"no"| C["Pop the latest undo and run it: refund, or release"]
     C --> W
     W -->|"yes"| R["Report why the order stopped, and each undo done"]
@@ -47,9 +49,9 @@ pub capability Payments
   op refund(receipt: Int) -> Unit
 ```
 
-The steps and their undos are data: a step is a variant of a kind, and so is the undo it leaves, with the hold or the receipt it needs ([Kinds](/learn/kinds/)). The amounts are refined, so an order of no units or of a negative price is refused where it is written:
+The steps and their undos are data: a step is a variant of a kind, and so is the undo it leaves, with the hold or the receipt it needs ([Kinds](/learn/kinds/)). Shipping cannot be undone: once the carrier has the parcel, the order is done. It is the saga's pivot, and it has a kind of its own, so a plan holds a list of steps that can be undone and then the pivot, and a plan that ships before it charges cannot be written. The amounts are refined, so an order of no units or of a negative price is refused where it is written:
 
-```una include="program/src/checkout.una#Cents..steps"
+```una include="program/src/checkout.una#Cents..standard"
 --- An amount of money, in cents, never below zero.
 pub kind Cents = Int where it >= 0
 
@@ -63,43 +65,43 @@ pub kind Order
   units: Units
   cents: Cents
 
---- One remote step of an order.
-pub kind Step = Reserve | Charge | Ship
+--- A remote step that can be undone, and so may come anywhere before the pivot.
+pub kind Step = Reserve | Charge
+
+--- The step that cannot be undone: once the carrier has the parcel, the order is done. It is the
+--- saga's pivot, and a plan has it last.
+pub kind Pivot = | Ship
+
+--- The plan of an order: the steps that can be undone, in the order they run, then the pivot.
+pub kind Plan
+  steps: List[Step]
+  pivot: Pivot
 
 --- What undoes a step that went through: the hold to release, or the charge to refund.
 pub kind Undo = Release(hold: Int) | Refund(receipt: Int)
 
---- What a step that went through leaves: what undoes it, or, for the last step, the parcel's
---- tracking number.
-pub kind Done = Undoable(undo: Undo) | Tracked(tracking: Text)
-
---- The steps of an order, in the order they run.
-pub steps() -> List[Step] = [Reserve, Charge, Ship]
+--- The plan of every order: hold the units, charge the card, then ship.
+pub standard() -> Plan = Plan(steps: [Reserve, Charge], pivot: Ship)
 ```
 
 `perform` runs one step and passes its failure on; `compensate` runs one undo, and its header declares no failure. `unwind` pops the stack until it is empty, in a `for until` loop whose measure, the stack's length, the verifier proves falls at each turn ([Loops](/learn/loops/), [Collections](/learn/collections/)):
 
 ```una include="program/src/checkout.una#perform..unwind"
---- Runs one step of `order`, and gives what it leaves.
-pub perform(step: Step, order: Order) -> Done
+--- Runs one step of `order`, and gives what undoes it.
+pub perform(step: Step, order: Order) -> Undo
   uses @warehouse: Warehouse[reserve]
   uses @payments: Payments[charge]
-  uses @carrier: Carrier[ship]
   fails StepError
 =
   when step
     is Reserve ->
       const hold = @warehouse.reserve(order.sku, units: order.units)
         if error pass
-      Undoable(Release(hold))
+      Release(hold)
     is Charge ->
       const receipt = @payments.charge(order.key, cents: order.cents)
         if error pass
-      Undoable(Refund(receipt))
-    is Ship ->
-      const tracking = @carrier.ship(order.key)
-        if error pass
-      Tracked(tracking)
+      Refund(receipt)
 
 --- Undoes one step, and says what it did.
 pub compensate(undo: Undo) -> Text
@@ -132,39 +134,49 @@ pub unwind(edit pending: Stack[Undo]) -> List[Text]
   done
 ```
 
-The saga is one function. It runs the plan, keeps each step's outcome as a value with `attempt`, pushes each undo, and on the first failure stops and unwinds. The header names every operation the saga may perform, the undoing ones included:
+The saga is one function. It runs the plan's steps, keeps each outcome as a value with `attempt`, pushes each undo, and on the first failure stops and unwinds. Once every step has gone through, it ships; a refused shipment unwinds every step. The header names every operation the saga may perform, the undoing ones included:
 
-```una include="program/src/checkout.una#place"
---- Places `order` by running `plan`, step by step. Each step that goes through pushes its undo;
---- when a step fails, the undos on the stack run, the latest first.
-pub place(order: Order, plan: List[Step]) -> Text
+```una include="program/src/checkout.una#abandon..place"
+--- Unwinds `pending`, and reports why `order` stopped and what was undone.
+pub abandon(order: Order, why: Text, edit pending: Stack[Undo]) -> Text
+  uses @warehouse: Warehouse[release]
+  uses @payments: Payments[refund]
+=
+  const undone = unwind(edit pending)
+  var said = "{order.key}: {why}"
+  for line in undone
+    said = "{said}; {line}"
+  if undone.len == 0 then "{said}; nothing to undo" else said
+
+--- Places `order` by `plan`: each step that goes through pushes its undo, and when one fails,
+--- the undos on the stack run, the latest first. The pivot runs only once every step before it
+--- went through; if it fails, every step is undone.
+pub place(order: Order, plan: Plan) -> Text
   uses @warehouse: Warehouse[reserve, release]
   uses @payments: Payments[charge, refund]
   uses @carrier: Carrier[ship]
 =
   var pending: Stack[Undo] = empty_stack()
-  var tracking = ""
   var failed: Option[Step] = None
-  for step in plan
+  for step in plan.steps
     const outcome = attempt perform(step, order: order)
     when outcome
       is Err(failure) ->
         failed = Some(step)
         stop
-      is Ok(done) ->
-        when done
-          is Undoable(undo) ->
-            edit pending.push(item: undo)
-          is Tracked(number) ->
-            tracking = number
+      is Ok(undo) ->
+        edit pending.push(item: undo)
   when failed
-    is None -> "{order.key}: shipped as {tracking}"
     is Some(step) ->
-      const undone = unwind(edit pending)
-      var said = "{order.key}: {reason(step)}"
-      for line in undone
-        said = "{said}; {line}"
-      if undone.len == 0 then "{said}; nothing to undo" else said
+      const said = abandon(order, why: reason(step), edit pending)
+      said
+    is None ->
+      const shipped = attempt @carrier.ship(order.key)
+      when shipped
+        is Ok(tracking) -> "{order.key}: shipped as {tracking}"
+        is Err(failure) ->
+          const said = abandon(order, why: "no carrier", edit pending)
+          said
 ```
 
 What makes the form Una's own is that undoing is held to the same rules as doing. An operation that can fail is handled where it is called, so an undo that could fail would have to say what happens then, at the very line that calls it. An undo that the header does not grant cannot be performed. And no failure escapes `place` unseen: it has no `fails` clause, so every way an order ends is one of its texts.
@@ -213,18 +225,23 @@ pub kind Order
   units: Units
   cents: Cents
 
---- One remote step of an order.
-pub kind Step = Reserve | Charge | Ship
+--- A remote step that can be undone, and so may come anywhere before the pivot.
+pub kind Step = Reserve | Charge
+
+--- The step that cannot be undone: once the carrier has the parcel, the order is done. It is the
+--- saga's pivot, and a plan has it last.
+pub kind Pivot = | Ship
+
+--- The plan of an order: the steps that can be undone, in the order they run, then the pivot.
+pub kind Plan
+  steps: List[Step]
+  pivot: Pivot
 
 --- What undoes a step that went through: the hold to release, or the charge to refund.
 pub kind Undo = Release(hold: Int) | Refund(receipt: Int)
 
---- What a step that went through leaves: what undoes it, or, for the last step, the parcel's
---- tracking number.
-pub kind Done = Undoable(undo: Undo) | Tracked(tracking: Text)
-
---- The steps of an order, in the order they run.
-pub steps() -> List[Step] = [Reserve, Charge, Ship]
+--- The plan of every order: hold the units, charge the card, then ship.
+pub standard() -> Plan = Plan(steps: [Reserve, Charge], pivot: Ship)
 
 --- Why an order stopped at `step`, as a reader of the shop's log would put it.
 pub reason(step: Step) -> Text
@@ -232,28 +249,22 @@ pub reason(step: Step) -> Text
   when step
     is Reserve -> "no stock"
     is Charge -> "payment refused"
-    is Ship -> "no carrier"
 
---- Runs one step of `order`, and gives what it leaves.
-pub perform(step: Step, order: Order) -> Done
+--- Runs one step of `order`, and gives what undoes it.
+pub perform(step: Step, order: Order) -> Undo
   uses @warehouse: Warehouse[reserve]
   uses @payments: Payments[charge]
-  uses @carrier: Carrier[ship]
   fails StepError
 =
   when step
     is Reserve ->
       const hold = @warehouse.reserve(order.sku, units: order.units)
         if error pass
-      Undoable(Release(hold))
+      Release(hold)
     is Charge ->
       const receipt = @payments.charge(order.key, cents: order.cents)
         if error pass
-      Undoable(Refund(receipt))
-    is Ship ->
-      const tracking = @carrier.ship(order.key)
-        if error pass
-      Tracked(tracking)
+      Refund(receipt)
 
 --- Undoes one step, and says what it did.
 pub compensate(undo: Undo) -> Text
@@ -285,36 +296,46 @@ pub unwind(edit pending: Stack[Undo]) -> List[Text]
       is None -> unit
   done
 
---- Places `order` by running `plan`, step by step. Each step that goes through pushes its undo;
---- when a step fails, the undos on the stack run, the latest first.
-pub place(order: Order, plan: List[Step]) -> Text
+--- Unwinds `pending`, and reports why `order` stopped and what was undone.
+pub abandon(order: Order, why: Text, edit pending: Stack[Undo]) -> Text
+  uses @warehouse: Warehouse[release]
+  uses @payments: Payments[refund]
+=
+  const undone = unwind(edit pending)
+  var said = "{order.key}: {why}"
+  for line in undone
+    said = "{said}; {line}"
+  if undone.len == 0 then "{said}; nothing to undo" else said
+
+--- Places `order` by `plan`: each step that goes through pushes its undo, and when one fails,
+--- the undos on the stack run, the latest first. The pivot runs only once every step before it
+--- went through; if it fails, every step is undone.
+pub place(order: Order, plan: Plan) -> Text
   uses @warehouse: Warehouse[reserve, release]
   uses @payments: Payments[charge, refund]
   uses @carrier: Carrier[ship]
 =
   var pending: Stack[Undo] = empty_stack()
-  var tracking = ""
   var failed: Option[Step] = None
-  for step in plan
+  for step in plan.steps
     const outcome = attempt perform(step, order: order)
     when outcome
       is Err(failure) ->
         failed = Some(step)
         stop
-      is Ok(done) ->
-        when done
-          is Undoable(undo) ->
-            edit pending.push(item: undo)
-          is Tracked(number) ->
-            tracking = number
+      is Ok(undo) ->
+        edit pending.push(item: undo)
   when failed
-    is None -> "{order.key}: shipped as {tracking}"
     is Some(step) ->
-      const undone = unwind(edit pending)
-      var said = "{order.key}: {reason(step)}"
-      for line in undone
-        said = "{said}; {line}"
-      if undone.len == 0 then "{said}; nothing to undo" else said
+      const said = abandon(order, why: reason(step), edit pending)
+      said
+    is None ->
+      const shipped = attempt @carrier.ship(order.key)
+      when shipped
+        is Ok(tracking) -> "{order.key}: shipped as {tracking}"
+        is Err(failure) ->
+          const said = abandon(order, why: "no carrier", edit pending)
+          said
 
 --- A stand-in for the warehouse, with or without stock.
 pub handler warehouse(stocked: Bool) for Warehouse
@@ -358,7 +379,7 @@ pub handler silent() for Log
   op line(text) = unit
 
 --- Places one order by `plan`, with services in the states given.
-pub run_order(order: Order, plan: List[Step], stocked: Bool, approves: Bool, up: Bool) -> Text
+pub run_order(order: Order, plan: Plan, stocked: Bool, approves: Bool, up: Bool) -> Text
   uses @log: Log[line]
 =
   const said = place(order,
@@ -371,17 +392,17 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const lamp = Order(key: "order-17", sku: "LAMP-01", units: 2, cents: 3980)
-  const first = run_order(lamp, plan: steps(), stocked: true, approves: true,
+  const first = run_order(lamp, plan: standard(), stocked: true, approves: true,
     up: true
   ) with @log = printed()
   @console.print(first)
   const desk = Order(key: "order-18", sku: "DESK-02", units: 1, cents: 15900)
-  const second = run_order(desk, plan: steps(), stocked: true, approves: false,
+  const second = run_order(desk, plan: standard(), stocked: true, approves: false,
     up: true
   ) with @log = printed()
   @console.print(second)
   const rug = Order(key: "order-19", sku: "RUG-07", units: 1, cents: 8900)
-  const third = run_order(rug, plan: steps(), stocked: true, approves: true,
+  const third = run_order(rug, plan: standard(), stocked: true, approves: true,
     up: false
   ) with @log = printed()
   @console.print(third)
@@ -391,22 +412,24 @@ pub lamp(key: Text) -> Order = Order(key: key, sku: "LAMP-01", units: 1, cents: 
 
 test "an order whose steps all succeed is shipped"
   given @log = silent()
-  do run_order(lamp("o-1"), plan: steps(), stocked: true, approves: true, up: true)
+  do run_order(lamp("o-1"), plan: standard(), stocked: true, approves: true, up: true)
   expect result == "o-1: shipped as TRK-o-1"
 
 test "no stock fails first, with nothing to undo"
   given @log = silent()
-  do run_order(lamp("o-2"), plan: steps(), stocked: false, approves: true, up: true)
+  do run_order(lamp("o-2"), plan: standard(), stocked: false, approves: true, up: true)
   expect result == "o-2: no stock; nothing to undo"
 
 test "no carrier undoes the charge, then the hold"
   given @log = silent()
-  do run_order(lamp("o-3"), plan: steps(), stocked: true, approves: true, up: false)
+  do run_order(lamp("o-3"), plan: standard(), stocked: true, approves: true, up: false)
   expect result == "o-3: no carrier; refunded receipt 41; released hold 7"
 
 test "a plan with no charge has only the hold to undo"
   given @log = silent()
-  do run_order(lamp("o-4"), plan: [Reserve, Ship], stocked: true, approves: true, up: false)
+  do run_order(lamp("o-4"), plan: Plan(steps: [Reserve], pivot: Ship), stocked: true,
+    approves: true, up: false
+  )
   expect result == "o-4: no carrier; released hold 7"
 
 test "no carrier performs the refund and the release"
@@ -414,7 +437,7 @@ test "no carrier performs the refund and the release"
   given @warehouse = warehouse(stocked: true)
   given @payments = payments(approves: true)
   given @carrier = carrier(up: false)
-  do place(lamp("o-5"), plan: steps())
+  do place(lamp("o-5"), plan: standard())
   expect result == "o-5: no carrier; refunded receipt 41; released hold 7"
   expect performed @payments.refund
   expect performed @warehouse.release
@@ -462,12 +485,13 @@ test checkout "no carrier performs the refund and the release" ... ok
 | --- | --- | --- |
 | Every failure of a step is handled in `place` | proven | A rule of the checker: each operation that can fail is handled where it is called, here with `if error pass` in `perform` and `attempt` in `place`. `place` declares no `fails`, so no failure leaves it. |
 | Undoing a step cannot fail | proven | `release` and `refund` declare no failure, so neither can `compensate` or `unwind`, and a handler of an operation without `fails` cannot fail. |
-| Unwinding ends, and leaves the stack empty | proven | The measure of the `for until` in `unwind`, which the verifier proves falls at each turn, and its `ensures`. |
+| Unwinding ends | proven | The measure of the `for until` in `unwind`, which the verifier proves falls at each turn. Its `ensures`, that the stack is then empty, restates the loop's exit condition. |
+| The step that cannot be undone, shipping, runs after every step that can | proven | A rule of the checker: `Ship` is a `Pivot`, not a `Step`, so a plan cannot list it among its steps (refused/3). |
 | An order has at least one unit and a price of at least 0 cents | proven | The refinements of `Units` and `Cents`, obligations wherever an `Order` is built. |
 | `place` performs only the operations its header lists, the undoing ones included | proven | The `uses` clauses, with the operations each grants. |
-| A failed step undoes every step before it, latest first, and none after it | by construction | Each step that went through pushed its undo, the loop stops at the failure, and a `Stack` gives back its last push first (`spec/28`). No contract states the order of the undos, in this program, where no deadline or cancellation stops `place` midway; see Limits. |
+| A failed step, or a refused shipment, undoes every step before it, latest first, and none after it | by construction | Every step of a plan has an undo, and each that went through pushed it, the loop stops at the failure, and a `Stack` gives back its last push first (`spec/28`). No contract states the order of the undos, in this program, where no deadline or cancellation stops `place` midway; see Limits. |
 | Order 19 is refunded, then released | tested | Read in the output of `una run .`, which the check compares byte for byte, and in a test of what `place` returns. |
-| Each outcome is reported: shipped, no stock, payment refused, no carrier | tested | Tests and the output, for the states they name. A plan of two steps undoes only its one hold. |
+| Each outcome is reported: shipped, no stock, payment refused, no carrier | tested | Tests and the output, for the states they name. A plan with one step before the pivot undoes only its one hold. |
 | With no carrier, the refund and the release are performed | tested | A test with `expect performed`, which reads the operations the test's handlers served. It does not check their order or count; the text `place` returns does. |
 | A refund and a release done by a real service take effect | assumed | A fact about the services. "Cannot fail" is a promise of the handler; a real client over a network has to keep it, for instance by queueing the undo until it is done. |
 
@@ -490,9 +514,9 @@ An undo that may fail must be handled where it is called. Here `refund` declares
 
 ```text include="refused/1/expected/rendered.txt"
 [U3007] Error: `@payments.refund` can fail with `StepError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
-    ╭─[ src/checkout.una:95:7 ]
+    ╭─[ src/checkout.una:94:7 ]
     │
- 95 │       @payments.refund(receipt)
+ 94 │       @payments.refund(receipt)
     │       ────────────┬────────────
     │                   ╰────────────── `@payments.refund` can fail with `StepError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
     │
@@ -505,9 +529,9 @@ An undo the header does not grant is refused too. Here `place` may charge but no
 ```diff include="program..refused/2:src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -115,7 +115,7 @@
- --- when a step fails, the undos on the stack run, the latest first.
- pub place(order: Order, plan: List[Step]) -> Text
+@@ -126,7 +126,7 @@
+ --- went through; if it fails, every step is undone.
+ pub place(order: Order, plan: Plan) -> Text
    uses @warehouse: Warehouse[reserve, release]
 -  uses @payments: Payments[charge, refund]
 +  uses @payments: Payments[charge]
@@ -516,20 +540,61 @@ An undo the header does not grant is refused too. Here `place` may charge but no
    var pending: Stack[Undo] = empty_stack()
 ```
 
-`una check .` answers with [U3002](/docs/errors/U3002/) at the call of `unwind`, which needs the refund, and the repair names the authority it would add:
+`una check .` answers with [U3002](/docs/errors/U3002/), twice, at each call of `abandon`, which needs the refund, and the repair names the authority it would add:
 
 ```text include="refused/2/expected/rendered.txt"
-[U3002] Error: `unwind` needs `@payments` to permit `refund`, which it does not here
-     ╭─[ src/checkout.una:139:22 ]
+[U3002] Error: `abandon` needs `@payments` to permit `refund`, which it does not here
+     ╭─[ src/checkout.una:144:20 ]
      │
- 139 │       const undone = unwind(edit pending)
-     │                      ──────────┬─────────
-     │                                ╰─────────── `unwind` needs `@payments` to permit `refund`, which it does not here
+ 144 │       const said = abandon(order, why: reason(step), edit pending)
+     │                    ───────────────────────┬───────────────────────
+     │                                           ╰───────────────────────── `abandon` needs `@payments` to permit `refund`, which it does not here
      │
-     │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): add `refund` to the `uses` clause of `@payments`; this is an authority change of the public header of `place`, which every caller in every module must then hold; edit src/checkout.una:118:3..118:35 to "uses @payments: Payments[charge, refund]"
+     │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): add `refund` to the `uses` clause of `@payments`; this is an authority change of the public header of `place`, which every caller in every module must then hold; edit src/checkout.una:129:3..129:35 to "uses @payments: Payments[charge, refund]"
      │
      │ Note: run `una explain U3002` for an explanation
 ─────╯
+[U3002] Error: `abandon` needs `@payments` to permit `refund`, which it does not here
+     ╭─[ src/checkout.una:151:24 ]
+     │
+ 151 │           const said = abandon(order, why: "no carrier", edit pending)
+     │                        ───────────────────────┬───────────────────────
+     │                                               ╰───────────────────────── `abandon` needs `@payments` to permit `refund`, which it does not here
+     │
+     │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): add `refund` to the `uses` clause of `@payments`; this is an authority change of the public header of `place`, which every caller in every module must then hold; edit src/checkout.una:129:3..129:35 to "uses @payments: Payments[charge, refund]"
+     │
+     │ Note: run `una explain U3002` for an explanation
+─────╯
+```
+
+A plan that ships before it charges is refused as well. Here the standard plan lists `Ship` between the hold and the charge, where a refused charge would leave a shipped parcel that nothing undoes:
+
+```diff include="program..refused/3:src/checkout.una"
+--- a/src/checkout.una
++++ b/src/checkout.una
+@@ -55,7 +55,7 @@
+ pub kind Undo = Release(hold: Int) | Refund(receipt: Int)
+ 
+ --- The plan of every order: hold the units, charge the card, then ship.
+-pub standard() -> Plan = Plan(steps: [Reserve, Charge], pivot: Ship)
++pub standard() -> Plan = Plan(steps: [Reserve, Ship, Charge], pivot: Ship)
+ 
+ --- Why an order stopped at `step`, as a reader of the shop's log would put it.
+ pub reason(step: Step) -> Text
+```
+
+`una check .` answers with [U2001](/docs/errors/U2001/): the steps of a plan are of the kind `Step`, and `Ship` is a `Pivot`.
+
+```text include="refused/3/expected/rendered.txt"
+[U2001] Error: expected `Step`, found `Pivot`
+    ╭─[ src/checkout.una:58:48 ]
+    │
+ 58 │ pub standard() -> Plan = Plan(steps: [Reserve, Ship, Charge], pivot: Ship)
+    │                                                ──┬─
+    │                                                  ╰─── expected `Step`, found `Pivot`
+    │
+    │ Note: run `una explain U2001` for an explanation
+────╯
 ```
 
 ## What it replaces elsewhere
@@ -544,5 +609,6 @@ In Una the steps and their undos are values of kinds, the coordinator is a funct
 - Declaring that an undo cannot fail moves the burden to its handler. A real refund over a network can fail; a handler that promises it cannot must retry, queue, or alert, and that work is assumed here.
 - A deadline or a cancellation around `place` stops it at its next call or operation, an undo included: a saga under a `within`, or in a task that can be canceled, may leave a charge unrefunded. Such a saga records its progress first, so the undo can be done later.
 - Over the host's `Http`, a response and every failure are labeled `internal`. A real carrier's tracking number would be `internal`, a failure it decides cannot be raised with a public `fail`, and the texts `place` returns would be `internal` too. The capabilities here are declared without labels, so handlers over `Http` cannot serve them as written, and this page does not show those clients.
+- The pivot is one fixed step. A saga whose steps after the pivot must still run, but can no longer be undone, would retry them until they succeed instead; this one has none.
 - A step and its undo are matched by the variants of `perform` and `compensate`, and a new kind of step needs an arm in each. The checker requires every arm of a `when`, so neither can be forgotten, but nothing ties a step to the right undo.
-- The verifier proves that every failure is handled, that undoing cannot fail, and that unwinding ends with nothing left. It does not prove that the undo matches its step, that `refund` gives back what `charge` took: the receipt ties them, and the tests do not see the money.
+- The verifier proves that every failure is handled, that undoing cannot fail, that unwinding ends, and that shipping comes last. It does not prove that the undo matches its step, that `refund` gives back what `charge` took: the receipt ties them, and the tests do not see the money.

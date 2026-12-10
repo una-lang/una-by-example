@@ -118,12 +118,12 @@ pub kind Price = Int where it >= 1
 --- One supplier's answer: its price, or none when it failed or was too slow.
 pub kind Offer
   supplier: Text
-  cents: Option[Int]
+  cents: Option[Price]
 
 --- A supplier's price, once it has come.
 pub kind Quote
   supplier: Text
-  cents: Int
+  cents: Price
 
 --- Asks one supplier, and waits for it at most 200 ms.
 ask(supplier: Text, sku: Text) -> Offer
@@ -270,7 +270,7 @@ test suppliers "on a tie, the supplier asked first wins" ... ok
 | The gather gives exactly one offer per supplier asked | proven | The `ensures` of `gather`, from the length of the list `together for` gives. |
 | No task writes a binding shared with another | proven | A rule of the checker for tasks. |
 | Each supplier's wait has a deadline of 200 ms | by construction | The `within` in `ask`, whose deadline has the checked type `Int of Millisecond`. That the wait ends at it is the runtime's promise. |
-| Every price a supplier quotes is at least 1 cent | proven | The `ensures` of the operation `price`, against each handler; the handlers' prices are a map of `Price`, refined to at least 1. |
+| Every price a supplier quotes is at least 1 cent, in an offer and in a quote as well | proven | The `ensures` of the operation `price`, against each handler, whose prices are a map of `Price`, refined to at least 1; the fields `cents` of `Offer` and `Quote` are `Price` too, an obligation where each is built. |
 | Of two quotes, `cheaper` gives one of them, at a price no higher than either | proven | The two `ensures` of `cheaper`. |
 | The quote `cheapest` gives is the lowest of all the offers with a price | by construction | `cheapest` keeps the cheaper of the best so far and each new quote; the contracts of `cheaper` hold at each step, and no tool states them of the whole list. |
 | On a tie, the supplier asked first wins | tested | A test of `cheaper`. Its contracts allow either quote on a tie. |

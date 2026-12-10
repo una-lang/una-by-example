@@ -13,6 +13,11 @@ pub const spread: I64 = 633
 --- How many positions each node takes on the ring: its virtual nodes.
 pub const replicas: Int = 4
 
+--- The increment of the recurrence that places a node's virtual nodes. With an odd increment
+--- and a multiplier one above a multiple of 4, as 633 is, the recurrence visits all 1024
+--- positions before it repeats, so four steps in a row never meet the same position twice.
+pub const stride: I64 = 1
+
 --- A position on the ring.
 pub kind Position = I64 where it >= 0 and it < ring
 
@@ -33,14 +38,14 @@ pub position(name: Text) -> Position
   (hash * spread) mod ring
 
 --- The positions of the node `name`, its virtual nodes: the position of its name, then each one
---- spread again, which carries it far from the one before.
+--- spread again and moved on by `stride`, four distinct positions.
 pub virtuals(name: Text) -> List[Node]
 =
   var at: Position = position(name)
   var placed: List[Node] = []
   for copy in 1..replicas
     placed = placed.append(item: Node(name: name, at: at))
-    at = (at * spread) mod ring
+    at = (at * spread + stride) mod ring
   placed
 
 --- `placed`, the positions taken on a ring with the name of the node at each, with `node` at
@@ -198,10 +203,14 @@ pub pair() -> Ring
     anchor: Node(name: "low", at: 10)
   )
 
-test "a join moves only the keys whose first position clockwise is now the newcomer's"
+test "cache-d's join moves 2 of the 8 carts"
   given @cluster = quiet()
   do join(cluster(), joined: "cache-d", keys: carts())
   expect result == 2
+
+test "a name whose hash is a multiple of 128 still gets four positions"
+  do ring_of("node-171", rest: []).spots.len
+  expect result == 4
 
 test "every position of the ring has one owner"
   do ["cache-a", "cache-b", "cache-c"].fold(initial: 0,

@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `owning` is refuted
-     ╭─[ src/shards.una:119:36 ]
+     ╭─[ src/shards.una:124:36 ]
      │
- 115 │   ensures result == 0 or nodes.spots.get(index: result - 1) < key
+ 120 │   ensures result == 0 or nodes.spots.get(index: result - 1) < key
      │           ───────────────────────────┬───────────────────────────
      │                                      ╰───────────────────────────── ensures clause
      │
- 119 │   if after == nodes.spots.len then nodes.spots.len - 1 else after
+ 124 │   if after == nodes.spots.len then nodes.spots.len - 1 else after
      │                                    ─────────┬─────────
      │                                             ╰─────────── postcondition of `owning` is refuted
      │
@@ -20,13 +20,13 @@
      │ Note 3: run `una explain U5001` for an explanation
 ─────╯
 [U5001] Error: postcondition of `owning` is refuted
-     ╭─[ src/shards.una:119:36 ]
+     ╭─[ src/shards.una:124:36 ]
      │
- 116 │   ensures nodes.spots.get(index: result) >= key or (result == 0 and nodes.spots.get(index: nodes.spots.len - 1) < key)
+ 121 │   ensures nodes.spots.get(index: result) >= key or (result == 0 and nodes.spots.get(index: nodes.spots.len - 1) < key)
      │           ──────────────────────────────────────────────────────┬─────────────────────────────────────────────────────
      │                                                                 ╰─────────────────────────────────────────────────────── ensures clause
      │
- 119 │   if after == nodes.spots.len then nodes.spots.len - 1 else after
+ 124 │   if after == nodes.spots.len then nodes.spots.len - 1 else after
      │                                    ─────────┬─────────
      │                                             ╰─────────── postcondition of `owning` is refuted
      │

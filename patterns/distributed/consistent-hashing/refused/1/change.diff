@@ -1,6 +1,6 @@
 --- a/src/shards.una
 +++ b/src/shards.una
-@@ -22,7 +22,7 @@
+@@ -27,7 +27,7 @@
    at: Position
  
  --- One step of Horner's rule: the hash so far times the base, plus the next byte, on the ring.
