@@ -1,6 +1,6 @@
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -144,3 +144,49 @@
+@@ -141,3 +141,49 @@
  test "closing every day at once gives the reports in site order"
    do close_all([north_day(), south_day()])
    expect result == [close_day(north_day()), close_day(south_day())]
@@ -12,7 +12,7 @@
 +pub strict_day(day: Day) -> Report
 +  fails CountError
 +=
-+  var ledger = Ledger(site: day.site, counts: day.opening, applied: 0, net: 0)
++  var ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
 +  var lines: List[Text] = []
 +  for movement in day.movements
 +    const line = apply(edit ledger, movement: movement)

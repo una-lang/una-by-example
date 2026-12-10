@@ -8,13 +8,11 @@ pub kind Movement
 --- Why a movement could not be applied to a ledger.
 pub kind CountError = UnknownSku(sku: Text) | Oversold(sku: Text, wanted: Int, left: Int)
 
---- The running count of one site: the units of each SKU, how many movements it took, and
---- their net change: the units they added, less the units they took.
+--- The running count of one site: the units of each SKU, and how many movements it took.
 pub kind Ledger
   site: Text
   counts: Map[Text, Int]
   applied: Int
-  net: Int
 
 --- One site's day: its opening counts and the movements its tills recorded.
 pub kind Day
@@ -31,7 +29,8 @@ pub kind Report
 --- Applies one movement to the ledger. On failure the ledger is left as it was.
 pub apply(edit ledger: Ledger, movement: Movement) -> Text
   ensures ledger.applied == old(ledger).applied + 1
-  ensures ledger.net == old(ledger).net + movement.change
+  ensures ledger.counts.has(key: movement.sku)
+  ensures ledger.counts.len == old(ledger).counts.len
   fails CountError
 =
   const left = ledger.counts.get(key: movement.sku)
@@ -41,7 +40,6 @@ pub apply(edit ledger: Ledger, movement: Movement) -> Text
     fail Oversold(sku: movement.sku, wanted: -movement.change, left: left)
   ledger.counts = ledger.counts.with(key: movement.sku, value: next)
   ledger.applied = ledger.applied + 1
-  ledger.net = ledger.net + movement.change
   "{movement.sku} {left} -> {next}"
 
 --- What a person reads for a movement that was not applied.
@@ -54,13 +52,13 @@ pub reason(failure: CountError) -> Text
 --- Closes the ledger: the report keeps its counts, and nothing can update the ledger after.
 pub close(take ledger: Ledger, lines: List[Text]) -> Report
 =
-  const summary = "{ledger.site}: {ledger.applied} of {lines.len} movements applied, net {ledger.net}"
+  const summary = "{ledger.site}: {ledger.applied} of {lines.len} movements applied"
   Report(summary: summary, lines: lines, closing: ledger.counts)
 
 --- Replays one site's day, movement by movement.
 pub close_day(day: Day) -> Report
 =
-  const ledger = Ledger(site: day.site, counts: day.opening, applied: 0, net: 0)
+  const ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
   var lines: List[Text] = []
   for movement in day.movements
     const line = apply(edit ledger, movement: movement)
@@ -108,7 +106,7 @@ pub main() -> Unit
 
 --- A north ledger that counts `units` of LAMP-01 and nothing else, for the examples.
 lamps(units: Int) -> Ledger = Ledger(site: "north",
-  counts: empty_map().with(key: "LAMP-01", value: units), applied: 0, net: 0
+  counts: empty_map().with(key: "LAMP-01", value: units), applied: 0
 )
 
 --- `apply` through a copy, since a `do` line cannot pass `edit`.
@@ -124,7 +122,6 @@ test "a sale lowers the count of its SKU"
   do applied(lamps(4), movement: sale("LAMP-01", units: 1))
   expect result.counts.get(key: "LAMP-01") == Some(3)
   expect result.applied == 1
-  expect result.net == -1
 
 test "selling more than is counted is Oversold"
   do applied(lamps(4), movement: sale("LAMP-01", units: 9))
@@ -139,7 +136,7 @@ test "a rejected movement leaves the counts as they were"
       movements: [sale("LAMP-01", units: 5)]
     ))
   expect result.closing == empty_map().with(key: "LAMP-01", value: 2)
-  expect result.summary == "south: 0 of 1 movements applied, net 0"
+  expect result.summary == "south: 0 of 1 movements applied"
 
 test "closing every day at once gives the reports in site order"
   do close_all([north_day(), south_day()])

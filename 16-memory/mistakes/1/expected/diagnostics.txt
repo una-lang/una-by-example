@@ -1,1 +1,1 @@
-error U2020 at src/stockcount.una:66:24: parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`
+error U2020 at src/stockcount.una:64:24: parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`

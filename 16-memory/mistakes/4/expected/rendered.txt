@@ -1,7 +1,7 @@
 [U3013] Error: `apply` is called with `edit` or `take`, so the call must be the whole expression of a statement, or of a `const` or `var`; `attempt` cannot wrap it, so make the call itself the whole expression of a statement, or of a `const` or `var`, and handle a failure with `if error`
-    ╭─[ src/stockcount.una:66:29 ]
+    ╭─[ src/stockcount.una:64:29 ]
     │
- 66 │     const outcome = attempt apply(edit ledger, movement: movement)
+ 64 │     const outcome = attempt apply(edit ledger, movement: movement)
     │                             ───────────────────┬──────────────────
     │                                                ╰──────────────────── `apply` is called with `edit` or `take`, so the call must be the whole expression of a statement, or of a `const` or `var`; `attempt` cannot wrap it, so make the call itself the whole expression of a statement, or of a `const` or `var`, and handle a failure with `if error`
     │
