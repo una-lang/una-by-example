@@ -67,7 +67,7 @@ A contract has two halves:
 - A **precondition**, written `requires`, is what the caller promises about the arguments. It is this section's subject.
 - A **postcondition**, written `ensures`, is what the function promises about its result. [Section 5.2](#s5-2) covers it.
 
-A contract in Una is more than a comment: `una` checks both halves before the program runs: `requires` at every call, and `ensures` for every input that meets `requires`.
+A contract in Una is more than a comment. `una` checks both halves before the program runs, `requires` at every call and `ensures` for every input that meets `requires`.
 
 ### Why a function needs a precondition
 
@@ -1256,7 +1256,7 @@ The verifier works through your program the same way. Its checklist is the list 
 - **refuted:** some such input breaks it, and the verifier shows that input;
 - **unknown:** the solver could not decide.
 
-A proven `ensures` holds whenever the function returns; the verifier does not prove that the function ends. And a proof is as sound as Z3 and as the way `una` turns the code into questions for it.
+A proven `ensures` holds whenever the function returns. A loop written `for until ... decreases` is proven to end, as this section shows below, but a recursion is never checked to end: the verifier checks no measure for it. And a proof is as sound as Z3 and as the way `una` turns the code into questions for it.
 
 A program checks only when every obligation is proven. You never write an obligation yourself: `una` derives them from what you wrote, the contracts, the refined kinds, the divisions and a few other constructs. This section shows how to see them, what each kind asks, and what to do when the solver cannot answer.
 

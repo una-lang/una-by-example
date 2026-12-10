@@ -1379,7 +1379,7 @@ The counterexample of the off-by-one bug, `subtotal = 5000`, is the order of the
 
 #### What each one covers
 
-A contract covers every input that meets `requires`, but only the facts it states, and only when the function returns: it does not prove that the function ends. A test covers one input, but states the whole answer, and with fakes, the effects. So write the rule as a contract, and add a test at each edge of the rule, such as each side of a threshold, and for each exact value a reader should see.
+A contract covers every input that meets `requires`, but only the facts it states, and only when the function returns. A loop written `for until ... decreases` is proven to end, but a recursion is never checked to end. A test covers one input, but states the whole answer, and with fakes, the effects. So write the rule as a contract, and add a test at each edge of the rule, such as each side of a threshold, and for each exact value a reader should see.
 
 ### Choosing a contract or a test
 
