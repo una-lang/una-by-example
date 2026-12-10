@@ -823,8 +823,8 @@ A header is code, and an edit to the code can change it. Here is a sale function
 ```diff include="steps/12-locked..steps/13-unlocked:src/store/sale.una" context="1" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -8,7 +8,6 @@
- pub apply_sale(sku: Text, cents: Int, percent: Int, dry_run: Bool) -> Int
+@@ -11,7 +11,6 @@
+ pub apply_sale(sku: Text, cents: Int, percent: Percent, dry_run: Bool) -> Int
 -  uses @prices: PriceList[set_price where not dry_run]
 +  uses @prices: PriceList[set_price]
  =
@@ -911,6 +911,9 @@ pub capability PriceList
   op price(sku: Text) -> Int
   op set_price(sku: Text, cents: Int) -> Unit
 
+--- A discount in whole percent, from 0 to 100.
+pub kind Percent = Int in 0..100
+
 --- The log where every price change is recorded.
 pub capability Audit
   op record(line: Text) -> Unit
@@ -922,7 +925,7 @@ pub show_price(sku: Text) -> Int
   @prices.price(sku)
 
 --- Takes `percent` off the price of a SKU, and records it. A dry run changes no price.
-pub apply_sale(sku: Text, percent: Int, dry_run: Bool) -> Int
+pub apply_sale(sku: Text, percent: Percent, dry_run: Bool) -> Int
   uses @prices: PriceList[price, set_price where not dry_run]
   uses @audit: Audit[record]
 =
@@ -980,8 +983,11 @@ module store.sale
 pub capability PriceList
   op set_price(sku: Text, cents: Int) -> Unit
 
+--- A discount in whole percent, from 0 to 100.
+pub kind Percent = Int in 0..100
+
 --- Takes `percent` off the price of a product. A dry run changes nothing, and says what it would do.
-pub apply_sale(sku: Text, cents: Int, percent: Int, dry_run: Bool) -> Int
+pub apply_sale(sku: Text, cents: Int, percent: Percent, dry_run: Bool) -> Int
   uses @prices: PriceList[set_price where not dry_run]
 =
   const sale = cents - cents * percent / 100
@@ -1036,7 +1042,7 @@ Give `show_price` the right to set prices too:
 ```diff include="steps/14-lock-forms..steps/15-extra-op:src/store/sale.una" context="0" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -14 +14 @@
+@@ -17 +17 @@
 -  uses @prices: PriceList[price]
 +  uses @prices: PriceList[price, set_price]
 ```
@@ -1049,9 +1055,9 @@ Give `show_price` the right to set prices too:
     │     ────────────┬────────────
     │                 ╰────────────── the lock
     │
-    ├─[ src/store/sale.una:14:34 ]
+    ├─[ src/store/sale.una:17:34 ]
     │
- 14 │   uses @prices: PriceList[price, set_price]
+ 17 │   uses @prices: PriceList[price, set_price]
     │                                  ────┬────
     │                                      ╰────── the header of `show_price` lets `@prices.set_price` run, which its lock in `ita.una` does not list
     │
@@ -1070,34 +1076,34 @@ Now delete the condition from the header of `apply_sale`, and keep the guard:
 ```diff include="steps/12-locked..steps/16-weakened:src/store/sale.una" context="0" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -9 +9 @@
+@@ -12 +12 @@
 -  uses @prices: PriceList[set_price where not dry_run]
 +  uses @prices: PriceList[set_price]
 ```
 
 ```text include="steps/16-weakened/expected/rendered.txt#L1-L14,L18"
 [U3023] Error: the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
-   ╭─[ ita.una:8:5 ]
-   │
- 8 │     @prices: PriceList[set_price where not dry_run]
-   │     ───────────────────────┬───────────────────────
-   │                            ╰───────────────────────── lock
-   │
-   ├─[ src/store/sale.una:9:27 ]
-   │
- 9 │   uses @prices: PriceList[set_price]
-   │                           ────┬────
-   │                               ╰────── the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
-   │
-   │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it; edit src/store/sale.una:9:36..9:36 to " where not dry_run"
-   │ Note 2: counterexample: dry_run = true
+    ╭─[ ita.una:8:5 ]
+    │
+  8 │     @prices: PriceList[set_price where not dry_run]
+    │     ───────────────────────┬───────────────────────
+    │                            ╰───────────────────────── lock
+    │
+    ├─[ src/store/sale.una:12:27 ]
+    │
+ 12 │   uses @prices: PriceList[set_price]
+    │                           ────┬────
+    │                               ╰────── the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
+    │
+    │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it; edit src/store/sale.una:12:36..12:36 to " where not dry_run"
+    │ Note 2: counterexample: dry_run = true, percent = 4
 ```
 
-The header now allows what the lock forbids, and the counterexample says when: `dry_run = true`. The body would still behave, since its guard is still there, but the promise the header makes is weaker than the lock, and that is what U3023 reports. The repair writes the condition back, and `una fix .` applies it:
+The header now allows what the lock forbids, and the counterexample says when: `dry_run = true`, with any discount that `Percent` allows, here 4. The body would still behave, since its guard is still there, but the promise the header makes is weaker than the lock, and that is what U3023 reports. The repair writes the condition back, and `una fix .` applies it:
 
 ```text include="steps/16-weakened/expected/commands/fix.txt"
 $ una fix --dry-run .
-fixed src/store/sale.una:9:36 U3023 restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it
+fixed src/store/sale.una:12:36 U3023 restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it
 ```
 
 The repair changes the module, never `ita.una`. To weaken the contract, someone must change `ita.una`, and that change is what a reviewer sees.
@@ -1128,10 +1134,10 @@ The header of `apply_sale` now asks for a stronger condition than its lock, and 
 ```diff include="steps/12-locked..steps/17-narrower:src/store/sale.una" context="0" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -9 +9 @@
+@@ -12 +12 @@
 -  uses @prices: PriceList[set_price where not dry_run]
 +  uses @prices: PriceList[set_price where not dry_run and percent > 0]
-@@ -12 +12 @@
+@@ -15 +15 @@
 -  if not dry_run
 +  if not dry_run and percent > 0
 ```
@@ -1967,7 +1973,7 @@ Not for the agent to decide alone:
 
 ```text include="steps/16-weakened/expected/commands/fix.txt"
 $ una fix --dry-run .
-fixed src/store/sale.una:9:36 U3023 restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it
+fixed src/store/sale.una:12:36 U3023 restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it
 ```
 
 What you review: every changed header, every `with` into `vendor.tags`, those `una fix` adds included, and `ita.una`. `una report .` shows each header's authority:
@@ -1985,7 +1991,7 @@ handler authority:
 The diagnostic, as the agent reads it:
 
 ```json include="steps/16-weakened/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3023","severity":"error","domain":"authority","message":"the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks","primary":{"file":"src/store/sale.una","start":{"line":9,"col":27},"end":{"line":9,"col":36}},"related":[{"file":"ita.una","start":{"line":8,"col":5},"end":{"line":8,"col":52},"message":"lock"}],"obligation":{"id":"ob-941d8a411eef","kind":"contract_lock","goal":"not dry_run","status":"refuted"},"counterexample":{"bindings":[{"name":"dry_run","value":true}]},"repairs":[{"rank":1,"escape_cost":0,"description":"restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it","edit":{"file":"src/store/sale.una","start":{"line":9,"col":36},"end":{"line":9,"col":36},"replacement":" where not dry_run"}}],"explain":"una explain U3023"}],"fixable":1}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3023","severity":"error","domain":"authority","message":"the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks","primary":{"file":"src/store/sale.una","start":{"line":12,"col":27},"end":{"line":12,"col":36}},"related":[{"file":"ita.una","start":{"line":8,"col":5},"end":{"line":8,"col":52},"message":"lock"}],"obligation":{"id":"ob-941d8a411eef","kind":"contract_lock","goal":"not dry_run","status":"refuted"},"counterexample":{"bindings":[{"name":"dry_run","value":true},{"name":"percent","value":4}]},"repairs":[{"rank":1,"escape_cost":0,"description":"restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it","edit":{"file":"src/store/sale.una","start":{"line":12,"col":36},"end":{"line":12,"col":36},"replacement":" where not dry_run"}}],"explain":"una explain U3023"}],"fixable":1}
 ```
 :::
 
