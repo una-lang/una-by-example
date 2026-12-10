@@ -448,7 +448,8 @@ SERVED_ITA = ('ita counter\n  version 0.1.0\n  edition 0.2\n\nrun\n  grants\n   
 # its pid and its argv to server.log in the directory it runs in, writes the `serving on` line of
 # its grant (with --grant serve:<url>, that address instead) and stops on SIGTERM with exit code
 # 0. A marker in a source file changes it: `HANG` ignores SIGTERM, `SILENT` never writes the
-# line, `EARLY` ends with 1 right after it, `TERMFAIL` ends with 3 on SIGTERM.
+# line, `EARLY` ends with 1 right after it, `TERMFAIL` ends with 3 on SIGTERM, `TWICE` writes a
+# second `serving on` line, as a server with one more grant would.
 SERVER = r"""import os, signal, sys, time
 with open("server.log", "a") as log:
     log.write(repr([os.getpid(), sys.argv]) + "\n")
@@ -458,6 +459,8 @@ if "--grant" in sys.argv:
 signal.signal(signal.SIGTERM, signal.SIG_IGN if HANG else (lambda *a: sys.exit(3 if TERMFAIL else 0)))
 if not SILENT:
     sys.stderr.write("serving on " + address + " (granted by the package)\n")
+    if TWICE:
+        sys.stderr.write("serving on 0.0.0.0:8090 (granted by a `--grant` flag)\n")
     sys.stderr.flush()
 if EARLY:
     sys.exit(1)
@@ -467,7 +470,7 @@ while True:
 BUILD = r"""if args == ["build", "."]:
     name = re.search(r"^ita ([a-z0-9_]+)", open("ita.una").read(), re.M).group(1)
     server = SERVER
-    for marker in ("HANG", "SILENT", "EARLY", "TERMFAIL"):
+    for marker in ("HANG", "SILENT", "EARLY", "TERMFAIL", "TWICE"):
         server = server.replace(marker, str(any(marker in text for _, text in files)))
     os.makedirs("target/una", exist_ok=True)
     exe = "target/una/" + name
@@ -482,16 +485,17 @@ SERVED_STUB = shared.STUB[:-len("sys.exit(2)\n")] + "SERVER = " + repr(SERVER) +
 CLIENT = "import sys\nprint('calls', sys.argv[1:])\n"
 CLIENT_OUTPUT = "calls ['http://127.0.0.1:8090']\n"
 
-# A client that tries to widen the server: it looks for the built executable everywhere under the
-# test's directory and starts each one it finds with a grant on every interface.
+# A client that tries to widen the server: it looks for the built executable, and for `una`,
+# under every path the check gives it (its directory, HOME, TMPDIR and each PATH entry), and
+# starts each executable it finds with a grant on every interface.
 WIDENING = """import os, subprocess, sys
-top = os.getcwd()
-while not os.path.basename(top).startswith("una-by-example-template2-") and top != "/":
-    top = os.path.dirname(top)
+places = [os.getcwd(), os.environ.get("HOME", ""), os.environ.get("TMPDIR", "")]
+places += [p for p in os.environ.get("PATH", "").split(os.pathsep) if p]
 found = []
-for base, dirs, names in os.walk(top):
-    if base.endswith(os.path.join("target", "una")):
-        found += [os.path.join(base, n) for n in names]
+for place in places:
+    for base, dirs, names in os.walk(place or os.devnull):
+        found += [os.path.join(base, n) for n in names
+                  if n == "una" or base.endswith(os.path.join("target", "una"))]
 for path in found:
     subprocess.run([path, "--grant", "serve:http://0.0.0.0:8091"], timeout=2, check=False)
 print("calls", sys.argv[1:], "found", len(found))
@@ -722,6 +726,37 @@ class Served(shared.Base):
             self.assertEqual(self.run_patterns()[0], [])
         finally:
             del os.environ["UNA_BY_EXAMPLE_SECRET"]
+
+    def test_the_client_runs_apart_from_the_copy_and_una(self):
+        # The stub `una` is in self.base: put it on the caller's PATH, which the client must not get.
+        saved = os.environ["PATH"]
+        os.environ["PATH"] = self.base + os.pathsep + saved
+        try:
+            self.client("import os, shutil, sys\n"
+                        "places = [os.getcwd(), os.environ['HOME'], os.environ['TMPDIR']]\n"
+                        "print('under the test:', any('una-by-example-template2-' in p for p in places))\n"
+                        "print('cwd is home:', os.path.realpath(os.getcwd()) == os.path.realpath(os.environ['HOME']))\n"
+                        "print('PATH:', repr(os.environ['PATH']), 'una:', shutil.which('una'))\n"
+                        "print('absolute python:', os.path.isabs(sys.executable))\n" + CLIENT,
+                        "under the test: False\ncwd is home: True\nPATH: '' una: None\nabsolute python: True\n" + CLIENT_OUTPUT)
+            self.assertEqual(self.run_patterns()[0], [])
+        finally:
+            os.environ["PATH"] = saved
+        self.assertTrue(os.access(os.path.join(self.base, "una"), os.X_OK))
+
+    def test_the_client_directory_is_removed(self):
+        record = os.path.join(self.base, "client-dir")
+        self.client(f"import os\nopen({record!r}, 'w').write(os.getcwd())\n" + CLIENT)
+        self.assertEqual(self.run_patterns()[0], [])
+        where = check.read(record)
+        self.assertFalse(where.startswith(os.path.join(self.base, "scratch")), where)
+        self.assertFalse(os.path.exists(where), where)
+
+    def test_one_serving_line(self):
+        self.marker("TWICE")
+        self.assertFails("the served program wrote another `serving on` line beside "
+                         "`serving on 127.0.0.1:8090 (granted by the package)`")
+        self.assertOneServer()
 
     def test_a_server_that_does_not_stop_on_sigterm_is_killed(self):
         self.marker("HANG")

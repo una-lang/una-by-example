@@ -16,22 +16,26 @@ it does. Instead, on one fresh copy of the package:
    it runs with the grants of its ita.una and nothing else (an executable takes `--grant` flags,
    which only the check could pass, and passes none); the environment of `check.una_env`; no
    standard input; in a process group and session of its own; from the fresh copy. It must write
-   `serving on 127.0.0.1:<port> (granted by the package)` on stderr (spec/31 §7 rule 14). The
-   executable is then removed from the copy, so no other process can start it again;
-5. the client runs as `python3 -I -S client.py http://127.0.0.1:<port>`, in a directory of its
-   own that holds only client.py, with the same environment plus `no_proxy=*`, no standard
-   input, in a process group of its own. It gets the URL only, never the executable. It must end
-   with exit code 0, print `expected/client.txt` on stdout, byte for byte, and leave no process
-   of its group running;
+   `serving on 127.0.0.1:<port> (granted by the package)` on stderr (spec/31 §6 rule 14), and
+   no other `serving on` line until the client ends. The executable is then removed from the
+   copy, so that file cannot be started again;
+5. the client runs as `<python> -I -S client.py http://127.0.0.1:<port>`, `<python>` the resolved
+   absolute path of the interpreter that runs the check, in a fresh temporary directory of its
+   own outside the scratch tree, which holds only client.py and whose path is not derived from
+   the copy's. Its environment is `PATH` empty, `HOME` and `TMPDIR` that directory, `LANG=C.UTF-8`,
+   `NO_COLOR=1` and `no_proxy=*`; nothing in `-I -S` needs `PATH`. No standard input, a process
+   group of its own. It gets the URL only. It must end with exit code 0, print
+   `expected/client.txt` on stdout, byte for byte, and leave no process of its group running;
 6. then the check sends SIGTERM to the server, which must end with exit code 0 within
    STOP_SECONDS, and SIGKILLs both process groups, whatever happened before.
 
 Steps 4 and 5 share one hard limit, CLIENT_SECONDS, from the start of the server to the end of
 the client; past it both groups are killed and the check fails. The server's own output is not
 compared beyond its `serving on` line: it is not shown on the page, and the reply bytes the client
-prints are. A process that leaves its group or its session (`setsid`, a double fork) is not
-tracked: client.py is host code, which the check runs but neither verifies nor contains, and it
-is reviewed as scripts/ are.
+prints are. The client cannot find the copy or `una` through the paths the check gives it, but it
+remains uncontained host code: it runs with the user's authority, could build or start another
+server by other means, and is reviewed as scripts/ are. A process that leaves its group or its
+session (`setsid`, a double fork) is not tracked.
 
 `-S` is stricter than the page's `python3 -I`: a client that imports anything outside the
 standard library fails here.
@@ -48,6 +52,7 @@ import re  # noqa: E402
 import shutil  # noqa: E402
 import signal  # noqa: E402
 import subprocess  # noqa: E402
+import tempfile  # noqa: E402
 import threading  # noqa: E402
 import time  # noqa: E402
 
@@ -136,6 +141,13 @@ class Drain:
             return bytes(self.data[:limit]).decode(errors="replace")
 
 
+def client_env(directory):
+    """The client's environment: no PATH, so neither `una` nor anything else is found by name;
+    HOME and TMPDIR its own directory, which reveals nothing of the copy; urllib skips any proxy
+    the host sets (this confines nothing)."""
+    return {"PATH": "", "HOME": directory, "TMPDIR": directory, "LANG": "C.UTF-8", "NO_COLOR": "1", "no_proxy": "*"}
+
+
 def serve_and_call(copy, executable, port, client_dir, seconds=None):
     """Starts the server at `copy`/`executable` with a fixed argv, waits for its `serving on`
     line, removes the executable, runs the client in `client_dir` with the URL, then stops the
@@ -154,6 +166,15 @@ def serve_and_call(copy, executable, port, client_dir, seconds=None):
     server_out, server_err = Drain(server.stdout), Drain(server.stderr)
     ready = f"serving on 127.0.0.1:{port} (granted by the package)".encode()
     code, out, err = None, b"", b""
+
+    def one_serving_line():
+        lines = [line for line in server_err.lines() if line.startswith(b"serving on")]
+        if lines.count(ready) > 1 or any(line != ready for line in lines):
+            problems.append("the served program wrote another `serving on` line beside "
+                            f"`{ready.decode()}`: {[line.decode(errors='replace') for line in lines]}")
+            return False
+        return True
+
     try:
         while ready not in server_err.lines():
             if server.poll() is not None:
@@ -164,12 +185,13 @@ def serve_and_call(copy, executable, port, client_dir, seconds=None):
                                 "its process group was killed")
                 return code, out, err, problems
             time.sleep(0.02)
-        # The process keeps its image; no one can start the executable a second time.
+        if not one_serving_line():
+            return code, out, err, problems
+        # The process keeps its image; that file cannot be started again.
         os.remove(path)
-        env = base.una_env()
-        env["no_proxy"] = "*"  # urllib skips any proxy the host sets; this confines nothing
         client = subprocess.Popen(
-            [sys.executable, "-I", "-S", CLIENT, f"http://127.0.0.1:{port}"], cwd=client_dir, env=env,
+            [os.path.realpath(sys.executable), "-I", "-S", CLIENT, f"http://127.0.0.1:{port}"], cwd=client_dir,
+            env=client_env(client_dir),
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True,
         )
         try:
@@ -194,6 +216,7 @@ def serve_and_call(copy, executable, port, client_dir, seconds=None):
             if alive(client.pid):
                 problems.append("the client ended, but a process it started was still running; its process group was killed")
         stop(client.pid)
+        one_serving_line()
         if server.poll() is not None:
             problems.append(f"the served program ended with {server.returncode} before the check stopped it")
             return code, out, err, problems
@@ -266,11 +289,13 @@ def outcome(una, copy, package_dir, expected, where, failures):
     if path is None or os.path.islink(path) or not os.path.isfile(path) or not os.access(path, os.X_OK):
         failures.add(where, f"`una build .` wrote no executable {executable or 'target/una/<name>'}")
         return set()
-    # The client runs beside nothing but itself: not in the copy, which holds the build.
-    client_dir = copy.rstrip(os.sep) + "-client"
-    os.makedirs(client_dir)
-    shutil.copyfile(client, os.path.join(client_dir, CLIENT), follow_symlinks=False)
-    code, out, err, problems = serve_and_call(copy, executable, port, client_dir)
+    # The client runs beside nothing but itself, in a directory whose path says nothing of the copy.
+    client_dir = tempfile.mkdtemp(prefix="una-by-example-client-")
+    try:
+        shutil.copyfile(client, os.path.join(client_dir, CLIENT), follow_symlinks=False)
+        code, out, err, problems = serve_and_call(copy, executable, port, client_dir)
+    finally:
+        shutil.rmtree(client_dir, ignore_errors=True)
     for problem in problems:
         failures.add(where, problem)
     if code is not None and code != 0:
