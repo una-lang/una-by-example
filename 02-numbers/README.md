@@ -1092,7 +1092,7 @@ Some(19.90) and Some(0.10000000000000000555)
 ```
 
 - `parse_decimal` reads an amount typed at a till. It can fail, so `attempt` keeps the outcome as a `Result`, which [section 7.4](/learn/failure/#s7-4) teaches: `Ok(19.90)` for "19.90", and `Err(NotADigit(5))` for "19.905", whose character at index 5, counted from 0, is a digit past the scale that is not a zero. Nothing is rounded on the way in.
-- `to_decimal` on an `F64` gives an `Option` ([section 7.1](/learn/failure/#s7-1)): `Some` of the value, or `None` for a NaN or an infinity. It converts the float's exact binary value, so 19.9 rounded to cents is 19.90, while 0.1 at scale 20 shows the binary value an `F64` holds for 0.1: 0.10000000000000000555. Read money from text with `parse_decimal`, never through an `F64`.
+- `to_decimal` on an `F64` gives an `Option` ([section 7.1](/learn/failure/#s7-1)): `Some` of the value, or `None` for a NaN or an infinity. The conversion starts from the float's exact binary value and rounds it once to the scale you ask for. So 19.9 at scale 2 is 19.90, while 0.1 at scale 20 is 0.10000000000000000555: the `F64` for 0.1 is slightly above 0.1, and its exact value, which has 55 digits after the point, is rounded here by `HalfEven` to 20 of them. Read money from text with `parse_decimal`, never through an `F64`.
 
 ### An invoice with tax and installments
 
@@ -1256,7 +1256,7 @@ Both are exact, and both keep money out of floating point. The difference is whe
 | Is a measure, such as a weight, read from a device | `Int` in a small unit, or a floating-point type ([section 2.5](#s2-5)) |
 :::
 
-This is what the book does. Its store keeps every price, total and payment in `Int` cents, since each is a whole number of cents and `Int` is the simplest exact type. Several chapters apply a whole-percent discount or rate to a price in `Int` cents, such as `cents * 90 / 100`: those round down on purpose, on amounts that are never negative, as the store's rule. A tax or a conversion whose rule is another rounding, such as the invoice of this section, uses a `Decimal` and names the rounding.
+This is what the book does. Its store keeps every price, total and payment in `Int` cents, since each is a whole number of cents and `Int` is the simplest exact type. Several chapters apply a whole-percent discount to a price in `Int` cents that is never negative, such as `price - price * off / 100`: the discount rounds down on purpose, as the store's rule, so the price to pay rounds up. A tax or a conversion whose rule is another rounding, such as the invoice of this section, uses a `Decimal` and names the rounding.
 
 ### Check yourself: decimals
 
