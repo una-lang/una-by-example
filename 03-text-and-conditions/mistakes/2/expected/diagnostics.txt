@@ -1,2 +1,2 @@
-error U0006 at src/labels.una:70:32: text literal inside interpolation; bind it with `const` and interpolate the name
-error U0006 at src/labels.una:70:49: text literal inside interpolation; bind it with `const` and interpolate the name
+error U0006 at src/labels.una:75:32: text literal inside interpolation; bind it with `const` and interpolate the name
+error U0006 at src/labels.una:75:49: text literal inside interpolation; bind it with `const` and interpolate the name

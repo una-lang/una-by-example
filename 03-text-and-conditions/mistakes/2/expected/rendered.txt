@@ -1,16 +1,16 @@
 [U0006] Error: text literal inside interpolation; bind it with `const` and interpolate the name
-    ╭─[ src/labels.una:70:32 ]
+    ╭─[ src/labels.una:75:32 ]
     │
- 70 │   @console.print("{shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0, grams: 0, units: 0)}")
+ 75 │   @console.print("{shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0, grams: 0, units: 0)}")
     │                                ────┬────
     │                                    ╰────── text literal inside interpolation; bind it with `const` and interpolate the name
     │
     │ Note: run `una explain U0006` for an explanation
 ────╯
 [U0006] Error: text literal inside interpolation; bind it with `const` and interpolate the name
-    ╭─[ src/labels.una:70:49 ]
+    ╭─[ src/labels.una:75:49 ]
     │
- 70 │   @console.print("{shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0, grams: 0, units: 0)}")
+ 75 │   @console.print("{shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0, grams: 0, units: 0)}")
     │                                                 ─────────┬────────
     │                                                          ╰────────── text literal inside interpolation; bind it with `const` and interpolate the name
     │

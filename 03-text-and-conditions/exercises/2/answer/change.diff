@@ -1,6 +1,6 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -43,7 +43,7 @@
+@@ -47,7 +47,7 @@
    if on_sale(percent) then sale else if grams > 0 then weighed else regular
  
  --- A note on the stock left, for a shelf with fewer than five units.
@@ -9,7 +9,7 @@
  
  --- The label of one product. A SKU that does not look right gives a line that asks for a check,
  --- and a shelf with fewer than five units gets a note on its stock.
-@@ -72,6 +72,9 @@
+@@ -77,6 +77,9 @@
      ))
    @console.print(shelf_label("mug 4", name: "Tea mug, blue", cents: 650, percent: 0, grams: 0,
        units: 8
@@ -19,7 +19,7 @@
      ))
  
  test "a SKU loses its spaces and is written in capitals"
-@@ -126,6 +129,10 @@
+@@ -143,6 +146,10 @@
    do stock_note(0)
    expect result == "sold out"
  

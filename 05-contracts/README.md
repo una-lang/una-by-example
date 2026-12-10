@@ -1774,7 +1774,7 @@ Now the program from the start of the chapter. The store's billing step receives
 | A rate is between 0 and 100, a line orders 1 to 99 units | the refined kind `Percent`, and a range on a field |
 | A coupon never takes off more than the invoice is worth | `ensures result <= amount` on `discount` ([section 5.2](#s5-2)) |
 | Store credit pays first, and the two parts add up to the total | two `ensures` on `pay` |
-| A refund never pays back more than was paid, to the card or as credit | `requires` and two `ensures` on `refund` ([section 5.1](#s5-1)), and a guard in its caller |
+| A refund never pays back more than was paid, to the card or as credit | `requires` ([section 5.1](#s5-1)) and two `ensures` ([section 5.2](#s5-2)) on `refund`, and a guard in its caller |
 | Where the two money rules come from | two requirements ([section 5.5](#s5-5)) |
 
 The verifier proves them all before the program runs. The invoice of this chapter has two lines; an invoice of any number of lines needs a list, which [section 10.1](/learn/collections/#s10-1) teaches. The parts below build the module in order, one declaration or a few at a time.
@@ -1881,7 +1881,7 @@ pub pay(total: Cents, credit: Cents) -> Payment
 
 ### Refunding
 
-`refund` decides where a refund goes: back to the card first, and what the card did not pay as store credit. It requires that the customer asks for no more than was paid in all, and every caller must meet that. Its two `ensures` carry the rest of the rule, which the body does not spell out: the two parts add up to the refund, and neither pays back more than was paid that way. A refund of 150.00 on a card payment of 119.92 cannot all go to the card, and the verifier proves, on both branches, that the 30.08 left over stays within the 50.00 of store credit:
+`refund` decides where a refund goes: back to the card first, and what the card did not pay as store credit. It requires that the customer asks for no more than was paid in all, and every caller must meet that. Its two `ensures` carry the bounds of the rule: the two parts add up to the refund, and neither pays back more than was paid that way. They would hold for any split within those bounds, store credit first included, so the order, card first, is the job of the test "a refund goes back to the card first". A refund of 150.00 on a card payment of 119.92 cannot all go to the card, and the verifier proves, on both branches, that the 30.08 left over stays within the 50.00 of store credit:
 
 ```una include="day-to-day/src/billing.una#refund" title="day-to-day/src/billing.una"
 --- How a refund is paid back: to the card first, up to what the card paid, and the rest as

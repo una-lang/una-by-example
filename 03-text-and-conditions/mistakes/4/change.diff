@@ -8,4 +8,4 @@
 +pub on_sale(percent: Int) -> Bool = 1 <= percent <= 90
  
  --- The price after `percent` off, rounded down to a whole cent.
- pub sale_cents(cents: Int, percent: Int) -> Int = cents * (100 - percent) / 100
+ pub sale_cents(cents: Int, percent: Int) -> Int

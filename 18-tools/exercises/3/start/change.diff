@@ -1,6 +1,6 @@
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -94,3 +94,26 @@
+@@ -94,3 +94,28 @@
    given @catalog = listed(sample())
    do tag("CHAIR-09", off: 30)
    expect result == "CHAIR-09  not in the catalog"
@@ -11,19 +11,21 @@
 +  owner pricing
 +  status active
 +
-+--- The price a member pays: 1.00 off, never below cost and never above the shelf price.
-+--- Exercise 3: make the verifier accept it, without dropping either requirement.
-+pub member_price(product: Product) -> Cents
++--- The price a member pays during a sale: 1.00 below the sale price, never below cost and
++--- never above the shelf price. Exercise 3: make the verifier accept it, without dropping
++--- either requirement.
++pub member_price(product: Product, off: Percent) -> Cents
 +  ensures result >= product.cost
 +  ensures result <= product.price
 +  derived from PRICING_1, PRICING_2
 +=
-+  if product.price - 100 < product.cost then product.cost else product.price - 100
++  const sale = sale_price(product, off: off)
++  if sale - 100 < product.cost then product.cost else sale - 100
 +
-+test "a member pays 1.00 less"
-+  do member_price(Product(sku: "LAMP-01", price: 1990, cost: 1200))
-+  expect result == 1890
++test "a member pays 1.00 less than the sale price"
++  do member_price(Product(sku: "LAMP-01", price: 1990, cost: 1200), off: 30)
++  expect result == 1293
 +
 +test "a member price stops at cost"
-+  do member_price(Product(sku: "DESK-02", price: 11050, cost: 11000))
++  do member_price(Product(sku: "DESK-02", price: 12900, cost: 11000), off: 30)
 +  expect result == 11000

@@ -1,6 +1,6 @@
 --- a/src/slip.una
 +++ b/src/slip.una
-@@ -96,3 +96,14 @@
+@@ -88,3 +88,14 @@
  test "the total is in cents"
    do total_line(8480)
    expect result == "Total paid: 8480 cents"

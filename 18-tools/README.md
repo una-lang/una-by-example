@@ -496,7 +496,7 @@ Read every diagnostic in that order: the message says what, the place says where
 ### A sale price with one wrong value
 
 
-A diagnostic that the verifier reports has the most parts. This step computes a sale price that must never fall below cost, from a price, a cost and a percent off. It has a requirement it is derived from ([chapter 5](/learn/contracts/#s5-5)), and a private function that reads a typed percent. The body has one wrong value: on line 26, on the path where the discount goes below cost, it returns `0` instead of `cost`.
+A diagnostic that the verifier reports has the most parts. This step computes a sale price that must never fall below cost, from a price, a cost and a percent off. It has a requirement it is derived from ([chapter 5](/learn/contracts/#s5-5)), and a private function that reads a typed percent. The body has one wrong value: on line 26, on the path where the discount goes below cost, it returns `0` instead of `cost`, from the habit of clamping an amount at zero.
 
 ```una include="steps/09-refuted/src/discount.una" title="steps/09-refuted/src/discount.una" caption="with one wrong value, on line 26"
 module discount
@@ -1947,6 +1947,8 @@ Compare the discounted price with the cost, not the price:
 +  if product.price - 500 > product.cost then product.price - 500 else product.cost
  
 ```
+
+Unlike `sale_price`, `clearance_price` promises only the floor. For a product priced below its cost it returns the cost, which is above the shelf price. Exercise 3 adds that upper bound to a price, and shows what it costs.
 :::
 ::::
 
@@ -2026,65 +2028,67 @@ pub basket_total(skus: List[Text], off: Percent) -> Cents
 ### Exercise 3: two requirements
 
 ::::exercise
-The store adds a second rule: a member never pays more than the shelf price. `member_price` takes 1.00 off and is derived from both requirements. The start package adds the requirement, the function and two tests:
+The store adds a second rule: a member never pays more than the shelf price. During a sale, `member_price` takes 1.00 off the sale price, and it is derived from both requirements. The start package adds the requirement, the function and two tests:
 
-```una include="exercises/3/start/src/pricetags.una#L98-L119" title="exercises/3/start/src/pricetags.una"
+```una include="exercises/3/start/src/pricetags.una#L98-L121" title="exercises/3/start/src/pricetags.una"
 requirement PRICING_2
   text "A member never pays more than the price on the shelf"
   source human
   owner pricing
   status active
 
---- The price a member pays: 1.00 off, never below cost and never above the shelf price.
---- Exercise 3: make the verifier accept it, without dropping either requirement.
-pub member_price(product: Product) -> Cents
+--- The price a member pays during a sale: 1.00 below the sale price, never below cost and
+--- never above the shelf price. Exercise 3: make the verifier accept it, without dropping
+--- either requirement.
+pub member_price(product: Product, off: Percent) -> Cents
   ensures result >= product.cost
   ensures result <= product.price
   derived from PRICING_1, PRICING_2
 =
-  if product.price - 100 < product.cost then product.cost else product.price - 100
+  const sale = sale_price(product, off: off)
+  if sale - 100 < product.cost then product.cost else sale - 100
 
-test "a member pays 1.00 less"
-  do member_price(Product(sku: "LAMP-01", price: 1990, cost: 1200))
-  expect result == 1890
+test "a member pays 1.00 less than the sale price"
+  do member_price(Product(sku: "LAMP-01", price: 1990, cost: 1200), off: 30)
+  expect result == 1293
 
 test "a member price stops at cost"
-  do member_price(Product(sku: "DESK-02", price: 11050, cost: 11000))
+  do member_price(Product(sku: "DESK-02", price: 12900, cost: 11000), off: 30)
   expect result == 11000
 ```
 
-`una check .` reports:
+`una check .` reports one refuted obligation, on the call to `sale_price`:
 
 ```text include="exercises/3/start/expected/diagnostics.txt"
-error U5001 at src/pricetags.una:111:46: postcondition of `member_price` is refuted
-  counterexample: product = "Product#0", product.cost = 1, product.price = 0, result = 1
+error U5001 at src/pricetags.una:112:16: precondition `product.cost <= product.price` of this call is refuted
+  counterexample: off = 0, product = "Product#0", product.cost = 1, product.price = 0
 ```
 
 Make the package check without dropping either `ensures` clause, and keep both tests passing.
 
 :::hint
-*Hint:* look at the counterexample: a cost of 1 and a price of 0. No result can be at least the cost and at most the price for that product. The function cannot fix that; its callers can promise never to ask. Which clause states what a caller promises ([chapter 5](/learn/contracts/#s5-1))?
+*Hint:* the rendered diagnostic offers a guard. Try it on the counterexample, a cost of 1 and a price of 0: what could the guard return? Any result below 1 is below the cost, and any result of 1 or more is above the price, so no value meets both `ensures`. If `member_price` cannot handle such a product, who can keep it away ([chapter 5](/learn/contracts/#s5-1))?
 :::
 
 Check your answer with `una check .`, then `una test .` and `una trace PRICING_2`.
 
 :::answer Answer (*check, run, test*; `exercises/3/answer`).
-Add a `requires` clause, which every caller then proves:
+Give `member_price` the same `requires` as `sale_price`. The promise moves one call up: `member_price` now assumes it, and every caller of `member_price` proves it, as `tag` does with its guard:
 
 ```diff include="exercises/3/start..exercises/3/answer:src/pricetags.una" context="1" title="src/pricetags.una"
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -104,4 +104,6 @@
- --- The price a member pays: 1.00 off, never below cost and never above the shelf price.
----- Exercise 3: make the verifier accept it, without dropping either requirement.
-+--- A product whose cost is above its price cannot meet both requirements, so callers prove
-+--- that it is not one.
- pub member_price(product: Product) -> Cents
+@@ -104,5 +104,5 @@
+ --- The price a member pays during a sale: 1.00 below the sale price, never below cost and
+---- never above the shelf price. Exercise 3: make the verifier accept it, without dropping
+---- either requirement.
++--- never above the shelf price. It calls `sale_price`, so its callers make the same promise.
+ pub member_price(product: Product, off: Percent) -> Cents
 +  requires product.cost <= product.price
    ensures result >= product.cost
 ```
 
-`una trace PRICING_2` shows the second requirement reaching `member_price`, with every obligation proven:
+`una trace PRICING_2` shows the second requirement reaching `member_price`, with every obligation proven, the call to `sale_price` included:
 
 ```text include="exercises/3/answer/expected/commands/trace.txt"
 $ una trace PRICING_2
@@ -2099,6 +2103,8 @@ pricetags.member_price
   proven   ob-f6655d5a7e9c refinement    result >= 0
   proven   ob-077e1c646169 postcondition result >= product.cost
   proven   ob-592d56ba992b postcondition result <= product.price
+  proven   ob-a3d23c36e08a precondition  product.cost <= product.price
+  proven   ob-5736d905fc2d refinement    off in 0..90
 ```
 :::
 ::::

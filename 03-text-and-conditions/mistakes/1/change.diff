@@ -1,7 +1,7 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -50,7 +50,7 @@
- pub shelf_label(raw: Text, name: Text, cents: Int, percent: Int, grams: Int, units: Int) -> Text
+@@ -55,7 +55,7 @@
+   requires percent >= 0 and percent <= 100
  =
    const sku = clean_sku(raw)
 -  const line = "{sku} | {fit_name(name)} | {price_text(cents, percent: percent, grams: grams)}"

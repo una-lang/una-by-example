@@ -1314,10 +1314,13 @@ pub money(cents: Int) -> Text
 pub on_sale(percent: Int) -> Bool = percent >= 1 and percent <= 90
 
 --- The price after `percent` off, rounded down to a whole cent.
-pub sale_cents(cents: Int, percent: Int) -> Int = cents * (100 - percent) / 100
+pub sale_cents(cents: Int, percent: Int) -> Int
+  requires percent >= 0 and percent <= 100
+=
+  cents * (100 - percent) / 100
 ```
 
-`fit_name` is the guarded cut of [section 3.4](#s3-4). `money` is the `amount` of [chapter 2's exercise 3](/learn/numbers/#exercise-3-amounts-with-two-decimals). It writes cents with two decimals, using `/` and `mod` from [section 2.2](/learn/numbers/#s2-2): 1205 cents is 12, a point, then the two digits 0 and 5, so `12.05` and never `12.5`. `/` rounds down, toward the smaller number, so those digits are wrong for an amount below zero: -150 / 100 is -2. So `money` takes the digits of the amount without its sign, `size`, and writes a `-` before them for a refund: -150 cents is `-1.50`. Every `Int` gets its right text, so `money` asks nothing of its callers. `on_sale` is the store's rule for a discount, and `sale_cents` takes the discount off, multiplying before it divides, so that 15 percent off 1999 cents gives 1699, rounded down.
+`fit_name` is the guarded cut of [section 3.4](#s3-4). `money` is the `amount` of [chapter 2's exercise 3](/learn/numbers/#exercise-3-amounts-with-two-decimals). It writes cents with two decimals, using `/` and `mod` from [section 2.2](/learn/numbers/#s2-2): 1205 cents is 12, a point, then the two digits 0 and 5, so `12.05` and never `12.5`. `/` rounds down, toward the smaller number, so those digits are wrong for an amount below zero: -150 / 100 is -2. So `money` takes the digits of the amount without its sign, `size`, and writes a `-` before them for a refund: -150 cents is `-1.50`. Every `Int` gets its right text, so `money` asks nothing of its callers. `on_sale` is the store's rule for a discount, and `sale_cents` takes the discount off, multiplying before it divides, so that 15 percent off 1999 cents gives 1699, rounded down. Its `requires` is a precondition, as on `copies` in [section 2.3](/learn/numbers/#s2-3): a percent runs from 0 to 100, and outside that range the formula gives a price above the regular one, or one below zero.
 
 ### The price part of the label
 
@@ -1329,6 +1332,7 @@ pub per_kilo(cents: Int, grams: Int) -> Int = if grams > 0 then cents * 1000 / g
 --- The price part of a label: the old and the new price during a sale, the price and the price
 --- of a kilogram for a product sold by weight, or else the price alone.
 pub price_text(cents: Int, percent: Int, grams: Int) -> Text
+  requires percent >= 0 and percent <= 100
 =
   const regular = money(cents)
   const sale = "{regular}, now {money(sale_cents(cents, percent: percent))} ({percent}% off)"
@@ -1338,7 +1342,7 @@ pub price_text(cents: Int, percent: Int, grams: Int) -> Text
 
 `per_kilo` divides by `grams`, so its `if` guards the division, as `per_unit` does in [section 3.4](#s3-4). A product not sold by weight has 0 grams, and gets 0.
 
-`price_text` names the three texts a price can take, then chooses one with an `else if` chain: the sale text when `on_sale(percent)` holds, the weighed text when the product has a weight, and the regular price otherwise. A discount of 95 percent is more likely a typing mistake than a sale, so `on_sale` is `false` for it, and the label shows the regular price.
+`price_text` names the three texts a price can take, then chooses one with an `else if` chain: the sale text when `on_sale(percent)` holds, the weighed text when the product has a weight, and the regular price otherwise. A discount of 95 percent is more likely a typing mistake than a sale, so `on_sale` is `false` for it, and the label shows the regular price. `price_text` hands its percent to `sale_cents`, so it states the same `requires`, and so does `shelf_label`, which hands it on in turn. `una check` proves it where the percent is written: in `main` and in the tests.
 
 ### The stock note and the whole label
 
@@ -1349,6 +1353,7 @@ pub stock_note(units: Int) -> Text = if units <= 0 then "sold out" else "only {u
 --- The label of one product. A SKU that does not look right gives a line that asks for a check,
 --- and a shelf with fewer than five units gets a note on its stock.
 pub shelf_label(raw: Text, name: Text, cents: Int, percent: Int, grams: Int, units: Int) -> Text
+  requires percent >= 0 and percent <= 100
 =
   const sku = clean_sku(raw)
   const line = "{sku} | {fit_name(name)} | {price_text(cents, percent: percent, grams: grams)}"
@@ -1432,7 +1437,10 @@ pub money(cents: Int) -> Text
 pub on_sale(percent: Int) -> Bool = percent >= 1 and percent <= 90
 
 --- The price after `percent` off, rounded down to a whole cent.
-pub sale_cents(cents: Int, percent: Int) -> Int = cents * (100 - percent) / 100
+pub sale_cents(cents: Int, percent: Int) -> Int
+  requires percent >= 0 and percent <= 100
+=
+  cents * (100 - percent) / 100
 
 --- The price of one kilogram, in cents, rounded down, for a pack of `grams` grams. A product
 --- that is not sold by weight has 0 grams, and the result is then 0.
@@ -1441,6 +1449,7 @@ pub per_kilo(cents: Int, grams: Int) -> Int = if grams > 0 then cents * 1000 / g
 --- The price part of a label: the old and the new price during a sale, the price and the price
 --- of a kilogram for a product sold by weight, or else the price alone.
 pub price_text(cents: Int, percent: Int, grams: Int) -> Text
+  requires percent >= 0 and percent <= 100
 =
   const regular = money(cents)
   const sale = "{regular}, now {money(sale_cents(cents, percent: percent))} ({percent}% off)"
@@ -1453,6 +1462,7 @@ pub stock_note(units: Int) -> Text = if units <= 0 then "sold out" else "only {u
 --- The label of one product. A SKU that does not look right gives a line that asks for a check,
 --- and a shelf with fewer than five units gets a note on its stock.
 pub shelf_label(raw: Text, name: Text, cents: Int, percent: Int, grams: Int, units: Int) -> Text
+  requires percent >= 0 and percent <= 100
 =
   const sku = clean_sku(raw)
   const line = "{sku} | {fit_name(name)} | {price_text(cents, percent: percent, grams: grams)}"
@@ -1495,6 +1505,14 @@ test "a SKU that ends with its dash does not either"
   do valid_sku("LAMP-")
   expect not result
 
+test "a SKU that starts with its dash does not either"
+  do valid_sku("-LAMP01")
+  expect not result
+
+test "a SKU shorter than four characters does not either"
+  do valid_sku("A-1")
+  expect not result
+
 test "a long name is cut to 24 characters"
   do fit_name("Wool rug, 120 by 180 cm, natural")
   expect result.len == 24
@@ -1523,6 +1541,10 @@ test "a product not sold by weight has no price per kilogram"
   do per_kilo(1990, grams: 0)
   expect result == 0
 
+test "a product sold by weight shows the price of a kilogram"
+  do price_text(1250, percent: 0, grams: 500)
+  expect result == "12.50 (25.00 per kg)"
+
 test "a sale shows the old and the new price"
   do price_text(4500, percent: 15, grams: 0)
   expect result == "45.00, now 38.25 (15% off)"
@@ -1542,7 +1564,7 @@ test "a SKU that does not look right asks for a check"
 
 Every function of the program but `main` gives back a value and prints nothing, so each one can have tests, in the form of [section 1.7](/learn/hello/#s1-7): `do` a call, then `expect` what must hold. The tests aim at the edges, where values go wrong:
 
-```una include="day-to-day/src/labels.una#L77-L95" title="day-to-day/src/labels.una" caption="the first five tests"
+```una include="day-to-day/src/labels.una#L82-L104" title="day-to-day/src/labels.una" caption="the first six tests"
 test "a SKU loses its spaces and is written in capitals"
   do clean_sku("  lamp-01 ")
   expect result == "LAMP-01"
@@ -1559,16 +1581,20 @@ test "a SKU that ends with its dash does not either"
   do valid_sku("LAMP-")
   expect not result
 
-test "a long name is cut to 24 characters"
-  do fit_name("Wool rug, 120 by 180 cm, natural")
-  expect result.len == 24
+test "a SKU that starts with its dash does not either"
+  do valid_sku("-LAMP01")
+  expect not result
+
+test "a SKU shorter than four characters does not either"
+  do valid_sku("A-1")
+  expect not result
 ```
 
 - "a SKU loses its spaces and is written in capitals" gives `clean_sku` a value with spaces at both ends.
-- The three tests of `valid_sku` cover a right SKU and two wrong ones, one for each part of the rule.
+- The five tests of `valid_sku` cover a right SKU and four wrong ones, one for each way the rule can fail: no dash, a dash at the end, a dash at the start, and fewer than four characters.
 - "a long name is cut to 24 characters" checks the length of the result, `result.len`, not its text: the width is what matters.
 
-The other tests cover the rest: a price whose cents are under ten, a refund, a discount over 90 percent, the rounding of a sale, a product not sold by weight, a sale's price text, an empty shelf, and a label for a SKU that does not look right.
+The other tests cover the rest: a price whose cents are under ten, a refund, a discount over 90 percent, the rounding of a sale, a product not sold by weight and one that is, a sale's price text, an empty shelf, and a label for a SKU that does not look right.
 
 ### `expect` takes a condition
 
@@ -1578,11 +1604,13 @@ The line after `expect` is a condition, a `Bool`, and the test passes when it is
 
 In the `day-to-day` directory, `una test .` prints:
 
-```text include="day-to-day/expected/commands/test.txt#L2-L17"
+```text include="day-to-day/expected/commands/test.txt#L2-L20"
 test labels "a SKU loses its spaces and is written in capitals" ... ok
 test labels "a SKU with a dash inside it looks right" ... ok
 test labels "a SKU without a dash does not" ... ok
 test labels "a SKU that ends with its dash does not either" ... ok
+test labels "a SKU that starts with its dash does not either" ... ok
+test labels "a SKU shorter than four characters does not either" ... ok
 test labels "a long name is cut to 24 characters" ... ok
 test labels "a short name is kept as it is" ... ok
 test labels "an amount keeps the zero of its cents" ... ok
@@ -1590,11 +1618,12 @@ test labels "a refund keeps its sign and its cents" ... ok
 test labels "a discount over 90 percent is not a sale" ... ok
 test labels "a discount rounds down to a whole cent" ... ok
 test labels "a product not sold by weight has no price per kilogram" ... ok
+test labels "a product sold by weight shows the price of a kilogram" ... ok
 test labels "a sale shows the old and the new price" ... ok
 test labels "an empty shelf is sold out" ... ok
 test labels "a SKU that does not look right asks for a check" ... ok
 
-14 tests: 14 passed, 0 failed
+17 tests: 17 passed, 0 failed
 ```
 
 ## 3.7 Common mistakes
@@ -1609,7 +1638,7 @@ Build the start of the label with `+`, as some languages allow:
 ```diff include="day-to-day..mistakes/1:src/labels.una" context="1"
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -52,3 +52,3 @@
+@@ -57,3 +57,3 @@
    const sku = clean_sku(raw)
 -  const line = "{sku} | {fit_name(name)} | {price_text(cents, percent: percent, grams: grams)}"
 +  const line = sku + " | " + fit_name(name)
@@ -1618,9 +1647,9 @@ Build the start of the label with `+`, as some languages allow:
 
 ```text include="mistakes/1/expected/rendered.txt#L1-L9"
 [U2001] Error: an operand of `+` must be `Int`, found `Text`
-    ╭─[ src/labels.una:53:16 ]
+    ╭─[ src/labels.una:58:16 ]
     │
- 53 │   const line = sku + " | " + fit_name(name)
+ 58 │   const line = sku + " | " + fit_name(name)
     │                ─┬─
     │                 ╰─── an operand of `+` must be `Int`, found `Text`
     │
@@ -1641,7 +1670,7 @@ Print a label through an interpolation, with its arguments written in place:
 ```diff include="day-to-day..mistakes/2:src/labels.una" context="1"
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -69,5 +69,3 @@
+@@ -74,5 +74,3 @@
      ))
 -  @console.print(shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0,
 -      grams: 0, units: 0
@@ -1652,9 +1681,9 @@ Print a label through an interpolation, with its arguments written in place:
 
 ```text include="mistakes/2/expected/rendered.txt#L1-L9"
 [U0006] Error: text literal inside interpolation; bind it with `const` and interpolate the name
-    ╭─[ src/labels.una:70:32 ]
+    ╭─[ src/labels.una:75:32 ]
     │
- 70 │   @console.print("{shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0, grams: 0, units: 0)}")
+ 75 │   @console.print("{shelf_label("DESK-02", name: "Oak writing desk", cents: 15900, percent: 0, grams: 0, units: 0)}")
     │                                ────┬────
     │                                    ╰────── text literal inside interpolation; bind it with `const` and interpolate the name
     │
@@ -1675,7 +1704,7 @@ Test the discount itself, as if a number could be true:
 ```diff include="day-to-day..mistakes/3:src/labels.una" context="1"
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -42,3 +42,3 @@
+@@ -46,3 +46,3 @@
    const weighed = "{regular} ({money(per_kilo(cents, grams: grams))} per kg)"
 -  if on_sale(percent) then sale else if grams > 0 then weighed else regular
 +  if percent then sale else if grams > 0 then weighed else regular
@@ -1684,9 +1713,9 @@ Test the discount itself, as if a number could be true:
 
 ```text include="mistakes/3/expected/rendered.txt#L1-L6"
 [U2001] Error: the condition of `if` must be `Bool`, found `Int`
-    ╭─[ src/labels.una:43:6 ]
+    ╭─[ src/labels.una:47:6 ]
     │
- 43 │   if percent then sale else if grams > 0 then weighed else regular
+ 47 │   if percent then sale else if grams > 0 then weighed else regular
     │      ───┬───
     │         ╰───── the condition of `if` must be `Bool`, found `Int`
 ```
@@ -1764,7 +1793,7 @@ Leave out the `else` of the stock note, as if a shelf with units needed no note:
 ```diff include="day-to-day..mistakes/6:src/labels.una" context="1"
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -45,3 +45,3 @@
+@@ -49,3 +49,3 @@
  --- A note on the stock left, for a shelf with fewer than five units.
 -pub stock_note(units: Int) -> Text = if units <= 0 then "sold out" else "only {units} left"
 +pub stock_note(units: Int) -> Text = if units <= 0 then "sold out"
@@ -1773,9 +1802,9 @@ Leave out the `else` of the stock note, as if a shelf with units needed no note:
 
 ```text include="mistakes/6/expected/rendered.txt#L1-L6"
 [U0101] Error: unexpected end of line, expected `else`
-    ╭─[ src/labels.una:46:67 ]
+    ╭─[ src/labels.una:50:67 ]
     │
- 46 │ pub stock_note(units: Int) -> Text = if units <= 0 then "sold out"
+ 50 │ pub stock_note(units: Int) -> Text = if units <= 0 then "sold out"
     │                                                                   ┬
     │                                                                   ╰── unexpected end of line, expected `else`
 ```
@@ -1799,7 +1828,7 @@ The exercises come with the chapter's download, `03-text-and-conditions.tar.gz`.
 ::::exercise
 The store keeps food on its own shelves. Write `is_food(sku)`, which is `true` when the SKU starts with `COFFEE-` or with `TEA-`. The start package ends with:
 
-```una include="exercises/1/start/src/labels.una#L133-L146" title="exercises/1/start/src/labels.una"
+```una include="exercises/1/start/src/labels.una#L150-L163" title="exercises/1/start/src/labels.una"
 --- Whether a SKU is one of the store's foods: its SKU starts with "COFFEE-" or "TEA-".
 pub is_food(sku: Text) -> Bool = false
 
@@ -1822,16 +1851,16 @@ test "a lamp is not"
 
 Check your answer with `una test .`. On the start package it reports:
 
-```text include="exercises/1/start/expected/commands/test.txt#L16-L24"
+```text include="exercises/1/start/expected/commands/test.txt#L19-L27"
 test labels "coffee is a food" ... FAILED
-  src/labels.una:138: expect result
+  src/labels.una:155: expect result
   it is false, with `result` = `false`
 test labels "tea is a food" ... FAILED
-  src/labels.una:142: expect result
+  src/labels.una:159: expect result
   it is false, with `result` = `false`
 test labels "a lamp is not" ... ok
 
-17 tests: 15 passed, 2 failed
+20 tests: 18 passed, 2 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/1/answer`).
@@ -1840,7 +1869,7 @@ Give `is_food` its condition:
 ```diff include="exercises/1/start..exercises/1/answer:src/labels.una" context="1" title="src/labels.una"
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -133,3 +133,3 @@
+@@ -150,3 +150,3 @@
  --- Whether a SKU is one of the store's foods: its SKU starts with "COFFEE-" or "TEA-".
 -pub is_food(sku: Text) -> Bool = false
 +pub is_food(sku: Text) -> Bool = sku.starts_with(prefix: "COFFEE-") or sku.starts_with(prefix: "TEA-")
@@ -1856,7 +1885,7 @@ The placeholder `false` passes the test for the lamp, but not the two for coffee
 ::::exercise
 When one unit is left on a shelf, the label should say `last one`, not `only 1 left`. Change `stock_note`, then print the label of a brass bookend in `main`, after the mug: SKU `book-11`, 2400 cents, no discount, no weight, one unit. The start package has a new test after the one for an empty shelf:
 
-```una include="exercises/2/start/src/labels.una#L129-L131" title="exercises/2/start/src/labels.una"
+```una include="exercises/2/start/src/labels.una#L146-L148" title="exercises/2/start/src/labels.una"
 test "a shelf with one unit left says so"
   do stock_note(1)
   expect result == "last one"
@@ -1874,12 +1903,12 @@ Add the case to `stock_note`, and the label to `main`:
 ```diff include="exercises/2/start..exercises/2/answer:src/labels.una" context="1" title="src/labels.una"
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -45,3 +45,3 @@
+@@ -49,3 +49,3 @@
  --- A note on the stock left, for a shelf with fewer than five units.
 -pub stock_note(units: Int) -> Text = if units <= 0 then "sold out" else "only {units} left"
 +pub stock_note(units: Int) -> Text = if units <= 0 then "sold out" else if units == 1 then "last one" else "only {units} left"
  
-@@ -74,2 +74,5 @@
+@@ -79,2 +79,5 @@
        units: 8
 +    ))
 +  @console.print(shelf_label("book-11", name: "Brass bookend", cents: 2400, percent: 0, grams: 0,
@@ -1896,7 +1925,7 @@ The new label ends with `last one`. The conditions are tried in order, so an emp
 ::::exercise
 A cut name should show that it was cut. When a name is longer than 24 characters, keep its first 21 characters, remove the spaces at their end, and add `...`, so that the label never grows past 24. The start package has two new tests in place of the one for long names:
 
-```una include="exercises/3/start/src/labels.una#L93-L99" title="exercises/3/start/src/labels.una"
+```una include="exercises/3/start/src/labels.una#L106-L112" title="exercises/3/start/src/labels.una"
 test "a long name ends with three dots"
   do fit_name("Wool rug, 120 by 180 cm, natural")
   expect result == "Wool rug, 120 by 180..."

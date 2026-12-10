@@ -1083,13 +1083,9 @@ pub main() -> Unit
   @console.print(total_line(lamp_cents + rug_cents))
   @console.print(closing())
 
-test "the title names the order"
-  do title(1042)
-  expect result == "Packing slip for order 1042"
-
-test "the address line holds the customer number and the email"
-  do ship_to(318, email: "customer318@example.invalid")
-  expect result == "Ship to customer 318 <customer318@example.invalid>"
+test "the largest order number a U32 holds is printed in full"
+  do title(4294967295)
+  expect result == "Packing slip for order 4294967295"
 
 test "an item line is indented and starts with the quantity"
   do item(2, sku: "LAMP-01", name: "Desk lamp, brass")
@@ -1111,17 +1107,13 @@ test "an even number of units fills every box"
   do boxes(4)
   expect result == 2
 
+test "a single unit needs a box of its own"
+  do boxes(1)
+  expect result == 1
+
 test "no units need no box"
   do boxes(0)
   expect result == 0
-
-test "the count line gives units and lines"
-  do count_line(3, lines: 2)
-  expect result == "3 units in 2 lines"
-
-test "the box line gives the number of boxes"
-  do box_line(2)
-  expect result == "Boxes in this shipment: 2"
 
 test "the total is in cents"
   do total_line(8480)
@@ -1132,9 +1124,9 @@ test "the total is in cents"
 
 ### One test per function
 
-Every function of the slip gives back a value, so each can have a test. Eight of the nine have one, in the form chapter 1 showed; `closing` always gives back the same text, which the run shows. The form is `test` and its name, then `do` a call, then `expect result ==` the exact value. A test may expect a number as well as a text:
+Every function of the slip gives back a value, so each can have a test. A test earns its place where something can go wrong: a computation, the edge of a type, or a layout that is easy to break. Five of the nine functions have tests, in the form chapter 1 showed. `ship_to`, `count_line` and `box_line` only put their parameters into a fixed text, and `closing` always gives back the same text, so the run shows them. The form is `test` and its name, then `do` a call, then `expect result ==` the exact value. A test may expect a number as well as a text:
 
-```una include="day-to-day/src/slip.una#L68-L74" title="day-to-day/src/slip.una" caption="two tests of line_cents"
+```una include="day-to-day/src/slip.una#L64-L70" title="day-to-day/src/slip.una" caption="two tests of line_cents"
 test "a line costs its quantity times the unit price"
   do line_cents(2, cents: 1990)
   expect result == 3980
@@ -1150,7 +1142,8 @@ test "a line of zero units costs nothing"
 
 A computation can be right for the sample order and wrong elsewhere, so its tests try the edges too:
 
-- `boxes` has three: an odd number of units, 3, which needs the rounding up; an even number, 4, which must not get a box too many; and 0, no units and no box.
+- `boxes` has four: an odd number of units, 3, which needs the rounding up; an even number, 4, which must not get a box too many; 1, the smallest order, which still needs a box; and 0, no units and no box.
+- "the largest order number a U32 holds is printed in full" gives `title` 4294967295, the top of the `U32` range of [section 2.3](#s2-3).
 - "a line of zero units costs nothing" covers a case the sample order never reaches.
 - "an item line is indented and starts with the quantity" pins the two leading spaces, which are easy to lose in an edit and hard to see in the output.
 
@@ -1160,20 +1153,18 @@ A test that states the whole expected text catches a change of one character.
 
 In the `day-to-day` directory, `una test .` prints:
 
-```text include="day-to-day/expected/commands/test.txt#L2-L14"
-test slip "the title names the order" ... ok
-test slip "the address line holds the customer number and the email" ... ok
+```text include="day-to-day/expected/commands/test.txt#L2-L12"
+test slip "the largest order number a U32 holds is printed in full" ... ok
 test slip "an item line is indented and starts with the quantity" ... ok
 test slip "a line costs its quantity times the unit price" ... ok
 test slip "a line of zero units costs nothing" ... ok
 test slip "an odd number of units needs one box more than half of them" ... ok
 test slip "an even number of units fills every box" ... ok
+test slip "a single unit needs a box of its own" ... ok
 test slip "no units need no box" ... ok
-test slip "the count line gives units and lines" ... ok
-test slip "the box line gives the number of boxes" ... ok
 test slip "the total is in cents" ... ok
 
-11 tests: 11 passed, 0 failed
+9 tests: 9 passed, 0 failed
 ```
 
 Each test takes one line of the report, so when one fails, the report names the line of the slip that changed.
@@ -1377,7 +1368,7 @@ The exercises come with the chapter's download, `02-numbers.tar.gz`. Each starts
 ::::exercise
 The warehouse wants the weight on the slip, in kilograms and grams. Write `weight_line(grams)`, which turns 2350 into `Parcel weight: 2 kg 350 g`. The start package ends with:
 
-```una include="exercises/1/start/src/slip.una#L100-L109" title="exercises/1/start/src/slip.una"
+```una include="exercises/1/start/src/slip.una#L92-L101" title="exercises/1/start/src/slip.una"
 --- The weight of a parcel, in kilograms and grams: 2350 is "Parcel weight: 2 kg 350 g".
 pub weight_line(grams: Int) -> Text = ""
 
@@ -1396,15 +1387,15 @@ test "a parcel under one kilogram shows 0 kg"
 
 Check your answer with `una test .`. On the start package it reports:
 
-```text include="exercises/1/start/expected/commands/test.txt#L13-L20"
+```text include="exercises/1/start/expected/commands/test.txt#L11-L18"
 test slip "a weight shows whole kilograms and the grams left over" ... FAILED
-  src/slip.una:105: expect result == "Parcel weight: 2 kg 350 g"
+  src/slip.una:97: expect result == "Parcel weight: 2 kg 350 g"
   it is false, with `result` = `""`
 test slip "a parcel under one kilogram shows 0 kg" ... FAILED
-  src/slip.una:109: expect result == "Parcel weight: 0 kg 800 g"
+  src/slip.una:101: expect result == "Parcel weight: 0 kg 800 g"
   it is false, with `result` = `""`
 
-13 tests: 11 passed, 2 failed
+11 tests: 9 passed, 2 failed
 ```
 
 The placeholder gives back the empty text, `""`, which is what each report shows as `result`.
@@ -1415,7 +1406,7 @@ Give `weight_line` its body:
 ```diff include="exercises/1/start..exercises/1/answer:src/slip.una" context="1" title="src/slip.una"
 --- a/src/slip.una
 +++ b/src/slip.una
-@@ -100,3 +100,3 @@
+@@ -92,3 +92,3 @@
  --- The weight of a parcel, in kilograms and grams: 2350 is "Parcel weight: 2 kg 350 g".
 -pub weight_line(grams: Int) -> Text = ""
 +pub weight_line(grams: Int) -> Text = "Parcel weight: {grams / 1000} kg {grams mod 1000} g"
@@ -1431,7 +1422,7 @@ Each brace holds one computation, and the text puts the results in their places.
 ::::exercise
 The slip should also show the shipping charge, 450 cents for this order, and what the customer pays in all. Write `to_pay(goods, shipping)` and `pay_line(cents)`, and print two new lines after the total: `Shipping: 450 cents` and `To pay: 8930 cents`. The start package ends with:
 
-```una include="exercises/2/start/src/slip.una#L100-L112" title="exercises/2/start/src/slip.una"
+```una include="exercises/2/start/src/slip.una#L92-L104" title="exercises/2/start/src/slip.una"
 --- What the customer pays: the goods and the shipping, in cents.
 pub to_pay(goods: Int, shipping: Int) -> Int = 0
 
@@ -1467,7 +1458,7 @@ Give both functions their bodies, and print the new lines in `main`:
 +  @console.print("Shipping: 450 cents")
 +  @console.print(pay_line(to_pay(goods, shipping: 450)))
    @console.print(closing())
-@@ -100,6 +103,6 @@
+@@ -92,6 +95,6 @@
  --- What the customer pays: the goods and the shipping, in cents.
 -pub to_pay(goods: Int, shipping: Int) -> Int = 0
 +pub to_pay(goods: Int, shipping: Int) -> Int = goods + shipping
@@ -1487,7 +1478,7 @@ Give both functions their bodies, and print the new lines in `main`:
 ::::exercise
 Customers read `84.80` more easily than `8480 cents`. Write `amount(cents)`, which writes an amount of cents with two decimals, and use it in `total_line`, so that the slip says `Total paid: 84.80`. Watch the cents under ten: 1205 is `12.05`, not `12.5`. The start package ends with:
 
-```una include="exercises/3/start/src/slip.una#L100-L113" title="exercises/3/start/src/slip.una"
+```una include="exercises/3/start/src/slip.una#L92-L105" title="exercises/3/start/src/slip.una"
 --- An amount of cents with two decimals: 8480 is "84.80", and 1205 is "12.05".
 pub amount(cents: Int) -> Text = ""
 
@@ -1521,7 +1512,7 @@ Give `amount` its body, and use it in `total_line` and its test:
 -pub total_line(cents: Int) -> Text = "Total paid: {cents} cents"
 +pub total_line(cents: Int) -> Text = "Total paid: {amount(cents)}"
  
-@@ -95,8 +95,8 @@
+@@ -87,8 +87,8 @@
  
 -test "the total is in cents"
 +test "the total is an amount"

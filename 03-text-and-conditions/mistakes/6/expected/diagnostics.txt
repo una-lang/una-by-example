@@ -1,1 +1,1 @@
-error U0101 at src/labels.una:46:67: unexpected end of line, expected `else`
+error U0101 at src/labels.una:50:67: unexpected end of line, expected `else`

@@ -27,7 +27,10 @@ pub money(cents: Int) -> Text
 pub on_sale(percent: Int) -> Bool = percent >= 1 and percent <= 90
 
 --- The price after `percent` off, rounded down to a whole cent.
-pub sale_cents(cents: Int, percent: Int) -> Int = cents * (100 - percent) / 100
+pub sale_cents(cents: Int, percent: Int) -> Int
+  requires percent >= 0 and percent <= 100
+=
+  cents * (100 - percent) / 100
 
 --- The price of one kilogram, in cents, rounded down, for a pack of `grams` grams. A product
 --- that is not sold by weight has 0 grams, and the result is then 0.
@@ -36,6 +39,7 @@ pub per_kilo(cents: Int, grams: Int) -> Int = if grams > 0 then cents * 1000 / g
 --- The price part of a label: the old and the new price during a sale, the price and the price
 --- of a kilogram for a product sold by weight, or else the price alone.
 pub price_text(cents: Int, percent: Int, grams: Int) -> Text
+  requires percent >= 0 and percent <= 100
 =
   const regular = money(cents)
   const sale = "{regular}, now {money(sale_cents(cents, percent: percent))} ({percent}% off)"
@@ -48,6 +52,7 @@ pub stock_note(units: Int) -> Text = if units <= 0 then "sold out" else "only {u
 --- The label of one product. A SKU that does not look right gives a line that asks for a check,
 --- and a shelf with fewer than five units gets a note on its stock.
 pub shelf_label(raw: Text, name: Text, cents: Int, percent: Int, grams: Int, units: Int) -> Text
+  requires percent >= 0 and percent <= 100
 =
   const sku = clean_sku(raw)
   const line = "{sku} | {fit_name(name)} | {price_text(cents, percent: percent, grams: grams)}"
@@ -88,6 +93,14 @@ test "a SKU that ends with its dash does not either"
   do valid_sku("LAMP-")
   expect not result
 
+test "a SKU that starts with its dash does not either"
+  do valid_sku("-LAMP01")
+  expect not result
+
+test "a SKU shorter than four characters does not either"
+  do valid_sku("A-1")
+  expect not result
+
 test "a long name is cut to 24 characters"
   do fit_name("Wool rug, 120 by 180 cm, natural")
   expect result.len == 24
@@ -115,6 +128,10 @@ test "a discount rounds down to a whole cent"
 test "a product not sold by weight has no price per kilogram"
   do per_kilo(1990, grams: 0)
   expect result == 0
+
+test "a product sold by weight shows the price of a kilogram"
+  do price_text(1250, percent: 0, grams: 500)
+  expect result == "12.50 (25.00 per kg)"
 
 test "a sale shows the old and the new price"
   do price_text(4500, percent: 15, grams: 0)

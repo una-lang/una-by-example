@@ -9,9 +9,9 @@
  
  --- The last line, the same on every slip.
  pub closing() -> Text = "Questions? Write to orders@example.invalid and quote the order number."
-@@ -93,6 +93,21 @@
-   do box_line(2)
-   expect result == "Boxes in this shipment: 2"
+@@ -85,6 +85,21 @@
+   do boxes(0)
+   expect result == 0
  
 -test "the total is in cents"
 +test "the total is an amount"

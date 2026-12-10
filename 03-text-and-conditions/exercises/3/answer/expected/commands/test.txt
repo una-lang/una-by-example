@@ -3,6 +3,8 @@ test labels "a SKU loses its spaces and is written in capitals" ... ok
 test labels "a SKU with a dash inside it looks right" ... ok
 test labels "a SKU without a dash does not" ... ok
 test labels "a SKU that ends with its dash does not either" ... ok
+test labels "a SKU that starts with its dash does not either" ... ok
+test labels "a SKU shorter than four characters does not either" ... ok
 test labels "a long name ends with three dots" ... ok
 test labels "a cut name still fits the label" ... ok
 test labels "a short name is kept as it is" ... ok
@@ -11,8 +13,9 @@ test labels "a refund keeps its sign and its cents" ... ok
 test labels "a discount over 90 percent is not a sale" ... ok
 test labels "a discount rounds down to a whole cent" ... ok
 test labels "a product not sold by weight has no price per kilogram" ... ok
+test labels "a product sold by weight shows the price of a kilogram" ... ok
 test labels "a sale shows the old and the new price" ... ok
 test labels "an empty shelf is sold out" ... ok
 test labels "a SKU that does not look right asks for a check" ... ok
 
-15 tests: 15 passed, 0 failed
+18 tests: 18 passed, 0 failed

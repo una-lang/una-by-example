@@ -11,8 +11,8 @@
 +  @console.print(pay_line(to_pay(goods, shipping: 450)))
    @console.print(closing())
  
- test "the title names the order"
-@@ -96,3 +99,17 @@
+ test "the largest order number a U32 holds is printed in full"
+@@ -88,3 +91,17 @@
  test "the total is in cents"
    do total_line(8480)
    expect result == "Total paid: 8480 cents"
