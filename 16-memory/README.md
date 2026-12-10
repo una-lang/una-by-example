@@ -1283,6 +1283,10 @@ test "selling more than is counted is Oversold"
   do applied(lamps(4), movement: sale("LAMP-01", units: 9))
   expect fails Oversold
 
+test "a SKU the ledger does not count is UnknownSku"
+  do applied(lamps(4), movement: sale("DESK-02", units: 1))
+  expect fails UnknownSku
+
 test "a rejected movement leaves the counts as they were"
   do close_day(Day(site: "south", opening: empty_map().with(key: "LAMP-01", value: 2),
       movements: [sale("LAMP-01", units: 5)]
@@ -1301,7 +1305,7 @@ test "closing every day at once gives the reports in site order"
 
 A test's `do` line cannot pass `edit`: it is not a statement, and it has no editable binding of its own. So the tests reach `apply` through a small private function, `applied`, which copies the ledger into a `var` binding, applies the movement and returns the copy. `lamps` builds the ledger the tests start from.
 
-```una include="day-to-day/src/stockcount.una#L106-L138" title="day-to-day/src/stockcount.una" caption="the tests"
+```una include="day-to-day/src/stockcount.una#L106-L142" title="day-to-day/src/stockcount.una" caption="the tests"
 --- A north ledger that counts `units` of LAMP-01 and nothing else, for the examples.
 lamps(units: Int) -> Ledger = Ledger(site: "north",
   counts: empty_map().with(key: "LAMP-01", value: units), applied: 0
@@ -1325,6 +1329,10 @@ test "selling more than is counted is Oversold"
   do applied(lamps(4), movement: sale("LAMP-01", units: 9))
   expect fails Oversold
 
+test "a SKU the ledger does not count is UnknownSku"
+  do applied(lamps(4), movement: sale("DESK-02", units: 1))
+  expect fails UnknownSku
+
 test "a rejected movement leaves the counts as they were"
   do close_day(Day(site: "south", opening: empty_map().with(key: "LAMP-01", value: 2),
       movements: [sale("LAMP-01", units: 5)]
@@ -1343,6 +1351,7 @@ Each test checks one fact of the chapter:
 
 - **"a sale lowers the count of its SKU"** checks `apply` through `applied`: the count and the number of applied movements.
 - **"selling more than is counted is Oversold"** expects the failure with `expect fails Oversold`. `applied` passes the failure on with `if error pass`, so the test sees it.
+- **"a SKU the ledger does not count is UnknownSku"** sells a SKU the ledger has no count for, and expects the other failure, `UnknownSku`.
 - **"a rejected movement leaves the counts as they were"** closes a day whose only movement fails, and checks that the closing counts are the opening counts.
 - **"closing every day at once gives the reports in site order"** compares `close_all` with closing the days one after another. This is the guarantee of `together for` ([section 15.3](/learn/concurrency/#s15-3)), stated as a test.
 
@@ -1354,13 +1363,14 @@ None of the tests needs a fake service: the program has no capability but the co
 
 `una test .` prints:
 
-```text include="day-to-day/expected/commands/test.txt#L2-L7"
+```text include="day-to-day/expected/commands/test.txt#L2-L8"
 test stockcount "a sale lowers the count of its SKU" ... ok
 test stockcount "selling more than is counted is Oversold" ... ok
+test stockcount "a SKU the ledger does not count is UnknownSku" ... ok
 test stockcount "a rejected movement leaves the counts as they were" ... ok
 test stockcount "closing every day at once gives the reports in site order" ... ok
 
-4 tests: 4 passed, 0 failed
+5 tests: 5 passed, 0 failed
 ```
 
 ## 16.7 Common mistakes
@@ -1571,7 +1581,7 @@ recounted(ledger: Ledger, sku: Text, units: Int) -> Ledger
   copy
 ```
 
-```una include="exercises/1/start/src/stockcount.una#L154-L159" title="exercises/1/start/src/stockcount.una"
+```una include="exercises/1/start/src/stockcount.una#L158-L163" title="exercises/1/start/src/stockcount.una"
 test "a recount sets the count and is not a movement"
   do recounted(Ledger(site: "north", counts: empty_map().with(key: "LAMP-01", value: 4),
       applied: 2
@@ -1586,12 +1596,12 @@ test "a recount sets the count and is not a movement"
 
 Check your answer with `una test .`. On the start package it reports:
 
-```text include="exercises/1/start/expected/commands/test.txt#L6-L10"
+```text include="exercises/1/start/expected/commands/test.txt#L7-L11"
 test stockcount "a recount sets the count and is not a movement" ... FAILED
-  src/stockcount.una:158: expect result.counts.get(key: "LAMP-01") == Some(7)
+  src/stockcount.una:162: expect result.counts.get(key: "LAMP-01") == Some(7)
   it is false, with `result` = `Ledger(site: "north", counts: {"LAMP-01": 4}, applied: 2)`
 
-5 tests: 4 passed, 1 failed
+6 tests: 5 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/1/answer`).
@@ -1600,12 +1610,12 @@ Replace the body:
 ```diff include="exercises/1/start..exercises/1/answer:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -140,3 +140,3 @@
+@@ -144,3 +144,3 @@
  --- A stocktake correction: sets the count of `sku` to the `units` counted on the shelf.
 ---- It is not a movement, so `applied` does not change. Exercise 1: write the body.
 +--- It is not a movement, so `applied` does not change.
  pub recount(edit ledger: Ledger, sku: Text, units: Int) -> Unit
-@@ -144,3 +144,3 @@
+@@ -148,3 +148,3 @@
  =
 -  unit
 +  ledger.counts = ledger.counts.with(key: sku, value: units)
@@ -1636,7 +1646,7 @@ after_note(ledger: Ledger, movements: List[Movement]) -> Ledger
   copy
 ```
 
-```una include="exercises/2/start/src/stockcount.una#L155-L163" title="exercises/2/start/src/stockcount.una"
+```una include="exercises/2/start/src/stockcount.una#L159-L167" title="exercises/2/start/src/stockcount.una"
 test "a note whose movements all apply applies all of them"
   do after_note(lamps(4), movements: [delivery("LAMP-01", units: 6), sale("LAMP-01", units: 2)])
   expect result.counts.get(key: "LAMP-01") == Some(8)
@@ -1662,11 +1672,11 @@ Replace the body:
 ```diff include="exercises/2/start..exercises/2/answer:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -140,3 +140,2 @@
+@@ -144,3 +144,2 @@
  --- Applies a delivery note, every movement or none, and gives one line per movement.
 ---- Exercise 2: write the body.
  pub apply_note(edit ledger: Ledger, movements: List[Movement]) -> List[Text]
-@@ -144,3 +143,8 @@
+@@ -148,3 +147,8 @@
  =
 -  []
 +  var lines: List[Text] = []
@@ -1723,7 +1733,7 @@ site_of(failure: CloseError) -> Text
     is Short(site, cause) -> site
 ```
 
-```una include="exercises/3/start/src/stockcount.una#L174-L182" title="exercises/3/start/src/stockcount.una"
+```una include="exercises/3/start/src/stockcount.una#L178-L186" title="exercises/3/start/src/stockcount.una"
 test "a strict close blames the first short site in list order"
   do blamed([Day(site: "east", opening: empty_map(), movements: []), south_day(), north_day()])
   expect result == "south"
@@ -1749,12 +1759,12 @@ Replace the body:
 ```diff include="exercises/3/start..exercises/3/answer:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -154,3 +154,3 @@
+@@ -158,3 +158,3 @@
  
 ---- Closes every day at once, strictly. Exercise 3: use `strict_day`, one task per day.
 +--- Closes every day at once, strictly: one task per day.
  pub close_strict(days: List[Day]) -> List[Report]
-@@ -158,3 +158,5 @@
+@@ -162,3 +162,5 @@
  =
 -  close_all(days)
 +  together for day in days
