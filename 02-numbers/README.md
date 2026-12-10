@@ -1256,7 +1256,7 @@ Both are exact, and both keep money out of floating point. The difference is whe
 | Is a measure, such as a weight, read from a device | `Int` in a small unit, or a floating-point type ([section 2.5](#s2-5)) |
 :::
 
-This is what the book does. Its store keeps every price, total and payment in `Int` cents, since each is a whole number of cents and `Int` is the simplest exact type. Several chapters apply a whole-percent discount to a price in `Int` cents that is never negative, such as `price - price * off / 100`: the discount rounds down on purpose, as the store's rule, so the price to pay rounds up. A tax or a conversion whose rule is another rounding, such as the invoice of this section, uses a `Decimal` and names the rounding.
+This is what the book does. Its store keeps every price, total and payment in `Int` cents, since each is a whole number of cents and `Int` is the simplest exact type. Several chapters apply a whole-percent discount to a price in `Int` cents that is never negative, in one of two forms, each rounding down on purpose, as the store's rule: `cents * (100 - percent) / 100` rounds the price down, and `price - price * off / 100` rounds the discount down, so the price rounds up. A tax or a conversion whose rule is another rounding, such as the invoice of this section, uses a `Decimal` and names the rounding.
 
 ### Check yourself: decimals
 
