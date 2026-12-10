@@ -1340,7 +1340,7 @@ Think of a ticket check at the door of a hall. Inside, nobody asks again: being 
 
 #### Rules the verifier cannot read
 
-A `reflect` predicate ([section 5.3](/learn/contracts/#s5-3)) has a body in the refinement language, which the verifier reads. Some rules cannot be written in it: "seven characters, a dash, then two digits" needs a test of each character of a text, which the solver does not decide. Such a rule goes in an **opaque predicate**, written `predicate opaque` in place of `predicate reflect`. The verifier sees only its name. Its body may be any pure expression that cannot fail, such as a call of `is_digits`, the prelude's test that every character of a text is a digit, and it runs when the program runs.
+A `reflect` predicate ([section 5.3](/learn/contracts/#s5-3)) has a body in the refinement language, which the verifier reads. Some rules cannot be written in it: "capitals, a dash, then two digits" needs a test of each character of a text, which the solver does not decide. Such a rule goes in an **opaque predicate**, written `predicate opaque` in place of `predicate reflect`. The verifier sees only its name. Its body may be any pure expression that cannot fail, such as a call of `is_digits`, the prelude's test that every character of a text is a digit, and it runs when the program runs.
 
 #### Where an opaque predicate may stand
 
@@ -1353,7 +1353,7 @@ An opaque predicate may be named in a kind's `where` clause, as `kind Sku = Text
 ```diff include="steps/17-checked..steps/18-unchecked:src/sku.una" context="1" title="src/sku.una"
 --- a/src/sku.una
 +++ b/src/sku.una
-@@ -21,8 +21,3 @@
+@@ -22,8 +22,3 @@
  
 -show(raw: Text) -> Text
 -=
@@ -1369,13 +1369,13 @@ An opaque predicate may be named in a kind's `where` clause, as `kind Sku = Text
 
 ```text include="steps/18-unchecked/expected/rendered.txt"
 [U5001] Error: refinement `well_formed(raw)` is refuted
-    ╭─[ src/sku.una:22:39 ]
+    ╭─[ src/sku.una:23:39 ]
     │
-  9 │ kind Sku = Text where well_formed(it)
+ 10 │ kind Sku = Text where well_formed(it)
     │                       ───────┬───────
     │                              ╰───────── where clause
     │
- 22 │ show(raw: Text) -> Text = shelf_label(raw)
+ 23 │ show(raw: Text) -> Text = shelf_label(raw)
     │                                       ─┬─
     │                                        ╰─── refinement `well_formed(raw)` is refuted
     │
@@ -1413,11 +1413,12 @@ The step's module turns outside text into a `Sku` with `checked`, then prints a 
 ```una include="steps/17-checked/src/sku.una" title="steps/17-checked/src/sku.una" verified="check, run"
 module sku
 
---- A SKU as the warehouse prints it: seven characters, ending in a dash and two digits, as in `LAMP-01`.
---- The rule is checked when the program runs, so the predicate is opaque to proofs.
-predicate opaque well_formed(t: Text) -> Bool = t.len == 7 and t.slice(start: 4,
-  end: 5
-) == "-" and is_digits(t.slice(start: 5, end: 7))
+--- A SKU as the warehouse prints it: four characters or more, in capitals, ending in a dash and
+--- two digits, as in `LAMP-01` or `RUG-07`. The rule is checked when the program runs, so the
+--- predicate is opaque to proofs.
+predicate opaque well_formed(t: Text) -> Bool = t.len >= 4 and t == t.to_upper and t.slice(start: t.len - 3,
+  end: t.len - 2
+) == "-" and is_digits(t.slice(start: t.len - 2, end: t.len))
 
 kind Sku = Text where well_formed(it)
 
@@ -1439,13 +1440,14 @@ show(raw: Text) -> Text
     is Ok(value) -> shelf_label(value)
     is Err -> "not a sku: {raw}"
 
---- Shows four typed SKUs.
+--- Shows five typed SKUs.
 pub main() -> Unit
   uses @console: Console[print]
 =
   @console.print(show("LAMP-01"))
   @console.print(show("lamp 1"))
   @console.print(show(" LAMP-02 "))
+  @console.print(show("RUG-7"))
   @console.print(show("RUG-07"))
 ```
 
@@ -1621,20 +1623,20 @@ Prefer a guard to `checked` whenever the condition is in the refinement language
 
 ### Check yourself: `checked`
 
-`well_formed` wants seven characters, a dash at position 4, and two digits. What do these two lines print?
+`well_formed` wants four characters or more, in capitals, with a dash third from the end and two digits after it. What do these two lines print?
 
-```una include="steps/17-checked/src/sku.una#L35-L36" title="steps/17-checked/src/sku.una"
+```una include="steps/17-checked/src/sku.una#L36-L37" title="steps/17-checked/src/sku.una"
   @console.print(show(" LAMP-02 "))
-  @console.print(show("RUG-07"))
+  @console.print(show("RUG-7"))
 ```
 
 :::answer Show the answer
 ```text include="steps/17-checked/expected/output.txt#L3-L4"
 sku LAMP-02
-not a sku: RUG-07
+not a sku: RUG-7
 ```
 
-`parse_sku` tests the trimmed text, so the spaces around `LAMP-02` do not matter, and the label shows the trimmed SKU, the value `checked` gave back. `RUG-07` has six characters, so the test fails, `parse_sku` fails with `NotASku`, and `show` prints its `Err` arm.
+`parse_sku` tests the trimmed text, so the spaces around `LAMP-02` do not matter, and the label shows the trimmed SKU, the value `checked` gave back. `RUG-7` has one digit after its dash, so its third character from the end is `G`, not a dash: the test fails, `parse_sku` fails with `NotASku`, and `show` prints its `Err` arm. The next line of `main`, `RUG-07`, passes: a SKU's name may have any length.
 :::
 
 ## 7.6 Data from outside: checking it once
@@ -2622,7 +2624,7 @@ escapes:
 U7003, as the agent reads it in `una --json check .`:
 
 ```json include="steps/19-no-budget/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U7003","severity":"error","domain":"project","message":"module `sku` uses `checked` 1 time, and `checked per module` in the `escapes` section allows 0","primary":{"file":"src/sku.una","start":{"line":17,"col":3},"end":{"line":17,"col":55}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"state the fact in a refined type or a `requires` clause, so that the solver proves it, and remove the `checked`","edit":null},{"rank":2,"escape_cost":0,"description":"handle the values where the fact does not hold with a guard (`if` or a `when` arm), and remove the `checked`","edit":null},{"rank":3,"escape_cost":1,"escape":{"kind":"escape_budget","cost":"the module may use more runtime tests in place of proofs; each one is listed in the build report and needs review"},"description":"raise `checked per module` in the `escapes` section of `ita.una`","edit":null}],"explain":"una explain U7003"}],"fixable":0}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U7003","severity":"error","domain":"project","message":"module `sku` uses `checked` 1 time, and `checked per module` in the `escapes` section allows 0","primary":{"file":"src/sku.una","start":{"line":18,"col":3},"end":{"line":18,"col":55}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"state the fact in a refined type or a `requires` clause, so that the solver proves it, and remove the `checked`","edit":null},{"rank":2,"escape_cost":0,"description":"handle the values where the fact does not hold with a guard (`if` or a `when` arm), and remove the `checked`","edit":null},{"rank":3,"escape_cost":1,"escape":{"kind":"escape_budget","cost":"the module may use more runtime tests in place of proofs; each one is listed in the build report and needs review"},"description":"raise `checked per module` in the `escapes` section of `ita.una`","edit":null}],"explain":"una explain U7003"}],"fixable":0}
 ```
 :::
 

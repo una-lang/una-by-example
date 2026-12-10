@@ -1,11 +1,11 @@
 [U5001] Error: refinement `well_formed(raw)` is refuted
-    ╭─[ src/sku.una:22:39 ]
+    ╭─[ src/sku.una:23:39 ]
     │
-  9 │ kind Sku = Text where well_formed(it)
+ 10 │ kind Sku = Text where well_formed(it)
     │                       ───────┬───────
     │                              ╰───────── where clause
     │
- 22 │ show(raw: Text) -> Text = shelf_label(raw)
+ 23 │ show(raw: Text) -> Text = shelf_label(raw)
     │                                       ─┬─
     │                                        ╰─── refinement `well_formed(raw)` is refuted
     │
