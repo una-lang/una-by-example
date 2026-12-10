@@ -171,9 +171,9 @@ test "two steps that wait for each other fail"
   do order_of([[1], [0]])
   expect fails Cycle
 
-test "a step that unlocks a step not in the plan fails"
-  do order_of([[1, 7], []])
-  expect fails Missing
+test "a step that unlocks a step not in the plan fails, and is named"
+  do report(attempt order_of([[1, 7], []]), steps: ["fetch", "test"])
+  expect result == "no step 7"
 ```
 
 `una run .` prints the order of the five steps, then the answer for a plan in which steps 1 and 2 wait for each other:
@@ -196,7 +196,7 @@ $ una test .
 test build "a chain keeps its order" ... ok
 test build "independent steps keep their numbering" ... ok
 test build "two steps that wait for each other fail" ... ok
-test build "a step that unlocks a step not in the plan fails" ... ok
+test build "a step that unlocks a step not in the plan fails, and is named" ... ok
 
 4 tests: 4 passed, 0 failed
 ```
@@ -211,7 +211,7 @@ test build "a step that unlocks a step not in the plan fails" ... ok
 | The sort ends | by construction | Every loop walks a range or a list fixed before it starts. |
 | Each step comes after the steps it waits for | tested | The run and three tests, for the plans they name. |
 | A plan holds each step once | by construction | A step is pushed only when its count reaches 0, which happens once. No contract states it. |
-| A step that unlocks a step not in the plan fails with `Missing` | tested | The last test. |
+| A step that unlocks a step not in the plan fails with `Missing`, which names it | tested | The last test, through `report`. |
 | The sort takes O(V + E) time and O(V) space | by construction | Each edge is read twice and each step popped once, with O(1) list and queue operations as the standard library states. No test measures time. |
 
 Drop the final check, and return whatever was placed, and the package is refused:

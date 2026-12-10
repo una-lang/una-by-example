@@ -1,7 +1,7 @@
 [U5001] Error: precondition `0 <= (j + 1) and (j + 1) < current.len` of this call is refuted
-    ╭─[ src/compare.una:17:9 ]
+    ╭─[ src/compare.una:26:9 ]
     │
- 17 │         edit current.set(index: j + 1, item: diagonal + 1)
+ 26 │         edit current.set(index: j + 1, item: diagonal + 1)
     │         ─────────────────────────┬────────────────────────
     │                                  ╰────────────────────────── precondition `0 <= (j + 1) and (j + 1) < current.len` of this call is refuted
     │
@@ -9,9 +9,9 @@
     │
     │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, 0 <= (j + 1) and (j + 1) < current.len) else fail <Variant>`
     │
-    │ Note 1: obligation ob-46e3cbe9ef1e (precondition) is refuted: 0 <= (j + 1) and (j + 1) < current.len
+    │ Note 1: obligation ob-b76dc3cd18d2 (precondition) is refuted: 0 <= (j + 1) and (j + 1) < current.len
     │
-    │ Note 2: counterexample: a = Text#0, a.len = 1, b = Text#1, b.len = 1, current = List#1, current.len = 2, diagonal = -1, j = 1, previous = List#2, previous.len = 2, x = Text#1, xs = List#0, xs.len = 1, ys = List#1, ys.len = 1
+    │ Note 2: counterexample: current = List#1, current.len = 2, diagonal = -1, j = 1, previous = List#2, previous.len = 2, x = Text#0, xs = List#0, xs.len = 1, ys = List#1, ys.len = 1
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

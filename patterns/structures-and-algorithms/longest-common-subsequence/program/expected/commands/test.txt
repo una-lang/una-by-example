@@ -2,6 +2,7 @@ $ una test .
 test compare "a text shares all of itself" ... ok
 test compare "no character in common" ... ok
 test compare "the common characters need not be side by side" ... ok
+test compare "the order of the two texts does not change the length" ... ok
 test compare "an empty text shares nothing" ... ok
 
-4 tests: 4 passed, 0 failed
+5 tests: 5 passed, 0 failed

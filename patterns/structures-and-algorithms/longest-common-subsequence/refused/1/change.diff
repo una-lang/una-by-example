@@ -1,6 +1,6 @@
 --- a/src/compare.una
 +++ b/src/compare.una
-@@ -14,7 +14,7 @@
+@@ -23,7 +23,7 @@
        const above = previous.at(index: j).or_else(default: 0)
        const left = current.at(index: j - 1).or_else(default: 0)
        if ys.at(index: j - 1) == Some(x)

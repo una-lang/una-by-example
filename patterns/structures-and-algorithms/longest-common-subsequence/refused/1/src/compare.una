@@ -4,8 +4,17 @@ module compare
 --- both texts hold in the same order, not always side by side.
 pub common(a: Text, b: Text) -> Int
 =
-  const xs = a.chars()
-  const ys = b.chars()
+  const one = a.chars()
+  const two = b.chars()
+  if one.len < two.len
+    rows(two, ys: one)
+  else
+    rows(one, ys: two)
+
+--- The same length, for the characters of two texts. The table is kept as two rows, each
+--- one longer than `ys`, so `common` passes the shorter text as `ys`.
+rows(xs: List[Text], ys: List[Text]) -> Int
+=
   var previous: List[Int] = ys.map(each: fn(y) -> 0).append(item: 0)
   for x in xs
     var current: List[Int] = ys.map(each: fn(y) -> 0).append(item: 0)
@@ -39,6 +48,10 @@ test "no character in common"
 test "the common characters need not be side by side"
   do common("abcde", b: "ace")
   expect result == 3
+
+test "the order of the two texts does not change the length"
+  do common("axe", b: "abcde")
+  expect result == 2
 
 test "an empty text shares nothing"
   do common("", b: "abc")
