@@ -12,8 +12,8 @@ fenced block of the page is an include of a package's file (template2.check_bloc
 
 One exception (una-by-example#155): a program whose ita.una has a `serve` section is served. It
 may hold one loopback serve grant (check.ITA_SERVE_GRANT), `client.py` and
-`expected/client.txt`, and instead of `expected/output.txt` it is built and called by its client
-(scripts/served.py). No two served entries share a port. Its overlays are checked as any other's.
+`expected/client.txt`, and instead of `expected/output.txt` it is built, started by the check and
+called by its client with the URL only (scripts/served.py). No two served entries share a port. Its overlays are checked as any other's.
 
 `patterns/README.md` and each `patterns/<group>/README.md` are index pages: prose and links
 only, and a group's page links every entry of the group.

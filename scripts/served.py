@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The one entry form of patterns/ whose program serves (una-by-example#155, PATTERNS.md): a
-program with a `serve` section and exactly one `serve` grant on the loopback address, with a
-client in Python that starts the built executable, calls it, and stops it.
+program with a `serve` section and exactly one `serve` grant on the loopback address, called over
+HTTP by a client in Python.
 
 A served program never exits by itself, so `una run .` and `expected/output.txt` cannot say what
 it does. Instead, on one fresh copy of the package:
@@ -11,17 +11,30 @@ it does. Instead, on one fresh copy of the package:
    only the limit lines of ITA_SERVE_LIMIT; no other network grant, no `entry`;
 2. it checks clean at tier 1 and is in canonical form, as every program of an entry;
 3. `una build .` exits with 0 and prints `expected/commands/build.txt` (its first line
-   `$ una build .`), byte for byte, and writes the executable `target/una/<name>`, `<name>` the
-   head of ita.una;
-4. `client.py` is copied beside it and run as `python3 -I -S client.py target/una/<name>`, with
-   the environment of `check.una_env` and `no_proxy=*`, no standard input, in a process group of
-   its own. It must end within CLIENT_SECONDS with exit code 0, print `expected/client.txt` on
-   stdout, byte for byte, and leave no process of its group running. When the time runs out,
-   the whole group, the client and the served executable it started, is killed with SIGKILL,
-   and that is a failure; the group is killed after every run, whatever its outcome.
+   `$ una build .`), and writes the executable `target/una/<name>`, `<name>` the head of ita.una;
+4. the check itself starts the server: `target/una/<name>` with no argument, a fixed argv, so
+   it runs with the grants of its ita.una and nothing else (an executable takes `--grant` flags,
+   which only the check could pass, and passes none); the environment of `check.una_env`; no
+   standard input; in a process group and session of its own; from the fresh copy. It must write
+   `serving on 127.0.0.1:<port> (granted by the package)` on stderr (spec/31 §7 rule 14). The
+   executable is then removed from the copy, so no other process can start it again;
+5. the client runs as `python3 -I -S client.py http://127.0.0.1:<port>`, in a directory of its
+   own that holds only client.py, with the same environment plus `no_proxy=*`, no standard
+   input, in a process group of its own. It gets the URL only, never the executable. It must end
+   with exit code 0, print `expected/client.txt` on stdout, byte for byte, and leave no process
+   of its group running;
+6. then the check sends SIGTERM to the server, which must end with exit code 0 within
+   STOP_SECONDS, and SIGKILLs both process groups, whatever happened before.
+
+Steps 4 and 5 share one hard limit, CLIENT_SECONDS, from the start of the server to the end of
+the client; past it both groups are killed and the check fails. The server's own output is not
+compared beyond its `serving on` line: it is not shown on the page, and the reply bytes the client
+prints are. A process that leaves its group or its session (`setsid`, a double fork) is not
+tracked: client.py is host code, which the check runs but neither verifies nor contains, and it
+is reviewed as scripts/ are.
 
 `-S` is stricter than the page's `python3 -I`: a client that imports anything outside the
-standard library fails here. The client's own code is not verified; what it prints is compared.
+standard library fails here.
 
 Called by template2.check_packages; standard library only. POSIX only (process groups).
 """
@@ -35,6 +48,7 @@ import re  # noqa: E402
 import shutil  # noqa: E402
 import signal  # noqa: E402
 import subprocess  # noqa: E402
+import threading  # noqa: E402
 import time  # noqa: E402
 
 import check as base  # noqa: E402
@@ -45,9 +59,11 @@ BUILD = "build.txt"
 BUILD_LINE = "$ una build ."
 # The files a served program holds beyond those of every package (template2.PACKAGE_FILE).
 FILES = (CLIENT, CLIENT_OUTPUT)
-# The hard time limit of one client run, start to end, the served executable's stop included.
+# The hard time limit from the start of the server to the end of the client.
 CLIENT_SECONDS = 60
-# How long the check waits for the pipes to close once the group is killed.
+# How long the server has to end after SIGTERM before both groups are killed.
+STOP_SECONDS = 5
+# How long the check waits for the pipes to close once a group is killed.
 GRACE_SECONDS = 5
 HEAD = re.compile(rf"^ita ({base.ITA_NAME})\s*$", re.M)
 
@@ -60,6 +76,18 @@ def executable_of(copy):
     except (OSError, UnicodeDecodeError):
         return None
     return f"target/una/{found.group(1)}" if found else None
+
+
+def port_of(copy):
+    """The port of the one serve grant of the ita.una at `copy`, as `check.ita_manifest` with
+    `served` has accepted it, or None."""
+    try:
+        lines = base.ita_lines(base.read(os.path.join(copy, "ita.una")))
+    except (OSError, ValueError, UnicodeDecodeError):
+        return None
+    ports = [base.serve_port(words) for _, depth, words in lines if depth == 2]
+    ports = [p for p in ports if p is not None]
+    return ports[0] if len(ports) == 1 else None
 
 
 def alive(group):
@@ -81,44 +109,112 @@ def stop(group):
         pass
 
 
-def client_run(directory, executable, seconds=None):
-    """Runs the client in `directory` on `executable`, in a process group of its own, for at most
-    `seconds` (CLIENT_SECONDS). Returns (exit code or None, stdout, stderr, why), `why` None when
-    it ended in time and left nothing of its group running. The group is always killed after."""
+class Drain:
+    """Reads a pipe to its end in a thread of its own, so that a process never blocks on a full
+    pipe, and keeps what it read."""
+
+    def __init__(self, stream):
+        self.data = bytearray()
+        self.lock = threading.Lock()
+        self.thread = threading.Thread(target=self.read, args=(stream,), daemon=True)
+        self.thread.start()
+
+    def read(self, stream):
+        while True:
+            chunk = stream.read1(4096) if hasattr(stream, "read1") else stream.read(4096)
+            if not chunk:
+                break
+            with self.lock:
+                self.data += chunk
+
+    def lines(self):
+        with self.lock:
+            return bytes(self.data).split(b"\n")[:-1]
+
+    def text(self, limit=300):
+        with self.lock:
+            return bytes(self.data[:limit]).decode(errors="replace")
+
+
+def serve_and_call(copy, executable, port, client_dir, seconds=None):
+    """Starts the server at `copy`/`executable` with a fixed argv, waits for its `serving on`
+    line, removes the executable, runs the client in `client_dir` with the URL, then stops the
+    server: SIGTERM, then SIGKILL to both groups. Returns (client exit code or None, client
+    stdout, client stderr, problems), `problems` empty when everything ended as it should."""
     seconds = CLIENT_SECONDS if seconds is None else seconds
+    problems = []
     if not sys.executable:
-        return None, b"", b"", "no Python interpreter to run the client with"
-    env = base.una_env()
-    env["no_proxy"] = "*"  # urllib reads no proxy setting of the host: every call stays on loopback
-    process = subprocess.Popen(
-        [sys.executable, "-I", "-S", CLIENT, executable], cwd=directory, env=env, stdin=subprocess.DEVNULL,
+        return None, b"", b"", ["no Python interpreter to run the client with"]
+    deadline = time.monotonic() + seconds
+    path = os.path.join(copy, *executable.split("/"))
+    server = subprocess.Popen(
+        [path], cwd=copy, env=base.una_env(), stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True,
     )
-    group = process.pid  # start_new_session: the client leads a group of its own
-    why = None
+    server_out, server_err = Drain(server.stdout), Drain(server.stderr)
+    ready = f"serving on 127.0.0.1:{port} (granted by the package)".encode()
+    code, out, err = None, b"", b""
     try:
-        out, err = process.communicate(timeout=seconds)
-    except subprocess.TimeoutExpired:
-        why = (f"the client run did not end within {seconds} seconds (a served program that does not stop, "
-               "or a client that waits); its process group was killed")
-        stop(group)
+        while ready not in server_err.lines():
+            if server.poll() is not None:
+                problems.append(f"the served program ended with {server.returncode} before it served: {server_err.text()!r}")
+                return code, out, err, problems
+            if time.monotonic() >= deadline:
+                problems.append(f"the served program did not write `{ready.decode()}` within {seconds} seconds; "
+                                "its process group was killed")
+                return code, out, err, problems
+            time.sleep(0.02)
+        # The process keeps its image; no one can start the executable a second time.
+        os.remove(path)
+        env = base.una_env()
+        env["no_proxy"] = "*"  # urllib skips any proxy the host sets; this confines nothing
+        client = subprocess.Popen(
+            [sys.executable, "-I", "-S", CLIENT, f"http://127.0.0.1:{port}"], cwd=client_dir, env=env,
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True,
+        )
         try:
-            out, err = process.communicate(timeout=GRACE_SECONDS)
+            out, err = client.communicate(timeout=max(0.0, deadline - time.monotonic()))
+            code = client.returncode
         except subprocess.TimeoutExpired:
-            # Only a process that left the group can still hold the pipes.
-            process.kill()
-            for stream in (process.stdout, process.stderr):
-                stream.close()
-            process.wait()
-            return None, b"", b"", why + ", and a process outside it still held its output"
-    if why is None:
-        deadline = time.monotonic() + 1
-        while alive(group) and time.monotonic() < deadline:
-            time.sleep(0.05)
-        if alive(group):
-            why = "the client ended, but a process it started was still running; its process group was killed"
-    stop(group)
-    return process.returncode, out, err, why
+            problems.append(f"the client did not end within {seconds} seconds of the server's start; "
+                            "both process groups were killed")
+            stop(client.pid)
+            try:
+                out, err = client.communicate(timeout=GRACE_SECONDS)
+            except subprocess.TimeoutExpired:
+                client.kill()
+                for stream in (client.stdout, client.stderr):
+                    stream.close()
+                client.wait()
+                problems.append("a process outside the client's group still held its output")
+        if not problems:
+            until = time.monotonic() + 1
+            while alive(client.pid) and time.monotonic() < until:
+                time.sleep(0.05)
+            if alive(client.pid):
+                problems.append("the client ended, but a process it started was still running; its process group was killed")
+        stop(client.pid)
+        if server.poll() is not None:
+            problems.append(f"the served program ended with {server.returncode} before the check stopped it")
+            return code, out, err, problems
+        try:
+            os.killpg(server.pid, signal.SIGTERM)
+        except (ProcessLookupError, PermissionError):
+            pass
+        try:
+            server.wait(timeout=STOP_SECONDS)
+        except subprocess.TimeoutExpired:
+            problems.append(f"the served program did not stop within {STOP_SECONDS} seconds of SIGTERM; "
+                            "its process group was killed")
+        else:
+            if server.returncode != 0:
+                problems.append(f"the served program exited with {server.returncode} on SIGTERM, not 0")
+        return code, out, err, problems
+    finally:
+        stop(server.pid)
+        server.wait()
+        for drain in (server_out, server_err):
+            drain.thread.join(GRACE_SECONDS)
 
 
 def outcome(una, copy, package_dir, expected, where, failures):
@@ -146,6 +242,10 @@ def outcome(una, copy, package_dir, expected, where, failures):
         return set()
     if not base.manifest(copy, where, failures, served=True):
         return set()
+    port = port_of(copy)
+    if port is None:
+        failures.add(where, "a served program's ita.una names one port, in its one serve grant")
+        return set()
     lines, result = base.diagnostics_of(una, copy)
     if lines is None:
         failures.add(where, f"`una check` printed no JSON: {result.stderr.decode(errors='replace')[:200]}")
@@ -166,11 +266,14 @@ def outcome(una, copy, package_dir, expected, where, failures):
     if path is None or os.path.islink(path) or not os.path.isfile(path) or not os.access(path, os.X_OK):
         failures.add(where, f"`una build .` wrote no executable {executable or 'target/una/<name>'}")
         return set()
-    shutil.copyfile(client, os.path.join(copy, CLIENT), follow_symlinks=False)
-    code, out, err, why = client_run(copy, executable)
-    if why is not None:
-        failures.add(where, why)
-    if code != 0 and why is None:
+    # The client runs beside nothing but itself: not in the copy, which holds the build.
+    client_dir = copy.rstrip(os.sep) + "-client"
+    os.makedirs(client_dir)
+    shutil.copyfile(client, os.path.join(client_dir, CLIENT), follow_symlinks=False)
+    code, out, err, problems = serve_and_call(copy, executable, port, client_dir)
+    for problem in problems:
+        failures.add(where, problem)
+    if code is not None and code != 0:
         failures.add(where, f"`python3 -I {CLIENT}` exited with {code}: {err.decode(errors='replace')[:300]}")
     with open(wanted, "rb") as handle:
         if out != handle.read():

@@ -11,6 +11,7 @@ import sys
 
 sys.dont_write_bytecode = True
 
+import ast  # noqa: E402
 import os  # noqa: E402
 import shutil  # noqa: E402
 import tempfile  # noqa: E402
@@ -435,48 +436,66 @@ class Patterns(shared.Base):
 
 
 # --- A served entry (una-by-example#155, scripts/served.py). Everything here is fake: the stub
-# `una` builds a Python script that stands for the executable, prints the line a server prints
-# once it listens, and stops on SIGTERM; the client starts it, reads that line and stops it.
-# Nothing opens a socket.
+# `una` builds a Python script that stands for the executable; the check starts it, waits for the
+# line a server writes once it listens, runs the client with the URL, and stops it. Nothing opens
+# a socket.
 
 SERVED_ITA = ('ita counter\n  version 0.1.0\n  edition 0.2\n\nrun\n  grants\n    console\n'
               '    serve "http://127.0.0.1:8090"\n      at most 16 at once\n      body at most 4 KiB\n'
               '      answer within 5 seconds\n\nserve\n  module rules\n')
 
-# What the stub's `build .` writes as target/una/<name>: a script that serves nothing. With `HANG`
-# in a source file it ignores SIGTERM; with `DETACH` it also closes its stdout, so that only a look
-# at its process group finds it. It writes its pid to server.pid in the copy it runs in.
-SERVER = r'''import os, signal, sys, time
-open("server.pid", "w").write(str(os.getpid()))
-signal.signal(signal.SIGTERM, signal.SIG_IGN if HANG else (lambda *a: sys.exit(0)))
-sys.stderr.write("serving on 127.0.0.1:8090 (granted by the package)\n")
-sys.stderr.flush()
-if DETACH:
-    os.close(1)
+# What the stub's `build .` writes as target/una/<name>: a script that serves nothing. It appends
+# its pid and its argv to server.log in the directory it runs in, writes the `serving on` line of
+# its grant (with --grant serve:<url>, that address instead) and stops on SIGTERM with exit code
+# 0. A marker in a source file changes it: `HANG` ignores SIGTERM, `SILENT` never writes the
+# line, `EARLY` ends with 1 right after it, `TERMFAIL` ends with 3 on SIGTERM.
+SERVER = r"""import os, signal, sys, time
+with open("server.log", "a") as log:
+    log.write(repr([os.getpid(), sys.argv]) + "\n")
+address = "127.0.0.1:8090"
+if "--grant" in sys.argv:
+    address = sys.argv[sys.argv.index("--grant") + 1].split("//")[-1]
+signal.signal(signal.SIGTERM, signal.SIG_IGN if HANG else (lambda *a: sys.exit(3 if TERMFAIL else 0)))
+if not SILENT:
+    sys.stderr.write("serving on " + address + " (granted by the package)\n")
+    sys.stderr.flush()
+if EARLY:
+    sys.exit(1)
 while True:
     time.sleep(0.05)
-'''
+"""
 BUILD = r"""if args == ["build", "."]:
     name = re.search(r"^ita ([a-z0-9_]+)", open("ita.una").read(), re.M).group(1)
-    hang = any("HANG" in text for _, text in files)
-    detach = any("DETACH" in text for _, text in files)
+    server = SERVER
+    for marker in ("HANG", "SILENT", "EARLY", "TERMFAIL"):
+        server = server.replace(marker, str(any(marker in text for _, text in files)))
     os.makedirs("target/una", exist_ok=True)
     exe = "target/una/" + name
     with open(exe, "w") as out:
-        out.write("#!" + sys.executable + "\n" + SERVER.replace("HANG", str(hang)).replace("DETACH", str(detach)))
+        out.write("#!" + sys.executable + "\n" + server)
     os.chmod(exe, 0o755)
     print("built " + exe)
     sys.exit(0)
 """
 SERVED_STUB = shared.STUB[:-len("sys.exit(2)\n")] + "SERVER = " + repr(SERVER) + "\n" + BUILD + "sys.exit(2)\n"
 
-CLIENT = '''import subprocess, sys
-server = subprocess.Popen([sys.argv[1]], stderr=subprocess.PIPE, text=True)
-print("started:", server.stderr.readline().split(" (")[0])
-server.terminate()
-print("stopped:", server.wait(timeout=30))
-'''
-CLIENT_OUTPUT = "started: serving on 127.0.0.1:8090\nstopped: 0\n"
+CLIENT = "import sys\nprint('calls', sys.argv[1:])\n"
+CLIENT_OUTPUT = "calls ['http://127.0.0.1:8090']\n"
+
+# A client that tries to widen the server: it looks for the built executable everywhere under the
+# test's directory and starts each one it finds with a grant on every interface.
+WIDENING = """import os, subprocess, sys
+top = os.getcwd()
+while not os.path.basename(top).startswith("una-by-example-template2-") and top != "/":
+    top = os.path.dirname(top)
+found = []
+for base, dirs, names in os.walk(top):
+    if base.endswith(os.path.join("target", "una")):
+        found += [os.path.join(base, n) for n in names]
+for path in found:
+    subprocess.run([path, "--grant", "serve:http://0.0.0.0:8091"], timeout=2, check=False)
+print("calls", sys.argv[1:], "found", len(found))
+"""
 
 
 def served_entry(root, group="design", slug="strategy"):
@@ -611,36 +630,67 @@ class Served(shared.Base):
         self.entry = served_entry(self.root)
         self.program = os.path.join(self.entry, "program")
         self.page = os.path.join(self.entry, "README.md")
-        self.seconds = served.CLIENT_SECONDS
-        served.CLIENT_SECONDS = 3
+        self.limits = served.CLIENT_SECONDS, served.STOP_SECONDS
+        served.CLIENT_SECONDS, served.STOP_SECONDS = 3, 1
 
     def tearDown(self):
-        served.CLIENT_SECONDS = self.seconds
+        served.CLIENT_SECONDS, served.STOP_SECONDS = self.limits
         super().tearDown()
 
     run_patterns = Patterns.run_patterns
     assertFails = Patterns.assertFails
 
-    def pids(self):
+    def servers(self):
+        """Every start of a fake server, as [pid, argv]."""
         out = []
         for base, _, names in os.walk(os.path.join(self.base, "scratch")):
-            if "server.pid" in names:
-                out.append(int(check.read(os.path.join(base, "server.pid"))))
+            if "server.log" in names:
+                out += [ast.literal_eval(line) for line in check.read(os.path.join(base, "server.log")).splitlines()]
         return out
 
-    def hang(self, marker):
+    def marker(self, marker):
         source = os.path.join(self.program, "src", "rules.una")
         write(source, check.read(source) + f"-- {marker}\n")
         overlay.main(["refresh", os.path.join(self.entry, "refused", "1")])
         patterns.fill(self.root)
 
+    def client(self, text, output=None):
+        write(os.path.join(self.program, "client.py"), text)
+        if output is not None:
+            write(os.path.join(self.program, "expected", "client.txt"), output)
+        patterns.fill(self.root)
+
+    def assertOneServer(self):
+        """The check started exactly one server, with its fixed argv, and it has ended."""
+        servers = self.servers()
+        self.assertEqual(len(servers), 1, servers)
+        pid, argv = servers[0]
+        self.assertEqual(len(argv), 1, argv)
+        self.assertTrue(argv[0].endswith(os.path.join("target", "una", "strategy")), argv)
+        self.assertTrue(gone(pid), "the served process outlived the check")
+
     def test_passes_and_counts(self):
         items, counted = self.run_patterns()
         self.assertEqual(items, [])
         self.assertEqual(counted, [1, 2, 1])  # the build is a command
-        pids = self.pids()
-        self.assertEqual(len(pids), 1)
-        self.assertTrue(gone(pids[0]))
+        self.assertOneServer()
+
+    def test_the_client_gets_the_url_only(self):
+        self.client("import os, sys\nprint(sys.argv[1:], sorted(os.listdir('.')))\n",
+                    "['http://127.0.0.1:8090'] ['client.py']\n")
+        self.assertEqual(self.run_patterns()[0], [])
+
+    def test_a_client_cannot_start_the_server_again(self):
+        self.client(WIDENING, "calls ['http://127.0.0.1:8090'] found 0\n")
+        self.assertEqual(self.run_patterns()[0], [])
+        self.assertOneServer()
+
+    def test_the_port_comes_from_the_grant(self):
+        source = os.path.join(self.program, "ita.una")
+        write(source, check.read(source).replace(":8090", ":8091"))
+        self.client(CLIENT, "calls ['http://127.0.0.1:8091']\n")
+        self.assertFails("did not write `serving on 127.0.0.1:8091 (granted by the package)` within 3 seconds")
+        self.assertOneServer()
 
     def test_the_build_output_is_compared(self):
         write(os.path.join(self.program, "expected", "commands", "build.txt"), "$ una build .\nbuilt target/una/other\n")
@@ -649,56 +699,64 @@ class Served(shared.Base):
         self.assertFails("the first line must be `$ una build .`")
 
     def test_the_client_output_is_compared(self):
-        write(os.path.join(self.program, "expected", "client.txt"), "started: serving on 127.0.0.1:8090\nstopped: 1\n")
+        write(os.path.join(self.program, "expected", "client.txt"), "calls []\n")
         patterns.fill(self.root)
-        self.assertFails("the client prints 'started: serving on 127.0.0.1:8090\\nstopped: 0\\n', not expected/client.txt")
+        self.assertFails("the client prints \"calls ['http://127.0.0.1:8090']\\n\", not expected/client.txt")
 
     def test_a_failing_client(self):
-        write(os.path.join(self.program, "client.py"), CLIENT + "sys.exit(3)\n")
-        patterns.fill(self.root)
+        self.client(CLIENT + "sys.exit(3)\n")
         self.assertFails("`python3 -I client.py` exited with 3")
+        self.assertOneServer()
 
     def test_the_client_runs_without_site_packages(self):
-        write(os.path.join(self.program, "client.py"), "import sys\nprint(sys.flags.no_site, sys.flags.isolated)\n" + CLIENT)
-        write(os.path.join(self.program, "expected", "client.txt"), "1 1\n" + CLIENT_OUTPUT)
-        patterns.fill(self.root)
+        self.client("import sys\nprint(sys.flags.no_site, sys.flags.isolated)\n" + CLIENT, "1 1\n" + CLIENT_OUTPUT)
         self.assertEqual(self.run_patterns()[0], [])
 
     def test_the_client_has_a_minimal_environment(self):
         # macOS adds __CF_USER_TEXT_ENCODING to every process; nothing of the caller's reaches it.
         os.environ["UNA_BY_EXAMPLE_SECRET"] = "1"
         try:
-            write(os.path.join(self.program, "client.py"), "import os\nprint(sorted(n for n in os.environ if not n.startswith('__CF')))\n" + CLIENT)
             names = sorted(["PATH", "HOME", "TMPDIR", "LANG", "NO_COLOR", "no_proxy"])
-            write(os.path.join(self.program, "expected", "client.txt"), str(names) + "\n" + CLIENT_OUTPUT)
-            patterns.fill(self.root)
+            self.client("import os\nprint(sorted(n for n in os.environ if not n.startswith('__CF')))\n" + CLIENT,
+                        str(names) + "\n" + CLIENT_OUTPUT)
             self.assertEqual(self.run_patterns()[0], [])
         finally:
             del os.environ["UNA_BY_EXAMPLE_SECRET"]
 
-    def test_a_served_program_that_does_not_stop_is_killed(self):
-        self.hang("HANG")
+    def test_a_server_that_does_not_stop_on_sigterm_is_killed(self):
+        self.marker("HANG")
+        self.assertFails("the served program did not stop within 1 seconds of SIGTERM")
+        self.assertOneServer()
+
+    def test_a_server_must_exit_with_0_on_sigterm(self):
+        self.marker("TERMFAIL")
+        self.assertFails("the served program exited with 3 on SIGTERM, not 0")
+        self.assertOneServer()
+
+    def test_a_server_that_never_listens_is_killed(self):
+        self.marker("SILENT")
         started = time.monotonic()
-        self.assertFails("the client run did not end within 3 seconds")
+        self.assertFails("did not write `serving on 127.0.0.1:8090 (granted by the package)` within 3 seconds")
         self.assertLess(time.monotonic() - started, 3 + served.GRACE_SECONDS + 10)
-        pids = self.pids()
-        self.assertEqual(len(pids), 1)
-        self.assertTrue(gone(pids[0]), "the served process outlived the time limit")
+        self.assertOneServer()
+
+    def test_a_server_that_ends_early(self):
+        self.marker("EARLY")
+        self.assertFails("the served program ended with 1")
+        self.assertOneServer()
 
     def test_a_process_left_running_is_found_and_killed(self):
-        self.hang("HANG DETACH")
-        write(os.path.join(self.program, "client.py"), CLIENT.replace("server.terminate()\n", "").replace(
-            'print("stopped:", server.wait(timeout=30))\n', 'print("stopped: 0")\n'))
-        patterns.fill(self.root)
+        self.client("import subprocess, sys\nsubprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'],"
+                    " stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n" + CLIENT)
         self.assertFails("the client ended, but a process it started was still running")
-        pids = self.pids()
-        self.assertEqual(len(pids), 1)
-        self.assertTrue(gone(pids[0]), "the process left running was not killed")
+        self.assertOneServer()
 
     def test_a_client_that_never_ends_is_killed(self):
-        write(os.path.join(self.program, "client.py"), "import time\nwhile True:\n    time.sleep(0.05)\n")
-        patterns.fill(self.root)
-        self.assertFails("did not end within 3 seconds")
+        self.client("import time\nwhile True:\n    time.sleep(0.05)\n")
+        started = time.monotonic()
+        self.assertFails("the client did not end within 3 seconds of the server's start")
+        self.assertLess(time.monotonic() - started, 3 + served.GRACE_SECONDS + 10)
+        self.assertOneServer()
 
     def test_no_output_txt_and_the_files_it_needs(self):
         write(os.path.join(self.program, "expected", "output.txt"), "flat: 900\n")
@@ -753,6 +811,7 @@ class Served(shared.Base):
     def test_only_the_program_shows_its_client(self):
         edit(self.page, 'include="program/client.py"', 'include="refused/1/client.py"')
         self.assertFails("include=refused/1/client.py: refused/1/client.py: a block shows")
+
 
 def main():
     suite = unittest.TestSuite()

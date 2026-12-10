@@ -42,8 +42,9 @@ fails. For each page directory `NN-chapter/MM-page/` of a template 1 chapter:
    examples, and `refused/N` overlays that `una check` refuses as their expected/ says, all
    checked as in step 2; every fenced block of the page is an include. The one exception is a
    served entry (scripts/served.py): its program has one `serve` section and one serve grant on
-   127.0.0.1, and instead of `una run .` it is built with `una build .` and called by its
-   `client.py`, under a hard time limit that kills the served process group.
+   127.0.0.1, and instead of `una run .` it is built with `una build .`, started by the check with
+   no argument, and called by its `client.py`, which gets only the URL, under a hard time limit
+   that kills both process groups.
 
 With UNA_NEUTRALITY_PATTERN set in the environment, an extended regular expression (grep -E),
 no tracked text file, English or translated, may match it; the pattern is never stored or
