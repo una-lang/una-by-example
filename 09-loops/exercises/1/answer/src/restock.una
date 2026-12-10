@@ -41,8 +41,14 @@ pub department(sku: Text) -> Text
       code = "{code}{character}"
   code
 
---- The stock after one week of sales. A shelf cannot sell more than it holds.
-pub sell_week(stock: Units, sales: Units) -> Units = if stock >= sales then stock - sales else 0
+--- The stock after one week of sales. A shelf cannot sell more than it holds, so the stock
+--- left is never more than the stock the week started with, and never less than that stock
+--- minus the week's sales.
+pub sell_week(stock: Units, sales: Units) -> Units
+  ensures result <= stock
+  ensures result + sales >= stock
+=
+  if stock >= sales then stock - sales else 0
 
 --- The units to order at the end of a week: a batch when the stock is below the reorder
 --- point, and nothing otherwise.
@@ -53,13 +59,30 @@ pub order_for(product: Product, stock: Units) -> Units
   else
     0
 
+--- One week of the plan: its number, the units it sells, the units left after its sales,
+--- and the units ordered at its end.
+kind Week
+  number: Int
+  sold: Units
+  left: Units
+  order: Units
+
+--- The week numbered `number`, which starts with `stock` units: it sells, then orders. Every
+--- loop over the weeks calls it, so the rule for one week is written once.
+pub next_week(product: Product, stock: Units, number: Int) -> Week
+  ensures result.sold + result.left == stock
+  ensures result.sold <= product.weekly_sales
+=
+  const left: Units = sell_week(stock, sales: product.weekly_sales)
+  Week(number: number, sold: stock - left, left: left, order: order_for(product, stock: left))
+
 --- The stock at the end of `weeks` weeks. Each week sells, then the week's order arrives.
 pub stock_after(product: Product, weeks: Int) -> Units
 =
   var stock: Units = product.on_hand
-  for week in 1..weeks
-    stock = sell_week(stock, sales: product.weekly_sales)
-    stock = stock + order_for(product, stock: stock)
+  for number in 1..weeks
+    const week = next_week(product, stock: stock, number: number)
+    stock = week.left + week.order
   stock
 
 --- The units ordered over `weeks` weeks.
@@ -67,23 +90,23 @@ pub units_ordered(product: Product, weeks: Int) -> Units
 =
   var stock: Units = product.on_hand
   var ordered: Units = 0
-  for week in 1..weeks
-    stock = sell_week(stock, sales: product.weekly_sales)
-    const order = order_for(product, stock: stock)
-    stock = stock + order
-    ordered = ordered + order
+  for number in 1..weeks
+    const week = next_week(product, stock: stock, number: number)
+    ordered = ordered + week.order
+    stock = week.left + week.order
   ordered
 
---- How many of the `weeks` weeks start with too few units for the week's sales.
+--- How many of the `weeks` weeks sell fewer units than the product's weekly sales: the weeks
+--- that start with too few.
 pub weeks_short(product: Product, weeks: Int) -> Int
 =
   var stock: Units = product.on_hand
   var short = 0
-  for week in 1..weeks
-    if stock < product.weekly_sales
+  for number in 1..weeks
+    const week = next_week(product, stock: stock, number: number)
+    if week.sold < product.weekly_sales
       short = short + 1
-    stock = sell_week(stock, sales: product.weekly_sales)
-    stock = stock + order_for(product, stock: stock)
+    stock = week.left + week.order
   short
 
 --- The units the shelf sells over `weeks` weeks: each week sells the product's weekly sales,
@@ -92,20 +115,19 @@ pub units_sold(product: Product, weeks: Int) -> Units
 =
   var stock: Units = product.on_hand
   var sold: Units = 0
-  for week in 1..weeks
-    const sale = if stock >= product.weekly_sales then product.weekly_sales else stock
-    sold = sold + sale
-    stock = stock - sale
-    stock = stock + order_for(product, stock: stock)
+  for number in 1..weeks
+    const week = next_week(product, stock: stock, number: number)
+    sold = sold + week.sold
+    stock = week.left + week.order
   sold
 
 --- One line of the plan: the week, the units left after its sales, and its order, if any.
-pub plan_line(week: Int, left: Units, order: Units) -> Text
+pub plan_line(week: Week) -> Text
 =
-  if order > 0
-    "  week {week}: {left} left, order {order}"
+  if week.order > 0
+    "  week {week.number}: {week.left} left, order {week.order}"
   else
-    "  week {week}: {left} left"
+    "  week {week.number}: {week.left} left"
 
 --- Prints the plan of one product, week by week, then its totals.
 print_plan(product: Product, weeks: Int) -> Unit
@@ -113,11 +135,10 @@ print_plan(product: Product, weeks: Int) -> Unit
 =
   @console.print("{product.sku}, {department(product.sku)}")
   var stock: Units = product.on_hand
-  for week in 1..weeks
-    stock = sell_week(stock, sales: product.weekly_sales)
-    const order = order_for(product, stock: stock)
-    @console.print(plan_line(week, left: stock, order: order))
-    stock = stock + order
+  for number in 1..weeks
+    const week = next_week(product, stock: stock, number: number)
+    @console.print(plan_line(week))
+    stock = week.left + week.order
   const ordered = units_ordered(product, weeks: weeks)
   const short = weeks_short(product, weeks: weeks)
   @console.print("  {ordered} units ordered, {short} weeks short")
@@ -156,6 +177,10 @@ test "a stock at the reorder point orders nothing"
   do order_for(lamp(), stock: 6)
   expect result == 0
 
+test "a week that runs short sells what the shelf holds, then orders"
+  do next_week(rug(), stock: 1, number: 3)
+  expect result == Week(number: 3, sold: 1, left: 0, order: 4)
+
 test "a plan of no weeks leaves the stock as it is"
   do stock_after(lamp(), weeks: 0)
   expect result == 14
@@ -177,7 +202,7 @@ test "the desk is short every week"
   expect result == 4
 
 test "a week with an order says how many units"
-  do plan_line(2, left: 4, order: 10)
+  do plan_line(Week(number: 2, sold: 5, left: 4, order: 10))
   expect result == "  week 2: 4 left, order 10"
 
 test "a shelf that runs short in its third week sells 9 of the 12 units asked for"
