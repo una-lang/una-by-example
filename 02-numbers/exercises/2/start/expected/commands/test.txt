@@ -11,10 +11,10 @@ test slip "the count line gives units and lines" ... ok
 test slip "the box line gives the number of boxes" ... ok
 test slip "the total is in cents" ... ok
 test slip "shipping is added to the goods" ... FAILED
-  src/slip.una:105: expect result == 8930
+  src/slip.una:108: expect result == 8930
   it is false, with `result` = `0`
 test slip "the pay line is in cents" ... FAILED
-  src/slip.una:109: expect result == "To pay: 8930 cents"
+  src/slip.una:112: expect result == "To pay: 8930 cents"
   it is false, with `result` = `""`
 
 13 tests: 11 passed, 2 failed

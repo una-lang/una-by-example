@@ -1,6 +1,6 @@
 --- a/src/slip.una
 +++ b/src/slip.una
-@@ -47,7 +47,7 @@
+@@ -50,7 +50,7 @@
    @console.print(item(rugs, sku: "RUG-07", name: "Wool rug, 120 by 180 cm"))
    @console.print(count_line(units, lines: 2))
    @console.print(box_line(boxes(units)))

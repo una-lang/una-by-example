@@ -17,7 +17,10 @@ pub item(quantity: Int, sku: Text, name: Text) -> Text = "  {quantity} x {sku}  
 pub line_cents(quantity: Int, cents: Int) -> Int = quantity * cents
 
 --- How many boxes the units need, at most two units to a box: half the units, rounded up.
-pub boxes(units: Int) -> Int = (units + 1) / 2
+pub boxes(units: Int) -> Int
+  requires units >= 0
+=
+  (units + 1) / 2
 
 --- How much the order holds.
 pub count_line(units: Int, lines: Int) -> Text = "{units} units in {lines} lines"
