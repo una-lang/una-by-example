@@ -1245,20 +1245,24 @@ pub kind Percent = Int in 0..100
 pub kind Item
   sku: Text
   name: Text
-  cents: Int
+  cents: Nat
 
 --- The store's price list, where the tills read each price.
 pub capability PriceList
   op set_price(sku: Text, cents: Int) -> Unit
 
---- The price `cents` with `percent` taken off. The discount is rounded down to whole cents.
-pub sale_price(cents: Int, percent: Percent) -> Int = cents - cents * percent / 100
+--- The price `cents` with `percent` taken off. The discount is rounded down to whole cents, so
+--- the sale price is never above the price.
+pub sale_price(cents: Nat, percent: Percent) -> Int
+  ensures result <= cents
+=
+  cents - cents * percent / 100
 ```
 
 - `Percent` is a refined kind ([chapter 5](/learn/contracts/#s5-3)): a sale takes 0 to 100 percent off, never more, so no price can go below zero.
-- `Item` is a record of a product in the sale.
+- `Item` is a record of a product in the sale. Its price, `cents`, is a `Nat`, so it is never negative.
 - `PriceList` is the store's price list, with one operation, `set_price`.
-- `sale_price` is pure: it takes the discount off with whole numbers. `cents * percent / 100` divides by 100 and drops the remainder, so a discount that is not a whole number of cents is rounded down.
+- `sale_price` is pure: it takes the discount off with whole numbers. `cents * percent / 100` divides by 100 and drops the remainder, so a discount that is not a whole number of cents is rounded down. Its `ensures result <= cents` is proven: the verifier knows that the product of a price and a percent, both at least 0, is at least 0, so the sale never raises a price. That the result is at least 0 is true as well, since `percent` is at most 100, but the verifier does not prove it: it would need to compare that product with `100 * cents`, and it knows only the sign of a product of two values ([section 5.4](/learn/contracts/#s5-4)).
 
 `apply_sale` prices one item:
 
@@ -1384,14 +1388,18 @@ pub kind Percent = Int in 0..100
 pub kind Item
   sku: Text
   name: Text
-  cents: Int
+  cents: Nat
 
 --- The store's price list, where the tills read each price.
 pub capability PriceList
   op set_price(sku: Text, cents: Int) -> Unit
 
---- The price `cents` with `percent` taken off. The discount is rounded down to whole cents.
-pub sale_price(cents: Int, percent: Percent) -> Int = cents - cents * percent / 100
+--- The price `cents` with `percent` taken off. The discount is rounded down to whole cents, so
+--- the sale price is never above the price.
+pub sale_price(cents: Nat, percent: Percent) -> Int
+  ensures result <= cents
+=
+  cents - cents * percent / 100
 
 --- Takes `percent` off the price of one item, and gives back its sale price. A dry run changes
 --- no price.
@@ -1465,7 +1473,7 @@ test "the line of a dry run names the old and the new price"
 
 `sale_price` is pure, so its tests are the simple ones of [chapter 1](/learn/hello/#s1-7): a call and its result. They cover an ordinary discount, the two ends of `Percent`, and a discount that is not a whole number of cents:
 
-```una include="day-to-day/src/store/sale.una#L56-L70" title="day-to-day/src/store/sale.una" caption="the price rule"
+```una include="day-to-day/src/store/sale.una#L60-L74" title="day-to-day/src/store/sale.una" caption="the price rule"
 test "20 percent off a desk lamp"
   do sale_price(1990, percent: 20)
   expect result == 1592
@@ -1487,7 +1495,7 @@ test "a discount that is not whole cents is rounded down"
 
 `apply_sale` uses the price list, so a test of it needs a price list to call. `given @prices = ignored()` installs the handler `ignored`, which keeps nothing, for one test, as in [chapter 12](/learn/capabilities/#s12-6). Both tests check the price that comes back, in a dry run and in a real one:
 
-```una include="day-to-day/src/store/sale.una#L72-L80" title="day-to-day/src/store/sale.una" caption="a dry run and a real run"
+```una include="day-to-day/src/store/sale.una#L76-L84" title="day-to-day/src/store/sale.una" caption="a dry run and a real run"
 test "a dry run gives the sale price"
   given @prices = ignored()
   do apply_sale(Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990), percent: 20, dry_run: true)
@@ -1509,7 +1517,7 @@ That a dry run sets no price is not a test's job here. The condition on `set_pri
 
 `run_sale` prints, and its tests would need a stand-in for the console too ([chapter 14](/learn/testing/#s14-3)). A test outside the boundary also cannot call `print_tag`: a test's `do` line takes no `with`, so it can call into a boundary only a function with no `uses`. The text that a dry run prints for each item is the pure `planned_line`, which has its own test:
 
-```una include="day-to-day/src/store/sale.una#L82-L84" title="day-to-day/src/store/sale.una" caption="the line of a dry run"
+```una include="day-to-day/src/store/sale.una#L86-L88" title="day-to-day/src/store/sale.una" caption="the line of a dry run"
 test "the line of a dry run names the old and the new price"
   do planned_line(Item(sku: "RUG-07", name: "Wool rug", cents: 4500), sale: 3600)
   expect result == "  RUG-07 would go from 4500 to 3600"
@@ -1541,7 +1549,7 @@ Drop the guard of `apply_sale` in the day-to-day program, and set the price on e
 ```diff include="day-to-day..mistakes/1:src/store/sale.una" context="1" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -26,4 +26,3 @@
+@@ -30,4 +30,3 @@
    const sale = sale_price(item.cents, percent)
 -  if not dry_run
 -    @prices.set_price(item.sku, cents: sale)
@@ -1551,18 +1559,18 @@ Drop the guard of `apply_sale` in the day-to-day program, and set the price on e
 
 ```text include="mistakes/1/expected/rendered.txt#L1-L12,L18"
 [U5001] Error: `@prices.set_price` may run where `not dry_run` is not proven
-    ╭─[ src/store/sale.una:27:3 ]
+    ╭─[ src/store/sale.una:31:3 ]
     │
- 24 │   uses @prices: PriceList[set_price where not dry_run]
+ 28 │   uses @prices: PriceList[set_price where not dry_run]
     │                                           ─────┬─────
     │                                                ╰─────── condition
     │
- 27 │   @prices.set_price(item.sku, cents: sale)
+ 31 │   @prices.set_price(item.sku, cents: sale)
     │   ────────────────────┬───────────────────
     │                       ╰───────────────────── `@prices.set_price` may run where `not dry_run` is not proven
     │
     │ Help 1: repair 1: guard the operation with `if not dry_run`
-    │ Note 2: counterexample: dry_run = true, item = Item#0, item.cents = 0, item.sku = Text#0, percent = 0
+    │ Note 2: counterexample: dry_run = true, item = Item#0, item.cents = 0, item.sku = Text#0, percent = 0, sale = 0
 ```
 
 *Why:* the header allows `set_price` only where `not dry_run` holds, and nothing in the body makes it hold before the operation. The counterexample has `dry_run = true`; the other values it lists, such as `Item#0`, are placeholders that any item fills. The marks show the condition in the header and the operation that may break it.
@@ -1578,7 +1586,7 @@ Call the tag printer as you would call any function, without `with`:
 ```diff include="day-to-day..mistakes/2:src/store/sale.una" context="1" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -48,3 +48,3 @@
+@@ -52,3 +52,3 @@
      else
 -      print_tag(item.name, cents: sale) with @console = @console
 +      print_tag(item.name, cents: sale)
@@ -1587,9 +1595,9 @@ Call the tag printer as you would call any function, without `with`:
 
 ```text include="mistakes/2/expected/rendered.txt"
 [U3020] Error: `print_tag` is in the boundary `vendor.tags` and needs `@console: Console[print]`, which a call into it grants only with `with`
-    ╭─[ src/store/sale.una:49:7 ]
+    ╭─[ src/store/sale.una:53:7 ]
     │
- 49 │       print_tag(item.name, cents: sale)
+ 53 │       print_tag(item.name, cents: sale)
     │       ────────────────┬────────────────
     │                       ╰────────────────── `print_tag` is in the boundary `vendor.tags` and needs `@console: Console[print]`, which a call into it grants only with `with`
     │
@@ -1599,7 +1607,7 @@ Call the tag printer as you would call any function, without `with`:
     │   ──────────────┬──────────────
     │                 ╰──────────────── the boundary's requirement
     │
-    │ Help: repair 1: grant `with @console = @console[print]`, narrowed to the operations the callee declares, which lie within the ceiling of `vendor.tags`; edit src/store/sale.una:49:40..49:40 to " with @console = @console[print]"
+    │ Help: repair 1: grant `with @console = @console[print]`, narrowed to the operations the callee declares, which lie within the ceiling of `vendor.tags`; edit src/store/sale.una:53:40..53:40 to " with @console = @console[print]"
     │
     │ Note: run `una explain U3020` for an explanation
 ────╯
@@ -1619,7 +1627,7 @@ Delete the condition from the header of `apply_sale`, and keep its guard:
 ```diff include="day-to-day..mistakes/3:src/store/sale.una" context="1" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -23,3 +23,3 @@
+@@ -27,3 +27,3 @@
  pub apply_sale(item: Item, percent: Percent, dry_run: Bool) -> Int
 -  uses @prices: PriceList[set_price where not dry_run]
 +  uses @prices: PriceList[set_price]
@@ -1628,10 +1636,10 @@ Delete the condition from the header of `apply_sale`, and keep its guard:
 
 ```text include="mistakes/3/expected/rendered.txt#L1,L14,L18,L22,L29,L33,L39"
 [U3023] Error: the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
-    │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it; edit src/store/sale.una:24:36..24:36 to " where not dry_run"
+    │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it; edit src/store/sale.una:28:36..28:36 to " where not dry_run"
     │ Note 2: counterexample: dry_run = true, percent = 4
 [U5001] Error: `@prices.set_price` may run where `not dry_run` is not proven
- 44 │     const sale = apply_sale(item, percent, dry_run)
+ 48 │     const sale = apply_sale(item, percent, dry_run)
     │ Help 1: repair 1: write the condition in the `uses` of `apply_sale`, as `set_price where ...`: `not dry_run` with each parameter of this function replaced by the parameter of `apply_sale` it is passed as; `apply_sale` then proves it where it runs `set_price`
     │ Note 2: counterexample: dry_run = true, items = List#0, items.len = 1, percent = 0, saved = 0
 ```
@@ -1712,7 +1720,7 @@ The exercises come with the chapter's download, `13-authority.tar.gz`. Each star
 ::::exercise
 At the end of a season, the store halves the price of some products. A product of 1000 cents or less is cheap already, and keeps its price. The start package adds `clearance`, whose header allows `set_price` only where `not dry_run and item.cents > 1000` holds, and three tests:
 
-```una include="exercises/1/start/src/store/sale.una#L86-L109" title="exercises/1/start/src/store/sale.una"
+```una include="exercises/1/start/src/store/sale.una#L90-L113" title="exercises/1/start/src/store/sale.una"
 --- Halves the price of an item at the end of a season, and gives back its new price. An item of
 --- 1000 cents or less is cheap already, and keeps its price. A dry run changes no price. Exercise 1:
 --- make the body keep its header.
@@ -1742,7 +1750,7 @@ test "a cheap item keeps its price"
 `una check .` reports:
 
 ```text include="exercises/1/start/expected/diagnostics.txt"
-error U5001 at src/store/sale.una:93:3: `@prices.set_price` may run where `not dry_run and item.cents > 1000` is not proven
+error U5001 at src/store/sale.una:97:3: `@prices.set_price` may run where `not dry_run and item.cents > 1000` is not proven
   counterexample: dry_run = true, half = 500, item = "Item#0", item.cents = 1001, item.sku = "Text#0"
 ```
 
@@ -1760,13 +1768,13 @@ Keep a cheap item's price, and guard the operation in the branch that halves it:
 ```diff include="exercises/1/start..exercises/1/answer:src/store/sale.una" context="1" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -86,4 +86,3 @@
+@@ -90,4 +90,3 @@
  --- Halves the price of an item at the end of a season, and gives back its new price. An item of
 ---- 1000 cents or less is cheap already, and keeps its price. A dry run changes no price. Exercise 1:
 ---- make the body keep its header.
 +--- 1000 cents or less is cheap already, and keeps its price. A dry run changes no price.
  pub clearance(item: Item, dry_run: Bool) -> Int
-@@ -91,5 +90,9 @@
+@@ -95,5 +94,9 @@
  =
 -  const half = item.cents / 2
 -  @prices.set_price(item.sku, cents: half)
@@ -1816,7 +1824,7 @@ run
     console
 ```
 
-```una include="exercises/2/start/src/store/sale.una#L86-L102" title="exercises/2/start/src/store/sale.una"
+```una include="exercises/2/start/src/store/sale.una#L90-L106" title="exercises/2/start/src/store/sale.una"
 --- Puts back the price an item had before the sale, and gives back that price. A dry run changes
 --- no price. Exercise 2: honor the lock in `ita.una`.
 pub end_sale(item: Item, dry_run: Bool) -> Int
@@ -1839,7 +1847,7 @@ test "the end of a sale gives the old price back"
 `una check .` reports that the header lets `set_price` run when `dry_run` is true:
 
 ```text include="exercises/2/start/expected/diagnostics.txt"
-error U3023 at src/store/sale.una:89:27: the header of `end_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
+error U3023 at src/store/sale.una:93:27: the header of `end_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
   counterexample: dry_run = true
 ```
 
@@ -1862,7 +1870,7 @@ Write the locked condition in the header, and guard the operation to match it:
 ```diff include="exercises/2/start..exercises/2/answer:src/store/sale.una" context="1" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -86,7 +86,8 @@
+@@ -90,7 +90,8 @@
  --- Puts back the price an item had before the sale, and gives back that price. A dry run changes
 ---- no price. Exercise 2: honor the lock in `ita.una`.
 +--- no price.
@@ -1885,7 +1893,7 @@ The header now keeps the lock, and the body keeps the header: two separate proof
 ::::exercise
 The start package adds `put_back`, which sets one item back to its old price, and `end_all`, which calls it for every item and counts them. `end_all` promises that a dry run sets no price, but its loop calls `put_back` on every turn:
 
-```una include="exercises/3/start/src/store/sale.una#L86-L115" title="exercises/3/start/src/store/sale.una"
+```una include="exercises/3/start/src/store/sale.una#L90-L119" title="exercises/3/start/src/store/sale.una"
 --- Sets one item back to its price before the sale.
 pub put_back(item: Item) -> Unit
   uses @prices: PriceList[set_price]
@@ -1921,7 +1929,7 @@ test "the end of the sale counts every price it puts back"
 `una check .` reports:
 
 ```text include="exercises/3/start/expected/diagnostics.txt"
-error U5001 at src/store/sale.una:99:5: `@prices.set_price` may run where `not dry_run` is not proven
+error U5001 at src/store/sale.una:103:5: `@prices.set_price` may run where `not dry_run` is not proven
   counterexample: count = 0, dry_run = true, items = "List#0", items.len = 1
 ```
 
@@ -1939,12 +1947,12 @@ Guard the call, and count on every turn:
 ```diff include="exercises/3/start..exercises/3/answer:src/store/sale.una" context="1" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -92,3 +92,3 @@
+@@ -96,3 +96,3 @@
  --- Ends the sale for every item, and gives back how many prices it puts back. A dry run only
 ---- counts them. Exercise 3: make the dry run set no price.
 +--- counts them.
  pub end_all(items: List[Item], dry_run: Bool) -> Int
-@@ -98,3 +98,4 @@
+@@ -102,3 +102,4 @@
    for item in items
 -    put_back(item)
 +    if not dry_run
