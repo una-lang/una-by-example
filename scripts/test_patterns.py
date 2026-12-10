@@ -429,6 +429,29 @@ class Patterns(shared.Base):
         self.assertEqual(code, 1)
         self.assertIn("patterns/design/strategy/README.md: the parts must be", err.getvalue())
 
+    def test_the_whole_check_runs_in_isolated_mode(self):
+        # `python3 -I` puts neither the script's directory nor the working directory on the
+        # import path: check.py and the scripts it imports must still be found.
+        import subprocess
+
+        scripts = os.path.join(self.root, "scripts")
+        os.makedirs(scripts)
+        here = os.path.dirname(os.path.abspath(__file__))
+        for name in sorted(os.listdir(here)):
+            if name.endswith(".py"):
+                shutil.copy(os.path.join(here, name), scripts)
+        check.git(self.root, "init", "-q")
+        check.git(self.root, "add", "-A")
+        check.git(self.root, "commit", "-q", "-m", "c", email="1+someone@users.noreply.github.com")
+        command = [sys.executable, "-I", "-B", os.path.join("scripts", "check.py"),
+                   "--una", self.una, "--una-version-from-binary"]
+        run = subprocess.run(command, cwd=self.root, capture_output=True, text=True, timeout=600)
+        self.assertNotIn("ModuleNotFoundError", run.stderr)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("  patterns: 1 entries, 2 packages, 0 commands\n", run.stdout)
+        run = subprocess.run(command[:4], cwd=self.root, capture_output=True, text=True, timeout=600)
+        self.assertEqual(run.returncode, 2, run.stderr)
+
 
 def main():
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(Patterns)
