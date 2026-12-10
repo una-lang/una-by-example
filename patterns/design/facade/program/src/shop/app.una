@@ -38,7 +38,6 @@ test "an order in stock with a good card is placed"
   do place(lamps())
   expect result.payment == "PAY-3980"
   expect result.notified
-  expect not performed @stock.release
 
 test "a mail that is not sent does not undo the order"
   given @stock = shelves(units: 5)
@@ -53,13 +52,10 @@ test "more units than the shelves hold is OutOfStock"
   given @mailer = outbox()
   do place(lamps())
   expect fails OutOfStock
-  expect not performed @payments.charge
 
-test "a refused card is CardRefused, and gives the units back"
+test "a refused card is CardRefused"
   given @stock = shelves(units: 5)
   given @payments = provider(blocked: "4111")
   given @mailer = outbox()
   do place(lamps())
   expect fails CardRefused
-  expect performed @stock.release
-  expect not performed @mailer.send

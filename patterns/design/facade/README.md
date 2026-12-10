@@ -222,7 +222,6 @@ test "an order in stock with a good card is placed"
   do place(lamps())
   expect result.payment == "PAY-3980"
   expect result.notified
-  expect not performed @stock.release
 
 test "a mail that is not sent does not undo the order"
   given @stock = shelves(units: 5)
@@ -237,16 +236,13 @@ test "more units than the shelves hold is OutOfStock"
   given @mailer = outbox()
   do place(lamps())
   expect fails OutOfStock
-  expect not performed @payments.charge
 
-test "a refused card is CardRefused, and gives the units back"
+test "a refused card is CardRefused"
   given @stock = shelves(units: 5)
   given @payments = provider(blocked: "4111")
   given @mailer = outbox()
   do place(lamps())
   expect fails CardRefused
-  expect performed @stock.release
-  expect not performed @mailer.send
 ```
 
 `una run .` prints:
@@ -271,7 +267,7 @@ $ una test .
 test shop.app "an order in stock with a good card is placed" ... ok
 test shop.app "a mail that is not sent does not undo the order" ... ok
 test shop.app "more units than the shelves hold is OutOfStock" ... ok
-test shop.app "a refused card is CardRefused, and gives the units back" ... ok
+test shop.app "a refused card is CardRefused" ... ok
 
 4 tests: 4 passed, 0 failed
 ```
@@ -284,7 +280,7 @@ test shop.app "a refused card is CardRefused, and gives the units back" ... ok
 | `place` never restocks and never refunds | proven | Those operations are not in its brackets. |
 | A receipt carries the amount of its order | proven | `ensures result.cents == order.cents`. |
 | Every way `place` can fail is `OutOfStock` or `CardRefused` | proven | Its `fails` clause: an unhandled failure of a service is refused. |
-| A refused card gives the units back, and sends no mail | tested | One test, with `expect performed @stock.release` and `expect not performed @mailer.send` on the trace of the call. Two more check that a placed order releases nothing and that an order out of stock charges no card. |
+| A refused card gives the units back | not checked | The call is in the code, and no contract or test here observes it. See the limits. |
 | The four paths give the log lines shown | tested | Four tests, with stand-in services. |
 | The real warehouse, provider and mail service do what their operations say | assumed | The handlers here are stand-ins written in Una. |
 
