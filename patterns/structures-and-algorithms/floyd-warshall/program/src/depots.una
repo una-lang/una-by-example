@@ -1,0 +1,169 @@
+module depots
+
+--- A one-way leg between two depots, by their numbers, and how many minutes it takes.
+pub kind Leg
+  origin: Int
+  target: Int
+  minutes: Nat
+
+--- The time of a trip through a middle depot: both halves must exist.
+pub through(first: Option[Nat], second: Option[Nat]) -> Option[Nat]
+  ensures (result is Some) == (first is Some and second is Some)
+=
+  when first
+    is Some(head) ->
+      when second
+        is Some(tail) -> Some(head + tail)
+        is None -> None
+    is None -> None
+
+--- The shorter of a known time and an offer, where no route at all is the longest.
+pub shorter(known: Option[Nat], offer: Option[Nat]) -> Option[Nat]
+  ensures (result is Some) == (known is Some or offer is Some)
+=
+  when offer
+    is Some(minutes) ->
+      when known
+        is Some(current) -> Some(min(current, b: minutes))
+        is None -> Some(minutes)
+    is None -> known
+
+--- `row` with its entry at `index` replaced by the shorter of that entry and `offer`.
+pub improve(row: List[Option[Nat]], index: Int, offer: Option[Nat]) -> List[Option[Nat]]
+  ensures result.len == row.len
+=
+  when row.at(index: index)
+    is Some(known) ->
+      var updated: List[Option[Nat]] = row
+      edit updated.set(index: index, item: shorter(known, offer: offer))
+      updated
+    is None -> row
+
+--- One row of the table after a round: each entry becomes the shorter of itself and the trip
+--- that goes `to_via` the middle depot and then on along `onward`, the middle depot's row.
+pub relax(row: List[Option[Nat]], to_via: Option[Nat],
+  onward: List[Option[Nat]]
+) -> List[Option[Nat]]
+  ensures result.len == row.len
+=
+  var updated: List[Option[Nat]] = row
+  for target in 0..<row.len
+    when updated.at(index: target)
+      is Some(known) ->
+        const offer = through(to_via, second: onward.at(index: target).or_else(default: None))
+        edit updated.set(index: target, item: shorter(known, offer: offer))
+      is None -> unit
+  updated
+
+--- Why the table cannot be built.
+pub kind Routing = | UnknownDepot(origin: Int, target: Int)
+
+--- The shortest time from each depot to each depot, or `None` where no route exists.
+--- Row `origin`, entry `target`, is the time from depot `origin` to depot `target`. It fails
+--- when a leg names a depot that is not in `depots`.
+pub travel_times(depots: List[Text], legs: List[Leg]) -> List[List[Option[Nat]]]
+  ensures result.len == depots.len
+  fails Routing
+=
+  var times: List[List[Option[Nat]]] = depots.map(each: fn(row) -> depots.map(each: fn(column) -> None))
+  for depot in 0..<depots.len
+    when times.at(index: depot)
+      is Some(row) ->
+        edit times.set(index: depot, item: improve(row, index: depot, offer: Some(0)))
+      is None -> unit
+  for leg in legs
+    if leg.origin < 0 or leg.origin >= depots.len or leg.target < 0 or leg.target >= depots.len
+      fail UnknownDepot(origin: leg.origin, target: leg.target)
+    when times.at(index: leg.origin)
+      is Some(row) ->
+        const direct = improve(row, index: leg.target, offer: Some(leg.minutes))
+        edit times.set(index: leg.origin, item: direct)
+      is None -> unit
+  for via in 0..<depots.len
+    const onward = times.at(index: via).or_else(default: [])
+    for origin in 0..<depots.len
+      when times.at(index: origin)
+        is Some(row) ->
+          const to_via = row.at(index: via).or_else(default: None)
+          edit times.set(index: origin, item: relax(row, to_via: to_via, onward: onward))
+        is None -> unit
+  times
+
+--- One line of the table: the time from one depot to each depot, by name.
+pub describe(depots: List[Text], row: List[Option[Nat]]) -> Text
+=
+  var parts: List[Text] = []
+  for target in 0..<row.len
+    const name = depots.at(index: target).or_else(default: "depot {target}")
+    const entry = row.at(index: target).or_else(default: None)
+    const time = when entry
+      is Some(minutes) -> "{minutes} min"
+      is None -> "no route"
+    parts = parts.append(item: "{name} {time}")
+  parts.join(separator: ", ")
+
+--- The lines that say what came of building the table.
+report(built: Result[List[List[Option[Nat]]], Routing], depots: List[Text]) -> List[Text]
+=
+  when built
+    is Ok(times) ->
+      var lines: List[Text] = []
+      for origin in 0..<times.len
+        const name = depots.at(index: origin).or_else(default: "depot {origin}")
+        const row = times.at(index: origin).or_else(default: [])
+        lines = lines.append(item: "from {name}: {describe(depots, row: row)}")
+      lines
+    is Err(problem) ->
+      when problem
+        is UnknownDepot(origin,
+          target
+        ) -> ["refused: a leg from depot {origin} to depot {target}, which does not exist"]
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const depots = ["harbor", "market", "rail yard", "airport", "north store"]
+  const legs = [Leg(origin: 0, target: 1, minutes: 12), Leg(origin: 1, target: 2, minutes: 9),
+    Leg(origin: 0, target: 2, minutes: 30), Leg(origin: 2, target: 3, minutes: 15),
+    Leg(origin: 3, target: 0, minutes: 25), Leg(origin: 1, target: 3, minutes: 40),
+    Leg(origin: 3, target: 4, minutes: 7)
+  ]
+  const built = attempt travel_times(depots, legs: legs)
+  for line in report(built, depots: depots)
+    @console.print(line)
+  const typo = attempt travel_times(depots,
+    legs: legs.append(item: Leg(origin: 4, target: 7, minutes: 3))
+  )
+  for line in report(typo, depots: depots)
+    @console.print(line)
+
+test "a later middle depot shortens a route an earlier one already shortened"
+  do travel_times(["dock", "depot 1", "depot 2", "depot 3"],
+    legs: [Leg(origin: 0, target: 1, minutes: 10), Leg(origin: 1, target: 2, minutes: 10),
+      Leg(origin: 0, target: 2, minutes: 30), Leg(origin: 0, target: 3, minutes: 4),
+      Leg(origin: 3, target: 2, minutes: 4)
+    ]
+  )
+  expect result.at(index: 0) == Some([Some(0), Some(10), Some(8), Some(4)])
+
+test "a route of three legs is found whatever the numbers of its depots"
+  do travel_times(["dock", "depot 1", "depot 2", "depot 3"],
+    legs: [Leg(origin: 0, target: 2, minutes: 1), Leg(origin: 2, target: 3, minutes: 1),
+      Leg(origin: 3, target: 1, minutes: 1)
+    ]
+  )
+  expect result.at(index: 0) == Some([Some(0), Some(3), Some(1), Some(2)])
+
+test "a depot no leg reaches has no route to it"
+  do travel_times(["dock", "yard", "island"], legs: [Leg(origin: 0, target: 1, minutes: 5)])
+  expect result == [[Some(0), Some(5), None], [None, Some(0), None], [None, None, Some(0)]]
+
+test "of two legs between the same depots, the faster one counts"
+  do travel_times(["dock", "yard"],
+    legs: [Leg(origin: 0, target: 1, minutes: 9), Leg(origin: 0, target: 1, minutes: 6)]
+  )
+  expect result == [[Some(0), Some(6)], [None, Some(0)]]
+
+test "a leg to a depot that does not exist fails"
+  do travel_times(["dock", "yard"], legs: [Leg(origin: 0, target: 2, minutes: 3)])
+  expect fails UnknownDepot
