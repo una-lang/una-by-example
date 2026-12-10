@@ -1,11 +1,11 @@
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -57,7 +57,7 @@
+@@ -60,7 +60,7 @@
  --- Replays one site's day, movement by movement.
  pub close_day(day: Day) -> Report
  =
--  var ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
-+  const ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
+-  var ledger = Ledger(site: day.site, counts: day.opening, applied: 0, net: 0)
++  const ledger = Ledger(site: day.site, counts: day.opening, applied: 0, net: 0)
    var lines: List[Text] = []
    for movement in day.movements
      const line = apply(edit ledger, movement: movement)

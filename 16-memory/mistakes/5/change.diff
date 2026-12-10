@@ -1,11 +1,11 @@
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -37,7 +37,7 @@
+@@ -40,7 +40,7 @@
    if next < 0
      fail Oversold(sku: movement.sku, wanted: -movement.change, left: left)
    ledger.counts = ledger.counts.with(key: movement.sku, value: next)
 -  ledger.applied = ledger.applied + 1
 +  ledger.applied = old(ledger).applied + 1
+   ledger.net = ledger.net + movement.change
    "{movement.sku} {left} -> {next}"
  
- --- What a person reads for a movement that was not applied.

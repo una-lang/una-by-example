@@ -1,7 +1,7 @@
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -60,8 +60,8 @@
-   var ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
+@@ -63,8 +63,8 @@
+   var ledger = Ledger(site: day.site, counts: day.opening, applied: 0, net: 0)
    var lines: List[Text] = []
    for movement in day.movements
 -    const line = apply(edit ledger, movement: movement)

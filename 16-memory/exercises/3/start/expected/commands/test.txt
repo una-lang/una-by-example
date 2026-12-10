@@ -5,7 +5,7 @@ test stockcount "a SKU the ledger does not count is UnknownSku" ... ok
 test stockcount "a rejected movement leaves the counts as they were" ... ok
 test stockcount "closing every day at once gives the reports in site order" ... ok
 test stockcount "a strict close blames the first short site in list order" ... FAILED
-  src/stockcount.una:180: expect result == "south"
+  src/stockcount.una:184: expect result == "south"
   it is false, with `result` = `"none"`
 test stockcount "a strict close of days that all apply blames no site" ... ok
 
