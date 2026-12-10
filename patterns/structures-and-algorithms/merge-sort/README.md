@@ -59,27 +59,28 @@ For n elements, the sort takes O(n log n) time: the splits are log2 n levels dee
 Each step is a recursive function whose header says how long its result is. The merge carries the count of what it has merged so far in its `requires` clause, and promises the length of the whole:
 
 ```una include="program/src/sorting.una#merge"
---- `a` and `b`, each sorted, merged into one sorted list. `acc` holds what is merged so far.
-merge(a: List[Int], b: List[Int], i: Int, j: Int, acc: List[Int]) -> List[Int]
-  requires 0 <= i and i <= a.len and 0 <= j and j <= b.len and acc.len == i + j
-  ensures result.len == a.len + b.len
+--- `xs` and `ys`, each sorted, merged into one sorted list. `acc` holds what is merged so far:
+--- the first `at_x` elements of `xs` and the first `at_y` of `ys`.
+merge(xs: List[Int], ys: List[Int], at_x: Int, at_y: Int, acc: List[Int]) -> List[Int]
+  requires 0 <= at_x and at_x <= xs.len and 0 <= at_y and at_y <= ys.len and acc.len == at_x + at_y
+  ensures result.len == xs.len + ys.len
 =
-  when a.at(index: i)
+  when xs.at(index: at_x)
     is None ->
-      when b.at(index: j)
+      when ys.at(index: at_y)
         is None -> acc
-        is Some(y) -> merge(a, b, i, j: j + 1, acc: acc.append(item: y))
-    is Some(x) ->
-      when b.at(index: j)
-        is None -> merge(a, b, i: i + 1, j, acc: acc.append(item: x))
-        is Some(y) ->
-          if x <= y
-            merge(a, b, i: i + 1, j, acc: acc.append(item: x))
+        is Some(next_y) -> merge(xs, ys, at_x, at_y: at_y + 1, acc: acc.append(item: next_y))
+    is Some(next_x) ->
+      when ys.at(index: at_y)
+        is None -> merge(xs, ys, at_x: at_x + 1, at_y, acc: acc.append(item: next_x))
+        is Some(next_y) ->
+          if next_x <= next_y
+            merge(xs, ys, at_x: at_x + 1, at_y, acc: acc.append(item: next_x))
           else
-            merge(a, b, i, j: j + 1, acc: acc.append(item: y))
+            merge(xs, ys, at_x, at_y: at_y + 1, acc: acc.append(item: next_y))
 ```
 
-The `requires` clause is the merge's invariant: `i` elements of `a` and `j` of `b` are in `acc`. The verifier checks it at every recursive call, and checks the `ensures` clause where the merge stops. It knows from the contract of `at` that `None` means the index has reached the end, so it can prove that both halves are used up when the merge returns `acc`. [Contracts](/learn/contracts/) teaches the clauses, and [collections](/learn/collections/) teaches `at` and `append`.
+The `requires` clause is the merge's invariant: `at_x` elements of `xs` and `at_y` of `ys` are in `acc`. The verifier checks it at every recursive call, and checks the `ensures` clause where the merge stops. It knows from the contract of `at` that `None` means the index has reached the end, so it can prove that both halves are used up when the merge returns `acc`. [Contracts](/learn/contracts/) teaches the clauses, and [collections](/learn/collections/) teaches `at` and `append`.
 
 ## The program
 
@@ -92,31 +93,32 @@ copy_range(xs: List[Int], low: Int, high: Int, acc: List[Int]) -> List[Int]
   ensures result.len == acc.len + high - low
 =
   when xs.at(index: low)
-    is Some(x) ->
+    is Some(item) ->
       if low < high
-        copy_range(xs, low: low + 1, high, acc: acc.append(item: x))
+        copy_range(xs, low: low + 1, high, acc: acc.append(item))
       else
         acc
     is None -> acc
 
---- `a` and `b`, each sorted, merged into one sorted list. `acc` holds what is merged so far.
-merge(a: List[Int], b: List[Int], i: Int, j: Int, acc: List[Int]) -> List[Int]
-  requires 0 <= i and i <= a.len and 0 <= j and j <= b.len and acc.len == i + j
-  ensures result.len == a.len + b.len
+--- `xs` and `ys`, each sorted, merged into one sorted list. `acc` holds what is merged so far:
+--- the first `at_x` elements of `xs` and the first `at_y` of `ys`.
+merge(xs: List[Int], ys: List[Int], at_x: Int, at_y: Int, acc: List[Int]) -> List[Int]
+  requires 0 <= at_x and at_x <= xs.len and 0 <= at_y and at_y <= ys.len and acc.len == at_x + at_y
+  ensures result.len == xs.len + ys.len
 =
-  when a.at(index: i)
+  when xs.at(index: at_x)
     is None ->
-      when b.at(index: j)
+      when ys.at(index: at_y)
         is None -> acc
-        is Some(y) -> merge(a, b, i, j: j + 1, acc: acc.append(item: y))
-    is Some(x) ->
-      when b.at(index: j)
-        is None -> merge(a, b, i: i + 1, j, acc: acc.append(item: x))
-        is Some(y) ->
-          if x <= y
-            merge(a, b, i: i + 1, j, acc: acc.append(item: x))
+        is Some(next_y) -> merge(xs, ys, at_x, at_y: at_y + 1, acc: acc.append(item: next_y))
+    is Some(next_x) ->
+      when ys.at(index: at_y)
+        is None -> merge(xs, ys, at_x: at_x + 1, at_y, acc: acc.append(item: next_x))
+        is Some(next_y) ->
+          if next_x <= next_y
+            merge(xs, ys, at_x: at_x + 1, at_y, acc: acc.append(item: next_x))
           else
-            merge(a, b, i, j: j + 1, acc: acc.append(item: y))
+            merge(xs, ys, at_x, at_y: at_y + 1, acc: acc.append(item: next_y))
 
 --- The elements of `xs` from `low` up to `high`, sorted.
 sort_range(xs: List[Int], low: Int, high: Int) -> List[Int]
@@ -129,7 +131,7 @@ sort_range(xs: List[Int], low: Int, high: Int) -> List[Int]
     const middle = low + (high - low) / 2
     const left = sort_range(xs, low, high: middle)
     const right = sort_range(xs, low: middle, high)
-    merge(left, b: right, i: 0, j: 0, acc: [])
+    merge(left, ys: right, at_x: 0, at_y: 0, acc: [])
 
 --- `xs`, sorted ascending, by merge sort.
 pub merge_sort(xs: List[Int]) -> List[Int]
@@ -205,41 +207,41 @@ Make the merge stop as soon as the first half runs out, the classic bug, and the
 ```diff include="program..refused/1:src/sorting.una"
 --- a/src/sorting.una
 +++ b/src/sorting.una
-@@ -19,10 +19,7 @@
-   ensures result.len == a.len + b.len
+@@ -20,10 +20,7 @@
+   ensures result.len == xs.len + ys.len
  =
-   when a.at(index: i)
+   when xs.at(index: at_x)
 -    is None ->
--      when b.at(index: j)
+-      when ys.at(index: at_y)
 -        is None -> acc
--        is Some(y) -> merge(a, b, i, j: j + 1, acc: acc.append(item: y))
+-        is Some(next_y) -> merge(xs, ys, at_x, at_y: at_y + 1, acc: acc.append(item: next_y))
 +    is None -> acc
-     is Some(x) ->
-       when b.at(index: j)
-         is None -> merge(a, b, i: i + 1, j, acc: acc.append(item: x))
+     is Some(next_x) ->
+       when ys.at(index: at_y)
+         is None -> merge(xs, ys, at_x: at_x + 1, at_y, acc: acc.append(item: next_x))
 ```
 
 `una check .` answers with [U5001](/docs/errors/U5001/), and its counterexample is the case the bug forgets: an empty first half and a second half of one element.
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: postcondition of `merge` is refuted
-    ╭─[ src/sorting.una:22:16 ]
+    ╭─[ src/sorting.una:23:16 ]
     │
- 19 │   ensures result.len == a.len + b.len
-    │           ─────────────┬─────────────
-    │                        ╰─────────────── ensures clause
+ 20 │   ensures result.len == xs.len + ys.len
+    │           ──────────────┬──────────────
+    │                         ╰──────────────── ensures clause
     │
- 22 │     is None -> acc
+ 23 │     is None -> acc
     │                ─┬─
     │                 ╰─── postcondition of `merge` is refuted
     │
-    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.len == a.len + b.len` holds
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.len == xs.len + ys.len` holds
     │
     │ Help 2: repair 2: adjust the `ensures` clause
     │
-    │ Note 1: obligation ob-90f2ff8c4461 (postcondition) is refuted: result.len == a.len + b.len
+    │ Note 1: obligation ob-c5412d1d7e27 (postcondition) is refuted: result.len == xs.len + ys.len
     │
-    │ Note 2: counterexample: a = List#6, a.len = 0, acc = List#7, acc.len = 0, b = List#8, b.len = 1, i = 0, j = 0, result = List#7, result.len = 0
+    │ Note 2: counterexample: acc = List#6, acc.len = 0, at_x = 0, at_y = 0, result = List#6, result.len = 0, xs = List#7, xs.len = 0, ys = List#8, ys.len = 1
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

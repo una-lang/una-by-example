@@ -122,6 +122,10 @@ test "a stop next to the start is one hop away"
   do hops([[1], [0]], start: 0)
   expect result == [Some(0), Some(1)]
 
+test "a stop two hops away is reached through the stop between"
+  do hops([[1], [2], []], start: 0)
+  expect result == [Some(0), Some(1), Some(2)]
+
 test "a stop off the network is not reached"
   do hops([[1], [0], []], start: 0)
   expect result == [Some(0), Some(1), None]
@@ -149,10 +153,11 @@ Three things to read in it:
 ```text include="program/expected/commands/test.txt"
 $ una test .
 test routes "a stop next to the start is one hop away" ... ok
+test routes "a stop two hops away is reached through the stop between" ... ok
 test routes "a stop off the network is not reached" ... ok
 test routes "an edge to a stop that does not exist is ignored" ... ok
 
-3 tests: 3 passed, 0 failed
+4 tests: 4 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -180,6 +185,17 @@ Take away the `requires` clause, so that any number may be the start, and the pa
    ensures result.len == graph.len
  =
    var dist: List[Option[Int]] = graph.map(each: fn(edges) -> None)
+@@ -39,10 +38,6 @@
+   do hops([[1], [0]], start: 0)
+   expect result == [Some(0), Some(1)]
+ 
+-test "a stop two hops away is reached through the stop between"
+-  do hops([[1], [2], []], start: 0)
+-  expect result == [Some(0), Some(1), Some(2)]
+-
+ test "a stop off the network is not reached"
+   do hops([[1], [0], []], start: 0)
+   expect result == [Some(0), Some(1), None]
 ```
 
 `una check .` answers with [U5001](/docs/errors/U5001/) at the first write, and a counterexample: an empty network, and the start `-1`.

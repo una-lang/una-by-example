@@ -43,7 +43,7 @@ For a list of n elements, the search takes O(log n) time: each call halves the r
 
 ## Una's form
 
-The search is a recursive function over a range of the list, `low` to `high`, and its header says which ranges it accepts and which answers it gives. The answer is a position, or -1 when the target is not there. -1 is never a position, and it keeps the whole answer in one integer that a contract can bound: `ensures -1 <= result and result < xs.len` proves that every position returned is inside the list. A contract can ask whether an `Option` is `Some`, but cannot bound the number inside it, so an `Option[Int]` would lose that proof:
+The search is a recursive function over a range of the list, `low` to `high`, and its header says which ranges it accepts and which answers it gives. The answer is a position, or -1 when the target is not there. -1 is never a position, and it keeps the whole answer in one integer that a contract can bound: `ensures -1 <= result and result < xs.len` proves that every position returned is inside the list. A contract can ask whether an `Option` is `Some`, and a refined type such as `Option[Nat]` bounds the number inside it by a constant, but nothing can bound that number by another value such as `xs.len`. So an `Option` would lose that proof:
 
 ```una include="program/src/search.una#find"
 --- Where `target` stands in `xs[low..high]`, or -1. `xs` is sorted ascending.

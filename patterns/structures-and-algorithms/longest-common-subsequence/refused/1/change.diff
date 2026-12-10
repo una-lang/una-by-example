@@ -1,11 +1,11 @@
 --- a/src/compare.una
 +++ b/src/compare.una
 @@ -23,7 +23,7 @@
-       const above = previous.at(index: j).or_else(default: 0)
-       const left = current.at(index: j - 1).or_else(default: 0)
-       if ys.at(index: j - 1) == Some(x)
--        edit current.set(index: j, item: diagonal + 1)
-+        edit current.set(index: j + 1, item: diagonal + 1)
+       const above = previous.at(index: column).or_else(default: 0)
+       const left = current.at(index: column - 1).or_else(default: 0)
+       if ys.at(index: column - 1) == Some(letter)
+-        edit current.set(index: column, item: diagonal + 1)
++        edit current.set(index: column + 1, item: diagonal + 1)
        else
-         edit current.set(index: j, item: max(above, b: left))
+         edit current.set(index: column, item: max(above, b: left))
      previous = current
