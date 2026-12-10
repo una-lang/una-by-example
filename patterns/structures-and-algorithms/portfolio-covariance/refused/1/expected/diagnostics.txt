@@ -1,0 +1,2 @@
+error U5001 at src/risk.una:27:3: precondition `weights.len == covariance.multiply_array(by: weights).len` of this call is refuted
+  counterexample: _ = "Unit#0", covariance = "Matrix#0", weights = "Array#1", weights.len = 1

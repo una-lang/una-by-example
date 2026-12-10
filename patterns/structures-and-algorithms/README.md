@@ -10,3 +10,4 @@ The classic algorithms and data structures, and the form each takes in Una. The 
 - [Kruskal's minimum spanning tree](/patterns/structures-and-algorithms/kruskal/): the cheapest cables first, and a union-find table proven never to be read outside itself.
 - [Topological sort](/patterns/structures-and-algorithms/topological-sort/): steps in an order that respects what each waits for, and a cycle as a declared failure.
 - [Longest common subsequence](/patterns/structures-and-algorithms/longest-common-subsequence/): dynamic programming over two rows, with every write proven inside its row.
+- [Portfolio covariance](/patterns/structures-and-algorithms/portfolio-covariance/): the risk of a mix of assets from matrix kernels, with the shape of every product proven and the order of every sum fixed.
