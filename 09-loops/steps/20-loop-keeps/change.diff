@@ -1,11 +1,13 @@
 --- a/src/demand.una
 +++ b/src/demand.una
-@@ -6,7 +6,7 @@
- --- The units customers ask for over `weeks` weeks, at `per_week` units a week.
- pub demand(weeks: Int, per_week: Units) -> Units
+@@ -7,8 +7,8 @@
+ --- week, and a tenth more each week after it, rounded down.
+ pub demand(weeks: Int, first_week: Units) -> Units
  =
 -  var total = 0
+-  var sales = first_week
 +  var total: Units = 0
++  var sales: Units = first_week
    for week in 1..weeks
-     total = total + per_week
-   total
+     total = total + sales
+     sales = sales + sales / 10
