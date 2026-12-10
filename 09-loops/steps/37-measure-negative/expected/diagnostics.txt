@@ -1,0 +1,2 @@
+error U5001 at src/reorder.una:10:34: the measure `left` may be negative where the loop continues
+  counterexample: left = -1, per_week = 1, reorder_point = -1, stock = -1, weeks = 0

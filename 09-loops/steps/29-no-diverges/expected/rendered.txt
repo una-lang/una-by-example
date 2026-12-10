@@ -1,0 +1,11 @@
+[U3027] Error: `for ever` may run forever here: its function does not say `diverges`; add `diverges` to the header of a function that may run forever
+    ╭─[ src/till.una:11:3 ]
+    │
+ 11 │ ╭─▶   for ever
+    ┆ ┆
+ 17 │ ├─▶     @console.print("till closed: {served} customers, {takings} cents")
+    │ │
+    │ ╰──────────────────────────────────────────────────────────────────────────── `for ever` may run forever here: its function does not say `diverges`; add `diverges` to the header of a function that may run forever
+    │
+    │     Note: run `una explain U3027` for an explanation
+────╯
