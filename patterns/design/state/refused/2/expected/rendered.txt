@@ -1,19 +1,19 @@
 [U5001] Error: postcondition of `step` is refuted
-    ╭─[ src/orders.una:21:51 ]
+    ╭─[ src/orders.una:33:51 ]
     │
- 11 │   ensures not (order is Shipped) or result == order
-    │           ────────────────────┬────────────────────
-    │                               ╰────────────────────── ensures clause
+ 20 │   ensures not (order is Shipped) and not (order is Cancelled)
+    │           ─────────────────────────┬─────────────────────────
+    │                                    ╰─────────────────────────── ensures clause
     │
- 21 │     is Shipped(cents) -> if action == Cancel then Cancelled(refund: cents) else order
+ 33 │     is Shipped(cents) -> if action == Cancel then Cancelled(refund: cents) else fail Closed
     │                                                   ────────────┬───────────
     │                                                               ╰───────────── postcondition of `step` is refuted
     │
-    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `not (order is Shipped) or result == order` holds
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `not (order is Shipped) and not (order is Cancelled)` holds
     │
     │ Help 2: repair 2: adjust the `ensures` clause
     │
-    │ Note 1: obligation ob-d3284d0372f4 (postcondition) is refuted: not (order is Shipped) or result == order
+    │ Note 1: obligation ob-db39e6921d27 (postcondition) is refuted: not (order is Shipped) and not (order is Cancelled)
     │
     │ Note 2: counterexample: action = Cancel, order = Shipped, order.cents = 0, result = Cancelled
     │

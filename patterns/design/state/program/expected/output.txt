@@ -1,5 +1,6 @@
-cart: 1 items
-cart: 2 items
-paid 4500, waiting to ship
-shipped, 4500 paid
-shipped, 4500 paid
+cart: 1 item, 1990 cents
+cart: 2 items, 4500 cents
+refused: 4000 cents offered, 4500 cents due
+paid 4500 cents, waiting to ship
+shipped, 4500 cents paid
+refused: the order is closed

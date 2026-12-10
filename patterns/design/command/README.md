@@ -156,6 +156,11 @@ handler printed() for Lights
     @console.print("  lights: {room} {state}")
   op dim(room, level) = @console.print("  lights: {room} at {level}%")
 
+--- Lights that do nothing: for tests.
+handler unlit() for Lights
+  op switch(room, on) = unit
+  op dim(room, level) = unit
+
 --- The evening scene: a list of commands, made now and carried out later.
 pub evening() -> List[Command]
 =
@@ -183,9 +188,11 @@ test "undoing twice gives the command back"
   do undo(undo(Command(room: "hall", act: On)))
   expect result == Command(room: "hall", act: On)
 
-test "a scene is plain data"
-  do evening()
-  expect result.len == 3
+test "carrying out a dimming dims the lights and switches none"
+  given @lights = unlit()
+  do perform(Command(room: "lounge", act: Dim(level: 30, was: 100)))
+  expect performed @lights.dim
+  expect not performed @lights.switch
 ```
 
 `una run .` prints the scene as it was recorded, then what the lights are told when it runs, then the undo of the dimming:
@@ -205,7 +212,7 @@ Three things to read in it:
 
 - `evening` returns a `List[Command]`. A list of commands can be kept, shown and run as many times as needed, because it is plain data.
 - `describe` and `perform` read the same command in two ways. A third reading, such as saving a scene to a file, would be one more function by `when`, and no change to `Command`.
-- The tests run no lights at all. A command is compared with `==`, so `undo` is tested like any other pure function.
+- Two tests run no lights at all. A command is compared with `==`, so `undo` is tested like any other pure function. The third installs `unlit`, lights that do nothing, and reads which operations `perform` asked for.
 
 `una test .` prints:
 
@@ -213,7 +220,7 @@ Three things to read in it:
 $ una test .
 test home "undoing a dimming goes back to the level it started from" ... ok
 test home "undoing twice gives the command back" ... ok
-test home "a scene is plain data" ... ok
+test home "carrying out a dimming dims the lights and switches none" ... ok
 
 3 tests: 3 passed, 0 failed
 ```
@@ -227,6 +234,7 @@ test home "a scene is plain data" ... ok
 | Undo keeps the room, turns on into off and off into on, and a dimming into a dimming | proven | The four `ensures` of `undo`, for every command. |
 | Every act is handled by `undo`, `perform` and `describe` | proven | A rule of the checker: a `when` over a sum kind with no `else` names every variant. |
 | Undoing a dimming restores the level, and undoing twice gives the command back | tested | Two tests, for the inputs they name. The `ensures` do not state the swap of the two levels. |
+| `perform` dims the lights for a dimming and switches none | tested | One test, with `expect performed` and `expect not performed` on a stand-in that does nothing. |
 | The house's lights do what they are told | assumed | `printed` stands in for them here; real lights would be a handler over a service of the host. |
 
 Try to make a command that carries its own action, as an object with an execute method would:

@@ -1,54 +1,100 @@
 module orders
 
+--- What a cart holds: how many items, and what they cost together.
+pub kind Basket
+  items: Nat
+  cents: Nat
+
 --- Where an order is. Each state carries what is known in it, and nothing else.
-pub kind Order = Cart(items: Nat) | Paid(cents: Nat) | Shipped(cents: Nat) | Cancelled(refund: Nat) | Returned(refund: Nat)
+pub kind Order = Cart(basket: Basket) | Paid(cents: Nat) | Shipped(cents: Nat) | Cancelled(refund: Nat) | Returned(refund: Nat)
 
 --- What a customer or the warehouse asks of an order.
-pub kind Action = Add | Pay(cents: Nat) | Ship | Cancel
+pub kind Action = Add(cents: Nat) | Pay(cents: Nat) | Ship | Cancel
 
---- The order after an action. An action that does not fit the state changes nothing.
+--- Why an action does not fit the state the order is in.
+pub kind Refusal = EmptyCart | WrongAmount(due: Nat, offered: Nat) | NotPaid | AlreadyPaid | Closed
+
+--- The order after an action, or why the action does not fit. A shipped or cancelled order is
+--- closed, and refuses every action.
 pub step(order: Order, action: Action) -> Order
-  ensures not (order is Shipped) or result == order
-  ensures not (order is Cancelled) or result == order
+  ensures not (order is Shipped) and not (order is Cancelled)
+  ensures result is Shipped implies order is Paid
+  fails Refusal
 =
   when order
-    is Cart(items) -> in_cart(items, action)
+    is Cart(basket) ->
+      in_cart(basket, action)
+        if error pass
     is Paid(cents) ->
       when action
         is Ship -> Shipped(cents)
         is Cancel -> Cancelled(refund: cents)
-        else -> order
-    is Shipped -> order
-    is Cancelled -> order
+        else -> fail AlreadyPaid
+    is Shipped -> fail Closed
+    is Cancelled -> fail Closed
 
-in_cart(items: Nat, action: Action) -> Order
+in_cart(basket: Basket, action: Action) -> Order
+  ensures not (result is Shipped)
+  fails Refusal
 =
   when action
-    is Add -> Cart(items: items + 1)
-    is Pay(cents) -> if items > 0 then Paid(cents) else Cart(items)
-    is Ship -> Cart(items)
+    is Add(cents) -> Cart(basket: Basket(items: basket.items + 1, cents: basket.cents + cents))
+    is Pay(cents) ->
+      if basket.items == 0
+        fail EmptyCart
+      else if cents != basket.cents
+        fail WrongAmount(due: basket.cents, offered: cents)
+      else
+        Paid(cents)
+    is Ship -> fail NotPaid
     is Cancel -> Cancelled(refund: 0)
+
+--- A number of items, in words that agree with it.
+counted(items: Nat) -> Text = if items == 1 then "1 item" else "{items} items"
 
 --- An order, for a person to read.
 pub describe(order: Order) -> Text
 =
   when order
-    is Cart(items) -> "cart: {items} items"
-    is Paid(cents) -> "paid {cents}, waiting to ship"
-    is Shipped(cents) -> "shipped, {cents} paid"
-    is Cancelled(refund) -> "cancelled, {refund} refunded"
+    is Cart(basket) -> "cart: {counted(basket.items)}, {basket.cents} cents"
+    is Paid(cents) -> "paid {cents} cents, waiting to ship"
+    is Shipped(cents) -> "shipped, {cents} cents paid"
+    is Cancelled(refund) -> "cancelled, {refund} cents refunded"
+
+--- Why an action was refused, for a person to read.
+pub reason(refusal: Refusal) -> Text
+=
+  when refusal
+    is EmptyCart -> "an empty cart cannot be paid"
+    is WrongAmount(due, offered) -> "{offered} cents offered, {due} cents due"
+    is NotPaid -> "an order is shipped only once it is paid"
+    is AlreadyPaid -> "the order is already paid"
+    is Closed -> "the order is closed"
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  var order = Cart(items: 0)
-  for action in [Add, Add, Pay(cents: 4500), Ship, Cancel]
-    order = step(order, action)
-    @console.print(describe(order))
+  const day = [Add(cents: 1990), Add(cents: 2510), Pay(cents: 4000), Pay(cents: 4500), Ship, Cancel]
+  var order = Cart(basket: Basket(items: 0, cents: 0))
+  for action in day
+    const next = attempt step(order, action)
+    when next
+      is Ok(changed) ->
+        order = changed
+        @console.print(describe(order))
+      is Err(refusal) -> @console.print("refused: {reason(refusal)}")
+
+test "an item adds its price to the cart"
+  do step(Cart(basket: Basket(items: 1, cents: 1990)), action: Add(cents: 2510))
+  expect result == Cart(basket: Basket(items: 2, cents: 4500))
 
 test "an empty cart cannot be paid"
-  do step(Cart(items: 0), action: Pay(cents: 100))
-  expect result == Cart(items: 0)
+  do step(Cart(basket: Basket(items: 0, cents: 0)), action: Pay(cents: 0))
+  expect fails EmptyCart
+
+test "a payment must be the cart's total"
+  do step(Cart(basket: Basket(items: 2, cents: 4500)), action: Pay(cents: 4000))
+  expect fails WrongAmount
 
 test "a paid order can still be cancelled, with the money back"
   do step(Paid(cents: 4500), action: Cancel)
@@ -56,4 +102,4 @@ test "a paid order can still be cancelled, with the money back"
 
 test "a shipped order is not cancelled"
   do step(Shipped(cents: 4500), action: Cancel)
-  expect result == Shipped(cents: 4500)
+  expect fails Closed

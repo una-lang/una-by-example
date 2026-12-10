@@ -95,13 +95,7 @@ pub payslip(hours: Nat) -> Payslip
 --- A fixed salary, with a fixed amount withheld above an allowance.
 handler salaried(salary: Nat, allowance: Nat, levy: Nat) for PayRules
   op gross(hours) = salary
-  op withheld(gross) =
-    if gross <= allowance
-      0
-    else if gross - allowance < levy
-      gross - allowance
-    else
-      levy
+  op withheld(gross) = min(max(gross - allowance, b: 0), b: levy)
 
 --- A fixed month up to 160 hours and a flat overtime sum on top above that, with nothing
 --- withheld: a contractor pays their own taxes.
@@ -110,17 +104,17 @@ handler contractor(month: Nat, overtime: Nat) for PayRules
   op withheld(gross) = 0
 
 --- One line of the payroll.
-pub line(slip: Payslip) -> Text = "gross {slip.gross}, withheld {slip.withheld}, net {slip.net}"
+pub line(slip: Payslip) -> Text = "gross {slip.gross} cents, withheld {slip.withheld} cents, net {slip.net} cents"
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const slip1 = payslip(168) with @rules = salaried(salary: 320000, allowance: 100000, levy: 45000)
-  @console.print("salaried-1: {line(slip1)}")
-  const slip2 = payslip(168) with @rules = salaried(salary: 120000, allowance: 100000, levy: 45000)
-  @console.print("salaried-2: {line(slip2)}")
-  const slip3 = payslip(172) with @rules = contractor(month: 400000, overtime: 30000)
-  @console.print("contractor-1: {line(slip3)}")
+  const chief = payslip(168) with @rules = salaried(salary: 320000, allowance: 100000, levy: 45000)
+  @console.print("chief, salaried: {line(chief)}")
+  const clerk = payslip(168) with @rules = salaried(salary: 120000, allowance: 100000, levy: 45000)
+  @console.print("clerk, salaried: {line(clerk)}")
+  const consultant = payslip(172) with @rules = contractor(month: 400000, overtime: 30000)
+  @console.print("consultant, contractor: {line(consultant)}")
 
 test "a salary above the allowance has the levy withheld"
   given @rules = salaried(salary: 320000, allowance: 100000, levy: 45000)
@@ -132,6 +126,11 @@ test "a salary just above the allowance loses no more than the part above it"
   do payslip(168)
   expect result.withheld == 20000
 
+test "a salary at or below the allowance has nothing withheld"
+  given @rules = salaried(salary: 100000, allowance: 100000, levy: 45000)
+  do payslip(168)
+  expect result.withheld == 0
+
 test "a contractor above 160 hours is paid the overtime"
   given @rules = contractor(month: 400000, overtime: 30000)
   do payslip(172)
@@ -141,15 +140,15 @@ test "a contractor above 160 hours is paid the overtime"
 `una run .` prints:
 
 ```text include="program/expected/output.txt"
-salaried-1: gross 320000, withheld 45000, net 275000
-salaried-2: gross 120000, withheld 20000, net 100000
-contractor-1: gross 430000, withheld 0, net 430000
+chief, salaried: gross 320000 cents, withheld 45000 cents, net 275000 cents
+clerk, salaried: gross 120000 cents, withheld 20000 cents, net 100000 cents
+consultant, contractor: gross 430000 cents, withheld 0 cents, net 430000 cents
 ```
 
 Three things to read in it:
 
 - A handler cannot reach into `payslip`. There is no method to override and no call to a parent to forget: a handler gives the steps and nothing else.
-- `salaried` withholds a fixed levy, but never more than the part of the pay above the allowance. The middle arm is there because of the contract: without it, the handler is refused.
+- `salaried` withholds a fixed levy, but never more than the part of the pay above the allowance: `min(max(gross - allowance, b: 0), b: levy)`. The cap at the part above the allowance is there because of the contract: without it, the handler is refused.
 - A step can be trivial. `contractor` withholds 0, which keeps `0 <= result and result <= gross` for every gross.
 
 `una test .` prints:
@@ -158,9 +157,10 @@ Three things to read in it:
 $ una test .
 test payroll "a salary above the allowance has the levy withheld" ... ok
 test payroll "a salary just above the allowance loses no more than the part above it" ... ok
+test payroll "a salary at or below the allowance has nothing withheld" ... ok
 test payroll "a contractor above 160 hours is paid the overtime" ... ok
 
-3 tests: 3 passed, 0 failed
+4 tests: 4 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -171,7 +171,7 @@ test payroll "a contractor above 160 hours is paid the overtime" ... ok
 | Net pay and what is withheld add up to the gross | proven | The second `ensures` of `payslip`. |
 | Each kind of contract withholds between 0 and the gross | proven | Each handler's `withheld` against the operation's `ensures`. |
 | The steps run in the order gross, withheld, net | by construction | It is the body of `payslip`, and no handler can change it. |
-| The three sample payslips are the ones shown | tested | Three tests. |
+| The sample payslips are the ones shown, and a salary at the allowance has nothing withheld | tested | Four tests. |
 | The amounts in a handler are the ones the contract of employment says | assumed | They are parameters; nothing here checks them against a document. |
 
 Add a kind of contract that withholds a fixed fee from any pay, and it is refused, with the payslip that breaks it:
@@ -179,7 +179,7 @@ Add a kind of contract that withholds a fixed fee from any pay, and it is refuse
 ```diff include="program..refused/1:src/payroll.una"
 --- a/src/payroll.una
 +++ b/src/payroll.una
-@@ -41,6 +41,11 @@
+@@ -35,6 +35,11 @@
    op gross(hours) = if hours <= 160 then month else month + overtime
    op withheld(gross) = 0
  
@@ -189,12 +189,12 @@ Add a kind of contract that withholds a fixed fee from any pay, and it is refuse
 +  op withheld(gross) = fee
 +
  --- One line of the payroll.
- pub line(slip: Payslip) -> Text = "gross {slip.gross}, withheld {slip.withheld}, net {slip.net}"
+ pub line(slip: Payslip) -> Text = "gross {slip.gross} cents, withheld {slip.withheld} cents, net {slip.net} cents"
  
 ```
 
 ```text include="refused/1/expected/diagnostics.txt"
-error U5001 at src/payroll.una:47:24: postcondition of `withheld` is refuted
+error U5001 at src/payroll.una:41:24: postcondition of `withheld` is refuted
   counterexample: fee = 1, gross = 0, result = 1, salary = 0
 ```
 
