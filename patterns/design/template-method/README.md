@@ -126,8 +126,13 @@ test "a salary just above the allowance loses no more than the part above it"
   do payslip(168)
   expect result.withheld == 20000
 
-test "a salary at or below the allowance has nothing withheld"
+test "a salary at the allowance has nothing withheld"
   given @rules = salaried(salary: 100000, allowance: 100000, levy: 45000)
+  do payslip(168)
+  expect result.withheld == 0
+
+test "a salary below the allowance has nothing withheld"
+  given @rules = salaried(salary: 80000, allowance: 100000, levy: 45000)
   do payslip(168)
   expect result.withheld == 0
 
@@ -157,10 +162,11 @@ Three things to read in it:
 $ una test .
 test payroll "a salary above the allowance has the levy withheld" ... ok
 test payroll "a salary just above the allowance loses no more than the part above it" ... ok
-test payroll "a salary at or below the allowance has nothing withheld" ... ok
+test payroll "a salary at the allowance has nothing withheld" ... ok
+test payroll "a salary below the allowance has nothing withheld" ... ok
 test payroll "a contractor above 160 hours is paid the overtime" ... ok
 
-4 tests: 4 passed, 0 failed
+5 tests: 5 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -171,7 +177,7 @@ test payroll "a contractor above 160 hours is paid the overtime" ... ok
 | Net pay and what is withheld add up to the gross | proven | The second `ensures` of `payslip`. |
 | Each kind of contract withholds between 0 and the gross | proven | Each handler's `withheld` against the operation's `ensures`. |
 | The steps run in the order gross, withheld, net | by construction | It is the body of `payslip`, and no handler can change it. |
-| The sample payslips are the ones shown, and a salary at the allowance has nothing withheld | tested | Four tests. |
+| The sample payslips are the ones shown, and a salary at or below the allowance has nothing withheld | tested | Five tests. |
 | The amounts in a handler are the ones the contract of employment says | assumed | They are parameters; nothing here checks them against a document. |
 
 Add a kind of contract that withholds a fixed fee from any pay, and it is refused, with the payslip that breaks it:
@@ -179,18 +185,18 @@ Add a kind of contract that withholds a fixed fee from any pay, and it is refuse
 ```diff include="program..refused/1:src/payroll.una"
 --- a/src/payroll.una
 +++ b/src/payroll.una
-@@ -35,6 +35,11 @@
+@@ -34,6 +34,11 @@
+ handler contractor(month: Nat, overtime: Nat) for PayRules
    op gross(hours) = if hours <= 160 then month else month + overtime
    op withheld(gross) = 0
- 
++
 +--- A fixed fee withheld from every payslip, whatever it holds.
 +handler union(salary: Nat, fee: Nat) for PayRules
 +  op gross(hours) = salary
 +  op withheld(gross) = fee
-+
+ 
  --- One line of the payroll.
  pub line(slip: Payslip) -> Text = "gross {slip.gross} cents, withheld {slip.withheld} cents, net {slip.net} cents"
- 
 ```
 
 ```text include="refused/1/expected/diagnostics.txt"

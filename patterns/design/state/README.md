@@ -182,6 +182,14 @@ test "a payment must be the cart's total"
   do step(Cart(basket: Basket(items: 2, cents: 4500)), action: Pay(cents: 4000))
   expect fails WrongAmount
 
+test "a paid order refuses more items"
+  do step(Paid(cents: 4500), action: Add(cents: 990))
+  expect fails AlreadyPaid
+
+test "a cart that is not paid cannot be shipped"
+  do step(Cart(basket: Basket(items: 2, cents: 4500)), action: Ship)
+  expect fails NotPaid
+
 test "a paid order can still be cancelled, with the money back"
   do step(Paid(cents: 4500), action: Cancel)
   expect result == Cancelled(refund: 4500)
@@ -216,10 +224,12 @@ $ una test .
 test orders "an item adds its price to the cart" ... ok
 test orders "an empty cart cannot be paid" ... ok
 test orders "a payment must be the cart's total" ... ok
+test orders "a paid order refuses more items" ... ok
+test orders "a cart that is not paid cannot be shipped" ... ok
 test orders "a paid order can still be cancelled, with the money back" ... ok
 test orders "a shipped order is not cancelled" ... ok
 
-5 tests: 5 passed, 0 failed
+7 tests: 7 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -229,7 +239,8 @@ test orders "a shipped order is not cancelled" ... ok
 | Every stage is handled by `step` and by `describe` | proven | A rule of the checker: a `when` over a sum kind with no `else` names every variant. |
 | A shipped or cancelled order refuses every action | proven | The first `ensures` of `step`: it returns only for an order still open, for every order and every action. |
 | An order is shipped only after it was paid | proven | The second `ensures` of `step`, with the `ensures` of `in_cart`. |
-| An action that does not fit the stage is refused, never dropped | proven | A rule of the checker: `step` declares `fails Refusal`, so `main` cannot use its result without handling the failure. |
+| A refusal cannot be ignored by the caller | proven | A rule of the checker: `step` declares `fails Refusal`, so `main` cannot use its result without handling the failure. |
+| An action that does not fit an open order is refused, never dropped | tested | Two tests: more items on a paid order fail with `AlreadyPaid`, and shipping an unpaid cart fails with `NotPaid`. The checker does not prove that `step` raises the refusal. |
 | A stage holds only the data that exists in it | by construction | Each variant declares its own fields; a `Paid` order has no item count to read. |
 | An item adds its price, a payment must be the cart's total, an empty cart cannot be paid, and a paid order is refunded in full | tested | Five tests, for the inputs they name. |
 | The amount paid is what the customer was charged | assumed | `step` takes the amount as given; a payment service would establish it. |

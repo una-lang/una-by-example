@@ -198,12 +198,16 @@ test shipping "two kilograms are billed as five pounds" ... ok
 | `grams` holds grams and `pounds` holds pounds | not checked | Both are `Nat`. The types do not tell the two units apart. |
 | A real carrier's rates are the ones it charges | not checked | `carrier_table` stands in for it here. A real carrier would be a handler written in Una over a service of the host: the `ensures` of `rate` would still be proven against that handler, and only what the outside service answers would be assumed. This page has none. |
 
-Drop the floor of one pound, and a parcel of no weight is billed for zero pounds:
+Drop the floor of one pound, with the promise of it, and a parcel of no weight asks the carrier for zero pounds:
 
 ```diff include="program..refused/1:src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -30,7 +30,7 @@
+@@ -26,11 +26,10 @@
+ --- The whole pounds a parcel of `grams` is billed for, at 454 g to the pound: enough pounds to
+ --- hold its weight and no more, and never fewer than one.
+ pub billed_pounds(grams: Nat) -> Nat
+-  ensures result >= 1
    ensures 454 * result >= grams
    ensures result == 1 or 454 * (result - 1) < grams
  =
@@ -214,27 +218,27 @@ Drop the floor of one pound, and a parcel of no weight is billed for zero pounds
  handler by_carrier() for Shipping
 ```
 
-`una check .` answers with [U5001](/docs/errors/U5001/): the postcondition of `billed_pounds` is refuted, for a parcel of 0 grams, before any call could ask the carrier for zero pounds.
+`una check .` answers with [U5001](/docs/errors/U5001/): the precondition of the carrier's operation is refuted at the call in `by_carrier`, for a parcel of 0 grams.
 
 ```text include="refused/1/expected/rendered.txt"
-[U5001] Error: postcondition of `billed_pounds` is refuted
-    ╭─[ src/shipping.una:33:3 ]
+[U5001] Error: precondition `billed_pounds(grams) >= 1` of this call is refuted
+    ╭─[ src/shipping.una:37:20 ]
     │
- 29 │   ensures result >= 1
-    │           ─────┬─────
-    │                ╰─────── ensures clause
+ 11 │     requires pounds >= 1
+    │              ─────┬─────
+    │                   ╰─────── requires clause
     │
- 33 │   (grams + 453) / 454
-    │   ─────────┬─────────
-    │            ╰─────────── postcondition of `billed_pounds` is refuted
+ 37 │   op cost(grams) = @carrier.rate(billed_pounds(grams))
+    │                    ─────────────────┬─────────────────
+    │                                     ╰─────────────────── precondition `billed_pounds(grams) >= 1` of this call is refuted
     │
-    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result >= 1` holds
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `billed_pounds(grams) >= 1` does not hold
     │
-    │ Help 2: repair 2: adjust the `ensures` clause
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, billed_pounds(grams) >= 1) else fail <Variant>`
     │
-    │ Note 1: obligation ob-34eaca08b89c (postcondition) is refuted: result >= 1
+    │ Note 1: obligation ob-5198c412806f (precondition) is refuted: billed_pounds(grams) >= 1
     │
-    │ Note 2: counterexample: grams = 0, result = 0
+    │ Note 2: counterexample: grams = 0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

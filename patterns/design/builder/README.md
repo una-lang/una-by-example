@@ -239,7 +239,6 @@ test booking "a meeting is at least an hour long" ... ok
 | Every `Meeting` has a title, ends after it starts within one day, and seats its guests | proven | The condition of the kind, at each place a value enters it. |
 | A meeting lasts at least one hour | proven | The `ensures` of `length`, from the kind of its parameter. |
 | Each step sets the field it names, and no other | by construction | Each step is one or two assignments to the fields it names. |
-| A room never has fewer than 0 seats, and a meeting never fewer than 0 guests | proven | `seats` and `guests` are `Nat`, and each assignment proves it. |
 | A booked draft is not used again | proven | `take`: a later use of the binding is refused. |
 | The planning meeting is booked, and a crowded one is not | tested | Four tests, for the drafts they name. |
 

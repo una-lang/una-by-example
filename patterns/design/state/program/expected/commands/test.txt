@@ -2,7 +2,9 @@ $ una test .
 test orders "an item adds its price to the cart" ... ok
 test orders "an empty cart cannot be paid" ... ok
 test orders "a payment must be the cart's total" ... ok
+test orders "a paid order refuses more items" ... ok
+test orders "a cart that is not paid cannot be shipped" ... ok
 test orders "a paid order can still be cancelled, with the money back" ... ok
 test orders "a shipped order is not cancelled" ... ok
 
-5 tests: 5 passed, 0 failed
+7 tests: 7 passed, 0 failed

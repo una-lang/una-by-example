@@ -58,8 +58,13 @@ test "a salary just above the allowance loses no more than the part above it"
   do payslip(168)
   expect result.withheld == 20000
 
-test "a salary at or below the allowance has nothing withheld"
+test "a salary at the allowance has nothing withheld"
   given @rules = salaried(salary: 100000, allowance: 100000, levy: 45000)
+  do payslip(168)
+  expect result.withheld == 0
+
+test "a salary below the allowance has nothing withheld"
+  given @rules = salaried(salary: 80000, allowance: 100000, levy: 45000)
   do payslip(168)
   expect result.withheld == 0
 

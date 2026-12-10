@@ -96,6 +96,14 @@ test "a payment must be the cart's total"
   do step(Cart(basket: Basket(items: 2, cents: 4500)), action: Pay(cents: 4000))
   expect fails WrongAmount
 
+test "a paid order refuses more items"
+  do step(Paid(cents: 4500), action: Add(cents: 990))
+  expect fails AlreadyPaid
+
+test "a cart that is not paid cannot be shipped"
+  do step(Cart(basket: Basket(items: 2, cents: 4500)), action: Ship)
+  expect fails NotPaid
+
 test "a paid order can still be cancelled, with the money back"
   do step(Paid(cents: 4500), action: Cancel)
   expect result == Cancelled(refund: 4500)

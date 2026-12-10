@@ -26,7 +26,6 @@ handler carrier_table() for CarrierRates
 --- The whole pounds a parcel of `grams` is billed for, at 454 g to the pound: enough pounds to
 --- hold its weight and no more, and never fewer than one.
 pub billed_pounds(grams: Nat) -> Nat
-  ensures result >= 1
   ensures 454 * result >= grams
   ensures result == 1 or 454 * (result - 1) < grams
 =

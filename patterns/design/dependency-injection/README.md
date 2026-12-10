@@ -233,7 +233,8 @@ test app "a day takes the paid order and not the declined one" ... ok
 | A provider is installed only where its own services are in scope | proven | A rule of the checker for `with` and `given`. |
 | A receipt from any provider is for exactly the price it was asked to charge | proven | The `ensures` of `pay`, against each handler. |
 | A placed order's receipt is for what the order costs, whichever provider is installed | proven | The `ensures` of `place`, from the `ensures` of `pay` alone. |
-| A declined payment fails the order; it is never a receipt | proven | A rule of the checker: `pay` declares `fails PaymentError`, and `place` cannot return without handling it, here by passing it on. |
+| A decline cannot be silently ignored | proven | A rule of the checker: `pay` declares `fails PaymentError`, so `place` must pass the failure on or handle it in code a reader can see. |
+| A declined payment fails the order; it is never a receipt | tested | The test "a payment above the provider's limit is declined". A `place` that swallowed the decline with a receipt of its own would still check clean. |
 | One logger reaches every module below one `with` | by construction | A handler is installed for the whole call, and nothing below replaces it without a `with` of its own. |
 | The sandbox declines a payment above its limit, and a day counts only the paid order | tested | Three tests, for the inputs they name. |
 | A real provider moves the money it reports | not checked | A real provider would be a handler written in Una over a service of the host. What that service does is assumed; this page has none. |
