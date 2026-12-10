@@ -1,2 +1,2 @@
-10 units at 3 a week last 3 weeks
-2 units at 3 a week last 0 weeks
+100 units, 20 sold in the first week: 4 weeks
+15 units, 20 sold in the first week: 0 weeks

@@ -1,11 +1,11 @@
 --- a/src/shelf.una
 +++ b/src/shelf.una
-@@ -8,7 +8,7 @@
- =
+@@ -10,7 +10,7 @@
    var stock: Units = start
+   var sales: Units = first_week
    for week in 1..weeks
--    stock = stock - per_week
-+    stock = if stock >= per_week then stock - per_week else 0
+-    stock = stock - sales
++    stock = if stock >= sales then stock - sales else 0
+     sales = sales + sales / 10
    stock
  
- --- Prints what is left of two shelves after three weeks.
