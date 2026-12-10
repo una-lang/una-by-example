@@ -1221,7 +1221,7 @@ pub kind Zone = Local | National | Abroad
 --- A parcel ready to ship. `order` is the number on the customer's receipt.
 pub kind Parcel
   order: Text
-  grams: Int
+  grams: Nat
   zone: Zone
 
 --- An amount of money in cents. It is never negative.
@@ -1255,7 +1255,7 @@ pub kind Change[T]
 Read them in order:
 
 - **`Zone`, `Carrier` and `ReturnReason`** are sums without fields: fixed lists of names.
-- **`Parcel`** is a record of three fields, one of which is a `Zone`. **`Cents`** is the refined kind of [section 5.3](/learn/contracts/#s5-3), for amounts that are never negative.
+- **`Parcel`** is a record of three fields, one of which is a `Zone`. Its weight, `grams`, is a `Nat`, the prelude's whole number of 0 or more ([section 5.3](/learn/contracts/#s5-3)), so no parcel can have a negative weight. **`Cents`** is the refined kind of [section 5.3](/learn/contracts/#s5-3), for amounts that are never negative.
 - **`Status`** is the heart of the program. Each variant carries what is known in that state: nothing while packed, a carrier and a tracking number while in transit, a day once delivered, a reason and a day once returned. A delivered status without a day cannot be written.
 - **`Event`** is what the outside world reports, and its variants mirror the transitions.
 - **`History`** is a recursive kind. `Start` is a history with no event yet. `After(event, earlier)` is the history `earlier` with one more event, the latest. So the latest event is on the outside, and `Start` is at the bottom, where every history ends.
@@ -1276,7 +1276,7 @@ zone_cents(zone: Zone) -> Int
     is National -> 450
     is Abroad -> 1200
 
-weight_cents(grams: Int) -> Int
+weight_cents(grams: Nat) -> Int
 =
   when grams
     in 0..500 -> 0
@@ -1284,7 +1284,7 @@ weight_cents(grams: Int) -> Int
     else -> 400
 ```
 
-`zone_cents` has no `else`, so a new zone stops the program from checking until it has a price. `weight_cents` has an `else`, since weights never run out: it is what makes the bands cover every `Int`, negative weights included.
+`zone_cents` has no `else`, so a new zone stops the program from checking until it has a price. `weight_cents` has an `else`, since weights never run out: it is what makes the bands cover every weight above the last band. A negative weight needs no arm, since `grams` is a `Nat`.
 
 ### Following a history
 
@@ -1420,7 +1420,7 @@ pub kind Zone = Local | National | Abroad
 --- A parcel ready to ship. `order` is the number on the customer's receipt.
 pub kind Parcel
   order: Text
-  grams: Int
+  grams: Nat
   zone: Zone
 
 --- An amount of money in cents. It is never negative.
@@ -1460,7 +1460,7 @@ zone_cents(zone: Zone) -> Int
     is National -> 450
     is Abroad -> 1200
 
-weight_cents(grams: Int) -> Int
+weight_cents(grams: Nat) -> Int
 =
   when grams
     in 0..500 -> 0
@@ -1709,12 +1709,12 @@ Replace the `else` of `weight_cents` with a last band:
 ```text include="mistakes/2/expected/rendered.txt#L1,L8,L12"
 [U5001] Error: exhaustiveness of this `when`, `grams in 0..500 or grams in 501..2000 or grams in 2001..30000`, is refuted
     │ Help: repair 1: add an `else` arm, or arms for the values the others miss
-    │ Note 2: counterexample: grams = -1
+    │ Note 2: counterexample: grams = 30001
 ```
 
-*Why:* without an `else`, the verifier must prove that the ranges cover every `Int`, and the first line quotes what it tried to prove. `Note 2` is the counterexample: no arm matches `grams = -1`, nor anything above 30,000. An `Int` can be any whole number, negative ones included.
+*Why:* without an `else`, the verifier must prove that the ranges cover every value `grams` can hold, and the first line quotes what it tried to prove. `grams` is a `Nat`, so the verifier does not look below 0. `Note 2` is the counterexample: no arm matches `grams = 30001`, nor anything above it.
 
-*Fix:* end with an `else` arm, as the help says. To rule out negative weights for good, give the field a refined kind, as [section 5.3](/learn/contracts/#s5-3) shows. See [U5001](/docs/errors/U5001/).
+*Fix:* end with an `else` arm, as the help says. See [U5001](/docs/errors/U5001/).
 :::
 
 ### An `else` before the other arms (U2008)
@@ -2060,14 +2060,14 @@ A rule to paste into the agent's instructions: *an `if` with `else` gives a valu
 
 Not for the agent to decide alone:
 
-- Which arm takes the values a `when` misses, as in [Ranges that leave a gap](#ranges-that-leave-a-gap-u5001): an `else` prices `grams = -1` and every weight above 30,000.
+- Which arm takes the values a `when` misses, as in [Ranges that leave a gap](#ranges-that-leave-a-gap-u5001): an `else` prices every weight above 30,000. A negative weight is ruled out by the field's kind, `Nat`, not priced by an arm.
 - The value a guard gives where the rule breaks, such as the refund of 0 in [A guard that does not rule out the bad value](#a-guard-that-does-not-rule-out-the-bad-value-u5001). It is the program's answer.
 - An `else` for a missing variant (U2007), which also takes every variant added to the kind later.
 
 What you review: every new `else`, each guard against its counterexample, and the value of each new arm; `una report .` counts the obligations proven, refuted and unknown. U5001, as the agent reads it in `una --json check .`:
 
 ```json include="mistakes/2/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U5001","severity":"error","domain":"verification","message":"exhaustiveness of this `when`, `grams in 0..500 or grams in 501..2000 or grams in 2001..30000`, is refuted","primary":{"file":"src/tracking.una","start":{"line":51,"col":3},"end":{"line":51,"col":7}},"related":[],"obligation":{"id":"ob-31ae02a5c7a2","kind":"exhaustive","goal":"grams in 0..500 or grams in 501..2000 or grams in 2001..30000","status":"refuted"},"counterexample":{"bindings":[{"name":"grams","value":-1}]},"repairs":[{"rank":1,"escape_cost":0,"description":"add an `else` arm, or arms for the values the others miss","edit":null}],"explain":"una explain U5001"}],"fixable":0}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U5001","severity":"error","domain":"verification","message":"exhaustiveness of this `when`, `grams in 0..500 or grams in 501..2000 or grams in 2001..30000`, is refuted","primary":{"file":"src/tracking.una","start":{"line":51,"col":3},"end":{"line":51,"col":7}},"related":[],"obligation":{"id":"ob-31ae02a5c7a2","kind":"exhaustive","goal":"grams in 0..500 or grams in 501..2000 or grams in 2001..30000","status":"refuted"},"counterexample":{"bindings":[{"name":"grams","value":30001}]},"repairs":[{"rank":1,"escape_cost":0,"description":"add an `else` arm, or arms for the values the others miss","edit":null}],"explain":"una explain U5001"}],"fixable":0}
 ```
 :::
 
