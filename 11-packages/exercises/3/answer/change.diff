@@ -7,7 +7,7 @@
 +import store.money (Cents, format)
  
  --- The price of `quantity` units at `cents` each.
- pub line_cents(cents: Cents, quantity: Int) -> Int = cents * quantity
+ pub line_cents(cents: Cents, quantity: Nat) -> Cents = cents * quantity
 @@ -17,6 +17,9 @@
  =
    cents / 10

@@ -481,7 +481,7 @@ The same step also writes `import std.host (Console)`. `std.host` is one of the 
 
 ### A private helper next to a public function
 
-Back to money, now split into modules. `store.money` keeps the helper, `digits`, next to its public `format`:
+Back to money, now split into modules. `store.money` keeps the helper, `digits`, next to its public `format`. Here `digits` also states its job in code, `requires cents >= 0`, so the checker proves at each call that the amount is not negative: in `format`, the `else` branch has `cents >= 0`, and the other branch passes `0 - cents` where `cents < 0`. The precondition and privacy do different work: the precondition makes every call meet the rule, and privacy keeps other modules from depending on `digits` at all.
 
 ```una include="steps/07-imports/src/store/money.una" title="steps/07-imports/src/store/money.una" verified="check"
 module store.money
@@ -494,6 +494,7 @@ pub format(cents: Int) -> Text = if cents < 0 then "-{digits(0 - cents)}" else d
 
 --- The digits of an amount of 0 or more, with two after the point.
 digits(cents: Int) -> Text
+  requires cents >= 0
 =
   const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
@@ -859,6 +860,7 @@ pub format(cents: Int) -> Text = if cents < 0 then "-{digits(0 - cents)}" else d
 
 --- The digits of an amount of 0 or more, with two after the point.
 digits(cents: Int) -> Text
+  requires cents >= 0
 =
   const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
@@ -909,7 +911,7 @@ module store.pricing
 import store.money (Cents)
 
 --- The price of `quantity` units at `cents` each.
-pub line_cents(cents: Cents, quantity: Int) -> Int = cents * quantity
+pub line_cents(cents: Cents, quantity: Nat) -> Cents = cents * quantity
 
 --- What a member pays: 10 percent off, rounded in the store's favor.
 pub member_price(cents: Cents) -> Int
@@ -932,7 +934,7 @@ test "the discount rounds down"
   expect result == 199
 ```
 
-`line_cents` returns a plain `Int`, not a `Cents`. `quantity` is any `Int`, so a line of -1 units gives a negative total, and a `Cents` result is refuted (U5001, with `quantity = -1`). A quantity of 0 or more, a `Nat`, would prove it, since the verifier knows that a product of two values that are at least 0 is at least 0, but an order line here holds any `Int`. `format` takes any `Int` for that reason.
+`line_cents` returns a `Cents`. Its `quantity` is a `Nat`, a whole number of 0 or more, as the `quantity` of an order line is, and the verifier knows that a product of two values that are at least 0 is at least 0, so it proves the result. With a plain `Int` quantity, a line of -1 units would give a negative total, and the `Cents` result would be refuted (U5001, with `quantity = -1`). `format` still takes any `Int`, since a refund is negative.
 
 `member_price` promises that a member never pays more than the price, nor less than 0. The verifier proves that promise from `discount`'s header, not from its body, so `discount` states its own bounds in `ensures`. Both take a `Cents`, so neither can be called with a negative price. `discount` stays private: the invoice shows what a member pays, not how the discount is computed. [Exercise 2](#exercise-2-show-what-a-member-saves) changes that decision on purpose.
 
@@ -953,7 +955,7 @@ pub kind InvoiceError = | UnknownSku(sku: Text)
 --- One line of an order: a SKU and how many units of it.
 pub kind OrderLine
   sku: Text
-  quantity: Int
+  quantity: Nat
 
 --- The product an order line names, looked up in a catalog.
 pub product_of(line: OrderLine, catalog: List[Product]) -> Product
@@ -1385,7 +1387,7 @@ pub format(cents: Int) -> Text = if cents < 0 then "-{digits(0 - cents)}" else d
 pub format_member(cents: Cents) -> Text = format(member_price(cents))
 ```
 
-```una include="exercises/3/start/src/store/money.una#L32-L34" title="exercises/3/start/src/store/money.una"
+```una include="exercises/3/start/src/store/money.una#L33-L35" title="exercises/3/start/src/store/money.una"
 test "a member's price, as a person reads it"
   do format_member(1990)
   expect result == "17.91"
@@ -1420,7 +1422,7 @@ Take the helper and its test out of `store.money`, with the import it needed:
 ---- What a member pays, as a person reads it.
 -pub format_member(cents: Cents) -> Text = format(member_price(cents))
  
-@@ -30,5 +25 @@
+@@ -31,5 +26 @@
    expect result == "-1.50"
 -
 -test "a member's price, as a person reads it"
