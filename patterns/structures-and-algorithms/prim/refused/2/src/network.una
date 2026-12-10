@@ -1,0 +1,167 @@
+module network
+
+import std.collections (BitSet, PriorityQueue, empty_bit_set, lowest_first)
+
+--- A cable that could join two sites, and what it costs to lay.
+pub kind Cable
+  one_end: Int
+  other_end: Int
+  cost: Nat
+
+--- The cables that join every site, in the order they were laid, and what they cost together.
+pub kind Tree
+  cables: List[Cable]
+  cost: Nat
+
+--- Why no tree joins every site: some sites no cable reaches, or a cable names a site that does
+--- not exist.
+pub kind Gap = Disconnected(unreached: Int) | NoSuchSite(site: Int)
+
+--- Whether `index` is one of the sites of a network of `count` sites, numbered from 0.
+predicate reflect is_site(index: Int, count: Int) -> Bool = 0 <= index and index < count
+
+--- The offers grouped by the site they touch: the offers that touch site `s` are the entries of
+--- `slots` from position `starts[s]` up to, and not including, position `starts[s + 1]`.
+pub kind Incidence
+  starts: List[Int]
+  slots: List[Cable]
+
+--- Groups the offers by the sites they touch, each offer once under each of its two ends. It
+--- fails on an offer that names a site that does not exist.
+incidence(sites: List[Text], offers: List[Cable]) -> Incidence
+  fails Gap
+=
+  var by_end: PriorityQueue[Cable, Int] = lowest_first()
+  for offer in offers
+    for site in [offer.one_end, offer.other_end]
+      if not is_site(site, count: sites.len)
+        fail NoSuchSite(site)
+      edit by_end.push(item: offer, priority: site)
+  var starts: List[Int] = []
+  var slots: List[Cable] = []
+  for turn in 0..<2 * offers.len
+    const next = edit by_end.pop_ranked()
+    when next
+      is Some(ranked) ->
+        for site in starts.len..ranked.priority
+          starts = starts.append(item: slots.len)
+        slots = slots.append(item: ranked.item)
+      is None -> unit
+  for site in starts.len..sites.len
+    starts = starts.append(item: slots.len)
+  Incidence(starts, slots)
+
+--- Puts on `waiting` each offer that touches `site` and whose other end the tree has not
+--- reached yet.
+push_outward(edit waiting: PriorityQueue[Cable, Nat], grouped: Incidence, reached: BitSet,
+  site: Int
+) -> Unit
+=
+  const first = grouped.starts.at(index: site).or_else(default: 0)
+  const after = grouped.starts.at(index: site + 1).or_else(default: 0)
+  for position in first..<after
+    when grouped.slots.at(index: position)
+      is Some(offer) ->
+        const beyond = if offer.one_end == site then offer.other_end else offer.one_end
+        if not reached.has(item: beyond)
+          edit waiting.push(item: offer, priority: offer.cost)
+      is None -> unit
+
+--- Lays `cable` to `site`, a site the tree has not reached yet, so the tree gains one cable
+--- and one site.
+lay(edit reached: BitSet, edit cables: List[Cable], cable: Cable, site: Int) -> Unit
+  requires is_site(site, count: reached.size) and not reached.has(item: site)
+  ensures reached.len == old(reached).len + 1
+  ensures cables.len == old(cables).len + 1
+=
+  edit reached.add(item: site)
+  cables = cables.append(item: cable)
+
+--- The cheapest tree of cables that joins every site, grown from `start` (Prim's method). It fails
+--- when a site cannot be joined, rather than give back a tree that leaves it out.
+pub cheapest(sites: List[Text], offers: List[Cable], start: Int) -> Tree
+  requires is_site(start, count: sites.len)
+  ensures result.cables.len + 1 == sites.len
+  fails Gap
+=
+  const grouped = incidence(sites, offers)
+    if error pass
+  var reached = empty_bit_set(size: sites.len)
+  edit reached.add(item: start)
+  var cables: List[Cable] = []
+  var cost: Nat = 0
+  var waiting: PriorityQueue[Cable, Nat] = lowest_first()
+  push_outward(edit waiting, grouped, reached, site: start)
+  for turn in 0..<offers.len
+    const next = edit waiting.pop()
+    when next
+      is Some(cable) ->
+        const far = if reached.has(item: cable.one_end) then cable.other_end else cable.one_end
+        if is_site(far, count: reached.size) and not reached.has(item: far)
+          lay(edit reached, edit cables, cable, site: far)
+          cost = cost + cable.cost
+          push_outward(edit waiting, grouped, reached, site: far)
+      is None -> unit
+  Tree(cables, cost)
+
+--- The sites and offers of the run, the network of the Kruskal entry.
+const sites: List[Text] = ["depot", "school", "clinic", "farm", "mill"]
+
+const offers: List[Cable] = [Cable(one_end: 0, other_end: 1, cost: 4),
+  Cable(one_end: 0, other_end: 2, cost: 1), Cable(one_end: 1, other_end: 2, cost: 2),
+  Cable(one_end: 1, other_end: 3, cost: 5), Cable(one_end: 2, other_end: 3, cost: 8),
+  Cable(one_end: 3, other_end: 4, cost: 3), Cable(one_end: 2, other_end: 4, cost: 9)
+]
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const grown = attempt cheapest(sites, offers, start: 0)
+  when grown
+    is Ok(tree) ->
+      for cable in tree.cables
+        const one = sites.at(index: cable.one_end).or_else(default: "?")
+        const other = sites.at(index: cable.other_end).or_else(default: "?")
+        @console.print("{one} to {other}: {cable.cost}")
+      @console.print("total: {tree.cost}")
+    is Err(gap) -> @console.print("no tree: {gap}")
+
+test "the total is Kruskal's on the network of its entry"
+  do cheapest(sites, offers, start: 0).cost
+  expect result == 11
+
+test "grown from the mill, the tree costs the same"
+  do cheapest(sites, offers, start: 4).cost
+  expect result == 11
+
+test "the cables are laid in the order the tree reaches the sites"
+  do cheapest(sites, offers, start: 0).cables.map(each: fn(cable) -> cable.cost)
+  expect result == [1, 2, 5, 3]
+
+test "the dearest cable of a triangle is left out"
+  do cheapest(["depot", "school", "clinic"],
+    offers: [Cable(one_end: 0, other_end: 1, cost: 1), Cable(one_end: 1, other_end: 2, cost: 2),
+      Cable(one_end: 0, other_end: 2, cost: 3)
+    ], start: 2
+  ).cost
+  expect result == 3
+
+test "a cable from a site to itself is never laid"
+  do cheapest(["depot", "school"],
+    offers: [Cable(one_end: 0, other_end: 0, cost: 0), Cable(one_end: 0, other_end: 1, cost: 6)],
+    start: 0
+  ).cables.len
+  expect result == 1
+
+test "a site no cable reaches is reported"
+  do cheapest(["depot", "school", "clinic"], offers: [Cable(one_end: 0, other_end: 1, cost: 6)],
+    start: 0
+  )
+  expect fails Disconnected
+
+test "a cable to a site that does not exist is reported"
+  do cheapest(["depot", "school"],
+    offers: [Cable(one_end: 0, other_end: 7, cost: 1), Cable(one_end: 0, other_end: 1, cost: 2)],
+    start: 0
+  )
+  expect fails NoSuchSite

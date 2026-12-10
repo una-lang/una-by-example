@@ -1,0 +1,21 @@
+[U5001] Error: precondition `is_site(far, reached.size) and not reached.has(item: far)` of this call is refuted
+     ╭─[ src/network.una:101:11 ]
+     │
+  73 │   requires is_site(site, count: reached.size) and not reached.has(item: site)
+     │            ─────────────────────────────────┬────────────────────────────────
+     │                                             ╰────────────────────────────────── requires clause
+     │
+ 101 │           lay(edit reached, edit cables, cable, site: far)
+     │           ────────────────────────┬───────────────────────
+     │                                   ╰───────────────────────── precondition `is_site(far, reached.size) and not reached.has(item: far)` of this call is refuted
+     │
+     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `is_site(far, reached.size) and not reached.has(item: far)` does not hold
+     │
+     │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, is_site(far, reached.size) and not reached.has(item: far)) else fail <Variant>`
+     │
+     │ Note 1: obligation ob-e43076c193b2 (precondition) is refuted: is_site(far, reached.size) and not reached.has(item: far)
+     │
+     │ Note 2: counterexample: cable = Cable#0, cable.one_end = 0, cable.other_end = 0, cables = List#1, cables.len = 0, cost = 0, far = 0, next = Some, next.value = Unknown#0, offers = List#0, offers.len = 1, reached = BitSet#0, reached.len = 1, sites = List#0, sites.len = 1, start = 0, turn = 0, waiting = PriorityQueue#1, waiting.len = 1
+     │
+     │ Note 3: run `una explain U5001` for an explanation
+─────╯

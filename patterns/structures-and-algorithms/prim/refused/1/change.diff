@@ -1,0 +1,11 @@
+--- a/src/network.una
++++ b/src/network.una
+@@ -97,7 +97,7 @@
+     when next
+       is Some(cable) ->
+         const far = if reached.has(item: cable.one_end) then cable.other_end else cable.one_end
+-        if is_site(far, count: reached.size) and not reached.has(item: far)
++        if is_site(far, count: reached.size)
+           lay(edit reached, edit cables, cable, site: far)
+           cost = cost + cable.cost
+           push_outward(edit waiting, grouped, reached, site: far)

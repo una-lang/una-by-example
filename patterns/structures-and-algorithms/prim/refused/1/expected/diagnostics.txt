@@ -1,0 +1,2 @@
+error U5001 at src/network.una:101:11: precondition `is_site(far, reached.size) and not reached.has(item: far)` of this call is refuted
+  counterexample: cable = "Cable#0", cable.one_end = 0, cable.other_end = 0, cables = "List#1", cables.len = 0, cost = 0, far = 0, next = "Some", next.value = "Unknown#0", offers = "List#0", offers.len = 1, reached = "BitSet#0", reached.len = 1, sites = "List#0", sites.len = 1, start = 0, turn = 0, waiting = "PriorityQueue#1", waiting.len = 1

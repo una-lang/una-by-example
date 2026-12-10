@@ -1,0 +1,17 @@
+[U5002] Error: postcondition of `cheapest` could not be proven (the loop forgets every fact about the list `cables` and `cost` but the refinements of their types, and the length of `cables` when the loop only `set`s its elements, so the counterexample sets `cables` and `cost` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
+    ╭─[ src/network.una:84:11 ]
+    │
+ 84 │   ensures result.cables.len + 1 == sites.len
+    │           ─────────────────┬────────────────
+    │                            ╰────────────────── postcondition of `cheapest` could not be proven (the loop forgets every fact about the list `cables` and `cost` but the refinements of their types, and the length of `cables` when the loop only `set`s its elements, so the counterexample sets `cables` and `cost` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
+    │                            │
+    │                            ╰────────────────── ensures clause
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.cables.len + 1 == sites.len` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-81a974c9961e (postcondition) is unknown: result.cables.len + 1 == sites.len
+    │
+    │ Note 2: run `una explain U5002` for an explanation
+────╯
