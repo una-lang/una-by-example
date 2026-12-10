@@ -7,3 +7,5 @@ true and true
 33.33, 0.0100 left
 20, 1990 and 1990
 0.12, 0.13, -0.13
+Ok(19.90) and Err(NotADigit(5))
+Some(19.90) and Some(0.10000000000000000555)

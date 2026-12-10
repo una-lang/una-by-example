@@ -21,6 +21,6 @@ pub main() -> Unit
   @console.print("lamps to rugs: {distance(lamps, to: rugs)} m")
   const entrance = complex(re: 1.0, im: 1.0)
   @console.print("rugs from the side entrance: {from_origin(rugs, origin: entrance)}")
-  const north_east = complex(re: 0.6, im: 0.8)
-  @console.print("lamps on the turned plan: {turned(lamps, heading: north_east)}")
+  const aisle_heading = complex(re: 0.6, im: 0.8)
+  @console.print("lamps on the turned plan: {turned(lamps, heading: aisle_heading)}")
   @console.print("lamps on the drawing: {drawn(lamps, per_meter: 50.0)} mm")

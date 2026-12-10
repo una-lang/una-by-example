@@ -47,7 +47,7 @@ Una makes each of these a rule that `una check` enforces before the program runs
 
 :::steps
 1. **`Int` has no largest value.** A sum or a product of whole numbers is always exact, however large it grows.
-2. **Exact and approximate numbers do not mix.** A number written with a point, such as 19.90, is an `F64`, a binary approximation, and it never mixes with an `Int` in one operation. Money is whole cents, the `Int` 1990, or a `Decimal`, so it stays exact, and nothing rounds unless the code says how.
+2. **Exact and approximate numbers do not mix.** A number written with a point, such as 19.90, is an `F64`, a binary approximation, and it never mixes with an `Int` in one operation. Money is whole cents, the `Int` 1990, or a `Decimal`, so it stays exact. `Int` `/` rounds down; a `Decimal` makes the code name each rounding.
 3. **A division must be safe.** A division by a value that may be zero does not pass the check, and the check says which value breaks it.
 4. **A fixed size is proved.** Where you choose a type with a set size, every operation on it must be proved to stay inside that size.
 5. **No value changes its type on its own.** A number becomes a text only where the code puts it into one.
@@ -413,7 +413,7 @@ Check each line by eye:
 
 An `F64` stores a number in base two, as a binary fraction. As 1/3 has no exact decimal form, 0.333…, most decimal fractions, such as 0.10, 0.20 and 19.90, have no exact binary form. Each literal stands for the nearest value an `F64` holds, and each operation rounds its result to the nearest such value again. The errors are tiny, but they show in a printed total, and an amount rounded down to whole cents can lose one.
 
-The last two lines are exact: 5970 and 30. With whole cents, every sum and product is exact, and the one place a fraction appears, a division, rounds by a fixed rule, down. The book keeps money in `Int` cents wherever every amount is a whole number of cents, as the store's prices, totals and payments are. Where a rate or a rounding rule is part of the amount, such as a tax or an exchange rate, it uses a `Decimal`, which [section 2.4](#s2-4) teaches. Money is never an `F64`.
+The last two lines are exact: 5970 and 30. With whole cents, every sum and product is exact, and the one place a fraction appears, a division, rounds by a fixed rule, down. The book keeps money in `Int` cents wherever every amount is a whole number of cents, as the store's prices, totals and payments are. A rate applied to `Int` cents with `/` rounds down, so it is right only where the business rule is to round down and the amount is never negative. With any other rounding rule, or an amount that may be negative, such as a refund, the rate takes a `Decimal`, which [section 2.4](#s2-4) teaches. Money is never an `F64`.
 
 ### Numbers with a fraction in edition `0.5`
 
@@ -513,7 +513,7 @@ refund: -13 and 95
 no overflow: 9223372036854775808
 ```
 
-The discount is 15 percent of 8480 cents, 1272: the exact value is 1272.0, so nothing is dropped. Where a percentage does not come out whole, `/` drops the fraction, and so rounds down. The refund line is the subject of [Euclidean division](#euclidean-division).
+The discount is 15 percent of 8480 cents, 1272: the exact value is 1272.0, so nothing is dropped. Where a percentage does not come out whole, `/` drops the fraction, and so rounds down. That is right for a discount only where the store's rule is to round down and the amount is never negative; for any other rule, or a negative amount, use a `Decimal` with a named rounding, as [section 2.4](#why-a-rate-needs-a-scale-and-a-rounding-rule) shows. The refund line is the subject of [Euclidean division](#euclidean-division).
 
 ### Functions on whole numbers: `abs`, `min` and `max`
 
@@ -1027,6 +1027,8 @@ A **tie** is a value exactly halfway, such as 0.125 cut to two digits. `HalfEven
 | `x.abs()` | the value without its sign |
 | `n.to_decimal()` | an `Int` or a fixed-width integer as a `Decimal[0]` |
 | `x.to_f64()` | the nearest `F64` |
+| `y.to_decimal(scale: s, rounding: r)` on an `F64` | an `Option[Decimal[s]]`: the float's exact binary value rounded once, or `None` for a NaN or an infinity |
+| `parse_decimal(t, scale: s)` | the text `t`, such as an amount typed at a till, as a `Decimal[s]`; it fails with a `ParseError` on a text that is not a decimal, or that has a nonzero digit past the scale |
 
 `divide` and `remainder` divide, so their divisor must be proved not zero, as an `Int` divisor is in [section 2.2](#division-by-zero-a-proof-obligation). A divisor that is a nonzero literal needs no proof.
 
@@ -1069,8 +1071,28 @@ Read it line by line:
 - `price == 19.9` is `true`: a comparison is by value, across scales.
 - The tax of 1.64175 cut to cents is 1.64 with `HalfEven`, the nearer cent, and 1.65 with `AwayFromZero`, since a dropped digit is not zero.
 - `widen` adds zeros: 19.9000. `rescale_exact(scale: 1)` drops the final zero of 19.90, which the verifier proves is a zero, since `price` is a known literal.
-- 100.00 divided by 3 is 33.33 at scale 2, and the remainder 0.0100 is what is left: 3 × 33.33 is 99.99. The remainder's scale is 2 + 2, the scale of the divisor plus that of the quotient.
+- 100.00 divided by 3 is 33.33 at scale 2, and the remainder 0.0100 is what is left: 3 × 33.33 is 99.99. The remainder's scale is the larger of the dividend's scale and the divisor's scale plus the quotient's: here the larger of 2 and 2 + 2, so 4.
 - `to_int` rounds 19.90 to 20. The coefficient of 19.90 is 1990, and `1_990.to_decimal()` is 1990 as a `Decimal[0]`.
+
+A decimal also comes from a text and from an `F64`. The step ends with both:
+
+```una include="steps/23-decimals/src/decimals.una#L23-L29" title="steps/23-decimals/src/decimals.una"
+  const typed = "19.90"
+  const typed_finer = "19.905"
+  const read = attempt parse_decimal(typed, scale: 2)
+  const refused = attempt parse_decimal(typed_finer, scale: 2)
+  @console.print("{read} and {refused}")
+  const scale_reading = 19.9
+  @console.print("{scale_reading.to_decimal(scale: 2, rounding: HalfEven)} and {0.1.to_decimal(scale: 20, rounding: HalfEven)}")
+```
+
+```text include="steps/23-decimals/expected/output.txt#L10-L11"
+Ok(19.90) and Err(NotADigit(5))
+Some(19.90) and Some(0.10000000000000000555)
+```
+
+- `parse_decimal` reads an amount typed at a till. It can fail, so `attempt` keeps the outcome as a `Result`, which [section 7.4](/learn/failure/#s7-4) teaches: `Ok(19.90)` for "19.90", and `Err(NotADigit(5))` for "19.905", whose character at index 5, counted from 0, is a digit past the scale that is not a zero. Nothing is rounded on the way in.
+- `to_decimal` on an `F64` gives an `Option` ([section 7.1](/learn/failure/#s7-1)): `Some` of the value, or `None` for a NaN or an infinity. It converts the float's exact binary value, so 19.9 rounded to cents is 19.90, while 0.1 at scale 20 shows the binary value an `F64` holds for 0.1: 0.10000000000000000555. Read money from text with `parse_decimal`, never through an `F64`.
 
 ### An invoice with tax and installments
 
@@ -1216,7 +1238,7 @@ In `2.0 * lamp`, the literal takes the scale of `lamp`, 2, and a product adds th
 - **No negative zero.** `-0.00` is `0.00`.
 - **The scale has a limit.** A product whose scales add up to more than 38 does not check (U2037).
 - **Decimals print with their scale.** A `Decimal[2]` always prints two digits after the point, `-12.50` and `0.05`; a `Decimal[0]` prints as an integer.
-- **Contracts.** A `requires` or an `ensures` may add, subtract and compare decimals, and multiply one by a literal. The verifier proves such facts as facts about whole numbers, the coefficients. `rescale`, `divide` and the other methods are code only: they may not appear in a contract.
+- **Contracts.** A `requires` or an `ensures` may add, subtract and compare decimals, multiply one by a literal, and read its `coefficient()`. The verifier proves such facts as facts about whole numbers, the coefficients. `rescale`, `divide` and the other methods are code only: they may not appear in a contract.
 
 ### Whole cents or `Decimal`
 
@@ -1228,12 +1250,13 @@ Both are exact, and both keep money out of floating point. The difference is whe
 | The amount… | Use |
 | --- | --- |
 | Is always a whole number of cents: prices, totals, payments, refunds | `Int` cents, as the packing slip of this chapter does |
-| Passes through a rate, a share or a conversion whose result is finer than a cent | `Decimal[s]`, and `rescale` or `divide` with the rule the business names |
+| Passes through a rate whose rule is to round down, on an amount that is never negative | `Int` cents, multiplied first and divided last, with a comment that says it rounds down |
+| Passes through a rate, a share or a conversion with any other rounding rule, or on an amount that may be negative | `Decimal[s]`, and `rescale` or `divide` with the rule the business names |
 | Has a scale set by law or by a contract, such as a rate with four or six digits | `Decimal[s]` of that scale |
 | Is a measure, such as a weight, read from a device | `Int` in a small unit, or a floating-point type ([section 2.5](#s2-5)) |
 :::
 
-The book follows this rule. Its store keeps every price, total and payment in `Int` cents, since each is a whole number of cents and `Int` is the simplest exact type. Where a rate or a rounding rule is part of the amount, as in the invoice of this section, it uses a `Decimal` and names the rounding.
+This is what the book does. Its store keeps every price, total and payment in `Int` cents, since each is a whole number of cents and `Int` is the simplest exact type. Several chapters apply a whole-percent discount or rate to a price in `Int` cents, such as `cents * 90 / 100`: those round down on purpose, on amounts that are never negative, as the store's rule. A tax or a conversion whose rule is another rounding, such as the invoice of this section, uses a `Decimal` and names the rounding.
 
 ### Check yourself: decimals
 
@@ -1302,10 +1325,10 @@ one gram more: 16777216.0
 ```
 
 - `0.1` prints as 0.1, but the `F32` holds 0.10000000149011612, the nearest value 32 bits can hold. An `F32` prints with the fewest digits that give back its exact value, as an `F64` does.
-- An `F32` holds every whole number up to 16,777,216, which is 2²⁴, and from there only every second one. 16,777,217 becomes 16,777,216. An `F64` still holds it exactly.
+- An `F32` holds every whole number up to 16,777,216, which is 2²⁴, and from there on not every one. 16,777,217 becomes 16,777,216. An `F64` still holds it exactly.
 - So a running total of grams in an `F32` stops counting at about 16.8 tonnes: one gram more is the same number.
 
-In many languages a 32-bit float is silently widened to 64 bits in a mixed operation, or computed in 64 bits and rounded back, so the same program gives different digits on different machines. In Una an `F32` and an `F64` never mix in one operation: the code converts one of them, by name. Each `F32` operation is computed in 32 bits and rounded once, and it gives the same bits in `una run` and in a built program, on every machine.
+In many languages a 32-bit float is silently widened to 64 bits in a mixed operation, or computed in 64 bits and rounded back, so the same program gives different digits on different machines. In Una an `F32` and an `F64` never mix in one operation: the code converts one of them, by name. The language's rule is that each `F32` operation is computed in 32 bits and rounded once, with no widening, so it gives the same bits in `una run` and in a built program, on every supported machine; each command first checks that the machine's floating-point setup is the default one, and stops with U6006 when it is not.
 
 ### How to write floating-point and complex values
 
@@ -1423,14 +1446,14 @@ pub main() -> Unit
   @console.print("lamps to rugs: {distance(lamps, to: rugs)} m")
   const entrance = complex(re: 1.0, im: 1.0)
   @console.print("rugs from the side entrance: {from_origin(rugs, origin: entrance)}")
-  const north_east = complex(re: 0.6, im: 0.8)
-  @console.print("lamps on the turned plan: {turned(lamps, heading: north_east)}")
+  const aisle_heading = complex(re: 0.6, im: 0.8)
+  @console.print("lamps on the turned plan: {turned(lamps, heading: aisle_heading)}")
   @console.print("lamps on the drawing: {drawn(lamps, per_meter: 50.0)} mm")
 ```
 
 1. **`(to - start).norm_sqr().sqrt()`.** The difference of two spots is the step from one to the other, and the square root of its `norm_sqr` is its length, the distance in a straight line.
 2. **`spot - origin`.** A spot seen from another origin, such as a side entrance.
-3. **`spot * heading`.** Multiplying by a complex number of length 1 turns the plan about its origin. `complex(re: 0.6, im: 0.8)` has length 1, since 0.36 + 0.64 is 1.
+3. **`spot * heading`.** Multiplying by a complex number of length 1 turns the plan about its origin. `complex(re: 0.6, im: 0.8)` has length 1, since 0.36 + 0.64 is 1, and it turns the plan by about 53 degrees counterclockwise.
 4. **`spot.scale(by: per_meter)`.** The plan drawn at another scale: 50 millimeters on the drawing for each meter of floor.
 :::
 
@@ -2166,11 +2189,11 @@ Give `amount` its body, and use it in `total_line` and its test:
 ### With your agent
 
 :::agents
-The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. U0007 carries an exact edit, the literal rewritten, which `una fix` applies. U5001 comes with a counterexample and repairs that are descriptions only, so the agent writes the change itself. U2001 carries one for some causes, such as `to_f32()`; U1001, U1002, U2022 and U2037 carry none.
+The loop: `una --json check .`, then `una fix .`, then `una test .`. U0007 carries an exact edit, the literal rewritten, which `una fix` applies. U5001 has a counterexample and repairs in words only, so the agent writes the change. U2001 carries one for some causes, such as `to_f32()`; U1001, U1002, U2022 and U2037 carry none.
 
-A rule to paste into the agent's instructions: *`Int` is unbounded and exact, with Euclidean `/` and `mod`; money is `Int` cents, or `Decimal[s]` with a rate, never a float; every division by a value that is not a nonzero literal, and every operation or narrowing on a fixed-width type, is a proof obligation; types never convert implicitly.*
+A rule to paste into the agent's instructions: *`Int` is unbounded and exact, with Euclidean `/` and `mod`; money is `Int` cents, rounded down by `/` only where that is the rule and amounts are never negative, else `Decimal[s]` with a named rounding, never a float; every division by a value that is not a nonzero literal, and every operation or narrowing on a fixed-width type, is a proof obligation; types never convert implicitly.*
 
-Not for the agent to decide alone: which repair a refuted overflow gets. A guard, a wider type and `wrapping_add` or `saturating_add` all make the check pass, but each gives a different answer at the counterexample, `facings = 255`: 256 in a wider type, 0 wrapped, 255 saturated. That answer is a decision about the program. So is a `Decimal`'s `Rounding`: every mode checks.
+Not for the agent to decide alone: which repair a refuted overflow gets. A guard, a wider type, `wrapping_add` and `saturating_add` all pass, but each answers differently at the counterexample, `facings = 255`: 256 in a wider type, 0 wrapped, 255 saturated. Each answer, like a `Decimal`'s `Rounding`, is a decision about the program.
 
 What you review: the repair chosen for each U5001, and any type that changed in a header; `una report .` counts the obligations proven, refuted and unknown. The diagnostic, as the agent reads it:
 
@@ -2185,10 +2208,10 @@ What you review: the repair chosen for each U5001, and any type that changed in 
 - Every value has a type. `print` takes a `Text`; put a number into one with braces: `"{units} units"`.
 - `const name = value` names a value; `const name: Type = value` also states its type. A body makes each name once.
 - `Int` is a whole number of any size, so a sum or a product is exact.
-- Keep whole-cent money in `Int` cents, dividing last: `order * 15 / 100`. A rate takes `Decimal[s]`, rounded by name.
+- Keep money in `Int` cents. `order * 15 / 100` rounds down: use it only for a round-down rule on amounts never negative; otherwise `Decimal[s]` with a named rounding.
 - `*`, `/` and `mod` come before `+` and `-`, left to right; parentheses change the order.
 - `/` and `mod` are Euclidean. A divisor that may be zero is refuted with a counterexample.
-- A fixed-width type, such as `U8`, is for a number of a set size. Every operation on it is proved to fit; wrapping and saturating are methods.
+- A fixed-width type such as `U8` has a set size; every operation on it is proved to fit.
 - Number types never mix: convert with `to_int()` or `to_decimal()`, or narrow with `to_u8()` and its proof.
 :::
 

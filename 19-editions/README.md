@@ -1147,7 +1147,7 @@ The package is still checked in edition `0.4`, so the rest of its diagnostics sh
 
 ### Edition `0.5`, the next preview
 
-Edition `0.5` is the edition of release R0.5, and a preview under the same terms as `0.4`. It has every construct and rule of `0.4`, with one change of form, and it is named in `ita.una` too, with the line `edition 0.5`. It adds the collections of `std.collections` and the numbers after `F64`, such as `Decimal[2]` and `F32` ([chapter 2](/learn/numbers/#s2-2)), and it changes the words that make a binding. `const x = e` is what `let x = e` is in edition `0.4`, and `var x = e` is what `let edit x = e` is ([chapter 2](/learn/numbers/#s2-1)). In edition `0.5`, `let` is reserved. Editions `0.1` to `0.4` keep `let` and `let edit`.
+Edition `0.5` is the edition of release R0.5, and a preview under the same terms as `0.4`. It has every construct and rule of `0.4`, with one change of form, and it is named in `ita.una` too, with the line `edition 0.5`. It adds the collections of `std.collections` and the numbers after `F64`, such as `Decimal[2]` ([section 2.4](/learn/numbers/#s2-4)) and `F32` ([section 2.5](/learn/numbers/#s2-5)), and it changes the words that make a binding. `const x = e` is what `let x = e` is in edition `0.4`, and `var x = e` is what `let edit x = e` is ([chapter 2](/learn/numbers/#s2-1)). In edition `0.5`, `let` is reserved. Editions `0.1` to `0.4` keep `let` and `let edit`.
 
 ### Moving to `0.5`: `const` and `var` (U7007)
 

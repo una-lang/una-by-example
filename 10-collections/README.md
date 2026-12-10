@@ -1715,7 +1715,7 @@ The first line is the interpolation of a `Json`, which shows the Una value, not 
 #### Numbers with a fraction
 
 > [!WARNING]
-> A JSON number with a fraction, such as `19.90`, is a `Decimal`, not a `Number`, so `is Number(value)` does not match it. Keep money in whole cents, in JSON as in Una. Edition `0.5` has types for numbers with a fraction, the approximate `F64` and `F32` and the exact `Decimal[2]` ([section 2.2](/learn/numbers/#s2-2)), but the JSON `Decimal` holds only the number's text, as written.
+> A JSON number with a fraction, such as `19.90`, is a `Decimal`, not a `Number`, so `is Number(value)` does not match it. Keep money in whole cents, in JSON as in Una. Edition `0.5` has types for numbers with a fraction, the approximate `F64` and `F32` ([section 2.5](/learn/numbers/#s2-5)) and the exact `Decimal[2]` ([section 2.4](/learn/numbers/#s2-4)), but the JSON `Decimal` holds only the number's text, as written.
 
 #### Read once, then use typed values
 
