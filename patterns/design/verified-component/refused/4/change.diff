@@ -1,0 +1,19 @@
+--- a/src/covenant.una
++++ b/src/covenant.una
+@@ -55,6 +55,16 @@
+   else
+     BelowFloor(shortfall: shortfall(net_assets, subordinated))
+ 
++--- A floor of the covenant, in basis points.
++pub kind BasisPoints = I64 in 0..10000
++
++--- The rule with the floor as an input instead of a term of the covenant.
++pub meets(net_assets: internal Cents, subordinated: internal Cents, floor_bps: BasisPoints) -> internal Bool
++  ensures result == (subordinated * 10000 >= floor_bps * net_assets)
++  derived from COVENANT_1
++=
++  subordinated * 10000 >= floor_bps * net_assets
++
+ test "a tranche of 16.67% is refused"
+   do assess(9600000000, subordinated: 1600000000)
+   expect result == BelowFloor(shortfall: 128000000)

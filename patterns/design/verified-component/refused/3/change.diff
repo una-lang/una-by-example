@@ -1,0 +1,24 @@
+--- a/src/covenant.una
++++ b/src/covenant.una
+@@ -55,6 +55,21 @@
+   else
+     BelowFloor(shortfall: shortfall(net_assets, subordinated))
+ 
++--- What a caller in another language may expect: a refusal as a failure, not as a value.
++pub kind Breach = | Short(shortfall: internal Cents)
++
++--- Answers the headroom of a fund that meets the floor, and fails with the shortfall of any other.
++pub require_floor(net_assets: internal Cents, subordinated: internal Cents) -> internal Cents
++  requires net_assets > 0
++  requires subordinated <= net_assets
++  fails Breach
++  derived from COVENANT_1
++=
++  if subordinated * 10000 >= 1800 * net_assets
++    headroom(net_assets, subordinated)
++  else
++    fail Short(shortfall: shortfall(net_assets, subordinated))
++
+ test "a tranche of 16.67% is refused"
+   do assess(9600000000, subordinated: 1600000000)
+   expect result == BelowFloor(shortfall: 128000000)

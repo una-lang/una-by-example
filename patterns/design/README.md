@@ -26,3 +26,4 @@ The problems the design patterns solve, and the form each solution takes in Una.
 - [Iterator](/patterns/design/iterator/): a cursor that is a value, refined to stay in its range, with steps proven to move forward and leave no gap.
 - [Mediator](/patterns/design/mediator/): parts that send requests as data, and one function that owns the shared state, the only channel back and a proven rule.
 - [Memento](/patterns/design/memento/): snapshots that are plain values, in an undo history whose bound is part of its type.
+- [Verified component](/patterns/design/verified-component/): one decision proven in Una, built into an executable, and called from Python over HTTP and JSON, with no foreign code.

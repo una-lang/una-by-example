@@ -1,0 +1,13 @@
+ita covenant_check
+  version 0.1.0
+  edition 0.5
+
+run
+  grants
+    serve "http://127.0.0.1:8090"
+      at most 16 at once
+      body at most 4 KiB
+      answer within 5 seconds
+
+serve
+  module api
