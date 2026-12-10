@@ -321,6 +321,6 @@ In Una the services are not fields. They are needs, declared operation by operat
 
 ## Limits
 
-- The header says what `place` may do, not what it does. That it releases the units on a refused card is not proven here: a handler holds no state between calls, so the stand-ins cannot count calls for a test to read. Proving it needs a contract that relates the operations, or a host service that records them.
+- The header says what `place` may do, not what it does. That it releases the units on a refused card is not proven here, and no test here checks it. A test with `expect performed @stock.release` would show that the release happens, not how many units it gives back. Proving it needs a contract that relates the operations.
 - The caller of a facade still supplies the services, or declares them in its own header. A facade shortens the body of its callers, not their `uses`. A module can be given a ceiling for all of its functions at once with a [boundary](/learn/authority/).
 - `Stock[reserve, release]` is as fine as the capability's operations are. A service with one operation that does everything cannot be narrowed.

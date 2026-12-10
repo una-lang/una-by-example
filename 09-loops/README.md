@@ -505,7 +505,7 @@ Una has no `while`. Write one anyway, in a `main` that counts how long the stock
 ────╯
 ```
 
-The message names the two ways Una repeats work: `for`, and **recursion**, a function that calls itself ([section 6.1](/learn/functions/#s6-1)). This `while` is the bug of the first paragraph, too: its body never lowers `stock`, so the condition never turns false. How many weeks the stock lasts is not known before the loop starts, so a range does not fit, and recursion does:
+The message names the two ways Una repeats work: `for`, and **recursion**, a function that calls itself ([section 6.1](/learn/functions/#s6-1)). This `while` is the bug of the first paragraph, too: its body never lowers `stock`, so the condition never turns false. The `while` repeats on a condition, a week's worth still in stock, not over a range, and recursion states that condition directly. Division gives this answer too, `stock / per_week`; the recursion shows the shape a rule with no formula takes:
 
 ```una include="steps/08-weeks-of-stock/src/stock.una#weeks_of_stock" title="steps/08-weeks-of-stock/src/stock.una"
 --- How many whole weeks `stock` units last when `per_week` units sell each week: a

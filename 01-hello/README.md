@@ -1148,7 +1148,7 @@ Each test takes one line of the report, and the last line counts them: `8 tests:
 
 ### What the tests leave out: the printing functions
 
-The tests do not call `main`, `section` or `rule`. These functions print, and a test of a function that prints needs a stand-in for the console, which [chapter 14](/learn/testing/#s14-3) shows. The printing functions here only print what the tested functions give back, so the tests cover what can go wrong: the text of each notice.
+The tests do not call `main`, `section` or `rule`. These functions print, and a test of a function that prints needs a stand-in for the console, which [chapter 14](/learn/testing/#s14-3) shows. The printing functions here only print what the tested functions give back, so the tests pin the text of each notice: a changed hour or a missing space fails one. They do not check the order of the notices or the lines of dashes between them; only the printed output shows those.
 
 ## 1.8 Common mistakes
 

@@ -1553,7 +1553,7 @@ test "a long name is cut to 24 characters"
 ```
 
 - "a SKU loses its spaces and is written in capitals" gives `clean_sku` a value with spaces at both ends.
-- The three tests of `valid_sku` cover a right SKU and two wrong ones, one for each part of the rule.
+- The three tests of `valid_sku` cover a right SKU and two wrong ones: one without a dash, and one that ends with its dash. A SKU shorter than four characters, or one that starts with its dash, has no test.
 - "a long name is cut to 24 characters" checks the length of the result, `result.len`, not its text: the width is what matters.
 
 The other tests cover the rest: a price whose cents are under ten, a discount over 90 percent, the rounding of a sale, a product not sold by weight, a sale's price text, an empty shelf, and a label for a SKU that does not look right.
