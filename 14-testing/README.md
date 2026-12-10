@@ -1195,7 +1195,7 @@ A fake is a handler, and the verifier checks every handler against the operation
     │ Note 2: counterexample: result = -1, units = -1
 ```
 
-The counterexample, `units = -1`, is a warehouse no real store has. A test that passed against it would prove nothing about the real one. Una rejects the fake before any test runs, so every fake keeps the promises that the code under test relies on.
+The counterexample, `units = -1`, is a warehouse no real store has. A test that passed against it would show nothing about the real one. Una rejects the fake before any test runs, so every fake keeps the promises that the code under test relies on.
 
 #### A failure nobody expected
 
