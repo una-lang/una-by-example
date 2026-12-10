@@ -1,0 +1,265 @@
+module catalog
+
+--- One node of a trie: the letter on the edge into it, its first child, the next child of the
+--- same parent, and the code that ends here, when one does. The children of a node are a chain
+--- in ascending letter order, from `first_child` through each `next_sibling`.
+pub kind Node
+  letter: Text
+  first_child: Option[Int]
+  next_sibling: Option[Int]
+  code: Option[Text]
+
+--- The nodes of a trie, in one flat list indexed by node. Node 0 is the root, so there is one.
+pub kind Trie = List[Node] where it.len > 0
+
+--- A trie that holds no code: the root alone.
+pub empty_trie() -> Trie = [Node(letter: "", first_child: None, next_sibling: None, code: None)]
+
+with_first_child(node: Node, child: Int) -> Node = Node(letter: node.letter,
+  first_child: Some(child), next_sibling: node.next_sibling, code: node.code
+)
+
+with_next_sibling(node: Node, sibling: Int) -> Node = Node(letter: node.letter,
+  first_child: node.first_child, next_sibling: Some(sibling), code: node.code
+)
+
+with_code(node: Node, code: Text) -> Node = Node(letter: node.letter, first_child: node.first_child,
+  next_sibling: node.next_sibling, code: Some(code)
+)
+
+--- A new node for `letter`, with no child and no code, followed by `next`. It gives its index.
+add_node(edit trie: Trie, letter: Text, next: Option[Int]) -> Int
+  ensures result == old(trie).len and trie.len == old(trie).len + 1
+=
+  const made = trie.len
+  trie = trie.append(item: Node(letter, first_child: None, next_sibling: next, code: None))
+  made
+
+--- Links a new node for `letter` in as the first child of `parent`, whose node is `above`, ahead
+--- of `next`. It gives the new node's index.
+link_below(edit trie: Trie, parent: Int, above: Node, letter: Text, next: Option[Int]) -> Int
+  requires 0 <= parent and parent < trie.len
+  ensures 0 <= result and result < trie.len and trie.len == old(trie).len + 1
+=
+  const made = add_node(edit trie, letter, next)
+  edit trie.set(index: parent, item: with_first_child(above, child: made))
+  made
+
+--- Links a new node for `letter` in right after `previous`, whose node is `before`, ahead of
+--- `next`. It gives the new node's index.
+link_after(edit trie: Trie, previous: Int, before: Node, letter: Text, next: Option[Int]) -> Int
+  requires 0 <= previous and previous < trie.len
+  ensures 0 <= result and result < trie.len and trie.len == old(trie).len + 1
+=
+  const made = add_node(edit trie, letter, next)
+  edit trie.set(index: previous, item: with_next_sibling(before, sibling: made))
+  made
+
+--- The node for `letter` in the chain of children after `previous`, whose letter is below
+--- `letter`. When the chain has none, a new node is linked in at its place in letter order.
+child_after(edit trie: Trie, previous: Int, letter: Text) -> Int
+  requires 0 <= previous and previous < trie.len
+  ensures 0 <= result and result < trie.len and trie.len >= old(trie).len and trie.len <= old(trie).len + 1
+=
+  when trie.at(index: previous)
+    is Some(before) ->
+      when before.next_sibling
+        is Some(following) ->
+          when trie.at(index: following)
+            is Some(next) ->
+              if next.letter == letter
+                following
+              else if letter < next.letter
+                link_after(edit trie, previous, before, letter, next: Some(following))
+              else
+                child_after(edit trie, previous: following, letter)
+            -- Every link names a node made before it, so this arm does not run: were a link to
+            -- name no node, the new node would end the chain in its place.
+            is None ->
+              link_after(edit trie, previous, before, letter, next: None)
+        is None ->
+          link_after(edit trie, previous, before, letter, next: None)
+    -- `requires` keeps `previous` inside the trie, so `at` answers `Some`: the verifier knows this
+    -- arm cannot run.
+    is None -> previous
+
+--- The child of `parent` for `letter`. When there is none, a new node is linked in at its place
+--- in letter order.
+child_for(edit trie: Trie, parent: Int, letter: Text) -> Int
+  requires 0 <= parent and parent < trie.len
+  ensures 0 <= result and result < trie.len and trie.len >= old(trie).len and trie.len <= old(trie).len + 1
+=
+  when trie.at(index: parent)
+    is Some(above) ->
+      when above.first_child
+        is Some(head) ->
+          when trie.at(index: head)
+            is Some(first) ->
+              if first.letter == letter
+                head
+              else if letter < first.letter
+                link_below(edit trie, parent, above, letter, next: Some(head))
+              else
+                child_after(edit trie, previous: head, letter)
+            -- As in `child_after`, a link always names a node, and this arm does not run.
+            is None ->
+              link_below(edit trie, parent, above, letter, next: None)
+        is None ->
+          link_below(edit trie, parent, above, letter, next: None)
+    -- `requires` keeps `parent` inside the trie: the verifier knows this arm cannot run.
+    is None -> parent
+
+--- Stores `code` below `node`, whose path spells the letters of `code` before `position`.
+place(edit trie: Trie, node: Int, letters: List[Text], position: Int, code: Text) -> Unit
+  requires 0 <= node and node < trie.len and 0 <= position and position <= letters.len
+  ensures trie.len >= old(trie).len and trie.len <= old(trie).len + letters.len - position
+=
+  when letters.at(index: position)
+    is Some(letter) ->
+      const child = child_for(edit trie, parent: node, letter)
+      place(edit trie, node: child, letters, position: position + 1, code)
+    is None ->
+      when trie.at(index: node)
+        is Some(last) ->
+          edit trie.set(index: node, item: with_code(last, code))
+        is None -> unit
+
+--- Stores `code`. It adds one node for each letter past the longest prefix already stored.
+pub insert(edit trie: Trie, code: Text) -> Unit
+  ensures trie.len >= old(trie).len and trie.len <= old(trie).len + code.len
+=
+  place(edit trie, node: 0, letters: "{code}$".chars(), position: 0, code)
+
+--- The node for `letter` in the chain that starts at `link`, which is in ascending letter order.
+find_child(trie: Trie, link: Option[Int], letter: Text) -> Option[Int]
+=
+  when link
+    is Some(index) ->
+      when trie.at(index)
+        is Some(candidate) ->
+          if candidate.letter == letter
+            Some(index)
+          else if candidate.letter < letter
+            find_child(trie, link: candidate.next_sibling, letter)
+          else
+            None
+        is None -> None
+    is None -> None
+
+--- The node that `letters` from `position` on spell below `node`, when the trie has the path.
+reach(trie: Trie, node: Int, letters: List[Text], position: Int) -> Option[Int]
+=
+  when letters.at(index: position)
+    is Some(letter) ->
+      when trie.at(index: node)
+        is Some(here) ->
+          when find_child(trie, link: here.first_child, letter)
+            is Some(child) -> reach(trie, node: child, letters, position: position + 1)
+            is None -> None
+        is None -> None
+    is None -> Some(node)
+
+--- Whether `code` is stored, not only a prefix of a stored code.
+pub holds(trie: Trie, code: Text) -> Bool
+=
+  when reach(trie, node: 0, letters: code.chars(), position: 0)
+    is Some(node) ->
+      when trie.at(index: node)
+        is Some(found) -> found.code == Some(code)
+        is None -> false
+    is None -> false
+
+--- `found`, with `code` after it when there is one.
+kept(found: List[Text], code: Option[Text]) -> List[Text]
+=
+  when code
+    is Some(stored) -> found.append(item: stored)
+    is None -> found
+
+--- Every code stored in the chain that starts at `link` and below it, in ascending order,
+--- added after `found`.
+collect(trie: Trie, link: Option[Int], found: List[Text]) -> List[Text]
+=
+  when link
+    is Some(index) ->
+      when trie.at(index)
+        is Some(node) ->
+          const here = kept(found, code: node.code)
+          const below = collect(trie, link: node.first_child, found: here)
+          collect(trie, link: node.next_sibling, found: below)
+        is None -> found
+    is None -> found
+
+--- Every stored code that starts with `prefix`, in ascending order.
+pub with_prefix(trie: Trie, prefix: Text) -> List[Text]
+=
+  when reach(trie, node: 0, letters: prefix.chars(), position: 0)
+    is Some(node) ->
+      when trie.at(index: node)
+        is Some(top) -> collect(trie, link: top.first_child, found: kept([], code: top.code))
+        is None -> []
+    is None -> []
+
+--- `codes`, stored in a new trie.
+pub trie_of(codes: List[Text]) -> Trie
+=
+  var trie: Trie = empty_trie()
+  for code in codes
+    insert(edit trie, code)
+  trie
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const codes = ["BLT-M8-040", "NUT-M8", "BLT-M6-020", "WSH-M8", "BLT-M8-030", "SCR-W4-030",
+    "BLT-M10-050", "NUT-M6", "BLT-M6-030", "WSH-M6", "SCR-W4-040", "BLT-M8-060", "NUT-M10",
+    "SCR-W5-050", "WSH-M10", "BLT-M10-080", "SCR-W5-060", "PIN-D3-020", "PIN-D4-030", "SCR-W4-025",
+    "BLT-M12-100", "NUT-M12", "WSH-M12", "PIN-D3-030"
+  ]
+  const catalog = trie_of(codes)
+  @console.print("{codes.len} codes in {catalog.len} nodes")
+  for code in ["BLT-M8-040", "BLT-M8-045", "BLT-M8"]
+    @console.print("{code} stored: {holds(catalog, code)}")
+  for prefix in ["BLT-M8-", "BLT-M1", "SCR-W4", "PIN", "RVT"]
+    @console.print("{prefix}: {with_prefix(catalog, prefix)}")
+
+test "codes come out in ascending order, whatever order they went in"
+  do with_prefix(trie_of(["NUT-M8", "NUT-M10", "NUT-M6"]), prefix: "NUT")
+  expect result == ["NUT-M10", "NUT-M6", "NUT-M8"]
+
+test "a prefix lists what a filter and the prelude's sort give, a stored prefix first"
+  do with_prefix(trie_of(["BLT-M8-040", "BLT-M6-020", "BLT-M8-030", "NUT-M8", "BLT-M8"]),
+    prefix: "BLT-M8"
+  )
+  expect result == sort(["BLT-M8-040", "BLT-M6-020", "BLT-M8-030", "NUT-M8",
+      "BLT-M8"
+    ].filter(keep: fn(code) -> code.starts_with(prefix: "BLT-M8")))
+  expect result == ["BLT-M8", "BLT-M8-030", "BLT-M8-040"]
+
+test "the empty prefix lists every code"
+  do with_prefix(trie_of(["WSH-M8", "BLT-M6-020", "NUT-M8"]), prefix: "")
+  expect result == ["BLT-M6-020", "NUT-M8", "WSH-M8"]
+
+test "a prefix no code starts with lists nothing"
+  do with_prefix(trie_of(["BLT-M6-020", "NUT-M8"]), prefix: "RVT")
+  expect result == []
+
+test "a prefix of a stored code is not itself stored"
+  do holds(trie_of(["BLT-M8-040"]), code: "BLT-M8")
+  expect result == false
+
+test "a stored code is found"
+  do holds(trie_of(["BLT-M8-040", "BLT-M8-030"]), code: "BLT-M8-030")
+  expect result == true
+
+test "a code past the end of a stored path is not found"
+  do holds(trie_of(["NUT-M8"]), code: "NUT-M80")
+  expect result == false
+
+test "a code stored twice takes no new node"
+  do trie_of(["SCR-W4-030", "SCR-W4-030"]).len
+  expect result == trie_of(["SCR-W4-030"]).len
+
+test "two codes that share 8 letters take the root, 8 shared nodes and 2 of their own each"
+  do trie_of(["PIN-D3-020", "PIN-D3-030"]).len
+  expect result == 13

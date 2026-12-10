@@ -1,0 +1,2 @@
+error U5001 at src/catalog.una:131:3: postcondition of `insert` is refuted
+  counterexample: code = "Text#0", code.len = 0, trie = "List#0", trie.len = 2
