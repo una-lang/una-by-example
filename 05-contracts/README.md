@@ -536,7 +536,7 @@ pub with_card_fee(cents: Int) -> Int
   cents + 50
 ```
 
-A caller then knows everything the function does from its header alone.
+A caller then knows the result from the header alone. Here the clause repeats the body word for word, the simplest case, and the proof shows only that the two agree. An exact clause earns its place when the body takes another route to the value: `pay` in [section 5.6](#s5-6) splits a total between store credit and a card on two branches, and its `ensures result.credit + result.card == total` holds on both.
 
 #### A promise for some cases: `implies`
 
@@ -1625,26 +1625,30 @@ requirement REFUND_3
 A function that implements a rule names it in a `derived from` clause, the last of its clauses, after `requires` and `ensures`. It may name several requirements, separated by commas:
 
 ```una include="steps/22-requirements/src/refunds.una#refund..needs_review" title="steps/22-requirements/src/refunds.una"
---- What a refund pays back: what was asked, which is never more than what was paid.
-refund(paid: Cents, asked: Cents) -> Cents
-  requires asked <= paid
+--- What a refund pays back: the price of the goods that came back, less a restocking fee, and
+--- nothing when the fee is larger. Goods come back only after they were paid for.
+refund(paid: Cents, returned: Cents, fee: Cents) -> Cents
+  requires returned <= paid
   ensures result <= paid
   derived from REFUND_1, REFUND_3
 =
-  asked
+  if fee >= returned then 0 else returned - fee
 
---- Whether a refund needs a second look by a person.
-needs_review(asked: Cents) -> Bool
-  ensures result == (asked > 50000)
+--- Whether a refund needs a second look by a person: a refund above 500.00, or one that pays
+--- back more than half of what was paid.
+needs_review(amount: Cents, paid: Cents) -> Bool
+  ensures amount > 50000 implies result
   derived from REFUND_2
 =
-  asked > 50000
+  amount > 50000 or 2 * amount > paid
 ```
+
+Each contract states its rule, not its body. `refund` returns the goods less the fee, and its header promises more than that: a result of 0 or more, since it is a `Cents` (`REFUND_3`), and never more than `paid` (`REFUND_1`). The `if` is what keeps the result at 0 or more: without it, a fee larger than the goods would make `returned - fee` negative, and the verifier would refute the `Cents`. `needs_review` asks for a look in more cases than the rule names, a refund of more than half the order among them; its `ensures` states only `REFUND_2`, the case a person must always see.
 
 `una run .` prints:
 
 ```text include="steps/22-requirements/expected/output.txt"
-refund 3980, needs review: true
+refund 9480, needs review: true
 ```
 
 ### Following a rule to its proof
@@ -1658,13 +1662,13 @@ requirement REFUND_1 (active)
   source policy "Store billing rules"
   owner billing
 refunds.refund
-  requires asked <= paid
+  requires returned <= paid
   ensures result <= paid
   proven   ob-0b48412701fd refinement    result >= 0
   proven   ob-0ac4aeb885fd postcondition result <= paid
 ```
 
-Read it from the top: the requirement, its status, its text, source and owner; then `refunds.refund`, the function that implements it, by module and name; its `requires` and `ensures`; and the obligations of the function, both proven. A person who answers for the refund policy can read this instead of the code.
+Read it from the top: the requirement, its status, its text, source and owner; then `refunds.refund`, the function that implements it, by module and name; its `requires` and `ensures`; and the obligations of the function, both proven. The refinement `result >= 0` is the proof of `REFUND_3`, and the postcondition `result <= paid` the proof of `REFUND_1`: the refund is at most the goods that came back, and `requires returned <= paid` says that those were paid for. A person who answers for the refund policy can read this instead of the code.
 
 `una report .`, the build report of [section 18.4](/learn/tools/#s18-4), lists every requirement of the package with the functions derived from it, under `requirements`:
 
@@ -1707,8 +1711,8 @@ A `derived from` that names a requirement the package does not declare, such as 
 ```diff include="steps/22-requirements..steps/24-unknown-requirement:src/refunds.una" context="1" title="src/refunds.una"
 --- a/src/refunds.una
 +++ b/src/refunds.una
-@@ -40,3 +40,3 @@
-   ensures result == (asked > 50000)
+@@ -42,3 +42,3 @@
+   ensures amount > 50000 implies result
 -  derived from REFUND_2
 +  derived from REFUND_4
  =
@@ -2591,7 +2595,7 @@ Not for the agent to decide alone:
 What you review: every changed `requires`, `ensures` and refined kind, and `una report .`, which counts the obligations and lists the requirements:
 
 ```text include="steps/22-requirements/expected/commands/report.txt#L7,L29-L33"
-obligations: 7 proven, 0 refuted, 0 unknown; 0 cached
+obligations: 9 proven, 0 refuted, 0 unknown; 0 cached
 requirements:
   REFUND_1 (active): refunds.refund
   REFUND_2 (active): refunds.needs_review
