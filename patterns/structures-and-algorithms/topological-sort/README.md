@@ -58,7 +58,7 @@ pub order_of(unlocks: List[List[Int]]) -> List[Int]
   fails Planning
 ```
 
-The body counts, for each step, how many steps it waits for, and places a step once that count reaches zero. It ends with this check:
+The body counts, for each step, how many steps it waits for, and makes a step ready once that count reaches zero. It ends with this check:
 
 ```una include="program/src/build.una#L40-L42"
   if done.len != unlocks.len
