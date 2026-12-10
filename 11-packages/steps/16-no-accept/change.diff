@@ -1,0 +1,10 @@
+--- a/ita.una
++++ b/ita.una
+@@ -4,7 +4,6 @@
+ 
+ needs
+   parcels from path "deps/parcels"
+-    accept name
+ 
+ run
+   entry store.app
