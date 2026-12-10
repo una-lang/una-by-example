@@ -33,7 +33,7 @@
  
  --- The stock export of this run: one line has no stock, and one does not parse.
  export() -> List[Text] = ["LAMP-01, 4", "DESK-02, 0", "CHAIR-09, two", "SHELF-03, 12"]
-@@ -84,3 +88,9 @@
+@@ -92,3 +96,9 @@
    do print_labels(read_lines(export()), dry_run: false)
    expect result == 2
    expect performed @printer.print_label

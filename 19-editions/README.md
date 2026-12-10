@@ -1459,6 +1459,14 @@ test "a line that does not parse is left out"
   do read_lines(export()).len
   expect result == 3
 
+test "a line without a comma is Malformed"
+  do parse_line("LAMP-01")
+  expect fails Malformed
+
+test "a line whose units are not a number is BadUnits"
+  do parse_line("LAMP-01, two")
+  expect fails BadUnits
+
 test "a dry run counts the labels and prints none"
   given @printer = silent()
   do print_labels(read_lines(export()), dry_run: true)
@@ -1478,10 +1486,18 @@ test "a run prints a label for each line with stock"
 
 The package is of edition `0.5`, and from edition `0.3` on each one is a `test`. The tests check the parser and both kinds of run, on the same export that `main` uses, so a reader can compare their numbers with the program's output. The two runs use `silent`, so they print nothing, and they check what was performed:
 
-```una include="day-to-day/src/labels.una#L72-L86" title="day-to-day/src/labels.una" caption="the tests"
+```una include="day-to-day/src/labels.una#L72-L94" title="day-to-day/src/labels.una" caption="the tests"
 test "a line that does not parse is left out"
   do read_lines(export()).len
   expect result == 3
+
+test "a line without a comma is Malformed"
+  do parse_line("LAMP-01")
+  expect fails Malformed
+
+test "a line whose units are not a number is BadUnits"
+  do parse_line("LAMP-01, two")
+  expect fails BadUnits
 
 test "a dry run counts the labels and prints none"
   given @printer = silent()
@@ -1508,12 +1524,14 @@ The proof and the tests cover different ground. The verifier proves, for every l
 
 `una test .` prints:
 
-```text include="day-to-day/expected/commands/test.txt#L2-L6"
+```text include="day-to-day/expected/commands/test.txt#L2-L8"
 test labels "a line that does not parse is left out" ... ok
+test labels "a line without a comma is Malformed" ... ok
+test labels "a line whose units are not a number is BadUnits" ... ok
 test labels "a dry run counts the labels and prints none" ... ok
 test labels "a run prints a label for each line with stock" ... ok
 
-3 tests: 3 passed, 0 failed
+5 tests: 5 passed, 0 failed
 ```
 
 ## 19.8 Common mistakes
@@ -1799,7 +1817,7 @@ pub print_low(lines: List[Line], limit: Int, dry_run: Bool) -> Int
   0
 ```
 
-```una include="exercises/2/start/src/labels.una#L95-L105" title="exercises/2/start/src/labels.una"
+```una include="exercises/2/start/src/labels.una#L103-L113" title="exercises/2/start/src/labels.una"
 test "a restock run prints the lines below the limit"
   given @printer = silent()
   do print_low(read_lines(export()), limit: 5, dry_run: false)
@@ -1825,12 +1843,12 @@ Replace the body:
 ```diff include="exercises/2/start..exercises/2/answer:src/labels.una" context="1" title="src/labels.una"
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -88,3 +88,3 @@
+@@ -96,3 +96,3 @@
  --- Prints a label for every line with fewer than `limit` units, and gives how many, for a
 ---- restock run. A dry run prints nothing. Exercise 2: write the body.
 +--- restock run. A dry run prints nothing.
  pub print_low(lines: List[Line], limit: Int, dry_run: Bool) -> Int
-@@ -92,3 +92,9 @@
+@@ -100,3 +100,9 @@
  =
 -  0
 +  var printed = 0
@@ -1874,7 +1892,7 @@ handler silent() for Printer
 
 And it adds this test:
 
-```una include="exercises/3/start/src/labels.una#L92-L96" title="exercises/3/start/src/labels.una"
+```una include="exercises/3/start/src/labels.una#L100-L104" title="exercises/3/start/src/labels.una"
 test "a dry run prints the summary, and no label"
   given @printer = silent()
   do print_labels(read_lines(export()), dry_run: true)

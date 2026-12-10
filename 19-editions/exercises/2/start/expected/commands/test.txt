@@ -1,12 +1,14 @@
 $ una test .
 test labels "a line that does not parse is left out" ... ok
+test labels "a line without a comma is Malformed" ... ok
+test labels "a line whose units are not a number is BadUnits" ... ok
 test labels "a dry run counts the labels and prints none" ... ok
 test labels "a run prints a label for each line with stock" ... ok
 test labels "a restock run prints the lines below the limit" ... FAILED
-  src/labels.una:98: expect result == 2
+  src/labels.una:106: expect result == 2
   it is false, with `result` = `0`
 test labels "a restock dry run prints nothing" ... FAILED
-  src/labels.una:104: expect result == 2
+  src/labels.una:112: expect result == 2
   it is false, with `result` = `0`
 
-5 tests: 3 passed, 2 failed
+7 tests: 5 passed, 2 failed
