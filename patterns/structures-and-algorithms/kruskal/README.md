@@ -8,7 +8,7 @@ codes: [U5001]
 
 # Kruskal's minimum spanning tree
 
-The cheapest offers first, a union-find table kept shallow by union by rank and path compression, and a proof that the table is never read outside itself.
+The cheapest offers first, a union-find table kept shallow by union by rank and path compression, and a proof that the table is never written outside itself.
 
 ## The problem
 
@@ -317,7 +317,7 @@ total: 11
 Three things to read in it:
 
 - Every call of `unite` in the loop meets its `requires` because of the `if` just before it, which checks both ends of the cable against the table's length with the predicate `is_site`. `unite` passes the same facts on to `root_of`.
-- Each `set` in `point` writes at a position where `at` has just found an entry, so its precondition holds with no other guard. The loop forgets what it knew of `here` from one turn to the next, and needs nothing more.
+- Each `set` in `point` writes at a position where `at` has just found an entry, so its precondition holds with no other guard. The loop forgets what it knew of `here` from one turn to the next, and needs nothing more. After its first step, `point` reads at positions taken from the table itself, which the verifier cannot bound. Its `None -> stop` arm is what makes such a read safe: with the `if link.above < 0` before it, a walk that meets an entry outside the table ends there, as the guard in `root_of` ends a search. On a table this code builds, that arm never runs.
 - A cable that names a site that does not exist is skipped by the `if` before it touches the table, as the third test shows.
 - The last three tests read the table the run leaves, in `links`: a line of eight sites, joined from either end, stays one step deep, and a later search points the sites it passes at their top.
 
@@ -339,7 +339,8 @@ test network "the same line, each cable named from its new site, stays one step 
 
 | Claim | Status | How |
 | --- | --- | --- |
-| The table is never read or written outside itself | proven | The `requires` and `ensures` of `root_of`, the `requires` of `unite`, and the precondition of `set` in `point`. |
+| Every write of the table, and every read in `root_of`, is inside it | proven | The `requires` and `ensures` of `root_of`, the `requires` of `unite`, and the precondition of `set` in `point`. |
+| A walk of `point` that meets an entry outside the table stops there | by construction | `at` answers `None` outside a list, and the `None` arm of `point` stops; an entry below 0 stops the walk before it is read. The positions `point` reads after its first step come from the table, and no contract bounds them. |
 | The table keeps one entry per site | proven | The `ensures` of `point` and `unite`: `set` keeps a list's length. |
 | The loop over the offers ends, and so does each walk | by construction | Each takes at most one turn per offer or per site, fixed before it starts. |
 | The cables chosen form no loop | by construction | A cable is kept only when its two sites have different tops, and then the two groups become one. |
@@ -393,7 +394,7 @@ Trust the table, and drop the half of the check that keeps it inside itself, and
 
 ## What it replaces elsewhere
 
-Kruskal's method with a union-find table is written the same way in most languages, with the edges sorted first. The table is trusted: an entry that points outside it is an exception or a read of the wrong memory. Here the table cannot be trusted by the verifier, so the code says what it does when an entry is wrong, and the verifier proves every other access. Sorting the offers by a priority queue keeps them in the order of their cost, and among equal costs in the order they were offered.
+Kruskal's method with a union-find table is written the same way in most languages, with the edges sorted first. The table is trusted: an entry that points outside it is an exception or a read of the wrong memory. Here every write is proven inside the table, and an entry read from the table itself, which the verifier cannot see, is checked where it is read: by the guard in `root_of`, and by the `None` arm of the walk in `point`. Sorting the offers by a priority queue keeps them in the order of their cost, and among equal costs in the order they were offered.
 
 ## Limits
 
