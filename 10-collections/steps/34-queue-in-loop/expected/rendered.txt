@@ -1,0 +1,17 @@
+[U5002] Error: postcondition of `arrived` could not be proven (the loop forgets every fact about `line` but the refinements of its type, so the counterexample sets `line` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
+    ╭─[ src/counter.una:24:11 ]
+    │
+ 24 │   ensures result.len == pickups.len
+    │           ────────────┬────────────
+    │                       ╰────────────── postcondition of `arrived` could not be proven (the loop forgets every fact about `line` but the refinements of its type, so the counterexample sets `line` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
+    │                       │
+    │                       ╰────────────── ensures clause
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.len == pickups.len` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-f424ee4433ec (postcondition) is unknown: result.len == pickups.len
+    │
+    │ Note 2: run `una explain U5002` for an explanation
+────╯

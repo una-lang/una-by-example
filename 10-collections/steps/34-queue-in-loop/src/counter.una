@@ -1,0 +1,53 @@
+module counter
+
+import std.collections (HashMap, PriorityQueue, Queue, Set, empty_hash_map, empty_queue, empty_set,
+  highest_first, to_queue
+)
+
+--- A customer at the pickup counter: the order, the SKU it collects, and how many minutes
+--- the customer has waited.
+kind Pickup
+  order: Int
+  sku: Text
+  waited: Int
+
+--- The SKUs out of stock, with `sku` among them.
+out_with(out: Set[Text], sku: Text) -> Set[Text]
+  ensures result.has(item: sku)
+=
+  var marked = out
+  edit marked.add(item: sku)
+  marked
+
+--- The line at the counter, built by a loop, in the order the customers arrived.
+arrived(pickups: List[Pickup]) -> Queue[Pickup]
+  ensures result.len == pickups.len
+=
+  var line: Queue[Pickup] = empty_queue()
+  for pickup in pickups
+    edit line.push(item: pickup)
+  line
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const lamp = Pickup(order: 1041, sku: "LAMP-01", waited: 4)
+  const rug = Pickup(order: 1042, sku: "RUG-07", waited: 9)
+  const second_lamp = Pickup(order: 1043, sku: "LAMP-01", waited: 2)
+  const vase = Pickup(order: 1044, sku: "VASE-03", waited: 15)
+  var line = [lamp, rug, second_lamp, vase].to_queue()
+  const out = out_with(out_with(empty_set(), sku: "RUG-07"), sku: "VASE-03")
+  var callbacks: PriorityQueue[Int, Int] = highest_first()
+  var handed: HashMap[Text, Int] = empty_hash_map()
+  for turn in 1..line.len
+    const next = edit line.pop()
+    when next
+      is Some(pickup) ->
+        if out.has(item: pickup.sku)
+          edit callbacks.push(item: pickup.order, priority: pickup.waited)
+        else
+          edit handed.update(key: pickup.sku, initial: 0, change: fn(units) -> units + 1)
+      is None -> unit
+  @console.print("handed over: {handed}")
+  @console.print("call back first: {callbacks.items()}")
+  @console.print("still in line: {line.len}")

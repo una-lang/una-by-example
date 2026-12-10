@@ -2,7 +2,7 @@
 learn: "10"
 title: Collections
 editions: ["0.5"]
-codes: [U0007, U0101, U1001, U2001, U2007, U2010, U2011, U2020, U2025, U3001, U3003, U3007, U3009]
+codes: [U0007, U0101, U1001, U2001, U2007, U2010, U2011, U2020, U2025, U3001, U3003, U3007, U3009, U5002]
 time: 90
 builds: A daily sales report that reads order lines from JSON, groups them by category and sums them up
 prerequisites: ["4", "5", "6", "7", "8", "9"]
@@ -1837,7 +1837,7 @@ The names between the parentheses are of two sorts: the types you write, such as
    │ Note: run `una explain U1001` for an explanation
 ```
 
-The message says that `Stack` is in none of the places a name can come from: the module, its imports, the prelude. The same error follows for `empty_stack` and for each name of the module the code uses. The fix is the import line. A module that imports no name of `std.collections` may declare a kind of its own called `Queue` or `Set`; one that imports the name and declares it too gets U1002, as for any import.
+The message says that `Stack` is in none of the places a name can come from: the module, its imports, the prelude. The same error follows for `empty_stack` and for each name of the module the code uses. The fix is the import line. A module that does not import `Queue` may declare a `Queue` of its own; one that imports the name and declares it too gets U1002, as for any import.
 
 ### Stacks and queues
 
@@ -2266,7 +2266,7 @@ Every collection of the module is a value, as a list and a map are. A name that 
 
 #### Nothing aborts, and absence is `None`
 
-No operation of a stack, a queue, a set, a hash map or a priority queue stops the program. A read or a removal on an empty collection gives `None`, `remove` of an item that is not there changes nothing, and `get` of a missing key gives `None`.
+An operation of a stack, a queue, a set, a hash map or a priority queue stops the program only when memory runs out, or, for a hash map or a hash set, when the host gives the run no random bytes for its hash key. `update` fails when its `change` fails, and the map then keeps its value from before the call. A read or a removal on an empty collection gives `None`, `remove` of an item that is not there changes nothing, and `get` of a missing key gives `None`.
 
 #### Equality
 
@@ -2302,18 +2302,61 @@ A set's item and a priority queue's priority need an order, `Ord`, as a map's ke
 
 #### What the verifier knows
 
-A contract may use `len` of every collection of the module, `has` of a set, a hash set and a hash map, and `size` of a bit set; it cannot use their other methods. After each call the verifier knows the call's contract: a `push` adds 1 to `len`, an `add` of `x` makes `has(item: x)` true, a `pop` of an empty collection gives `None`. That is how it proves `out_with`. A loop that updates a collection keeps no fact about it after the loop, so a promise about a collection built in a loop needs a function whose contract states one step, called in the loop, or a conversion such as `to_queue`, whose contract gives the length. The rules that keep labeled data from leaking through these collections are enforced by the checker and covered by its tests; the formal model of the language does not cover the collections yet.
+A contract may use `len` of every collection of the module, `has` of a set, a hash set, a hash map and a bit set, and `size` of a bit set; it cannot use their other methods. After each call the verifier knows the call's contract: a `push` adds 1 to `len`, an `add` of `x` makes `has(item: x)` true, a `pop` of an empty collection gives `None`. That is how it proves `out_with`.
+
+A loop is different. After a loop that updates a collection, the verifier keeps no fact about it but the refinements of its declared type. Build the pickup line with a loop, and promise its length:
+
+```diff include="steps/29-pickup-counter..steps/34-queue-in-loop:src/counter.una" title="src/counter.una"
+--- a/src/counter.una
++++ b/src/counter.una
+@@ -1,7 +1,7 @@
+ module counter
+ 
+-import std.collections (HashMap, PriorityQueue, Set, empty_hash_map, empty_set, highest_first,
+-  to_queue
++import std.collections (HashMap, PriorityQueue, Queue, Set, empty_hash_map, empty_queue, empty_set,
++  highest_first, to_queue
+ )
+ 
+ --- A customer at the pickup counter: the order, the SKU it collects, and how many minutes
+@@ -18,6 +18,15 @@
+   var marked = out
+   edit marked.add(item: sku)
+   marked
++
++--- The line at the counter, built by a loop, in the order the customers arrived.
++arrived(pickups: List[Pickup]) -> Queue[Pickup]
++  ensures result.len == pickups.len
++=
++  var line: Queue[Pickup] = empty_queue()
++  for pickup in pickups
++    edit line.push(item: pickup)
++  line
+ 
+ pub main() -> Unit
+   uses @console: Console[print]
+```
+
+```text include="steps/34-queue-in-loop/expected/rendered.txt#L1-L5"
+[U5002] Error: postcondition of `arrived` could not be proven (the loop forgets every fact about `line` but the refinements of its type, so the counterexample sets `line` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
+    ╭─[ src/counter.una:24:11 ]
+    │
+ 24 │   ensures result.len == pickups.len
+    │           ────────────┬────────────
+```
+
+The message says that the loop forgets every fact about `line`, so the verifier cannot prove the length, and the obligation is unknown, which is an error. Its advice, a helper with an `edit` parameter whose `ensures` states one step, does not help in una 0.5.5: the helper's promise is proven at each call, and still forgotten after the loop. Two forms do work. A conversion whose contract gives the promise, such as `to_queue`, whose result has the list's length, as the pickup counter uses. Or a refined type, such as a queue whose length is at most a capacity, which the [backpressure pattern](/patterns/distributed/backpressure/) uses: its refinement holds after the loop, since it is part of the type. The rules that keep labeled data from leaking through these collections are enforced by the checker and covered by its tests; the formal model of the language does not cover the collections yet.
 
 #### What each operation costs
 
 | Collection | Each update and lookup |
 | --- | --- |
-| `Stack`, `Queue` | O(1); a push may grow the buffer, so O(1) on average over many pushes |
+| `Stack`, `Queue` | O(1) amortized: a push may grow the buffer, so it is O(1) on average over many pushes |
 | `Set` | O(log n) for `add`, `remove` and `has`; O(n + m) for `union`, `intersection`, `difference` and `is_subset` |
-| `HashMap`, `HashSet` | O(size of the key) expected, for any keys chosen by someone who does not know the table's random hash key |
-| `PriorityQueue` | O(log n) comparisons for `push` and `pop`, O(1) for `peek` |
+| `HashMap`, `HashSet` | O(size of the key) expected, and amortized for updates, for any keys chosen by someone who does not know the table's random hash key |
+| `PriorityQueue` | O(log n) comparisons for `push` and `pop`, amortized, and O(1) for `peek` |
 
-`items()`, `keys()`, `values()` and `entries()` build a list, in O(n).
+These costs hold when no other name holds the collection. When one does, as `before` holds `trays` in [A collection is a value](#a-collection-is-a-value), the update first copies the collection, in O(n). `items()` of a stack, a queue or a set, and `keys()`, `values()` and `entries()`, build a list in O(n); `items()` of a priority queue costs O(n log n) comparisons, since it lists the items in the order of the pops.
 
 ### Which collection to use
 
@@ -3293,14 +3336,14 @@ What you review: every new `uses` line, each `None` arm and each clause after a 
 ### Recap
 
 :::recap
-- A list holds values of one type, from position 0. `append` and `sort` give back new lists; `at` and `first` read one element, as an `Option`.
-- `for x in xs` runs its body once per element, in order, and zero times for an empty list.
+- A list holds values of one type, from position 0; `at` and `first` give an `Option`.
+- `for x in xs` runs its body once per element, in order.
 - A function type, `fn(Int) -> Int`, lets you pass a function by its name or as a lambda, `fn(x) -> …`, whose types come from where it is passed.
 - A function type without `uses` or `fails` is pure; a lambda may fail only for a parameter whose function declares `fails of` it.
 - Use `map`, `filter`, `fold` and `first_where` for one-expression steps, and `for` for longer ones.
 - Group with a map: `get` and `or_else`, then `edit m.set(...)`. A map lists its keys in order, and its keys need an order.
 - Parse JSON with a clause or `attempt`, read it with `when` and `get`, and write it with `to_json`.
-- Import a stack, queue, set, hash map or priority queue from `std.collections` when the data has that shape, and update it with `edit`.
+- Import a stack, queue, set, hash map or priority queue from `std.collections`.
 :::
 
 ### Reference
@@ -3308,6 +3351,6 @@ What you review: every new `uses` line, each `None` arm and each clause after a 
 :::reference
 - Construct pages: [functions and lambdas](/docs/language/functions/), [`for`](/docs/language/control-flow/for/), [`var` (`let edit` before edition `0.5`) and `edit` parameters](/docs/language/control-flow/let-edit/), [`when`](/docs/language/control-flow/when/), [`if error` and `if none`](/docs/language/errors/if-error/), [`test`](/docs/language/examples/test/)
 - Standard library: [the prelude](/docs/std/) (`List`, `Option`, `append`, `set`, `at`, `first`, `is_empty`, `first_where`, `contains`, `sum`, `sort`, `map`, `filter`, `fold`, `or_else`, `min`, `max`), [maps](/docs/std/maps/) (`Map`, `Entry`, `empty_map`, `update`), [the built-in methods](/docs/std/builtin/) (`push`, `pop`, `peek`, `add`, `has`, `update`, `pop_ranked` and the other methods of `std.collections`), [text](/docs/std/text/) (`join`), [JSON](/docs/std/json/) (`Json`, `JsonError`, `parse_json`, `to_json`, `quote_json`)
-- Diagnostics: [U0007](/docs/errors/U0007/), [U0101](/docs/errors/U0101/), [U1001](/docs/errors/U1001/), [U2001](/docs/errors/U2001/), [U2007](/docs/errors/U2007/), [U2010](/docs/errors/U2010/), [U2011](/docs/errors/U2011/), [U2020](/docs/errors/U2020/), [U2025](/docs/errors/U2025/), [U3001](/docs/errors/U3001/), [U3003](/docs/errors/U3003/), [U3007](/docs/errors/U3007/), [U3009](/docs/errors/U3009/)
+- Diagnostics: [U0007](/docs/errors/U0007/), [U0101](/docs/errors/U0101/), [U1001](/docs/errors/U1001/), [U2001](/docs/errors/U2001/), [U2007](/docs/errors/U2007/), [U2010](/docs/errors/U2010/), [U2011](/docs/errors/U2011/), [U2020](/docs/errors/U2020/), [U2025](/docs/errors/U2025/), [U3001](/docs/errors/U3001/), [U3003](/docs/errors/U3003/), [U3007](/docs/errors/U3007/), [U3009](/docs/errors/U3009/), [U5002](/docs/errors/U5002/)
 - Specification: [functions and contracts](/docs/spec/04-functions-and-contracts/) (lambdas), [the standard library](/docs/spec/14-standard-library/), [the memory model](/docs/spec/17-memory-model/) (`for`, `var`, `set`), [constraints on generics](/docs/spec/20-constraints-on-generics/), [maps](/docs/spec/21-maps/) (`update`), [JSON](/docs/spec/23-json/), [collections](/docs/spec/28-collections/)
 :::
