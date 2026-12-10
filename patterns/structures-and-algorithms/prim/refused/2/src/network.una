@@ -67,9 +67,10 @@ push_outward(edit waiting: PriorityQueue[Cable, Nat], grouped: Incidence, reache
           edit waiting.push(item: offer, priority: offer.cost)
       is None -> unit
 
---- Lays `cable` to `site`, a site the tree has not reached yet, so the tree gains one cable
---- and one site.
+--- Lays `cable` to `site`, the end of the cable that the tree has not reached yet, so the tree
+--- gains one cable and one site.
 lay(edit reached: BitSet, edit cables: List[Cable], cable: Cable, site: Int) -> Unit
+  requires site == cable.one_end or site == cable.other_end
   requires is_site(site, count: reached.size) and not reached.has(item: site)
   ensures reached.len == old(reached).len + 1
   ensures cables.len == old(cables).len + 1

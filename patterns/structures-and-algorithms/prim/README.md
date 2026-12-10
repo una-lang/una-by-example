@@ -18,7 +18,7 @@ A rural network must join a depot, a school, a clinic, a farm and a mill. Contra
 
 A minimum spanning tree is the set of edges that joins every node of a weighted graph at the least total weight, with no loop. Prim's method grows one tree from a start node. It keeps the edges that lead out of the tree in a priority queue, takes the cheapest, and, when its far end is not in the tree yet, adds that node and puts the node's own edges on the queue. An edge whose far end has joined the tree since it was queued is stale: it would close a loop. This entry leaves stale edges in the queue and skips them when they come out, which is called lazy deletion. The other way, a queue that can lower the priority of a node it holds, needs an indexed heap, which `std.collections` does not have.
 
-[Kruskal's method](/patterns/structures-and-algorithms/kruskal/) answers the same question on the same network, and finds the same total, 11. It takes the offers from the cheapest up, wherever they are, and merges groups of sites. Prim's method grows one connected tree, so a cable is kept by asking whether one site is in the tree, a bit of a `BitSet`, instead of comparing the tops of two groups in a union-find table. Reach for Prim's method when the network is given site by site, when the tree must stay connected while it grows, or when the network is dense: with a plain table of the cheapest cable to each site, instead of a queue, Prim's method takes O(V²) steps, which beats any method that orders all E offers once E is near V². Reach for Kruskal's method when the offers come as one list, or when a forest of separate trees is an acceptable answer.
+[Kruskal's method](/patterns/structures-and-algorithms/kruskal/) answers the same question on the same network, and finds the same total, 11. It takes the offers from the cheapest up, wherever they are, and merges groups of sites. Prim's method grows one connected tree, so a cable is kept by asking whether one site is in the tree, a bit of a `BitSet`, instead of comparing the tops of two groups in a union-find table. Reach for Prim's method when the network is given site by site, when the tree must stay connected while it grows, or when the network is dense: with a plain table of the cheapest cable to each site, instead of a queue, Prim's method takes O(V²) steps, which beats any method that sorts all E offers by comparison once E is near V². Reach for Kruskal's method when the offers come as one list, or when a forest of separate trees is an acceptable answer.
 
 The run of this entry grows the tree from the depot. The four cables laid are numbered in the order they were laid; the cable of cost 4 comes out of the queue after the school has joined, and is skipped:
 
@@ -46,16 +46,17 @@ The cost, for V sites and E offers:
 - Each site joins once, and its offers are read once then: O(V + E) in all. Each test and each addition of a site to the `BitSet` is O(1).
 - In all, the run takes O(V + E log E) time. The grouping takes O(V + E) space, the queue at most E entries and the bit set V bits: O(V + E).
 
-With a binary heap, Prim's method and Kruskal's method share the bound O(E log E). Prim's method pulls ahead on dense networks only in the forms that leave the binary heap out, as said above, or that replace it with a Fibonacci heap, O(E + V log V).
+With a binary heap, Prim's method and Kruskal's method, with union by rank and path compression as on its entry, share the bound O(E log E). Prim's method pulls ahead on dense networks only in the forms that leave the binary heap out, as said above, or that replace it with a Fibonacci heap, O(E + V log V).
 
 ## Una's form
 
 Three things carry the method: a `PriorityQueue` of `std.collections`, made with `lowest_first()`, for the cables that lead out of the tree; a `BitSet` for the sites the tree has reached; and a function whose contract states what laying one cable does:
 
 ```una include="program/src/network.una#lay"
---- Lays `cable` to `site`, a site the tree has not reached yet, so the tree gains one cable
---- and one site.
+--- Lays `cable` to `site`, the end of the cable that the tree has not reached yet, so the tree
+--- gains one cable and one site.
 lay(edit reached: BitSet, edit cables: List[Cable], cable: Cable, site: Int) -> Unit
+  requires site == cable.one_end or site == cable.other_end
   requires is_site(site, count: reached.size) and not reached.has(item: site)
   ensures reached.len == old(reached).len + 1
   ensures cables.len == old(cables).len + 1
@@ -64,7 +65,7 @@ lay(edit reached: BitSet, edit cables: List[Cable], cable: Cable, site: Int) -> 
   cables = cables.append(item: cable)
 ```
 
-A contract can name the members of a `BitSet`, with `has`, and the number of them, with `len`. So the `requires` can say "a site the tree has not reached", and the verifier proves the `ensures` from the contract of `add`: adding a site that is not a member makes the set one larger. Elsewhere this rule lives in a comment beside a `visited` array. Here every call of `lay` must show that its site is new, and a call that cannot is refused, as the first `refused` package below shows.
+A contract can name the members of a `BitSet`, with `has`, and the number of them, with `len`. So the `requires` can say "an end of this cable, at a site the tree has not reached", and the verifier proves the `ensures` from the contract of `add`: adding a site that is not a member makes the set one larger. Elsewhere this rule lives in a comment beside a `visited` array. Here every call of `lay` must show that its site is new, and a call that cannot is refused, as the first `refused` package below shows.
 
 A site that cannot be joined is a declared failure, `Gap`, not a forest returned as if it were a tree. [Contracts](/learn/contracts/), [failure](/learn/failure/), [loops](/learn/loops/) and [collections](/learn/collections/) teach the parts.
 
@@ -140,9 +141,10 @@ push_outward(edit waiting: PriorityQueue[Cable, Nat], grouped: Incidence, reache
           edit waiting.push(item: offer, priority: offer.cost)
       is None -> unit
 
---- Lays `cable` to `site`, a site the tree has not reached yet, so the tree gains one cable
---- and one site.
+--- Lays `cable` to `site`, the end of the cable that the tree has not reached yet, so the tree
+--- gains one cable and one site.
 lay(edit reached: BitSet, edit cables: List[Cable], cable: Cable, site: Int) -> Unit
+  requires site == cable.one_end or site == cable.other_end
   requires is_site(site, count: reached.size) and not reached.has(item: site)
   ensures reached.len == old(reached).len + 1
   ensures cables.len == old(cables).len + 1
@@ -254,11 +256,12 @@ total: 11
 
 Kruskal's method, on the same offers, prints the same four cables in the order of their cost, 1, 2, 3, 5, and the same total, 11.
 
-Four things to read in it:
+Five things to read in it:
 
-- The `if` before `lay` asks two questions of the far end of a cable: whether it is a site, and whether the tree lacks it. The second is the lazy deletion. It is also exactly what `lay` requires, so a stale entry cannot be laid by mistake.
+- The `if` before `lay` asks two questions of the far end of a cable: whether it is a site, and whether the tree lacks it. The second is the lazy deletion. Together with the `const far` above it, which picks an end of the cable, it is exactly what `lay` requires, so a stale entry cannot be laid by mistake, and no site but an end of the cable can be recorded for it.
 - `push_outward` reads the bounds of a site's offers with `or_else(default: 0)`. The verifier does not know how many entries `starts` has once the loops that build it are over, so a read that finds nothing gives the empty range 0 to 0, and a site with no offers queues nothing. The value 0 is never mistaken for a position, since the range is empty.
 - After the loop, `cheapest` compares the number of cables with the number of sites. The loop forgets what it learned about `cables`, so this check is what proves the `ensures`, and it is also where a network that cannot be joined becomes `Disconnected`.
+- `main` names the two ends of each cable with `or_else(default: "?")`, since `at` gives an `Option` and the verifier does not know the ends are inside the list of sites. They are, because `incidence` reported every offer that names a site outside it, so the `?` is never printed.
 - The reached sites, the cables and their cost are three bindings, not one record. Each is updated in place, as the only holder of its value.
 
 `una test .` prints:
@@ -280,7 +283,7 @@ test network "a cable to a site that does not exist is reported" ... ok
 
 | Claim | Status | How |
 | --- | --- | --- |
-| Each cable laid brings into the tree a site it had not reached | proven | The `requires` of `lay`, met at its one call by the `if` before it, and its `ensures`, which the contract of `add` on a `BitSet` gives only for a site that is not a member. |
+| Each cable laid brings into the tree a site it had not reached | proven | The two `requires` of `lay`: the site is an end of the cable, and the tree lacks it. The `const` and the `if` before its one call meet them, and its `ensures` follows from the contract of `add` on a `BitSet`, which grows the set only for a site that is not a member. |
 | A tree is given back only with one cable fewer than there are sites | proven | The `ensures` of `cheapest`, through the check after the loop. |
 | No site outside the network is added to the tree | proven | The precondition of `add`, through the `is_site` test in the loop and the `requires` of `cheapest` on `start`. |
 | Each cable laid touches the tree | by construction | An offer is queued only from a site the tree has reached, and sites never leave the tree. |
@@ -296,7 +299,7 @@ Forget the lazy deletion, and lay every cable that comes out of the queue whose 
 ```diff include="program..refused/1:src/network.una"
 --- a/src/network.una
 +++ b/src/network.una
-@@ -97,7 +97,7 @@
+@@ -98,7 +98,7 @@
      when next
        is Some(cable) ->
          const far = if reached.has(item: cable.one_end) then cable.other_end else cable.one_end
@@ -311,13 +314,13 @@ Forget the lazy deletion, and lay every cable that comes out of the queue whose 
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: precondition `is_site(far, reached.size) and not reached.has(item: far)` of this call is refuted
-     ╭─[ src/network.una:101:11 ]
+     ╭─[ src/network.una:102:11 ]
      │
-  73 │   requires is_site(site, count: reached.size) and not reached.has(item: site)
+  74 │   requires is_site(site, count: reached.size) and not reached.has(item: site)
      │            ─────────────────────────────────┬────────────────────────────────
      │                                             ╰────────────────────────────────── requires clause
      │
- 101 │           lay(edit reached, edit cables, cable, site: far)
+ 102 │           lay(edit reached, edit cables, cable, site: far)
      │           ────────────────────────┬───────────────────────
      │                                   ╰───────────────────────── precondition `is_site(far, reached.size) and not reached.has(item: far)` of this call is refuted
      │
@@ -338,7 +341,7 @@ Trust the loop to have joined every site, and drop the check after it, and the p
 ```diff include="program..refused/2:src/network.una"
 --- a/src/network.una
 +++ b/src/network.una
-@@ -102,8 +102,6 @@
+@@ -103,8 +103,6 @@
            cost = cost + cable.cost
            push_outward(edit waiting, grouped, reached, site: far)
        is None -> unit
@@ -353,9 +356,9 @@ Trust the loop to have joined every site, and drop the check after it, and the p
 
 ```text include="refused/2/expected/rendered.txt"
 [U5002] Error: postcondition of `cheapest` could not be proven (the loop forgets every fact about the list `cables` and `cost` but the refinements of their types, and the length of `cables` when the loop only `set`s its elements, so the counterexample sets `cables` and `cost` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
-    ╭─[ src/network.una:84:11 ]
+    ╭─[ src/network.una:85:11 ]
     │
- 84 │   ensures result.cables.len + 1 == sites.len
+ 85 │   ensures result.cables.len + 1 == sites.len
     │           ─────────────────┬────────────────
     │                            ╰────────────────── postcondition of `cheapest` could not be proven (the loop forgets every fact about the list `cables` and `cost` but the refinements of their types, and the length of `cables` when the loop only `set`s its elements, so the counterexample sets `cables` and `cost` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
     │                            │

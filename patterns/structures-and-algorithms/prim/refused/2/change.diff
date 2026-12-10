@@ -1,6 +1,6 @@
 --- a/src/network.una
 +++ b/src/network.una
-@@ -102,8 +102,6 @@
+@@ -103,8 +103,6 @@
            cost = cost + cable.cost
            push_outward(edit waiting, grouped, reached, site: far)
        is None -> unit

@@ -1,11 +1,11 @@
 [U5001] Error: precondition `is_site(far, reached.size) and not reached.has(item: far)` of this call is refuted
-     ╭─[ src/network.una:101:11 ]
+     ╭─[ src/network.una:102:11 ]
      │
-  73 │   requires is_site(site, count: reached.size) and not reached.has(item: site)
+  74 │   requires is_site(site, count: reached.size) and not reached.has(item: site)
      │            ─────────────────────────────────┬────────────────────────────────
      │                                             ╰────────────────────────────────── requires clause
      │
- 101 │           lay(edit reached, edit cables, cable, site: far)
+ 102 │           lay(edit reached, edit cables, cable, site: far)
      │           ────────────────────────┬───────────────────────
      │                                   ╰───────────────────────── precondition `is_site(far, reached.size) and not reached.has(item: far)` of this call is refuted
      │

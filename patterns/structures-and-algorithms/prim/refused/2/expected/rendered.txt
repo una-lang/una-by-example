@@ -1,7 +1,7 @@
 [U5002] Error: postcondition of `cheapest` could not be proven (the loop forgets every fact about the list `cables` and `cost` but the refinements of their types, and the length of `cables` when the loop only `set`s its elements, so the counterexample sets `cables` and `cost` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
-    ╭─[ src/network.una:84:11 ]
+    ╭─[ src/network.una:85:11 ]
     │
- 84 │   ensures result.cables.len + 1 == sites.len
+ 85 │   ensures result.cables.len + 1 == sites.len
     │           ─────────────────┬────────────────
     │                            ╰────────────────── postcondition of `cheapest` could not be proven (the loop forgets every fact about the list `cables` and `cost` but the refinements of their types, and the length of `cables` when the loop only `set`s its elements, so the counterexample sets `cables` and `cost` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
     │                            │

@@ -1,6 +1,6 @@
 --- a/src/network.una
 +++ b/src/network.una
-@@ -97,7 +97,7 @@
+@@ -98,7 +98,7 @@
      when next
        is Some(cable) ->
          const far = if reached.has(item: cable.one_end) then cable.other_end else cable.one_end
