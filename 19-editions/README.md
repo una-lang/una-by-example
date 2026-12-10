@@ -71,7 +71,7 @@ Each package names its edition in its manifest, and a release checks each packag
 
 Each example of this chapter is a package, made as [chapter 2](/learn/numbers/#each-step-is-a-package) explains, and the chapter's download, `19-editions.tar.gz`, holds them all.
 
-The chapter's own program, the label printer of [section 19.6](#s19-6), is on edition `0.5`. Most steps keep an older edition on purpose, since that edition is what they show, and una 0.5.5 checks each of them by the rules of the edition it names, with the results printed here. An older edition in a step is there to be shown, not advised: write new code in `0.5`, the newest edition. Editions `0.1` and `0.2` are planned to retire: an accepted decision, ADR 0140, removes them from a later release, which will refuse a package that names them. Until that release, `una` serves both with their promise. Editions `0.3` and `0.4` are planned to retire too, after they become stable ([Stable editions and previews](#stable-editions-and-previews)).
+The chapter's own program, the label printer of [section 19.6](#s19-6), is on edition `0.5`. Most steps keep an older edition on purpose, since that edition is what they show, and una 0.5.5 checks each of them by the rules of the edition it names, with the results printed here. An older edition in a step is there to be shown, not advised: write new code in `0.5`, the newest edition. Editions `0.1` and `0.2` are planned to retire: an accepted decision removes them from a later release, which will refuse a package that names them. Until that release, `una` serves both with their promise. Editions `0.3` and `0.4` are planned to retire too, after they become stable ([Stable editions and previews](#stable-editions-and-previews)).
 
 ### Why a language needs editions
 
@@ -204,7 +204,7 @@ A package has no default edition: its manifest must state one.
 
 #### A single file
 
-A single `.una` file checked on its own, outside a package, as in `una check shelf.una`, has no manifest. It has edition `0.1`; ADR 0140 plans edition `0.5` for it once `0.1` retires.
+A single `.una` file checked on its own, outside a package, as in `una check shelf.una`, has no manifest. It has edition `0.1`; an accepted decision plans edition `0.5` for it once `0.1` retires.
 
 ### A stock list in edition `0.1`
 
@@ -263,9 +263,9 @@ An edition is either **stable** or a **preview**:
 | `0.4` | Preview | It may change in a later release, never in silence: a construct that changes or leaves gives a diagnostic; described in `ita.una` ([section 19.5](#s19-5)) |
 | `0.5` | Preview | The same terms as `0.4`; also described in `ita.una`, and the edition of this chapter's program |
 
-A package on a stable edition keeps its meaning in every release that serves the edition. For `0.1` and `0.2`, that is every release before the one that retires them (ADR 0140). After it, such a package moves to a later edition, or stays with an older release, which gets no more fixes.
+A package on a stable edition keeps its meaning in every release that serves the edition. For `0.1` and `0.2`, that is every release before the one that retires them. After it, such a package moves to a later edition, or stays with an older release, which gets no more fixes. The way off `0.2` is the road of this chapter: name `0.3` and run `una fix .` ([section 19.4](#s19-4)), then `una migrate .` and the edition line `0.5`, with `una fix .` again ([section 19.5](#s19-5)).
 
-The three previews have a plan of their own. Editions `0.3`, `0.4` and `0.5` are planned to become stable together, at the end of February 2027 at the earliest. The date depends on four weeks with no change to these editions: a later change moves it. This is a plan, not a release fact, so `una --version` stays the record of which editions are stable. After that, `0.3` and `0.4` are planned to retire as well, by a plan still to be published, with its date and a way to move a package forward. `0.5` has every construct of `0.3` and `0.4`, so write new code in `0.5`.
+The three previews have a plan of their own. Editions `0.3`, `0.4` and `0.5` are planned to become stable together, at the end of February 2027 at the earliest. The date depends on four weeks with no change to these editions: a later change moves it, and a security fix always comes before the date. This is a plan, not a release fact, so `una --version` stays the record of which editions are stable. After that, `0.3` and `0.4` are planned to retire as well, by a plan still to be published, with its date and a way to move a package forward. `0.5` has every construct of `0.3` and `0.4`, so write new code in `0.5`.
 
 #### One number for a release and its edition
 
@@ -939,12 +939,12 @@ The table sums up which edition a package should name:
 
 | Your package… | Edition |
 | --- | --- |
-| Is stable code that you do not want to touch | Keep its edition: every release that lists it in `una --version` serves it |
-| Uses loops, maps or `together`, and should stay on a stable edition | `0.2`, until its planned retirement (ADR 0140) |
+| Is on `0.1` or `0.2`, and is code you do not want to touch | Keep its edition until its planned retirement |
+| Uses loops, maps or `together`, and should stay on a stable edition | `0.2`, until its planned retirement |
 | Needs a condition on an operation, a locked contract, a boundary, a narrowed rebinding or units | `0.5`, the newest preview, which has every rule of `0.3` |
 | Needs another package, or the constructs of long-running programs | `0.5`, with `ita.una` ([section 19.5](#s19-5)) |
 | Is on `0.3` or `0.4` | Move it to `0.5`: both are planned to retire after the previews become stable |
-| Is new | `0.5`, the newest edition: `0.1` and `0.2` are planned to retire (ADR 0140), and so are `0.3` and `0.4` |
+| Is new | `0.5`, the newest edition: `0.1` and `0.2` are planned to retire, and so are `0.3` and `0.4` |
 :::
 
 ### Check yourself: a parameter named `take`, moved
@@ -1006,7 +1006,7 @@ Edition `0.4` is the edition of release 0.4.0, and a preview, as `0.3` is ([sect
 
 Up to edition `0.3`, a package's settings live in `una.toml` and its solver pin in `verification.lock`. From edition `0.4`, they live in two files written in Una's own syntax: `ita.una`, the **manifest**, the file that names the package and its settings, and `ita.lock`, the **lock**, the file that pins what the package was checked with. Think of a library card and the stamp on a returned book: the card says who you are and what you may borrow, and the stamp records exactly what you took, so that no one has to remember it.
 
-Edition `0.4` also adds the constructs of long-running programs and of tasks and time, and lets a package use other packages, its **dependencies**: in this release, packages in directories of its own, since no public registry is served yet. This section shows the move itself; [The constructs of edition `0.4`](#the-constructs-of-edition-04) lists the new constructs, each with the page that teaches it.
+Edition `0.4` also adds the constructs of long-running programs and of tasks and time, and lets a package use other packages, its **dependencies**: in this release, packages in directories of its own, since no public registry is served yet. This section shows the move itself; [The constructs of edition `0.4`](#the-constructs-of-edition-04) lists the new constructs, each with its page.
 
 ### Why the manifest moves to `ita.una`
 
@@ -1158,7 +1158,7 @@ The package is still checked in edition `0.4`, so the rest of its diagnostics sh
 edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 10 sites)
 ```
 
-A package of a preview may use every construct of its edition and of the previews before it, so a package of `0.5` uses the ledger of `0.4` too. Edition `0.4` has eighteen entries, each with the page that teaches it:
+A package of a preview may use every construct of its edition and of the previews before it, so a package of `0.5` may use the ledger of `0.4` too. Edition `0.4` has eighteen entries, each with its page:
 
 | Construct | What it is | Page |
 | --- | --- | --- |
@@ -1179,7 +1179,7 @@ A package of a preview may use every construct of its edition and of the preview
 | `ita.lock` | The lock, which pins what the package was checked with; only `una` writes it | [`ita.lock`](/docs/configure/ita/lock/) |
 | `needs` | A section of `ita.una` that names the packages a package uses, its dependencies | [`needs`](/docs/configure/ita/path-dependencies/) |
 | `HttpServer` | The capability of a program that answers HTTP requests itself, from `std.host` | [`HttpServer`](/docs/std/host/HttpServer/) |
-| `serve` | A section of `ita.una` that makes a package an HTTP server whose requests the host reads, and the grant of the address it listens on | [`serve`](/docs/configure/ita/serve/) |
+| `serve` | A section of `ita.una` that makes a package an HTTP server whose requests the host reads, served on the addresses its `serve:` grants open | [`serve`](/docs/configure/ita/serve/) |
 
 The ledger lists no **unsettled point** for edition `0.4`: no part of these constructs whose meaning may still change while the edition is a preview. A preview may still change a construct, but never in silence: code written the old way gets a diagnostic, such as U7007 in [Moving to `0.5`](#moving-to-05-const-and-var-u7007).
 
@@ -1193,7 +1193,7 @@ Edition `0.5` has thirteen entries in the ledger, added to the eighteen of `0.4`
 
 | Construct | What it is | Page |
 | --- | --- | --- |
-| `std.collections` | The module of stacks, queues, sets, hash maps, hash sets, priority queues and bit sets, which a module imports to use them | [`[package] edition`](/docs/configure/package/edition/) |
+| `std.collections` | The module of stacks, queues, sets, hash maps, hash sets, priority queues and bit sets, which a module imports to use them | No page of the site yet; [section 10.4](/learn/collections/#a-map-or-a-list) says what it adds |
 | `Map.update` | `edit m.update(key: k, initial: i, change: f)` sets the value at key `k` to `f` of its old value, or of `i` when `m` has no `k`, in one statement | [Maps](/docs/std/maps/) |
 | `Decimal` | `Decimal[s]`, an exact decimal number with `s` digits after the point, such as `Decimal[2]` ([chapter 2](/learn/numbers/#s2-2)) | [`Decimal`](/docs/spec/29-numerics/#s16) |
 | `Array`, `Matrix` and `Tensor` | Dense values: a row, a grid and a block of numbers of any rank, all of one element type | [Dense values](/docs/spec/29-numerics/#s17) |
@@ -1207,7 +1207,7 @@ Edition `0.5` has thirteen entries in the ledger, added to the eighteen of `0.4`
 | module constants | `const` at the top level of a module: a named value that `una` computes when it checks the program | [Module constants](/docs/language/types/const/) |
 | `const` and `var` | The binding words: `const x = e` for a value that never changes, `var x = e` for one that assignments change | [`const` and `var`](/docs/language/control-flow/let-edit/#edition) |
 
-Three entries have an unsettled point: for `sum`, `dot` and the matrix kernels, the order in which they add up their terms may still change while `0.5` is a preview. A sum of floating-point numbers depends on that order, so a later release may change the last digits of such a result, and its changelog says so. Edition `0.5` stays a preview until a release declares it stable ([Stable editions and previews](#stable-editions-and-previews)).
+Three entries have an unsettled point: for `sum`, `dot` and the matrix kernels, the order in which they add up their terms may still change while `0.5` is a preview. A sum of floating-point numbers depends on that order, so a later release may change such a result in its rounding, and its changelog says so. Edition `0.5` stays a preview until a release declares it stable ([Stable editions and previews](#stable-editions-and-previews)).
 
 ### Moving to `0.5`: `const` and `var` (U7007)
 
@@ -2032,10 +2032,10 @@ As the agent reads it:
 
 :::recap
 - Each manifest names its edition; a single file has edition `0.1`.
-- A release that serves a stable edition keeps what it accepts and rejects, except for soundness or security fixes. `0.1` and `0.2` are planned to retire (ADR 0140).
+- A release that serves a stable edition keeps what it accepts and rejects, except for soundness or security fixes. `0.1` and `0.2` are planned to retire.
 - `0.2` adds loops, `let edit`, `edit`, `take`, `together`, maps and JSON, makes `old` a keyword, reserves `weak`.
 - `0.3` adds conditions on operations, narrowed rebindings, locked contracts, boundaries, units, refined type arguments and `test` (`example` is U0103; `una fix .` rewrites it), and rejects dead failure handling.
-- `0.3` to `0.5` are previews; new code is `0.5`. From `0.4`: `ita.una`, `ita.lock`, `una migrate`.
+- `0.3` to `0.5` are previews; new code: `0.5`. `ita.una` from `0.4`; `una migrate` reaches it.
 - `0.5` writes `let` as `const` or `var` (U7007, which `una fix .` rewrites).
 - To move: change the edition; run `una check .` and `una fix .`, repair by hand, then `una test .`.
 - A word that is a construct of a later edition gets no rename: change the edition.
