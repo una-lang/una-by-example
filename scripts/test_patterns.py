@@ -848,9 +848,264 @@ class Served(shared.Base):
         self.assertFails("include=refused/1/client.py: refused/1/client.py: a block shows")
 
 
+# --- The manifest lines of una-by-example#161, #164 and #172: a driven program, `profile` and
+# `max_memory`, and an `http` grant with limit lines.
+
+PLAIN_ITA = 'ita rules\n  version 0.1.0\n  edition 0.2\n\nrun\n  entry rules\n  grants\n    console\n'
+HTTP_ITA = PLAIN_ITA.replace("    console\n", '    console\n    http "https://api.payments.example" get, post\n'
+                             "      at most 100 per minute\n      at most 8 at once\n      waiting at most 1000\n")
+DRIVEN_ITA = 'ita rules\n  version 0.1.0\n  edition 0.2\n\nrun\n  grants\n    console\n\ndrive\n  module rules\n  ticks 1000\n'
+TOML_164 = ('[package]\nname = "rules"\nversion = "0.1.0"\nedition = "0.2"\nprofile = "systems"\n\n'
+            '[run]\nentry = "rules"\ngrants = ["console"]\nmax_memory = 64\n')
+
+# The stub's driven run: `run . --virtual-time --stop-after-iterations 5` prints each
+# `print("...")` and a last line, and never ends when a file holds `HANG`. Any other `run` falls
+# through to the plain stub, and a plain `run .` of a driven program would print without the
+# last line.
+DRIVE = r"""if args == ["run", ".", "--virtual-time", "--stop-after-iterations", "5"]:
+    if any("HANG" in text for _, text in files):
+        import time
+        while True:
+            time.sleep(0.05)
+    for _, text in files:
+        for said in re.findall(r'print\("([^"]*)"\)', text):
+            print(said)
+    print("stopped after 5")
+    sys.exit(0)
+"""
+DRIVEN_STUB = shared.STUB.replace('if args == ["run", "."]:', DRIVE + 'if args == ["run", "."]:', 1)
+
+
+class ManifestLines(unittest.TestCase):
+    """check.manifest on the lines of #161, #164 and #172 alone: each allowance and its near misses."""
+
+    def setUp(self):
+        self.base = tempfile.mkdtemp(prefix="una-by-example-lines-")
+
+    def tearDown(self):
+        shutil.rmtree(self.base, ignore_errors=True)
+
+    def manifest(self, text, name="ita.una", **flags):
+        for other in ("ita.una", "una.toml"):
+            if os.path.exists(os.path.join(self.base, other)):
+                os.remove(os.path.join(self.base, other))
+        write(os.path.join(self.base, name), text)
+        failures = check.Failures()
+        return check.manifest(self.base, "p", failures, **flags), failures.items
+
+    def accepted(self, text, name="ita.una", **flags):
+        self.assertEqual(self.manifest(text, name, **flags), (True, []), text)
+
+    def refused(self, text, wants, name="ita.una", **flags):
+        good, items = self.manifest(text, name, **flags)
+        self.assertFalse(good, text)
+        self.assertTrue(any(wants in item for item in items), f"no failure with {wants!r} in:\n" + "\n".join(items))
+
+    # #164: `profile` and `max_memory`.
+
+    def test_profile_and_max_memory_in_ita_una(self):
+        for profile in ("app", "systems"):
+            self.accepted(PLAIN_ITA.replace("  edition 0.2\n", f"  edition 0.2\n  profile {profile}\n")
+                          .replace("  entry rules\n", "  entry rules\n  max_memory 64\n"))
+        for budget in (1, 4096):
+            self.accepted(PLAIN_ITA.replace("  entry rules\n", f"  entry rules\n  max_memory {budget}\n"))
+        # A systems package with an entry and no budget is una's to refuse (U7008), so a page can show it.
+        self.accepted(PLAIN_ITA.replace("  edition 0.2\n", "  edition 0.2\n  profile systems\n"))
+
+    def test_near_misses_of_profile_and_max_memory(self):
+        self.refused(PLAIN_ITA.replace("  edition 0.2\n", "  edition 0.2\n  profile server\n"), "the head holds only")
+        self.refused(PLAIN_ITA.replace("  edition 0.2\n", "  edition 0.2\n  profile app\n  profile systems\n"), "holds `profile` once")
+        for budget in ("0", "4097", "99999", "-1", "64 MiB"):
+            self.refused(PLAIN_ITA.replace("  entry rules\n", f"  entry rules\n  max_memory {budget}\n"), "max_memory")
+        self.refused(PLAIN_ITA.replace("  grants\n", "  grants\n    max_memory 64\n"), "is not allowed")
+
+    def test_profile_and_max_memory_in_una_toml(self):
+        self.accepted(TOML_164, "una.toml")
+        self.accepted(TOML_164.replace('"systems"', '"app"').replace("max_memory = 64", "max_memory = 4096"), "una.toml")
+        self.refused(TOML_164.replace('"systems"', '"server"'), "profile is one of", "una.toml")
+        for budget in ("0", "4097", "true", '"64"'):
+            self.refused(TOML_164.replace("max_memory = 64", f"max_memory = {budget}"), "max_memory is a whole number", "una.toml")
+        self.refused(TOML_164.replace("max_memory = 64", "max_memory = 64\nflags = 1"), "not `flags`", "una.toml")
+
+    # #172: an `http` grant with limit lines.
+
+    def test_an_http_grant_with_its_limits(self):
+        self.accepted(HTTP_ITA)
+        self.accepted(HTTP_ITA.replace("at most 100 per minute", "at most 2147483647 per second"))
+        self.accepted(PLAIN_ITA.replace("    console\n", '    console\n    http "http://ledger.invalid:8443" delete\n'))
+        self.accepted(PLAIN_ITA.replace("    console\n", '    console\n    http "https://a.b.test" get, put\n'))
+        self.assertTrue(check.http_granted(self.base))
+
+    def test_near_misses_of_an_http_grant(self):
+        for line in ('http "https://api.payments.com" get', 'http "https://api.payments.example"',
+                     'http "https://*.payments.example" get', 'http "https://api.payments.example/v1" get',
+                     'http "https://api.payments.example:99999" get', 'http "https://api.payments.example" get, get',
+                     'http "https://api.payments.example" patch', 'http "ftp://api.payments.example" get',
+                     'http "https://127.0.0.1" get', 'http "https://localhost" get'):
+            self.refused(PLAIN_ITA.replace("    console\n", f"    console\n    {line}\n"), "is not allowed")
+
+    def test_near_misses_of_a_limit_line(self):
+        self.refused(HTTP_ITA.replace("at most 8 at once", "at most 0 at once"), "is not allowed")
+        self.refused(HTTP_ITA.replace("waiting at most 1000", "waiting at most 2147483648"), "the count of a limit")
+        self.refused(HTTP_ITA.replace("at most 8 at once", "at most 8 at once\n      at most 5 per second"), "at most once")
+        self.refused(HTTP_ITA.replace("at most 8 at once", "at most 8 at once\n      at most 9 at once"), "at most once")
+        self.refused(HTTP_ITA.replace("at most 8 at once", "at most 8 at once\n        at most 9 at once"), "is not allowed")
+        self.refused(HTTP_ITA.replace("at most 8 at once", "at most 8 per day"), "is not allowed")
+        self.refused(PLAIN_ITA.replace("    console\n", "    console\n      at most 3 at once\n"), "is not allowed")
+        self.refused(PLAIN_ITA.replace("    console\n", '    console\n    files "src" read\n      at most 3 at once\n'), "is not allowed")
+
+    def test_no_http_grant_in_una_toml_or_a_served_program(self):
+        self.refused(TOML_164.replace('["console"]', '["console", "http:https://api.payments.example:get"]'), "is not allowed", "una.toml")
+        self.refused(SERVED_ITA.replace("    console\n", '    console\n    http "https://api.payments.example" get\n'),
+                     "is not allowed", served=True)
+
+    # #161: a driven program.
+
+    def test_the_drive_section(self):
+        self.accepted(DRIVEN_ITA, driven=True)
+        self.accepted(DRIVEN_ITA.replace("  ticks 1000\n", "  ticks 86400000\n  budget 1\n"), driven=True)
+        self.accepted(DRIVEN_ITA.replace("  module rules\n", "  module game.loop\n"), driven=True)
+
+    def test_near_misses_of_the_drive_section(self):
+        self.refused(DRIVEN_ITA, "no section `drive` in una-by-example")
+        self.refused(DRIVEN_ITA, "no section `drive` in una-by-example", served=True)
+        self.refused(DRIVEN_ITA.replace("run\n  grants\n", "run\n  entry rules\n  grants\n"), "has no `run entry`", driven=True)
+        self.refused(DRIVEN_ITA.replace("  ticks 1000\n", ""), "with `module` and `ticks`", driven=True)
+        self.refused(DRIVEN_ITA.replace("  module rules\n", ""), "with `module` and `ticks`", driven=True)
+        for line in ("ticks 0", "ticks 86400001", "ticks 1000\n  budget 0"):
+            self.refused(DRIVEN_ITA.replace("  ticks 1000\n", f"  {line}\n"), "milliseconds", driven=True)
+        for line in ("ticks 1000", "module other", "ticks rules", "module 5", "period 1000", "ticks -1"):
+            self.refused(DRIVEN_ITA + f"  {line}\n", "the drive section holds", driven=True)
+        self.refused(DRIVEN_ITA + "drive\n  module rules\n  ticks 5\n", "or twice", driven=True)
+        self.refused(TOML_164, "a driven program's manifest is ita.una", "una.toml", driven=True)
+
+
+def driven_entry(root):
+    """The entry of `entry`, made a driven one: ita.una with a `drive` section, no `run entry`."""
+    directory = entry(root)
+    program = os.path.join(directory, "program")
+    for name in ("una.toml", "verification.lock"):
+        os.remove(os.path.join(program, name))
+    write(os.path.join(program, "ita.una"), DRIVEN_ITA)
+    write(os.path.join(program, "ita.lock"), "-- Written by `una ita`; do not edit.\nlock 1\n")
+    write(os.path.join(program, "expected", "output.txt"), "flat: 900\nstopped after 5\n")
+    changed, problems = patterns.fill(root)
+    assert not problems, problems
+    return directory
+
+
+def http_entry(root):
+    """The entry of `entry`, made one that grants `http`: an empty diagnostics.txt and `una test .`
+    instead of output.txt."""
+    directory = entry(root)
+    program = os.path.join(directory, "program")
+    for name in ("una.toml", "verification.lock", os.path.join("expected", "output.txt")):
+        os.remove(os.path.join(program, name))
+    write(os.path.join(program, "ita.una"), HTTP_ITA)
+    write(os.path.join(program, "ita.lock"), "-- Written by `una ita`; do not edit.\nlock 1\n")
+    write(os.path.join(program, "expected", "diagnostics.txt"), "")
+    write(os.path.join(program, "expected", "commands", "test.txt"), "$ una test .\n1 example: 1 passed, 0 failed\n")
+    write(os.path.join(directory, "README.md"), PAGE.replace('verified="check, run, test"', 'verified="check, test"').replace(
+        '```text include="program/expected/output.txt"\n```', '```text include="program/expected/commands/test.txt"\n```'))
+    changed, problems = patterns.fill(root)
+    assert not problems, problems
+    return directory
+
+
+class Driven(shared.Base):
+    """A driven entry, end to end, against the stub."""
+
+    def setUp(self):
+        super().setUp()
+        write(self.una, DRIVEN_STUB)
+        self.entry = driven_entry(self.root)
+        self.program = os.path.join(self.entry, "program")
+        self.limit = check.DRIVE_SECONDS
+        check.DRIVE_SECONDS = 2
+
+    def tearDown(self):
+        check.DRIVE_SECONDS = self.limit
+        super().tearDown()
+
+    run_patterns = Patterns.run_patterns
+    assertFails = Patterns.assertFails
+
+    def test_passes_with_the_stopped_run(self):
+        self.assertEqual(self.run_patterns(), ([], [1, 2, 0]))
+
+    def test_the_output_is_that_of_the_stopped_run(self):
+        write(os.path.join(self.program, "expected", "output.txt"), "flat: 900\n")
+        self.assertFails("`una run` prints")
+
+    def test_a_plain_run_command_is_refused(self):
+        write(os.path.join(self.program, "expected", "commands", "run.txt"), "$ una run .\nflat: 900\n")
+        self.assertFails("a driven program is not run with `una run .`")
+
+    def test_a_run_that_does_not_end_is_killed(self):
+        source = os.path.join(self.program, "src", "rules.una")
+        write(source, check.read(source) + "-- HANG\n")
+        overlay.main(["refresh", os.path.join(self.entry, "refused", "1")])
+        patterns.fill(self.root)
+        started = time.monotonic()
+        self.assertFails("did not end within 2 seconds and was killed")
+        self.assertLess(time.monotonic() - started, 30)
+
+    def test_outside_patterns_nothing_drives(self):
+        self.assertFalse(check.manifest(self.program, "06-failure/day-to-day", check.Failures()))
+
+    def test_an_overlay_with_an_entry_is_refused(self):
+        refused = os.path.join(self.entry, "refused", "1")
+        write(os.path.join(refused, "ita.una"), DRIVEN_ITA.replace("run\n  grants\n", "run\n  entry rules\n  grants\n"))
+        overlay.main(["record", refused])
+        self.assertFails("has no `run entry`")
+
+
+class Networked(shared.Base):
+    """An entry whose program grants `http`: checked and tested, never run."""
+
+    def setUp(self):
+        super().setUp()
+        self.entry = http_entry(self.root)
+        self.program = os.path.join(self.entry, "program")
+
+    run_patterns = Patterns.run_patterns
+    assertFails = Patterns.assertFails
+
+    def test_passes_with_check_and_test(self):
+        self.assertEqual(self.run_patterns(), ([], [1, 2, 1]))
+
+    def test_output_is_refused(self):
+        write(os.path.join(self.program, "expected", "output.txt"), "flat: 900\n")
+        os.remove(os.path.join(self.program, "expected", "diagnostics.txt"))
+        self.assertFails("a package with an `http` grant is never run")
+        self.assertFails("a program that grants `http` is never run")
+
+    def test_a_run_command_is_refused(self):
+        write(os.path.join(self.program, "expected", "commands", "run.txt"), "$ una --json run .\n")
+        self.assertFails("`una run .` would reach the network")
+
+    def test_the_test_command_is_required(self):
+        os.remove(os.path.join(self.program, "expected", "commands", "test.txt"))
+        self.assertFails("a program that grants `http` is never run")
+
+    def test_its_tests_must_pass(self):
+        source = os.path.join(self.program, "src", "rules.una")
+        write(source, check.read(source) + "-- FAILTEST\n")
+        overlay.main(["refresh", os.path.join(self.entry, "refused", "1")])
+        patterns.fill(self.root)
+        self.assertFails("the program passes its tests")
+
+    def test_a_chapter_package_with_http_is_never_run(self):
+        failures = check.Failures()
+        expected = os.path.join(self.base, "expected")
+        write(os.path.join(expected, "output.txt"), "flat: 900\n")
+        check.outcome(self.una, self.program, expected, "06-failure/day-to-day", failures)
+        self.assertTrue(any("never run" in item for item in failures.items), failures.items)
+
+
 def main():
     suite = unittest.TestSuite()
-    for case in (Patterns, Manifest, Served):
+    for case in (Patterns, Manifest, Served, ManifestLines, Driven, Networked):
         suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(case))
     result = unittest.TextTestRunner(verbosity=1, stream=sys.stderr).run(suite)
     return 0 if result.wasSuccessful() else 1
