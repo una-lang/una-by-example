@@ -48,7 +48,7 @@ For V steps and E edges, Kahn's method takes O(V + E) time and O(V) space. Count
 
 The cycle is not a special value hidden in the result. It is a failure, declared in the header with `fails`, and so is a step that unlocks a step the plan does not have: `Missing` names it, where skipping it would give a plan that leaves a wait out. The header also promises that a plan that comes back holds one entry per step:
 
-```una include="program/src/build.una#Planning..order_of"
+```una include="program/src/build.una#L5-L14"
 --- Why no order exists: steps that wait for each other, or a step that is not in the plan.
 pub kind Planning = Cycle(left: Int) | Missing(step: Int)
 
@@ -59,32 +59,11 @@ pub kind Planning = Cycle(left: Int) | Missing(step: Int)
 pub order_of(unlocks: List[List[Int]]) -> List[Int]
   ensures result.len == unlocks.len
   fails Planning
-=
-  var waits = unlocks.map(each: fn(next) -> 0)
-  for next in unlocks
-    for step in next
-      when waits.at(index: step)
-        is Some(count) ->
-          edit waits.set(index: step, item: count + 1)
-        is None -> fail Missing(step)
-  var ready: Queue[Int] = empty_queue()
-  for step in 0..<unlocks.len
-    if waits.at(index: step) == Some(0)
-      edit ready.push(item: step)
-  var done: List[Int] = []
-  for turn in 0..<unlocks.len
-    const next = edit ready.pop()
-    when next
-      is Some(step) ->
-        done = done.append(item: step)
-        for later in unlocks.at(index: step).or_else(default: [])
-          when waits.at(index: later)
-            is Some(count) ->
-              edit waits.set(index: later, item: count - 1)
-              if count == 1
-                edit ready.push(item: later)
-            is None -> unit
-      is None -> unit
+```
+
+The body, in the whole program below, counts what waits for each step, and fails with `Missing` on a step that does not exist. Then it takes one turn per step, and it ends here:
+
+```una include="program/src/build.una#L41-L43"
   if done.len != unlocks.len
     fail Cycle(left: unlocks.len - done.len)
   done

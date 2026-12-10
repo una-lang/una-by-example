@@ -44,33 +44,15 @@ For V stops and E edges, the search takes O(V + E) time and O(V) space. Each sto
 
 The waves are a `Queue` from `std.collections`, and the table of hops is a list with one entry per stop. Each entry is an `Option[Int]`: `Some(hops)` for a stop the search has reached, and `None` for one it has not, the value every entry starts with. "Not reached" is in the type, not in a number such as -1 that a caller could add to a count by mistake: a caller must take the `None` apart from the hops with a `when` before it can use them. The verifier proves the same facts as with plain numbers, since its contracts speak of the table's length, not of its entries. The header promises the table's size, and asks for a start that is a stop:
 
-```una include="program/src/routes.una#hops"
+```una include="program/src/routes.una#L5-L9"
 --- The number of hops from `start` to each stop of `graph`, or `None` for a stop it cannot reach.
 --- `graph` lists, for each stop, the stops one hop away.
 pub hops(graph: List[List[Int]], start: Int) -> List[Option[Int]]
   requires 0 <= start and start < graph.len
   ensures result.len == graph.len
-=
-  var dist: List[Option[Int]] = graph.map(each: fn(edges) -> None)
-  edit dist.set(index: start, item: Some(0))
-  var waiting: Queue[Int] = empty_queue()
-  edit waiting.push(item: start)
-  for turn in 0..<graph.len
-    const next = edit waiting.pop()
-    when next
-      is Some(stop) ->
-        when dist.at(index: stop).or_else(default: None)
-          is Some(here) ->
-            for other in graph.at(index: stop).or_else(default: [])
-              if dist.at(index: other) == Some(None)
-                edit dist.set(index: other, item: Some(here + 1))
-                edit waiting.push(item: other)
-          is None -> unit
-      is None -> unit
-  dist
 ```
 
-Three things make this Una's own:
+Three things in the body, shown whole in the program below, make this Una's own:
 
 - `set` on a list has a precondition, an index inside the list. The verifier proves it at both calls. For the second, it needs no extra guard: `dist.at(index: other) == Some(None)`, "a stop not reached yet", can only hold when `other` is an index of `dist`, since the contract of `at` says it gives `None` outside the list.
 - `dist` changes only through `set`, which keeps a list's length. The verifier keeps that fact through the loops, so it proves `result.len == graph.len`.
