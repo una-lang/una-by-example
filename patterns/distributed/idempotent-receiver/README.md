@@ -33,7 +33,7 @@ flowchart TD
     I -->|the inbox is empty| E[the ledger holds each key once]
 ```
 
-The ledger is a `HashSet[Text]` of `std.collections`. Looking a key up and adding it each take O(|k|) expected time, |k| the length of the key, so one message costs O(|k|) expected and a stream of n messages O(n · |k|), with O(n) keys in memory. A `List` with `contains` would cost O(n) per message and O(n²) over the stream. The set places its keys by a keyed hash, SipHash-2-4 under a 128-bit key of its own that no program can read, so where a key lands does not follow from the key alone.
+The ledger is a `HashSet[Text]` of `std.collections`. Looking a key up takes O(|k|) expected time and adding it O(|k|) expected, amortized, where |k| is the size of the key's hash encoding, about its length in bytes for a `Text`. So one message costs O(|k|) expected, amortized: the message whose key makes the table grow costs O(n · |k|), and a stream of n messages costs O(n · |k|) expected, with O(n) keys in memory. A `List` with `contains` would cost O(n) per message and O(n²) over the stream. The set places its keys by a keyed hash, SipHash-2-4 under a 128-bit key of its own that no program can read, so where a key lands does not follow from the key alone.
 
 The ledger here lives in memory and grows without end, where a real receiver keeps its keys in a durable store and forgets them after an agreed time.
 
@@ -67,7 +67,7 @@ pub receive(charge: Charge, edit seen: HashSet[Text]) -> Bool
 
 The loop that owns the ledger is a `var` in the code that receives the messages: `total_of` in a test, `main` in the program.
 
-What makes the form Una's own is that the state is in plain sight. The header says that `receive` changes `seen`, and that it may debit the bank only for a key the ledger does not hold. The verifier holds every path of the body to it: a debit can run only for a new key, the key is recorded before `receive` returns, a debit adds exactly one key, and a request that is not debited leaves the ledger as it was.
+What makes the form Una's own is that the state is in plain sight. The header says that `receive` changes `seen`, and that it may debit the bank only for a key the ledger does not hold. The verifier holds every path of the body to it: a debit can run only for a key that the ledger passed in does not hold, the key is recorded before `receive` returns, a debit adds exactly one key, and a request that is not debited leaves the ledger as it was.
 
 ## The program
 
@@ -338,7 +338,7 @@ The ledger cannot be hidden in a handler either. Here a bank tries to keep it in
 
 Elsewhere an idempotent receiver usually keeps the keys it has seen in a field of a service object, or in a table that a middleware looks at before the handler runs. The rule "record the key with the work" lives in a comment or in a transaction, and a reader learns which code touches the record by searching for the field.
 
-In Una the record is a value that one loop owns and passes on with `edit`. The function that may change it says so in its header, and the same header grants the bank's `debit` only for a key the record does not hold. So a receiver that debits a key it has seen, or records no key, is refused by the verifier rather than found in a duplicate charge.
+In Una the record is a value that one loop owns and passes on with `edit`. The function that may change it says so in its header, and the same header grants the bank's `debit` only for a key the record did not hold when the call began. So a receiver that debits a key the ledger already held when the call began, or records no key, is refused by the verifier rather than found in a duplicate charge. A second debit later in the same call is not refused; the table above says so.
 
 ## Limits
 
@@ -346,5 +346,5 @@ In Una the record is a value that one loop owns and passes on with `edit`. The f
 - The ledger grows without end. A real one forgets keys after a time the senders agree on; this page does not.
 - Each call is proven to debit only a key the ledger lacks, and to leave the key in it. That the ledger keeps its earlier keys from one call to the next rests on the code: stating it needs a quantifier over the set's items, which the refinement language does not have. So "at most once over a stream" is proven call by call and joined by construction.
 - The condition on `debit` is of the ledger as the caller passed it, so it does not count debits within one call; that `receive` debits at most once per call rests on the code.
-- The set costs O(|k|) expected per message, not O(|k|) in the worst case: the bound rests on the keyed hash spreading the keys.
+- The set costs O(|k|) expected, amortized, per message, not O(|k|) in the worst case, for two reasons: the bound rests on the keyed hash spreading the keys, and the message whose key makes the table grow costs O(n · |k|).
 - One loop owns the ledger, so requests are handled one at a time. Tasks that handled them side by side could not share it: a task cannot change a binding declared outside it.
