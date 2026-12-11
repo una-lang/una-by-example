@@ -1,11 +1,11 @@
 [U5001] Error: precondition `is_slot(slot, next.len)` of this call is refuted
-     ╭─[ src/resolver.una:143:23 ]
+     ╭─[ src/resolver.una:144:23 ]
      │
   46 │   requires is_slot(slot, count: links.len)
      │            ───────────────┬───────────────
      │                           ╰───────────────── requires clause
      │
- 143 │         const first = link(next, slot)
+ 144 │         const first = link(next, slot)
      │                       ────────┬───────
      │                               ╰───────── precondition `is_slot(slot, next.len)` of this call is refuted
      │

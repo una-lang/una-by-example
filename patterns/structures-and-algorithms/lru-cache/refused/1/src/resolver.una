@@ -73,7 +73,7 @@ write_all(edit links: List[Int], one: Write, two: Write, three: Write) -> Unit
     edit links.set(index: write.index, item: write.item)
 
 --- Takes `slot` out of the ring and puts it back just after the anchor, as the most recently used.
---- It reads every link it needs before it writes one, so when it fails nothing has changed.
+--- It reads every link it needs before it writes one, so it fails before any write.
 move_to_front(edit next: List[Int], edit prev: List[Int], slot: Int) -> Unit
   requires is_slot(slot, count: next.len)
   requires prev.len == next.len
@@ -122,6 +122,7 @@ pub get(edit next: List[Int], edit prev: List[Int], slot_of: HashMap[Text, Int],
 pub put(edit slot_of: HashMap[Text, Int], edit names: List[Text], edit addresses: List[Text],
   edit next: List[Int], edit prev: List[Int], capacity: Int, name: Text, address: Text
 ) -> Option[Text]
+  requires capacity >= 1
   requires fits(slot_of, names, addresses, next, prev, capacity)
   ensures fits(slot_of, names, addresses, next, prev, capacity)
   ensures slot_of.has(key: name)
@@ -185,6 +186,7 @@ missing(name: Text) -> Answer
 resolve(edit slot_of: HashMap[Text, Int], edit names: List[Text], edit addresses: List[Text],
   edit next: List[Int], edit prev: List[Int], zone: List[Record], capacity: Int, name: Text
 ) -> Answer
+  requires capacity >= 1
   requires fits(slot_of, names, addresses, next, prev, capacity)
   ensures fits(slot_of, names, addresses, next, prev, capacity)
   fails CacheError

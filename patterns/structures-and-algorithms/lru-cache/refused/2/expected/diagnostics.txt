@@ -1,2 +1,2 @@
-error U5001 at src/resolver.una:164:11: postcondition of `put` is refuted
-  counterexample: addresses = "List#6", addresses.len = 4, capacity = 1, name = "Text#1", names = "List#5", names.len = 2, next = "List#0", next.len = 4, prev = "List#9", prev.len = 2, slot_of = "HashMap#1", slot_of.len = 2
+error U5001 at src/resolver.una:165:11: postcondition of `put` is refuted
+  counterexample: addresses = "List#6", addresses.len = 4, capacity = 1, name = "Text#1", names = "List#5", names.len = 4, next = "List#0", next.len = 4, prev = "List#9", prev.len = 4, slot_of = "HashMap#1", slot_of.len = 2

@@ -1,6 +1,6 @@
 --- a/src/resolver.una
 +++ b/src/resolver.una
-@@ -140,7 +140,7 @@
+@@ -141,7 +141,7 @@
      is None ->
        if slot_of.len < capacity
          const slot = names.len

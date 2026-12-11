@@ -77,6 +77,7 @@ predicate reflect fits(slot_of: HashMap[Text, Int], names: List[Text], addresses
 pub put(edit slot_of: HashMap[Text, Int], edit names: List[Text], edit addresses: List[Text],
   edit next: List[Int], edit prev: List[Int], capacity: Int, name: Text, address: Text
 ) -> Option[Text]
+  requires capacity >= 1
   requires fits(slot_of, names, addresses, next, prev, capacity)
   ensures fits(slot_of, names, addresses, next, prev, capacity)
   ensures slot_of.has(key: name)
@@ -123,7 +124,7 @@ pub put(edit slot_of: HashMap[Text, Int], edit names: List[Text], edit addresses
 
 Every slot the code asks for is proven inside the lists before it is read or written. `link` requires the slot it reads to be one, and its `None` arm calls `outside`, whose `requires false` no call can meet, so the verifier proves that arm is never taken. `write_all` requires each of its three writes to be inside the list it writes. A wrong slot is refused by `una check`, not skipped at run time.
 
-The verifier cannot know what the lists and the map hold, though. So `link` checks the value it reads, and the guard `slot > 0 and is_slot(slot, count: names.len)` checks a slot read from the map. When a check fails, the cache's parts disagree, and the function fails with a `CacheError` that says how ([Failure](/learn/failure/)). On a cache this code builds, every check passes. `move_to_front` reads every link it needs before it writes one, so a failure leaves the ring as it was.
+The verifier cannot know what the lists and the map hold, though. So `link` checks the value it reads, and the guard `slot > 0 and is_slot(slot, count: names.len)` checks a slot read from the map. When a check fails, the cache's parts disagree, and the function fails with a `CacheError` that says how ([Failure](/learn/failure/)). On a cache this code builds, every check passes. `move_to_front` reads every link it needs before it writes one, so it fails, if at all, before any write.
 
 ```una include="program/src/resolver.una#link..move_to_front"
 --- The slot that `links` holds at `slot`. It fails when what it holds is not a slot.
@@ -158,7 +159,7 @@ write_all(edit links: List[Int], one: Write, two: Write, three: Write) -> Unit
     edit links.set(index: write.index, item: write.item)
 
 --- Takes `slot` out of the ring and puts it back just after the anchor, as the most recently used.
---- It reads every link it needs before it writes one, so when it fails nothing has changed.
+--- It reads every link it needs before it writes one, so it fails before any write.
 move_to_front(edit next: List[Int], edit prev: List[Int], slot: Int) -> Unit
   requires is_slot(slot, count: next.len)
   requires prev.len == next.len
@@ -193,7 +194,9 @@ The shape of `move_to_front`, `resolve` and the failure handling follows from th
 
 - A list changed twice in one turn of a loop is copied in full at the second change, in the cases measured here: two `set`s in a row inside an `if`, in a function that takes the list as `edit`, and a call that takes it as `edit` followed by another. One `set` per turn of a loop is done in place. So `move_to_front` does not write its six links in a row: it hands them to `write_all`, which makes them one per turn of its loop. The order of the writes is kept, so when `slot` is already first, the writes still leave the ring as it was.
 - For the same reason, `resolve` calls exactly one of `get` and `put` for a query, after asking the map with `has`.
-- A call that handles a failure of its callee, with `if error use` or through `attempt`, while the caller still reads an `edit` binding it passed, only lends that binding to the callee, which copies it before changing it (the language specification, chapter 16, section 4, rule 7): a failure must leave the caller's value as it was. A call that passes the failure on with `if error pass` gives the binding up, and the callee changes it in place. So every call of `get` and `put`, and of `resolve`, passes its failure on, and a broken cache ends the day: only `main` handles the failure of `serve`, once, after the last query.## The program
+- A call that handles a failure of its callee, with `if error use` or through `attempt`, while the caller still reads an `edit` binding it passed, only lends that binding to the callee, which copies it before changing it (the language specification, chapter 16, section 4, rule 7): a failure must leave the caller's value as it was. A call that passes the failure on with `if error pass` gives the binding up, and the callee changes it in place. So every call of `get` and `put`, and of `resolve`, passes its failure on, and a broken cache ends the day: only `main` handles the failure of `serve`, once, after the last query.
+
+## The program
 
 ```una title="program/src/resolver.una" verified="check, run, test" include="program/src/resolver.una"
 module resolver
@@ -271,7 +274,7 @@ write_all(edit links: List[Int], one: Write, two: Write, three: Write) -> Unit
     edit links.set(index: write.index, item: write.item)
 
 --- Takes `slot` out of the ring and puts it back just after the anchor, as the most recently used.
---- It reads every link it needs before it writes one, so when it fails nothing has changed.
+--- It reads every link it needs before it writes one, so it fails before any write.
 move_to_front(edit next: List[Int], edit prev: List[Int], slot: Int) -> Unit
   requires is_slot(slot, count: next.len)
   requires prev.len == next.len
@@ -320,6 +323,7 @@ pub get(edit next: List[Int], edit prev: List[Int], slot_of: HashMap[Text, Int],
 pub put(edit slot_of: HashMap[Text, Int], edit names: List[Text], edit addresses: List[Text],
   edit next: List[Int], edit prev: List[Int], capacity: Int, name: Text, address: Text
 ) -> Option[Text]
+  requires capacity >= 1
   requires fits(slot_of, names, addresses, next, prev, capacity)
   ensures fits(slot_of, names, addresses, next, prev, capacity)
   ensures slot_of.has(key: name)
@@ -383,6 +387,7 @@ missing(name: Text) -> Answer
 resolve(edit slot_of: HashMap[Text, Int], edit names: List[Text], edit addresses: List[Text],
   edit next: List[Int], edit prev: List[Int], zone: List[Record], capacity: Int, name: Text
 ) -> Answer
+  requires capacity >= 1
   requires fits(slot_of, names, addresses, next, prev, capacity)
   ensures fits(slot_of, names, addresses, next, prev, capacity)
   fails CacheError
@@ -614,7 +619,7 @@ Each `refused/N` changes one line of the program. Let a new name take a fresh sl
 ```diff include="program..refused/1:src/resolver.una"
 --- a/src/resolver.una
 +++ b/src/resolver.una
-@@ -138,7 +138,7 @@
+@@ -139,7 +139,7 @@
        else
          fail StraySlot(name)
      is None ->
@@ -625,17 +630,17 @@ Each `refused/N` changes one line of the program. Let a new name take a fresh sl
            if error pass
 ```
 
-`una check .` answers with [U5001](/docs/errors/U5001/). The counterexample is the smallest case: a capacity of 0, which `<=` still lets one name into:
+`una check .` answers with [U5001](/docs/errors/U5001/). The counterexample is a cache of capacity 2 whose lists end with four slots, the anchor and three names:
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: postcondition of `put` is refuted
-     ╭─[ src/resolver.una:152:9 ]
+     ╭─[ src/resolver.una:153:9 ]
      │
- 126 │   ensures fits(slot_of, names, addresses, next, prev, capacity)
+ 127 │   ensures fits(slot_of, names, addresses, next, prev, capacity)
      │           ──────────────────────────┬──────────────────────────
      │                                     ╰──────────────────────────── ensures clause
      │
- 152 │         None
+ 153 │         None
      │         ──┬─
      │           ╰─── postcondition of `put` is refuted
      │
@@ -645,7 +650,7 @@ Each `refused/N` changes one line of the program. Let a new name take a fresh sl
      │
      │ Note 1: obligation ob-52df7c5c8f56 (postcondition) is refuted: fits(slot_of, names, addresses, next, prev, capacity)
      │
-     │ Note 2: counterexample: addresses = List#6, addresses.len = 2, capacity = 0, name = Text#1, names = List#5, names.len = 2, next = List#0, next.len = 2, prev = List#9, prev.len = 2, slot_of = HashMap#1, slot_of.len = 1
+     │ Note 2: counterexample: addresses = List#6, addresses.len = 4, capacity = 2, name = Text#1, names = List#5, names.len = 4, next = List#0, next.len = 4, prev = List#9, prev.len = 4, slot_of = HashMap#1, slot_of.len = 0
      │
      │ Note 3: run `una explain U5001` for an explanation
 ─────╯
@@ -656,7 +661,7 @@ Take over the least recently used slot without checking that its name is in the 
 ```diff include="program..refused/2:src/resolver.una"
 --- a/src/resolver.una
 +++ b/src/resolver.una
-@@ -154,7 +154,7 @@
+@@ -155,7 +155,7 @@
          const last = link(prev, slot: 0)
            if error pass
          const old_name = names.at(index: last).or_else(default: "")
@@ -671,13 +676,13 @@ Take over the least recently used slot without checking that its name is in the 
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: postcondition of `put` is refuted
-     ╭─[ src/resolver.una:164:11 ]
+     ╭─[ src/resolver.una:165:11 ]
      │
- 126 │   ensures fits(slot_of, names, addresses, next, prev, capacity)
+ 127 │   ensures fits(slot_of, names, addresses, next, prev, capacity)
      │           ──────────────────────────┬──────────────────────────
      │                                     ╰──────────────────────────── ensures clause
      │
- 164 │           Some(old_name)
+ 165 │           Some(old_name)
      │           ───────┬──────
      │                  ╰──────── postcondition of `put` is refuted
      │
@@ -687,7 +692,7 @@ Take over the least recently used slot without checking that its name is in the 
      │
      │ Note 1: obligation ob-52df7c5c8f56 (postcondition) is refuted: fits(slot_of, names, addresses, next, prev, capacity)
      │
-     │ Note 2: counterexample: addresses = List#6, addresses.len = 4, capacity = 1, name = Text#1, names = List#5, names.len = 2, next = List#0, next.len = 4, prev = List#9, prev.len = 2, slot_of = HashMap#1, slot_of.len = 2
+     │ Note 2: counterexample: addresses = List#6, addresses.len = 4, capacity = 1, name = Text#1, names = List#5, names.len = 4, next = List#0, next.len = 4, prev = List#9, prev.len = 4, slot_of = HashMap#1, slot_of.len = 2
      │
      │ Note 3: run `una explain U5001` for an explanation
 ─────╯
@@ -698,7 +703,7 @@ Link a fresh slot after itself, reading its link before it is appended, and the 
 ```diff include="program..refused/3:src/resolver.una"
 --- a/src/resolver.una
 +++ b/src/resolver.una
-@@ -140,7 +140,7 @@
+@@ -141,7 +141,7 @@
      is None ->
        if slot_of.len < capacity
          const slot = names.len
@@ -713,13 +718,13 @@ Link a fresh slot after itself, reading its link before it is appended, and the 
 
 ```text include="refused/3/expected/rendered.txt"
 [U5001] Error: precondition `is_slot(slot, next.len)` of this call is refuted
-     ╭─[ src/resolver.una:143:23 ]
+     ╭─[ src/resolver.una:144:23 ]
      │
   46 │   requires is_slot(slot, count: links.len)
      │            ───────────────┬───────────────
      │                           ╰───────────────── requires clause
      │
- 143 │         const first = link(next, slot)
+ 144 │         const first = link(next, slot)
      │                       ────────┬───────
      │                               ╰───────── precondition `is_slot(slot, next.len)` of this call is refuted
      │

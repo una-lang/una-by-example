@@ -1,6 +1,6 @@
 --- a/src/resolver.una
 +++ b/src/resolver.una
-@@ -138,7 +138,7 @@
+@@ -139,7 +139,7 @@
        else
          fail StraySlot(name)
      is None ->
