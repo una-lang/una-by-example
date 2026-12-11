@@ -8,15 +8,19 @@
  
  --- A customer, as the customer directory knows them. Name and address are personal data.
  pub kind Customer
-@@ -176,3 +176,11 @@
+@@ -176,3 +176,15 @@
  test "an address the mask cannot read is hidden"
    do masked_email("no address")
    expect result == "(hidden)"
 +
 +test "the domain of an address"
 +  do email_domain("customer17@example.invalid")
-+  expect result == "example.invalid"
++  expect result == Some("example.invalid")
 +
 +test "an address with no domain has none"
 +  do email_domain("no address")
-+  expect result == "(none)"
++  expect result == None
++
++test "an address with two @ has no domain"
++  do email_domain("first@second@example.invalid")
++  expect result == None

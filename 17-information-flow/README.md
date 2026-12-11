@@ -507,13 +507,15 @@ pub main() -> Unit
 =
   @files.write("reorder.csv", content: "LAMP-01,20\nDESK-02,5\n")
     if error use unit
-  const list = @files.read("reorder.csv")
-    if error use ""
-  send_list(list) with @supplier = accepting()
-  @console.print("reorder list sent to the supplier")
+  const outcome = attempt @files.read("reorder.csv")
+  when outcome
+    is Ok(list) ->
+      send_list(list) with @supplier = accepting()
+      @console.print("reorder list sent to the supplier")
+    is Err -> @console.print("no reorder list to read: nothing sent")
 ```
 
-`main` writes the list to a file, reads it back into `list`, and hands it to `send_list`, which submits it to the supplier. The parameter of `send_list` says `internal Text`: data read from a file is `internal`, as the next subsections explain. `una check .` refuses the call in `send_list`:
+`main` writes the list to a file, reads it back, and, when the read succeeds, hands it to `send_list`, which submits it to the supplier. The parameter of `send_list` says `internal Text`: data read from a file is `internal`, as the next subsections explain. `una check .` refuses the call in `send_list`:
 
 ```text include="steps/09-no-accepts/expected/rendered.txt#L1-L8"
 [U4003] Error: `@supplier.submit` accepts `public` data, and this argument is `internal`
@@ -593,10 +595,12 @@ pub main() -> Unit
 =
   @files.write("reorder.csv", content: "LAMP-01,20\nDESK-02,5\n")
     if error use unit
-  const list = @files.read("reorder.csv")
-    if error use ""
-  send_list(list) with @supplier = accepting()
-  @console.print("reorder list sent to the supplier")
+  const outcome = attempt @files.read("reorder.csv")
+  when outcome
+    is Ok(list) ->
+      send_list(list) with @supplier = accepting()
+      @console.print("reorder list sent to the supplier")
+    is Err -> @console.print("no reorder list to read: nothing sent")
 ```
 
 Walkthrough:
@@ -604,7 +608,7 @@ Walkthrough:
 1. **`accepts internal`.** The supplier's service is one of the store's own systems, so its operation may receive `internal` data. Without the clause it would accept only `public` data, and the call in `send_list` would be U4003.
 2. **`send_list(list: internal Text)`.** The parameter declares the label it receives. `@supplier.submit(list)` checks, because `internal` is at or below `internal`.
 3. **`@files.write(…)` then `@files.read(…)`.** A nightly job would write the list and a morning job read it. Here one program does both, with the grant `files "src" read, write` in `ita.una`.
-4. **`const list = @files.read("reorder.csv")`.** `list` is `internal Text`, whatever the file holds, so it is what `send_list` receives.
+4. **`attempt @files.read("reorder.csv")`.** The read can fail, so `attempt` keeps its outcome as a `Result` ([section 7.4](/learn/failure/#s7-4)). In the `Ok` arm, `list` is `internal Text`, whatever the file holds, so it is what `send_list` receives. In the `Err` arm, nothing is sent and the program says so: a failed read never becomes an empty order at the supplier. The label is on the text inside `Ok`, not on whether the read failed, so both arms may print.
 5. **`@console.print("reorder list sent to the supplier")`.** The message is a literal, so it is public. Printing `list` here would be U4003.
 :::
 
@@ -703,13 +707,13 @@ opted_out(address: secret Text, list: List[internal Hashed]) -> secret Bool
 =
   const hashed = @keys.hmac(key_name: "optout", data: address)
     if error pass
-  list.filter(keep: fn(entry) -> entry == hashed).len > 0
+  list.contains(item: hashed)
 ```
 
 1. **`address: secret Text`.** An address is about a person, so it is `secret`.
 2. **`if error pass`.** If the host has no key named `optout`, the check fails with `KeyError`, and the caller decides what to do.
 3. **`hashed`** is a `secret Hashed`: `internal`, joined with the label of the address.
-4. **`entry == hashed`** compares two hashes. It reads `hashed`, so it is a `secret Bool`, and so is the answer: whether a customer is on the list is something about the customer.
+4. **`list.contains(item: hashed)`** compares `hashed` with the entries of the list ([section 10.1](/learn/collections/#s10-1)), and builds nothing. It reads `hashed`, so it is a `secret Bool`, and so is the answer: whether a customer is on the list is something about the customer.
 
 #### How a hash behaves
 
@@ -788,10 +792,11 @@ The reorder program prints how many characters it sent, instead of a fixed messa
 ```diff include="steps/08-sinks..steps/15-length:src/reorder.una" context="1" title="src/reorder.una"
 --- a/src/reorder.una
 +++ b/src/reorder.una
-@@ -26,2 +26,2 @@
-   send_list(list) with @supplier = accepting()
--  @console.print("reorder list sent to the supplier")
-+  @console.print("{list.len} characters sent to the supplier")
+@@ -27,3 +27,3 @@
+       send_list(list) with @supplier = accepting()
+-      @console.print("reorder list sent to the supplier")
++      @console.print("{list.len} characters sent to the supplier")
+     is Err -> @console.print("no reorder list to read: nothing sent")
 ```
 
 Does `una check .` pass?
@@ -827,7 +832,7 @@ No:
 [U4001] Error: the result of `opted_out` is `Bool`, and this value is `secret Bool`: a flow from `secret` to `public`
 ```
 
-The hash carries the label of the address it was made from, so `entry == hashed` is a `secret Bool`, and the declared result is a public `Bool`. A hash hides the text, but whether a customer is on the list is still a fact about that customer. Keep the answer `secret`, or release it through a policy if a public place must have it.
+The hash carries the label of the address it was made from, so `list.contains(item: hashed)` is a `secret Bool`, and the declared result is a public `Bool`. A hash hides the text, but whether a customer is on the list is still a fact about that customer. Keep the answer `secret`, or release it through a policy if a public place must have it.
 :::
 
 ## 17.3 Branches and failures: implicit flows
@@ -1553,20 +1558,22 @@ The reorder list of [section 17.2](#s17-2) is `internal`. The report wants only 
 -
 -import release (line_count)
  
-@@ -12,2 +10,3 @@
-     if error use ""
--  @console.print("{line_count(list)} SKUs to reorder")
-+  const count: Int = list.split(on: "\n").filter(keep: fn(line) -> line.len > 0).len
-+  @console.print("{count} SKUs to reorder")
+@@ -12,3 +10,5 @@
+   when outcome
+-    is Ok(list) -> @console.print("{line_count(list)} SKUs to reorder")
++    is Ok(list) ->
++      const count: Int = list.split(on: "\n").filter(keep: fn(line) -> line.len > 0).len
++      @console.print("{count} SKUs to reorder")
+     is Err -> @console.print("no reorder list to read")
 ```
 
 ```text include="steps/32-unreleased-count/expected/rendered.txt#L1-L6"
 [U4001] Error: `count` is `Int`, and this value is `internal Int`: a flow from `internal` to `public`
-    ╭─[ src/reorder.una:11:22 ]
+    ╭─[ src/reorder.una:12:26 ]
     │
- 11 │   const count: Int = list.split(on: "\n").filter(keep: fn(line) -> line.len > 0).len
-    │                      ───────────────────────────────┬───────────────────────────────
-    │                                                     ╰───────────────────────────────── `count` is `Int`, and this value is `internal Int`: a flow from `internal` to `public`
+ 12 │       const count: Int = list.split(on: "\n").filter(keep: fn(line) -> line.len > 0).len
+    │                          ───────────────────────────────┬───────────────────────────────
+    │                                                         ╰───────────────────────────────── `count` is `Int`, and this value is `internal Int`: a flow from `internal` to `public`
 ```
 
 The count is computed from the list, so it is `internal`, and the annotation says `Int`, which is `public`. The checker is right: a count is something about the list. Here it is also a harmless thing to show, and the program has no way to say so. If any line could lower a label, every label would be only as strong as the least careful line of the program. A policy puts each release in one place, with a reason, where a reviewer can find it.
@@ -1644,9 +1651,10 @@ pub main() -> Unit
 =
   @files.write("reorder.csv", content: "LAMP-01,20\nDESK-02,5\n")
     if error use unit
-  const list = @files.read("reorder.csv")
-    if error use ""
-  @console.print("{line_count(list)} SKUs to reorder")
+  const outcome = attempt @files.read("reorder.csv")
+  when outcome
+    is Ok(list) -> @console.print("{line_count(list)} SKUs to reorder")
+    is Err -> @console.print("no reorder list to read")
 ```
 
 `import release (line_count)` brings the policy from the module `release` into this one. An import names the module and, in parentheses, the names it uses from it; [chapter 11](/learn/packages/#s11-2) covers imports. The call `line_count(list)` looks like a function call, and it is one: `list` flows into `from internal Text`, and the result is a public `Int`.
@@ -1666,7 +1674,7 @@ package reorder 0.1.0
 information:
   release.line_count at src/release.una:14:6, purpose "report the size of the reorder list", owner purchasing
   release.line_count at src/release.una:18:6, purpose "report the size of the reorder list", owner purchasing
-  release.line_count at src/reorder.una:13:20, purpose "report the size of the reorder list", owner purchasing
+  release.line_count at src/reorder.una:13:37, purpose "report the size of the reorder list", owner purchasing
 tcb:
   trusted modules: release (19 lines)
 out of model: timing, termination and divergence, resource consumption and allocation, stack exhaustion, external systems beyond declared signatures, races between the check and the use of a file path, hard links, order of effects across concurrent tasks, the time of a host stop, interference of the host's load with the timing of an expression, uncatchable termination, waits at limits and at `start`, which branch of `first of` wins, beyond its label
@@ -1687,22 +1695,24 @@ A policy call is allowed only where the program counter is at or below the polic
 ```diff include="steps/31-policy..steps/33-release-under-branch:src/reorder.una" context="1" title="src/reorder.una"
 --- a/src/reorder.una
 +++ b/src/reorder.una
-@@ -12,2 +12,3 @@
-     if error use ""
--  @console.print("{line_count(list)} SKUs to reorder")
-+  const shown = if list.len > 0 then line_count(list) else 0
-+  @console.print("{shown} SKUs to reorder")
+@@ -12,3 +12,5 @@
+   when outcome
+-    is Ok(list) -> @console.print("{line_count(list)} SKUs to reorder")
++    is Ok(list) ->
++      const shown = if list.len > 0 then line_count(list) else 0
++      @console.print("{shown} SKUs to reorder")
+     is Err -> @console.print("no reorder list to read")
 ```
 
 ```text include="steps/33-release-under-branch/expected/rendered.txt#L1-L8"
 [U4002] Error: policy `line_count` lowers data to `public`, and it is called under an `internal` condition, which its result would reveal
-    ╭─[ src/reorder.una:13:38 ]
+    ╭─[ src/reorder.una:14:42 ]
     │
- 13 │   const shown = if list.len > 0 then line_count(list) else 0
-    │                    ──────┬─────      ────────┬───────
-    │                          ╰───────────────────────────── the labeled condition
-    │                                              │
-    │                                              ╰───────── policy `line_count` lowers data to `public`, and it is called under an `internal` condition, which its result would reveal
+ 14 │       const shown = if list.len > 0 then line_count(list) else 0
+    │                        ──────┬─────      ────────┬───────
+    │                              ╰───────────────────────────── the labeled condition
+    │                                                  │
+    │                                                  ╰───────── policy `line_count` lowers data to `public`, and it is called under an `internal` condition, which its result would reveal
 ```
 
 `list.len > 0` is `internal`, so the call runs under an `internal` condition, and U4002 points at both. The second diagnostic of the same run, U4003 at the print, follows from the first: `shown` was chosen by the condition. Call each release to `public` on a path that public data alone decides. A policy whose `to` keeps a label, such as `internal Int`, may be called under a branch on data up to that label.
@@ -1787,10 +1797,11 @@ First, the main idea. Someone thinks the policy is too much ceremony, drops the 
 +--- How many lines a list has.
 +count_lines(list: internal Text) -> Int = list.split(on: "\n").filter(keep: fn(line) -> line.len > 0).len
  
-@@ -12,2 +13,2 @@
-     if error use ""
--  @console.print("{line_count(list)} SKUs to reorder")
-+  @console.print("{count_lines(list)} SKUs to reorder")
+@@ -12,3 +13,3 @@
+   when outcome
+-    is Ok(list) -> @console.print("{line_count(list)} SKUs to reorder")
++    is Ok(list) -> @console.print("{count_lines(list)} SKUs to reorder")
+     is Err -> @console.print("no reorder list to read")
 ```
 
 Does `una check .` pass?
@@ -2376,20 +2387,24 @@ Each exercise starts from `exercises/N/start`: the day-to-day program with the e
 ### Exercise 1: release the domain
 
 ::::exercise
-The operations team counts notices by mail provider, so it needs the domain of each address, and nothing else. Add a policy `email_domain` to `privacy.una`, from `secret[PII] Text` to `public Text`, that gives the part after the `@`, or `(none)` when there is no single `@`. The start package already imports it, so `una check .` reports U1001 until it exists, and it ends with:
+The operations team counts notices by mail provider, so it needs the domain of each address, and nothing else. Add a policy `email_domain` to `privacy.una`, from `secret[PII] Text` to `public Option[Text]`, that gives `Some` of the part after the `@`, or `None` when there is no single `@`. A placeholder text such as `(none)` would be counted as one more provider; `None` cannot be. The start package already imports it, so `una check .` reports U1001 until it exists, and it ends with:
 
-```una include="exercises/1/start/src/notices.una#L180-L186" title="exercises/1/start/src/notices.una"
+```una include="exercises/1/start/src/notices.una#L180-L190" title="exercises/1/start/src/notices.una"
 test "the domain of an address"
   do email_domain("customer17@example.invalid")
-  expect result == "example.invalid"
+  expect result == Some("example.invalid")
 
 test "an address with no domain has none"
   do email_domain("no address")
-  expect result == "(none)"
+  expect result == None
+
+test "an address with two @ has no domain"
+  do email_domain("first@second@example.invalid")
+  expect result == None
 ```
 
 :::hint
-*Hint:* write it in two parts, as `masked_email` is. First the policy, with its five lines: `from`, `to`, `via`, a `purpose` and an `owner`. Then a private `via` function with the same types apart from labels, which splits the address on `@`, as `mask_email` does, and gives the second part when there are exactly two.
+*Hint:* write it in two parts, as `masked_email` is. First the policy, with its five lines: `from`, `to`, `via`, a `purpose` and an `owner`. Then a private `via` function with the same types apart from labels, which splits the address on `@`, as `mask_email` does, and gives `None` unless there are exactly two parts. `parts.at(index: 1)` is already an `Option[Text]`.
 :::
 
 Check your answer with `una test .`.
@@ -2403,25 +2418,25 @@ Add the policy and its `via` function to `privacy.una`:
 @@ -19 +19,18 @@
      "{address.slice(start: 0, end: 1)}***@{domain}"
 +
-+--- Releases the domain of an email address, and nothing of the mailbox.
++--- Releases the domain of an email address, and nothing of the mailbox: `None` when the
++--- address has no single `@`, so no placeholder is ever counted as a provider.
 +pub policy email_domain
 +  from secret[PII] Text
-+  to public Text
++  to public Option[Text]
 +  via domain_of
 +  purpose "count notices by mail provider"
 +  owner support
 +
-+domain_of(address: secret[PII] Text) -> public Text
++domain_of(address: secret[PII] Text) -> public Option[Text]
 +=
 +  const parts = address.split(on: "@")
 +  if parts.len != 2
-+    "(none)"
++    None
 +  else
 +    parts.at(index: 1)
-+      if none use "(none)"
 ```
 
-`una test .` reports 11 tests passing. `una report .` now lists the calls of `email_domain` under `information`, with their purpose.
+`una test .` reports 12 tests passing. `una report .` now lists the calls of `email_domain` under `information`, with their purpose.
 :::
 ::::
 
@@ -2577,7 +2592,7 @@ What you review: the `trusted` and `labels` sections of `ita.una`, every `accept
 information:
   release.line_count at src/release.una:14:6, purpose "report the size of the reorder list", owner purchasing
   release.line_count at src/release.una:18:6, purpose "report the size of the reorder list", owner purchasing
-  release.line_count at src/reorder.una:13:20, purpose "report the size of the reorder list", owner purchasing
+  release.line_count at src/reorder.una:13:37, purpose "report the size of the reorder list", owner purchasing
 tcb:
   trusted modules: release (19 lines)
 ```

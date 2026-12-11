@@ -648,6 +648,8 @@ The verifier proves that each element of the literal `[4, 12, 9]` is in `0..100`
 [U2002] Error: this type argument is the refined kind `Units`, and a refined type cannot instantiate a type parameter; write its base type `Int` and check the refinement where the value is used
 ```
 
+`fullest` starts `top` at 0, so an empty list gives 0, the same answer as a list of empty shelves: here 0 stands for "no shelf". A caller that must tell the two apart needs an `Option[Units]` ([chapter 7](/learn/failure/#s7-1)); this step keeps a plain `Units`, since its point is the type argument.
+
 ### Failure handling that no longer runs
 
 A restock list in edition `0.2` computes how many units to order for each line. `order_quantity` once parsed a typed number and could fail, so its callers handled a failure, with an `if error` clause and with `attempt` ([chapter 7](/learn/failure/#s7-3), [section 7.4](/learn/failure/#s7-4)): `if error use 0` gives a default when the call fails, and `attempt` keeps the outcome as a `Result`, `Ok` with the value or `Err` with the failure. It has since become a plain calculation, which cannot fail, and the handling stayed:
@@ -661,7 +663,7 @@ kind Line
   units: Int
 
 --- How many units to order so that the shelf holds 10.
-order_quantity(line: Line) -> Int = if line.units >= 10 then 0 else 10 - line.units
+order_quantity(line: Line) -> Int = max(10 - line.units, b: 0)
 
 --- The order line for `line`, or a note when nothing is needed.
 order_text(line: Line) -> Text

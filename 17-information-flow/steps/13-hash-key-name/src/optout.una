@@ -10,7 +10,7 @@ opted_out(address: secret Text, list: List[internal Hashed]) -> secret Bool
 =
   const hashed = @keys.hmac(key_name: address, data: address)
     if error pass
-  list.filter(keep: fn(entry) -> entry == hashed).len > 0
+  list.contains(item: hashed)
 
 --- A stand-in for the key service, for the examples: one address hashes to the seed 1, and
 --- every other address to the seed 2.

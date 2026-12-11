@@ -1,20 +1,20 @@
 [U4002] Error: policy `line_count` lowers data to `public`, and it is called under an `internal` condition, which its result would reveal
-    ╭─[ src/reorder.una:13:38 ]
+    ╭─[ src/reorder.una:14:42 ]
     │
- 13 │   const shown = if list.len > 0 then line_count(list) else 0
-    │                    ──────┬─────      ────────┬───────
-    │                          ╰───────────────────────────── the labeled condition
-    │                                              │
-    │                                              ╰───────── policy `line_count` lowers data to `public`, and it is called under an `internal` condition, which its result would reveal
+ 14 │       const shown = if list.len > 0 then line_count(list) else 0
+    │                        ──────┬─────      ────────┬───────
+    │                              ╰───────────────────────────── the labeled condition
+    │                                                  │
+    │                                                  ╰───────── policy `line_count` lowers data to `public`, and it is called under an `internal` condition, which its result would reveal
     │
     │ Note: run `una explain U4002` for an explanation
 ────╯
 [U4003] Error: `@console.print` accepts `public` data, and this argument is `internal`
-    ╭─[ src/reorder.una:14:18 ]
+    ╭─[ src/reorder.una:15:22 ]
     │
- 14 │   @console.print("{shown} SKUs to reorder")
-    │                  ────────────┬────────────
-    │                              ╰────────────── `@console.print` accepts `public` data, and this argument is `internal`
+ 15 │       @console.print("{shown} SKUs to reorder")
+    │                      ────────────┬────────────
+    │                                  ╰────────────── `@console.print` accepts `public` data, and this argument is `internal`
     │
     │ Help 1: repair 1: send `@console.print` only data labeled `public` or lower, or send this value to an operation that accepts `internal`
     │

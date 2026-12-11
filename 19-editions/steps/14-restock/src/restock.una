@@ -6,7 +6,7 @@ kind Line
   units: Int
 
 --- How many units to order so that the shelf holds 10.
-order_quantity(line: Line) -> Int = if line.units >= 10 then 0 else 10 - line.units
+order_quantity(line: Line) -> Int = max(10 - line.units, b: 0)
 
 --- The order line for `line`, or a note when nothing is needed.
 order_text(line: Line) -> Text

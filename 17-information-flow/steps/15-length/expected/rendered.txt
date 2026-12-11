@@ -1,9 +1,9 @@
 [U4003] Error: `@console.print` accepts `public` data, and this argument is `internal`
-    ╭─[ src/reorder.una:27:18 ]
+    ╭─[ src/reorder.una:28:22 ]
     │
- 27 │   @console.print("{list.len} characters sent to the supplier")
-    │                  ──────────────────────┬─────────────────────
-    │                                        ╰─────────────────────── `@console.print` accepts `public` data, and this argument is `internal`
+ 28 │       @console.print("{list.len} characters sent to the supplier")
+    │                      ──────────────────────┬─────────────────────
+    │                                            ╰─────────────────────── `@console.print` accepts `public` data, and this argument is `internal`
     │
     │ Help 1: repair 1: send `@console.print` only data labeled `public` or lower, or send this value to an operation that accepts `internal`
     │
