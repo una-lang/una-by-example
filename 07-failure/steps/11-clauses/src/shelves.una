@@ -76,8 +76,7 @@ pub main() -> Unit
   @console.print("{typed} {spelled} / {three} / {cross}")
   const audited = attempt audit("A-12", raw: "seven")
   @console.print("{audited}")
-  const missing = required("B-03", entered: None)
-    if error use -1
+  const missing = attempt required("B-03", entered: None)
   const found = counted("A-12", entered: Some(7))
   const absent = counted("B-03", entered: None)
   @console.print("{found} {absent} {missing}")

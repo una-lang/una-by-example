@@ -1,12 +1,12 @@
-[U7001] Error: lines 51 to 52 are not in canonical form
-    ╭─[ src/pricetags.una:51:1 ]
+[U7001] Error: lines 58 to 59 are not in canonical form
+    ╭─[ src/pricetags.una:58:1 ]
     │
- 51 │ ╭─▶   op product(sku) =
- 52 │ ├─▶     products.get(key: sku)
+ 58 │ ╭─▶   op product(sku) =
+ 59 │ ├─▶     products.get(key: sku)
     │ │
-    │ ╰──────────────────────────────── lines 51 to 52 are not in canonical form
+    │ ╰──────────────────────────────── lines 58 to 59 are not in canonical form
     │
-    │     Help: repair 1: rewrite in canonical form, as `una fmt` does; edit src/pricetags.una:51:1..53:1 to "  op product(sku) = products.get(key: sku)\n"
+    │     Help: repair 1: rewrite in canonical form, as `una fmt` does; edit src/pricetags.una:58:1..60:1 to "  op product(sku) = products.get(key: sku)\n"
     │
     │     Note: run `una explain U7001` for an explanation
 ────╯

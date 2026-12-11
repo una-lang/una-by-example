@@ -1,2 +1,2 @@
-error U5001 at src/notices.una:23:18: refinement `tokens >= 0 and tokens <= 3` is refuted
+error U5001 at src/notices.una:26:18: refinement `tokens >= 0 and tokens <= 3` is refuted
   counterexample: bucket = "Bucket#0", bucket.counted = 0, bucket.tokens = 0, earned = 4, now = 2000, tokens = 4

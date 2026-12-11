@@ -1,2 +1,2 @@
-error U5001 at src/quotes.una:14:23: postcondition of `amount` is refuted
-  counterexample: quote = "Off", quote.by = 2, quote.of = "Item", result = -2
+error U5001 at src/quotes.una:19:23: postcondition of `amount` is refuted
+  counterexample: line.cents = 0, quote = "Off", quote.by = 2, quote.of = "Item", result = -2

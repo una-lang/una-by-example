@@ -1,0 +1,9 @@
+[U2034] Error: `on stop` follows only a `for ever` loop, which is the only one a host stop can end; run the statements after the loop instead
+    ╭─[ src/coverage.una:51:3 ]
+    │
+ 51 │   on stop
+    │   ───┬───
+    │      ╰───── `on stop` follows only a `for ever` loop, which is the only one a host stop can end; run the statements after the loop instead
+    │
+    │ Note: run `una explain U2034` for an explanation
+────╯

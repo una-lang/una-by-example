@@ -4,7 +4,12 @@ module week
 kind Day = Weekday | Saturday | Sunday
 
 --- The kind of day `day` is, counting Monday as day 1.
-pub day_kind(day: Int) -> Day = if day == 6 then Saturday else if day == 7 then Sunday else Weekday
+pub day_kind(day: Int) -> Day
+=
+  when day
+    is 6 -> Saturday
+    is 7 -> Sunday
+    else -> Weekday
 
 --- Prints the hours of each day: a `when` inside a loop.
 pub print_hours() -> Unit

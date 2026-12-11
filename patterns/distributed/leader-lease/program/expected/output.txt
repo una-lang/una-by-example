@@ -1,10 +1,10 @@
-0 ms: a acquires the lease with token 1, until 3000
-500 ms: b is refused, a holds the lease until 3000
-1000 ms: a writes balance=100 with token 1: stored
-2000 ms: a renews the lease with token 1, until 5000
-5500 ms: b acquires the lease with token 2, until 8500
-6000 ms: b writes balance=80 with token 2: stored
-6500 ms: a writes balance=120 with token 1: refused, the storage has seen token 2
-7000 ms: a cannot renew, b holds the lease with token 2
-7500 ms: b renews the lease with token 2, until 10500
+0 ms: node-1 acquires the lease with token 1, until 3000
+500 ms: node-2 is refused, node-1 holds the lease until 3000
+1000 ms: node-1 writes balance=100 with token 1: stored
+2000 ms: node-1 renews the lease with token 1, until 5000
+5500 ms: node-2 acquires the lease with token 2, until 8500
+6000 ms: node-2 writes balance=80 with token 2: stored
+6500 ms: node-1 writes balance=120 with token 1: refused, the storage has seen token 2
+7000 ms: node-1 cannot renew, node-2 holds the lease with token 2
+7500 ms: node-2 renews the lease with token 2, until 10500
 the storage holds balance=80, written with token 2

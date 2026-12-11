@@ -1,8 +1,8 @@
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -81,6 +81,14 @@
- =
-   asked
+@@ -86,6 +86,14 @@
+   else
+     Payment(credit: asked - payment.card, card: payment.card)
  
 +--- What shipping costs for an invoice of `total` cents: 4.95, and nothing from 50.00.
 +--- Exercise 1: make the body keep the contract.
@@ -15,7 +15,7 @@
  --- An amount for a person to read, such as 19.90.
  pub money(cents: Cents) -> Text
  =
-@@ -150,3 +158,11 @@
+@@ -160,3 +168,11 @@
  test "an amount below 10 cents keeps its zero"
    do money(1905)
    expect result == "19.05"

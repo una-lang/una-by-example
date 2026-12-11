@@ -1,0 +1,16 @@
+$ una obligations .
+refuted  ob-5f1944dd7efa refinement    src/shelf.una:7:39 0 in 1..1000
+proven   ob-1d81b6769153 refinement    src/shelf.una:13:30 5000 >= 0
+proven   ob-d2302c7ca3e7 refinement    src/shelf.una:16:33 495 >= 0
+refuted  ob-914df6dc9039 refinement    src/shelf.una:33:61 1 in 1..0
+proven   ob-85d5d3a81fda refinement    src/shelf.una:36:1 result >= 0
+proven   ob-d15c75843349 postcondition src/shelf.una:37:11 result <= shipping_fee
+proven   ob-81f5605fa634 postcondition src/shelf.una:38:11 total >= free_from implies result == 0
+proven   ob-5500a3d05098 postcondition src/shelf.una:46:11 result.quantity == line.quantity + units
+proven   ob-738dd4159cea refinement    src/shelf.una:48:33 (line.quantity + units) in 1..0
+proven   ob-7cf144540f1c postcondition src/shelf.una:52:11 result >= 1
+proven   ob-70ca3a2fdb22 refinement    src/shelf.una:60:38 3980 >= 0
+proven   ob-dfce3523d006 refinement    src/shelf.una:60:61 5970 >= 0
+proven   ob-0d7454fcabd2 precondition  src/shelf.una:61:17 11 >= 1
+proven   ob-0ee109678bac precondition  src/shelf.una:61:17 first_line.quantity + 11 <= 0
+proven   ob-ca21d79dd73e refinement    src/shelf.una:62:63 lamps.quantity >= 1

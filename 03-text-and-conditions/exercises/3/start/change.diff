@@ -1,7 +1,7 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -86,9 +86,13 @@
-   do valid_sku("LAMP-")
+@@ -103,9 +103,13 @@
+   do valid_sku("A-1")
    expect not result
  
 -test "a long name is cut to 24 characters"

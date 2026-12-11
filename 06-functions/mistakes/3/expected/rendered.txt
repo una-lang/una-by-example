@@ -1,7 +1,7 @@
 [U2011] Error: this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `const`
-    ╭─[ src/shipping.una:80:3 ]
+    ╭─[ src/shipping.una:84:3 ]
     │
- 80 │   lamp.quote
+ 84 │   lamp.quote
     │   ─────┬────
     │        ╰────── this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `const`
     │

@@ -1,7 +1,7 @@
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -86,6 +86,19 @@
-     stock = stock + order_for(product, stock: stock)
+@@ -109,6 +109,18 @@
+     stock = week.left + week.order
    short
  
 +--- How many of the `weeks` weeks end with an order.
@@ -9,19 +9,18 @@
 +=
 +  var stock: Units = product.on_hand
 +  var orders = 0
-+  for week in 1..weeks
-+    stock = sell_week(stock, sales: product.weekly_sales)
-+    const order = order_for(product, stock: stock)
-+    if order > 0
++  for number in 1..weeks
++    const week = next_week(product, stock: stock, number: number)
++    if week.order > 0
 +      orders = orders + 1
-+    stock = stock + order
++    stock = week.left + week.order
 +  orders
 +
  --- One line of the plan: the week, the units left after its sales, and its order, if any.
- pub plan_line(week: Int, left: Units, order: Units) -> Text
+ pub plan_line(week: Week) -> Text
  =
-@@ -107,7 +120,8 @@
-     stock = stock + order
+@@ -129,7 +141,8 @@
+     stock = week.left + week.order
    const ordered = units_ordered(product, weeks: weeks)
    const short = weeks_short(product, weeks: weeks)
 -  @console.print("  {ordered} units ordered, {short} weeks short")
@@ -30,9 +29,9 @@
  
  --- Prints the restock plan of the next four weeks.
  pub main() -> Unit
-@@ -166,3 +180,11 @@
+@@ -192,3 +205,11 @@
  test "a week with an order says how many units"
-   do plan_line(2, left: 4, order: 10)
+   do plan_line(Week(number: 2, sold: 5, left: 4, order: 10))
    expect result == "  week 2: 4 left, order 10"
 +
 +test "the lamp orders in two of four weeks"

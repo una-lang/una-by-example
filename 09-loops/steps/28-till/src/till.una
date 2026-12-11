@@ -1,0 +1,19 @@
+module till
+
+--- Serves the customers at a till, one per turn, and prints the day's takings when the till
+--- closes. A real till runs until the host stops it; this one closes after its third
+--- customer, so that the run ends.
+pub main() -> Unit
+  uses @console: Console[print]
+  diverges
+=
+  var served = 0
+  var takings = 0
+  for ever
+    stop when served == 3
+    served = served + 1
+    takings = takings + 1_990
+    @console.print("customer {served}: {takings} cents taken")
+  on stop
+    @console.print("till closed: {served} customers, {takings} cents")
+  @console.print("cash counted")

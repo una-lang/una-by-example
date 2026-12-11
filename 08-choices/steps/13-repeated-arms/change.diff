@@ -1,11 +1,11 @@
 --- a/src/aisles.una
 +++ b/src/aisles.una
 @@ -20,6 +20,7 @@
-   when sku
-     is "LAMP-01" -> "lamps"
-     is "RUG-07" -> "rugs"
-+    is "LAMP-01" -> "lighting"
-     else -> "other"
+   when command
+     is "count" -> "start a stock count"
+     is "move" -> "move units to another shelf"
++    is "count" -> "count again"
+     else -> "unknown command: {command}"
  
  --- Literal arms over a `Bool`: `true` and `false` are all its values, so no `else` is needed.
 @@ -64,6 +65,8 @@

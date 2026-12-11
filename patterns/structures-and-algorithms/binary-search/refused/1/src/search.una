@@ -29,14 +29,9 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const prices = [120, 250, 399, 400, 875, 1200]
-  const a = position(prices, target: 400)
-  @console.print("400 is at {a}")
-  const b = position(prices, target: 120)
-  @console.print("120 is at {b}")
-  const c = position(prices, target: 1200)
-  @console.print("1200 is at {c}")
-  const d = position(prices, target: 500)
-  @console.print("500 is at {d}")
+  for target in [400, 120, 1200, 500]
+    const found = position(prices, target)
+    @console.print("{target} is at {found}")
 
 test "the first price is found"
   do position([120, 250, 399], target: 120)
@@ -48,4 +43,12 @@ test "a price that is not there gives -1"
 
 test "an empty list gives -1"
   do position([], target: 7)
+  expect result == -1
+
+test "the last price is found"
+  do position([120, 250, 399], target: 399)
+  expect result == 2
+
+test "a price below the first gives -1"
+  do position([120, 250, 399], target: 99)
   expect result == -1

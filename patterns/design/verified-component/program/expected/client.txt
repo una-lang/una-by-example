@@ -1,0 +1,6 @@
+9600000000 1600000000: below_floor, 128000000 cents
+9600000000 1728000000: meets_floor, 0 cents
+9600000000 1727999999: below_floor, 1 cents
+0 0: refused at the boundary: net_assets_cents is not in 1..900000000000000
+100 101: refused at the boundary: subordinated_cents is not in 0..net_assets_cents
+100.5 20: refused at the boundary: net_assets_cents is not an integer

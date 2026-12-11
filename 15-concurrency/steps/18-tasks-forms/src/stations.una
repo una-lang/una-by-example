@@ -1,0 +1,91 @@
+module stations
+
+--- One line of an order: a SKU and how many units the customer wants.
+kind OrderLine
+  sku: Text
+  quantity: Int
+
+--- An order to pack: its number and its lines.
+kind Order
+  number: Int
+  lines: List[OrderLine]
+
+--- The file that holds the packing slip of order `number`.
+slip_file(number: Int) -> Text = "slip-{number}.txt"
+
+--- Writes the packing slip of an order to a file of its own.
+write_slip(order: Order) -> Unit
+  uses @files: Files[write]
+  fails FileError
+=
+  const units = order.lines.fold(initial: 0, step: fn(sum, line) -> sum + line.quantity)
+  @files.write(slip_file(order.number), content: "order {order.number}: {units} units")
+    if error pass
+
+--- No bound: the statement chooses how many tasks run at once.
+write_all(orders: List[Order]) -> Unit
+  uses @files: Files[write]
+=
+  tasks
+    for order in orders
+      start write_slip(order)
+        if error use unit
+
+--- A bound from a parameter: one task per packing station.
+write_at_stations(orders: List[Order], stations: Int) -> Unit
+  requires stations >= 1
+  uses @files: Files[write]
+=
+  tasks at most stations at once
+    for order in orders
+      start write_slip(order)
+        if error use unit
+
+--- A `start` of its own beside a loop of them: the summary of the batch, and a slip per order.
+write_with_summary(batch: Int, orders: List[Order]) -> Unit
+  uses @files: Files[write]
+=
+  tasks at most 4 at once
+    start @files.write("batch-{batch}.txt", content: "batch {batch}: {orders.len} orders")
+      if error use unit
+    for order in orders
+      start write_slip(order)
+        if error use unit
+
+--- A `start` under an `if`: an order with no lines gets no slip.
+write_packable(orders: List[Order]) -> Unit
+  uses @files: Files[write]
+=
+  tasks
+    for order in orders
+      if not order.lines.is_empty
+        start write_slip(order)
+          if error use unit
+
+--- Whether each file is there, in the order of the paths.
+on_file(paths: List[Text]) -> List[Text]
+  uses @files: Files[read]
+=
+  together for path in paths
+    const found = attempt @files.read(path)
+    if found.is_ok() then "{path} written" else "{path} missing"
+
+pub main() -> Unit
+  uses @console: Console[print]
+  uses @files: Files[read, write]
+=
+  const lamp = [OrderLine(sku: "LAMP-01", quantity: 2)]
+  write_all([Order(number: 2001, lines: lamp), Order(number: 2002, lines: lamp)])
+  const unbounded = on_file(["slip-2001.txt", "slip-2002.txt"])
+  @console.print("no bound: {unbounded}")
+  write_at_stations([Order(number: 3001, lines: lamp), Order(number: 3002, lines: lamp),
+      Order(number: 3003, lines: lamp)
+    ], stations: 2)
+  const at_stations = on_file(["slip-3001.txt", "slip-3002.txt", "slip-3003.txt"])
+  @console.print("two stations: {at_stations}")
+  write_with_summary(7, orders: [Order(number: 4001, lines: lamp)])
+  const batch = on_file(["batch-7.txt", "slip-4001.txt"])
+  @console.print("with a summary: {batch}")
+  write_packable([Order(number: 5001, lines: lamp), Order(number: 5002, lines: [])])
+  const packable = on_file(["slip-5001.txt", "slip-5002.txt"])
+  @console.print("packable only: {packable}")

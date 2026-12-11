@@ -1,0 +1,10 @@
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -42,6 +42,7 @@
+ --- The line with `units` more units: a constant in `requires`.
+ add_units(line: Line, units: Int) -> Line
+   requires units >= 1
++  requires line.quantity >= first_line.quantity
+   requires line.quantity + units <= max_units
+   ensures result.quantity == line.quantity + units
+ =

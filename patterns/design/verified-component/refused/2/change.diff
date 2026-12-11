@@ -1,0 +1,11 @@
+--- a/src/covenant.una
++++ b/src/covenant.una
+@@ -39,7 +39,7 @@
+   ensures (subordinated + result - 1) * 10000 < 1800 * net_assets
+   derived from COVENANT_1
+ =
+-  required_cents(net_assets) - subordinated
++  required_cents(net_assets) - subordinated + 1
+ 
+ --- Accepts a fund whose subordinated tranche meets the floor, with its headroom, and refuses
+ --- any other with its shortfall.

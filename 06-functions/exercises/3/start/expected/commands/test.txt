@@ -9,7 +9,7 @@ test shipping "the weekend offer of nothing is nothing" ... ok
 test shipping "an amount keeps its zero cents" ... ok
 test shipping "a free order says so" ... ok
 test shipping "two orders pay the charge of each" ... FAILED
-  src/shipping.una:135: expect result == 2_180
+  src/shipping.una:139: expect result == 2_180
   it is false, with `result` = `0`
 
 10 tests: 9 passed, 1 failed

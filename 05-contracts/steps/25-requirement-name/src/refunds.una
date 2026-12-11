@@ -27,22 +27,25 @@ requirement REFUND_3
 --- An amount of money in cents. It is never negative.
 kind Cents = Int where it >= 0
 
---- What a refund pays back: what was asked, which is never more than what was paid.
-refund(paid: Cents, asked: Cents) -> Cents
-  requires asked <= paid
+--- What a refund pays back: the price of the goods that came back, less a restocking fee, and
+--- nothing when the fee is larger. Goods come back only after they were paid for.
+refund(paid: Cents, returned: Cents, fee: Cents) -> Cents
+  requires returned <= paid
   ensures result <= paid
   derived from REFUND_1, REFUND_3
 =
-  asked
+  if fee >= returned then 0 else returned - fee
 
---- Whether a refund needs a second look by a person.
-needs_review(asked: Cents) -> Bool
-  ensures result == (asked > 50000)
+--- Whether a refund needs a second look by a person: a refund above 500.00, or one that pays
+--- back more than half of what was paid.
+needs_review(amount: Cents, paid: Cents) -> Bool
+  ensures amount > 50000 implies result
   derived from REFUND_REVIEW
 =
-  asked > 50000
+  amount > 50000 or 2 * amount > paid
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  @console.print("refund {refund(16992, asked: 3980)}, needs review: {needs_review(60000)}")
+  const back = refund(16992, returned: 9980, fee: 500)
+  @console.print("refund {back}, needs review: {needs_review(back, paid: 16992)}")

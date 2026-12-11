@@ -1,6 +1,6 @@
 --- a/src/report.una
 +++ b/src/report.una
-@@ -34,7 +34,6 @@
+@@ -40,7 +40,6 @@
  pub read_line(text: Text) -> Option[Line]
  =
    const json = text.parse_json()

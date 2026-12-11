@@ -1,7 +1,7 @@
 [U0103] Error: `while` is not a keyword in Una; use `for` or recursion
-    ╭─[ src/stock.una:15:3 ]
+    ╭─[ src/stock.una:16:3 ]
     │
- 15 │   while stock >= 3
+ 16 │   while stock >= 20
     │   ──┬──
     │     ╰──── `while` is not a keyword in Una; use `for` or recursion
     │
