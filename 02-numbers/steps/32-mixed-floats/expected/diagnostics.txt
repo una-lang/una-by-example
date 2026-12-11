@@ -1,0 +1,1 @@
+error U2001 at src/floats.una:18:28: an operand of `+` must be `F32`, found `F64`

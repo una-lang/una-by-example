@@ -1,0 +1,3 @@
+error U2001 at src/invoice.una:43:25: argument `net` of `tax` must be `Decimal[2]`, found `Decimal[4]`
+error U2001 at src/invoice.una:46:48: argument `total` of `first_payment` must be `Decimal[2]`, found `Decimal[4]`
+error U2001 at src/invoice.una:46:90: argument `total` of `installment` must be `Decimal[2]`, found `Decimal[4]`

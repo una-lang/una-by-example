@@ -1,0 +1,25 @@
+$ una test .
+test api "the example fund is refused with its shortfall" ... ok
+test api "a fund at the floor is accepted" ... ok
+test api "zero net assets break the boundary" ... ok
+test api "net assets above the cap break the boundary" ... ok
+test api "a tranche larger than the fund breaks the boundary" ... ok
+test api "a negative tranche breaks the boundary" ... ok
+test api "a figure with a fraction of a cent breaks the boundary" ... ok
+test api "a missing figure breaks the boundary" ... ok
+test api "a body that is not JSON breaks the boundary" ... ok
+test api "another path is not found" ... ok
+test api "another method is not found" ... ok
+test covenant "a tranche of 16.67% is refused" ... ok
+test covenant "a tranche exactly at the floor is accepted with no headroom" ... ok
+test covenant "one cent below the floor is short by one cent" ... ok
+test covenant "one cent above the floor has one cent of headroom" ... ok
+test covenant "a floor that falls inside a cent rounds up" ... ok
+test covenant "a cent below a rounded floor is short by one cent" ... ok
+test covenant "no subordinated tranche is short by the whole floor" ... ok
+test covenant "a fund that is all subordinated is accepted" ... ok
+test covenant "the smallest fund needs one cent" ... ok
+test covenant "the smallest fund with one cent is accepted" ... ok
+test covenant "the largest fund is computed without overflow" ... ok
+
+22 tests: 22 passed, 0 failed

@@ -1,0 +1,6 @@
+$ una test .
+test store.money "two digits after the point" ... ok
+test store.money "a leading zero is kept" ... ok
+test store.money "a refund keeps its sign" ... ok
+
+3 tests: 3 passed, 0 failed

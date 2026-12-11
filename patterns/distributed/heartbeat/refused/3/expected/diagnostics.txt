@@ -1,0 +1,2 @@
+error U5001 at src/standby.una:41:5: postcondition of `heard` is refuted
+  counterexample: beat = 0, result = "Standby#1", result.silent = 0, state = "Standby#2", state.failed_reads = 0, state.last = 0, state.promoted = true, state.silent = 0

@@ -5,9 +5,9 @@
     │     ────────────┬────────────
     │                 ╰────────────── the lock
     │
-    ├─[ src/store/sale.una:14:34 ]
+    ├─[ src/store/sale.una:17:34 ]
     │
- 14 │   uses @prices: PriceList[price, set_price]
+ 17 │   uses @prices: PriceList[price, set_price]
     │                                  ────┬────
     │                                      ╰────── the header of `show_price` lets `@prices.set_price` run, which its lock in `ita.una` does not list
     │

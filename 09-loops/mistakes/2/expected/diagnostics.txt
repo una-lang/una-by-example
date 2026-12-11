@@ -1,2 +1,1 @@
-error U1002 at src/restock.una:61:11: `stock` is already bound in this scope; a local cannot rebind another
-error U2019 at src/restock.una:62:5: `stock` is not editable; declare it `var stock`, or the parameter `edit stock`
+error U1002 at src/restock.una:95:11: `ordered` is already bound in this scope; a local cannot rebind another

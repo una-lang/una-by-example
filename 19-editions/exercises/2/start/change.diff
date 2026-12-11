@@ -1,6 +1,6 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -84,3 +84,22 @@
+@@ -114,3 +114,22 @@
    do print_labels(read_lines(export()), dry_run: false)
    expect result == 2
    expect performed @printer.print_label

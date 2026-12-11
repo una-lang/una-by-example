@@ -1,6 +1,6 @@
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -138,7 +138,7 @@
+@@ -139,7 +139,7 @@
    given @mailer = outbox()
    do checkout([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)], email: "buyer@example.invalid")
    expect result == "PAY-4470"

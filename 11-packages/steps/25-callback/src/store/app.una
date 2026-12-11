@@ -1,0 +1,9 @@
+module store.app
+
+import parcels.batch (each_label)
+
+--- Prints a label line for each order of the day, through a function the store hands over.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  each_label(["A-1001", "A-1002"], emit: fn(line) -> @console.print(line))

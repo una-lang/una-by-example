@@ -1,4 +1,4 @@
 7 0 / 3 units / 'x' is not a count
 Err(BadShelf(shelf: "A-12", cause: Unreadable("seven")))
-7 0 -1
+7 0 Err(NotCounted("B-03"))
 12 units / 0

@@ -1,6 +1,6 @@
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -11,7 +11,7 @@
+@@ -14,7 +14,7 @@
  
  --- The price of a SKU, in cents.
  pub show_price(sku: Text) -> Int

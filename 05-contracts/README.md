@@ -2,8 +2,8 @@
 learn: "5"
 title: Contracts and the verifier
 editions: ["0.5"]
-codes: [U1001, U1005, U1006, U1007, U2014, U5001, U5002]
-time: 65
+codes: [U1001, U1005, U1006, U1007, U1011, U2014, U2041, U5001, U5002]
+time: 70
 builds: The billing step of a store, which prices an invoice, applies a coupon, splits the payment and checks refunds
 prerequisites: ["2", "3", "4"]
 template: 2
@@ -17,14 +17,14 @@ Billing code is where a small slip costs real money: a coupon that is worth more
 ## What you'll build
 
 :::build
-The billing step of a small store. It prices the two lines of an invoice, applies a coupon, pays from store credit first and the rest by card, and checks two refunds against what was paid:
+The billing step of a small store. It prices the two lines of an invoice, applies a coupon, pays from store credit first and the rest by card, and checks two refunds against what was paid, paying the first back to the card first and the rest as store credit:
 
 ```text include="day-to-day/expected/output.txt"
 2 x LAMP-01 at 19.90: 39.80
 1 x DESK-02 at 149.00: 149.00
 subtotal 188.80, coupon -18.88, total 169.92
 store credit 50.00, card 119.92
-refund 39.80: paid back
+refund 150.00: 119.92 to the card, 30.08 as store credit
 refund 200.00: refused, only 169.92 was paid
 ```
 
@@ -32,7 +32,7 @@ You will learn to:
 
 - state what a function needs with `requires`, and what it promises with `ensures`;
 - read a counterexample, and turn it into a fix and a test;
-- make the rules of your data part of its type, with refined kinds and predicates;
+- make the rules of your data part of its type, with refined kinds, predicates and named constants;
 - list what the verifier proved with `una obligations`, and tell a refuted proof (U5001) from one the solver could not decide (U5002);
 - trace a contract back to the business rule it comes from, with `requirement` and `una trace`.
 :::
@@ -536,7 +536,7 @@ pub with_card_fee(cents: Int) -> Int
   cents + 50
 ```
 
-A caller then knows everything the function does from its header alone.
+A caller then knows the result from the header alone. Here the clause repeats the body word for word, the simplest case, and the proof shows only that the two agree. An exact clause earns its place when the body takes another route to the value: `pay` in [section 5.6](#s5-6) splits a total between store credit and a card on two branches, and its `ensures result.credit + result.card == total` holds on both.
 
 #### A promise for some cases: `implies`
 
@@ -1184,11 +1184,174 @@ gift wrap, standard
 
 `thank_you(6200)` proves that 6200 is a `Cents` and that `ships_free(6200)` holds, which the verifier computes from the body of `ships_free`.
 
+### Named values in contracts: module constants
+
+So far each limit of the store is a number written where it is used: `99` in `Quantity` and again in `one_more`. A change must find every copy. A **module constant** names the value once, at the top level of the module, and kinds, contracts and code use the name.
+
+The compiler computes a constant's value once, when it checks the program. The verifier proves contracts with that value, and the running program uses it as a literal. Loading a module runs no code.
+
+#### How to write a constant
+
+The step declares the shelf's rules as constants:
+
+```una include="steps/26-constants/src/shelf.una#Cents..store_name" title="steps/26-constants/src/shelf.una" caption="the constants" verified="check, run"
+--- An amount of money in cents. It is never negative.
+kind Cents = Int where it >= 0
+
+--- The most units of one SKU that a line may order.
+pub const max_units: Int in 1..1000 = 99
+
+--- A line of at least this many units is a bulk line: a tenth of the limit, and one more.
+pub const bulk_from: Int = max_units / 10 + 1
+
+--- An order ships free from this total, in cents.
+pub const free_from: Cents = 5000
+
+--- What shipping costs below `free_from`.
+pub const shipping_fee: Cents = 495
+
+--- The name printed on every packing slip.
+pub const store_name: Text = "Corner Store"
+```
+
+Its parts:
+
+- `pub` exports it, as for a function; `const` and a lower-case name.
+- `:` and the type, which is required, and may be refined: `Int in 1..1000` is proven of the value once.
+- `=` and a **constant expression**: literals, `-`, `+ - * / mod` on integers, `+ - * /` on `F64`, `+ -` on decimals of one scale, `and`, `or`, `not`, comparisons, constructors, lists, parentheses, and other constants, declared before or after.
+
+`bulk_from`, `max_units / 10 + 1`, is 10. A call is not a constant expression ([a call as a constant's value](#a-call-as-a-constants-value-u2041)).
+
+#### Constants in kinds, and a constant of a record kind
+
+An integer constant may end a range, a scalar constant may appear in `where`, and a constant may hold a record:
+
+```una include="steps/26-constants/src/shelf.una#Quantity..first_line" title="steps/26-constants/src/shelf.una"
+--- How many units of one SKU a line may order: a range whose end is a constant.
+kind Quantity = Int in 1..max_units
+
+--- One line of a cart.
+kind Line
+  sku: Text
+  quantity: Quantity
+
+--- A line of `bulk_from` units or more: a constant in a `where` clause.
+kind BulkLine = Line where it.quantity >= bulk_from
+
+--- The line a new cart starts with: a constant of a record kind.
+pub const first_line: Line = Line(sku: "LAMP-01", quantity: 1)
+```
+
+`Int in 1..max_units` is `1..99`, and `BulkLine` a line of at least 10 units. Building `first_line` proves once that its quantity, 1, is in `1..99`.
+
+#### Constants in contracts
+
+A scalar constant (an integer, a float, a decimal, a `Bool`, a `Text` or `Unit`) may appear in `requires` and `ensures` as its value:
+
+```una include="steps/26-constants/src/shelf.una#shipping..free_units" title="steps/26-constants/src/shelf.una"
+--- What shipping costs for an order of `total` cents: constants in `ensures`.
+shipping(total: Cents) -> Cents
+  ensures result <= shipping_fee
+  ensures total >= free_from implies result == 0
+=
+  if total >= free_from then 0 else shipping_fee
+
+--- The line with `units` more units: a constant in `requires`.
+add_units(line: Line, units: Int) -> Line
+  requires units >= 1
+  requires line.quantity + units <= max_units
+  ensures result.quantity == line.quantity + units
+=
+  Line(sku: line.sku, quantity: line.quantity + units)
+
+--- The free units of a bulk line: one for every 10 units.
+free_units(line: BulkLine) -> Int
+  ensures result >= 1
+=
+  line.quantity / 10
+```
+
+The clauses of `shipping` name the constants its body uses, so the two cannot drift apart. The `ensures` of `add_units` gives `main` the new quantity, which proves the result a bulk line.
+
+#### Running the constants
+
+
+```una include="steps/26-constants/src/shelf.una#main" title="steps/26-constants/src/shelf.una"
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  @console.print("{store_name}: at most {max_units} units a line, bulk from {bulk_from}")
+  @console.print("shipping {shipping(3980)}, then {shipping(5970)}")
+  const lamps = add_units(first_line, units: 11)
+  @console.print("{lamps.quantity} x {lamps.sku}, {free_units(lamps)} free")
+```
+
+`una run .` prints:
+
+```text include="steps/26-constants/expected/output.txt"
+Corner Store: at most 99 units a line, bulk from 10
+shipping 495, then 0
+12 x LAMP-01, 1 free
+```
+
+`add_units(first_line, units: 11)` checks: the verifier knows that `first_line` holds 1 unit.
+
+#### Proven once, when the program is checked
+
+Among the lines of `una obligations .`:
+
+```text include="steps/26-constants/expected/commands/obligations.txt#L2-L4,L7,L10,L15-L16"
+proven   ob-e5d383a6aac2 refinement    src/shelf.una:7:39 99 in 1..1000
+proven   ob-1d81b6769153 refinement    src/shelf.una:13:30 5000 >= 0
+proven   ob-d2302c7ca3e7 refinement    src/shelf.una:16:33 495 >= 0
+proven   ob-d15c75843349 postcondition src/shelf.una:37:11 result <= shipping_fee
+proven   ob-4ec857c19ab0 refinement    src/shelf.una:48:33 (line.quantity + units) in 1..99
+proven   ob-2232de5e66da precondition  src/shelf.una:61:17 first_line.quantity + 11 <= 99
+proven   ob-9168fd3bb0a0 refinement    src/shelf.una:62:63 lamps.quantity >= 10
+```
+
+- The first three prove each refined constant once, at its declaration.
+- A range, a `where` and a precondition at a call show the value: `1..99`, `>= 10`, `<= 99`.
+- An `ensures`, proven in the function's body, keeps the name: `result <= shipping_fee`. Either way, the solver uses the value.
+
+#### A record constant in a clause
+
+A record, variant or list constant in a clause is U2014, even when the clause reads one field:
+
+```diff include="steps/26-constants..steps/28-record-in-clause:src/shelf.una" context="1" title="src/shelf.una"
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -44,2 +44,3 @@
+   requires units >= 1
++  requires line.quantity >= first_line.quantity
+   requires line.quantity + units <= max_units
+```
+
+```text include="steps/28-record-in-clause/expected/rendered.txt"
+[U2014] Error: the record, variant or list constant `first_line` is outside the refinement language
+    ╭─[ src/shelf.una:45:29 ]
+    │
+ 45 │   requires line.quantity >= first_line.quantity
+    │                             ─────┬────
+    │                                  ╰────── the record, variant or list constant `first_line` is outside the refinement language
+    │
+    │ Note: run `una explain U2014` for an explanation
+────╯
+```
+
+Name the number itself with a scalar constant.
+
+#### Constants and editions
+
+> [!IMPORTANT]
+> Module constants belong to edition `0.5`, a preview: they may still change until a release makes it stable. In editions `0.1` to `0.4`, `const` at the top level is U0101.
+
 ### The refinement language
 
 The condition of a refinement, and every `requires` and `ensures` clause, is written in the **refinement language**, the part of Una the solver decides:
 
 - whole number, `Bool` and text literals, the parameters, `result`, `it`, fields, and `.len`;
+- module constants of a scalar type, which stand for their values;
 - `+`, `-` and unary `-`; `*` when one side is a literal; `/` and `mod` by a literal that is not zero;
 - the comparisons `==`, `!=`, `<`, `<=`, `>`, `>=`, and `in` a range, `is` a variant;
 - `and`, `or`, `not`, `implies`;
@@ -1209,6 +1372,7 @@ Several tools state a rule about a value. Choose by where the rule belongs:
 | Is about one function's arguments together, such as "the coupon is no larger than the price" | `requires` |
 | Relates the result to the arguments | `ensures` |
 | Has a name in the business, and appears in several clauses | a `reflect` predicate, used in them |
+| Is one number that several kinds and clauses share, such as a limit or a threshold | a module constant, `const` |
 | Can only be decided by running code, such as the format of a barcode | a test at run time ([section 7.5](/learn/failure/#s7-5)) |
 | Concerns data from outside the program | a check where it enters ([section 7.6](/learn/failure/#s7-6)) |
 :::
@@ -1242,6 +1406,39 @@ free units: 2
 ```
 
 24 units give two free units: 24 / 10 rounds down to 2. With 9 units the call does not check: `free_units` takes a `BulkLine`, and the verifier refutes the condition of `BulkLine` where the line enters the kind. The program never runs with a bulk line of 9 units.
+:::
+
+In the step of [module constants](#named-values-in-contracts-module-constants), set the limit of a line to 0:
+
+```diff include="steps/26-constants..steps/27-no-units:src/shelf.una" context="1" title="src/shelf.una"
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -6,3 +6,3 @@
+ --- The most units of one SKU that a line may order.
+-pub const max_units: Int in 1..1000 = 99
++pub const max_units: Int in 1..1000 = 0
+ 
+```
+
+Does the program still check? If not, how many errors does `una check .` report, and where?
+
+:::answer Show the answer
+It reports two errors:
+
+```text include="steps/27-no-units/expected/rendered.txt#L1,L14"
+[U5001] Error: refinement `0 in 1..1000` is refuted
+[U5001] Error: refinement `1 in 1..0` is refuted
+```
+
+0 is not in `1..1000`, and `Quantity` is now `1..0`, an empty range, so `first_line` no longer fits. The goals name no variable, so there is no counterexample.
+
+The call in `main` is no third error, though 1 + 11 is not at most 0. `Quantity` has no value, so what the verifier assumes about every `Line` cannot hold, and every goal that depends on it is proven vacuously. `una obligations .` lists the false goal as proven:
+
+```text include="steps/27-no-units/expected/commands/obligations.txt#L15"
+proven   ob-0ee109678bac precondition  src/shelf.una:61:17 first_line.quantity + 11 <= 0
+```
+
+Fix an empty range first: until then, the proofs that depend on it say nothing.
 :::
 
 ## 5.4 What the verifier proves
@@ -1625,26 +1822,30 @@ requirement REFUND_3
 A function that implements a rule names it in a `derived from` clause, the last of its clauses, after `requires` and `ensures`. It may name several requirements, separated by commas:
 
 ```una include="steps/22-requirements/src/refunds.una#refund..needs_review" title="steps/22-requirements/src/refunds.una"
---- What a refund pays back: what was asked, which is never more than what was paid.
-refund(paid: Cents, asked: Cents) -> Cents
-  requires asked <= paid
+--- What a refund pays back: the price of the goods that came back, less a restocking fee, and
+--- nothing when the fee is larger. Goods come back only after they were paid for.
+refund(paid: Cents, returned: Cents, fee: Cents) -> Cents
+  requires returned <= paid
   ensures result <= paid
   derived from REFUND_1, REFUND_3
 =
-  asked
+  if fee >= returned then 0 else returned - fee
 
---- Whether a refund needs a second look by a person.
-needs_review(asked: Cents) -> Bool
-  ensures result == (asked > 50000)
+--- Whether a refund needs a second look by a person: a refund above 500.00, or one that pays
+--- back more than half of what was paid.
+needs_review(amount: Cents, paid: Cents) -> Bool
+  ensures amount > 50000 implies result
   derived from REFUND_2
 =
-  asked > 50000
+  amount > 50000 or 2 * amount > paid
 ```
+
+Each contract states its rule, not its body. `refund` returns the goods less the fee, and its header promises more than that: a result of 0 or more, since it is a `Cents` (`REFUND_3`), and never more than `paid` (`REFUND_1`). The `if` is what keeps the result at 0 or more: without it, a fee larger than the goods would make `returned - fee` negative, and the verifier would refute the `Cents`. `needs_review` asks for a look in more cases than the rule names, a refund of more than half the order among them; its `ensures` states only `REFUND_2`, the case a person must always see.
 
 `una run .` prints:
 
 ```text include="steps/22-requirements/expected/output.txt"
-refund 3980, needs review: true
+refund 9480, needs review: true
 ```
 
 ### Following a rule to its proof
@@ -1658,13 +1859,13 @@ requirement REFUND_1 (active)
   source policy "Store billing rules"
   owner billing
 refunds.refund
-  requires asked <= paid
+  requires returned <= paid
   ensures result <= paid
   proven   ob-0b48412701fd refinement    result >= 0
   proven   ob-0ac4aeb885fd postcondition result <= paid
 ```
 
-Read it from the top: the requirement, its status, its text, source and owner; then `refunds.refund`, the function that implements it, by module and name; its `requires` and `ensures`; and the obligations of the function, both proven. A person who answers for the refund policy can read this instead of the code.
+Read it from the top: the requirement, its status, its text, source and owner; then `refunds.refund`, the function that implements it, by module and name; its `requires` and `ensures`; and the obligations of the function, both proven. The refinement `result >= 0` is the proof of `REFUND_3`, and the postcondition `result <= paid` the proof of `REFUND_1`: the refund is at most the goods that came back, and `requires returned <= paid` says that those were paid for. A person who answers for the refund policy can read this instead of the code.
 
 `una report .`, the build report of [section 18.4](/learn/tools/#s18-4), lists every requirement of the package with the functions derived from it, under `requirements`:
 
@@ -1707,8 +1908,8 @@ A `derived from` that names a requirement the package does not declare, such as 
 ```diff include="steps/22-requirements..steps/24-unknown-requirement:src/refunds.una" context="1" title="src/refunds.una"
 --- a/src/refunds.una
 +++ b/src/refunds.una
-@@ -40,3 +40,3 @@
-   ensures result == (asked > 50000)
+@@ -42,3 +42,3 @@
+   ensures amount > 50000 implies result
 -  derived from REFUND_2
 +  derived from REFUND_4
  =
@@ -1770,7 +1971,7 @@ Now the program from the start of the chapter. The store's billing step receives
 | A rate is between 0 and 100, a line orders 1 to 99 units | the refined kind `Percent`, and a range on a field |
 | A coupon never takes off more than the invoice is worth | `ensures result <= amount` on `discount` ([section 5.2](#s5-2)) |
 | Store credit pays first, and the two parts add up to the total | two `ensures` on `pay` |
-| A refund never pays back more than was paid | `requires asked <= paid` on `refund` ([section 5.1](#s5-1)), and a guard in its caller |
+| A refund never pays back more than was paid, to the card or as credit | `requires` ([section 5.1](#s5-1)) and two `ensures` ([section 5.2](#s5-2)) on `refund`, and a guard in its caller |
 | Where the two money rules come from | two requirements ([section 5.5](#s5-5)) |
 
 The verifier proves them all before the program runs. The invoice of this chapter has two lines; an invoice of any number of lines needs a list, which [section 10.1](/learn/collections/#s10-1) teaches. The parts below build the module in order, one declaration or a few at a time.
@@ -1877,19 +2078,24 @@ pub pay(total: Cents, credit: Cents) -> Payment
 
 ### Refunding
 
-`refund` requires that the customer asks for no more than was paid. Its body only returns what was asked, and its `ensures` follows from its `requires`. The rule lives in the header, where every caller must meet it:
+`refund` decides where a refund goes: back to the card first, and what the card did not pay as store credit. It requires that the customer asks for no more than was paid in all, and every caller must meet that. Its two `ensures` carry the bounds of the rule: the two parts add up to the refund, and neither pays back more than was paid that way. They would hold for any split within those bounds, store credit first included, so the order, card first, is the job of the test "a refund goes back to the card first". A refund of 150.00 on a card payment of 119.92 cannot all go to the card, and the verifier proves, on both branches, that the 30.08 left over stays within the 50.00 of store credit:
 
 ```una include="day-to-day/src/billing.una#refund" title="day-to-day/src/billing.una"
---- What a refund pays back: what was asked, which may not be more than what was paid.
-pub refund(paid: Cents, asked: Cents) -> Cents
-  requires asked <= paid
-  ensures result <= paid
+--- How a refund is paid back: to the card first, up to what the card paid, and the rest as
+--- store credit. The refund may not be more than what was paid in all.
+pub refund(payment: Payment, asked: Cents) -> Payment
+  requires asked <= payment.credit + payment.card
+  ensures result.credit + result.card == asked
+  ensures result.card <= payment.card and result.credit <= payment.credit
   derived from BILLING_2
 =
-  asked
+  if asked <= payment.card
+    Payment(credit: 0, card: asked)
+  else
+    Payment(credit: asked - payment.card, card: payment.card)
 ```
 
-`line_text` writes one line of the invoice. `refund_line` is a caller of `refund`. It writes one line of the refund report, and it guards the call: when the customer asks for more than was paid, it says so, and it calls `refund` only in the `else` branch, where `asked > paid` is false, so `asked <= paid` holds. `money` writes an amount for a person to read, and divides and takes the remainder by the literal 100 only, so it has no division obligation at all:
+`line_text` writes one line of the invoice. `refund_line` is a caller of `refund`. It writes one line of the refund report, and it guards the call: when the customer asks for more than was paid, it says so, and it calls `refund` only in the `else` branch, where `asked > paid` is false, so `asked <= paid` holds, and `paid` is the two parts of the payment added up. `money` writes an amount for a person to read, and divides and takes the remainder by the literal 100 only, so it has no division obligation at all:
 
 ```una include="day-to-day/src/billing.una#money..refund_line" title="day-to-day/src/billing.una"
 --- An amount for a person to read, such as 19.90.
@@ -1901,14 +2107,15 @@ pub money(cents: Cents) -> Text
 --- One line of the invoice as it is printed.
 pub line_text(line: Line) -> Text = "{line.quantity} x {line.sku} at {money(line.unit_cents)}: {money(line_total(line))}"
 
---- One line of the refund report: the refund, or why it is refused.
-pub refund_line(paid: Cents, asked: Cents) -> Text
+--- One line of the refund report: where the refund goes, or why it is refused.
+pub refund_line(payment: Payment, asked: Cents) -> Text
 =
+  const paid = payment.credit + payment.card
   if asked > paid
     "refund {money(asked)}: refused, only {money(paid)} was paid"
   else
-    const back = refund(paid, asked: asked)
-    "refund {money(back)}: paid back"
+    const back = refund(payment, asked: asked)
+    "refund {money(asked)}: {money(back.card)} to the card, {money(back.credit)} as store credit"
 ```
 
 The contracts leave some things open on purpose. `discount` does not say how a percentage is rounded, and `refund_line` does not promise its exact words. Those are choices of the business, not rules of safety, and the tests in [section 5.7](#s5-7) pin them down. A contract states what must never break, and a test states what the answer is for one case.
@@ -1932,8 +2139,8 @@ pub main() -> Unit
   const payment = pay(total, credit: 5000)
   @console.print("subtotal {money(gross)}, coupon -{money(off)}, total {money(total)}")
   @console.print("store credit {money(payment.credit)}, card {money(payment.card)}")
-  @console.print(refund_line(total, asked: 3980))
-  @console.print(refund_line(total, asked: 20000))
+  @console.print(refund_line(payment, asked: 15000))
+  @console.print(refund_line(payment, asked: 20000))
 ```
 
 Look at `const total: Cents = gross - off`. Subtracting two `Cents` can give a negative number, so the verifier must prove `gross - off >= 0`. It can, but only because `discount` promises `off <= gross`. Remove that `ensures`, and this line no longer checks, as [a caller that needs a promise the callee does not make](#a-caller-that-needs-a-promise-the-callee-does-not-make-u5001) shows. Contracts compose this way: each function's promise is the next function's fact.
@@ -1945,7 +2152,7 @@ In the `day-to-day` directory, `una run .` prints:
 1 x DESK-02 at 149.00: 149.00
 subtotal 188.80, coupon -18.88, total 169.92
 store credit 50.00, card 119.92
-refund 39.80: paid back
+refund 150.00: 119.92 to the card, 30.08 as store credit
 refund 200.00: refused, only 169.92 was paid
 ```
 
@@ -1962,10 +2169,15 @@ requirement BILLING_2 (active)
   source policy "Store billing rules"
   owner billing
 billing.refund
-  requires asked <= paid
-  ensures result <= paid
-  proven   ob-204eda00affc refinement    result >= 0
-  proven   ob-ef9bbe64fc88 postcondition result <= paid
+  requires asked <= payment.credit + payment.card
+  ensures result.credit + result.card == asked
+  ensures result.card <= payment.card and result.credit <= payment.credit
+  proven   ob-7bb6490a96f3 postcondition result.credit + result.card == asked
+  proven   ob-80e75e9de005 postcondition result.card <= payment.card and result.credit <= payment.credit
+  proven   ob-40111b93f0f8 refinement    0 >= 0
+  proven   ob-c7c06328f322 refinement    asked >= 0
+  proven   ob-9c2b700ab1ea refinement    (asked - payment.card) >= 0
+  proven   ob-7dfcb27199fb refinement    payment.card >= 0
 ```
 
 A person who answers for the refund policy can read this instead of the code: the rule, the function that implements it, the clauses of its header, and the proof. `una trace BILLING_1` lists `discount` and `pay` the same way.
@@ -2050,13 +2262,18 @@ pub pay(total: Cents, credit: Cents) -> Payment
     card: total - credit
   )
 
---- What a refund pays back: what was asked, which may not be more than what was paid.
-pub refund(paid: Cents, asked: Cents) -> Cents
-  requires asked <= paid
-  ensures result <= paid
+--- How a refund is paid back: to the card first, up to what the card paid, and the rest as
+--- store credit. The refund may not be more than what was paid in all.
+pub refund(payment: Payment, asked: Cents) -> Payment
+  requires asked <= payment.credit + payment.card
+  ensures result.credit + result.card == asked
+  ensures result.card <= payment.card and result.credit <= payment.credit
   derived from BILLING_2
 =
-  asked
+  if asked <= payment.card
+    Payment(credit: 0, card: asked)
+  else
+    Payment(credit: asked - payment.card, card: payment.card)
 
 --- An amount for a person to read, such as 19.90.
 pub money(cents: Cents) -> Text
@@ -2067,14 +2284,15 @@ pub money(cents: Cents) -> Text
 --- One line of the invoice as it is printed.
 pub line_text(line: Line) -> Text = "{line.quantity} x {line.sku} at {money(line.unit_cents)}: {money(line_total(line))}"
 
---- One line of the refund report: the refund, or why it is refused.
-pub refund_line(paid: Cents, asked: Cents) -> Text
+--- One line of the refund report: where the refund goes, or why it is refused.
+pub refund_line(payment: Payment, asked: Cents) -> Text
 =
+  const paid = payment.credit + payment.card
   if asked > paid
     "refund {money(asked)}: refused, only {money(paid)} was paid"
   else
-    const back = refund(paid, asked: asked)
-    "refund {money(back)}: paid back"
+    const back = refund(payment, asked: asked)
+    "refund {money(asked)}: {money(back.card)} to the card, {money(back.credit)} as store credit"
 
 --- Prices an invoice of two lines, pays it, and checks two refunds.
 pub main() -> Unit
@@ -2090,8 +2308,8 @@ pub main() -> Unit
   const payment = pay(total, credit: 5000)
   @console.print("subtotal {money(gross)}, coupon -{money(off)}, total {money(total)}")
   @console.print("store credit {money(payment.credit)}, card {money(payment.card)}")
-  @console.print(refund_line(total, asked: 3980))
-  @console.print(refund_line(total, asked: 20000))
+  @console.print(refund_line(payment, asked: 15000))
+  @console.print(refund_line(payment, asked: 20000))
 
 test "two lines add up"
   do subtotal(Line(sku: "LAMP-01", unit_cents: 1990, quantity: 2),
@@ -2116,12 +2334,16 @@ test "credit larger than the total leaves nothing for the card"
   do pay(1990, credit: 5000)
   expect result.card == 0
 
-test "a refund within what was paid pays back what was asked"
-  do refund(16992, asked: 3980)
-  expect result == 3980
+test "a refund goes back to the card first"
+  do refund(Payment(credit: 5000, card: 11992), asked: 3980)
+  expect result == Payment(credit: 0, card: 3980)
+
+test "what the card did not pay comes back as store credit"
+  do refund(Payment(credit: 5000, card: 11992), asked: 15000)
+  expect result == Payment(credit: 3008, card: 11992)
 
 test "a refund of more than was paid is refused"
-  do refund_line(16992, asked: 20000)
+  do refund_line(Payment(credit: 5000, card: 11992), asked: 20000)
   expect result == "refund 200.00: refused, only 169.92 was paid"
 
 test "an amount below 10 cents keeps its zero"
@@ -2133,9 +2355,9 @@ test "an amount below 10 cents keeps its zero"
 
 ### What the tests pin down
 
-A proof covers every input, so why write tests? Because a contract states only what you wrote in it. `discount` promises `result <= amount`, and a body that always returns 0 keeps that promise too. The tests pin down the values the business expects: 10% of 188.85 is 18.88, rounded down; credit pays before the card; a refund of more than was paid is refused, in these words.
+A proof covers every input, so why write tests? Because a contract states only what you wrote in it. `discount` promises `result <= amount`, and a body that always returns 0 keeps that promise too. The tests pin down the values the business expects: 10% of 188.85 is 18.88, rounded down; credit pays before the card; a refund goes back to the card before any of it becomes store credit; a refund of more than was paid is refused, in these words.
 
-```una include="day-to-day/src/billing.una#L119-L152" title="day-to-day/src/billing.una" caption="the tests"
+```una include="day-to-day/src/billing.una#L125-L162" title="day-to-day/src/billing.una" caption="the tests"
 test "two lines add up"
   do subtotal(Line(sku: "LAMP-01", unit_cents: 1990, quantity: 2),
     second: Line(sku: "DESK-02", unit_cents: 14900, quantity: 1)
@@ -2159,12 +2381,16 @@ test "credit larger than the total leaves nothing for the card"
   do pay(1990, credit: 5000)
   expect result.card == 0
 
-test "a refund within what was paid pays back what was asked"
-  do refund(16992, asked: 3980)
-  expect result == 3980
+test "a refund goes back to the card first"
+  do refund(Payment(credit: 5000, card: 11992), asked: 3980)
+  expect result == Payment(credit: 0, card: 3980)
+
+test "what the card did not pay comes back as store credit"
+  do refund(Payment(credit: 5000, card: 11992), asked: 15000)
+  expect result == Payment(credit: 3008, card: 11992)
 
 test "a refund of more than was paid is refused"
-  do refund_line(16992, asked: 20000)
+  do refund_line(Payment(credit: 5000, card: 11992), asked: 20000)
   expect result == "refund 200.00: refused, only 169.92 was paid"
 
 test "an amount below 10 cents keeps its zero"
@@ -2189,22 +2415,23 @@ Two habits make tests and proofs work together:
 
 `una test .` prints:
 
-```text include="day-to-day/expected/commands/test.txt#L2-L11"
+```text include="day-to-day/expected/commands/test.txt#L2-L12"
 test billing "two lines add up" ... ok
 test billing "a coupon worth more than the invoice takes the whole invoice" ... ok
 test billing "ten percent is rounded down" ... ok
 test billing "store credit pays first" ... ok
 test billing "credit larger than the total leaves nothing for the card" ... ok
-test billing "a refund within what was paid pays back what was asked" ... ok
+test billing "a refund goes back to the card first" ... ok
+test billing "what the card did not pay comes back as store credit" ... ok
 test billing "a refund of more than was paid is refused" ... ok
 test billing "an amount below 10 cents keeps its zero" ... ok
 
-8 tests: 8 passed, 0 failed
+9 tests: 9 passed, 0 failed
 ```
 
 ## 5.8 Common mistakes
 
-Each mistake is a small change to `day-to-day/src/billing.una`, followed by what `una check .` reports. Read each diagnostic the same way: the first line names the obligation and its goal, the marks show the clause that asks and the code that does not deliver, and `Note 2`, when there is one, is the counterexample.
+Each of the first six mistakes is a small change to `day-to-day/src/billing.una`, and each of the last two a change to the step of [module constants](#named-values-in-contracts-module-constants), followed by what `una check .` reports. Read each diagnostic the same way: the first line names the obligation and its goal, the marks show the clause that asks and the code that does not deliver, and `Note 2`, when there is one, is the counterexample.
 
 ### A coupon that can be worth more than the order (U5001)
 
@@ -2266,13 +2493,13 @@ Remove `ensures result <= amount` from `discount`:
 
 ```text include="mistakes/2/expected/rendered.txt#L1-L10,L18"
 [U5001] Error: refinement `(gross - off) >= 0` is refuted
-     ╭─[ src/billing.una:111:24 ]
+     ╭─[ src/billing.una:117:24 ]
      │
   19 │ pub kind Cents = Int where it >= 0
      │                            ───┬───
      │                               ╰───── where clause
      │
- 111 │   const total: Cents = gross - off
+ 117 │   const total: Cents = gross - off
      │                        ─────┬─────
      │                             ╰─────── refinement `(gross - off) >= 0` is refuted
      │ Note 2: counterexample: desk = Line#0, desk.quantity = 1, desk.sku = "DESK-02", desk.unit_cents = 14900, gross = 0, lamp = Line#1, lamp.quantity = 2, lamp.sku = "LAMP-01", lamp.unit_cents = 1990, off = 1, total = -1
@@ -2291,25 +2518,25 @@ In `refund_line`, swap `asked` and `paid` in the guard:
 ```diff include="day-to-day..mistakes/3:src/billing.una" context="1" title="src/billing.una"
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -95,3 +95,3 @@
- =
+@@ -101,3 +101,3 @@
+   const paid = payment.credit + payment.card
 -  if asked > paid
 +  if paid > asked
      "refund {money(asked)}: refused, only {money(paid)} was paid"
 ```
 
 ```text include="mistakes/3/expected/rendered.txt#L1-L10,L18"
-[U5001] Error: precondition `asked <= paid` of this call is refuted
-    ╭─[ src/billing.una:99:18 ]
-    │
- 78 │   requires asked <= paid
-    │            ──────┬──────
-    │                  ╰──────── requires clause
-    │
- 99 │     const back = refund(paid, asked: asked)
-    │                  ─────────────┬────────────
-    │                               ╰────────────── precondition `asked <= paid` of this call is refuted
-    │ Note 2: counterexample: asked = 1, paid = 0
+[U5001] Error: precondition `asked <= payment.credit + payment.card` of this call is refuted
+     ╭─[ src/billing.una:105:18 ]
+     │
+  79 │   requires asked <= payment.credit + payment.card
+     │            ───────────────────┬──────────────────
+     │                               ╰──────────────────── requires clause
+     │
+ 105 │     const back = refund(payment, asked: asked)
+     │                  ──────────────┬──────────────
+     │                                ╰──────────────── precondition `asked <= payment.credit + payment.card` of this call is refuted
+     │ Note 2: counterexample: asked = 1, paid = 0, payment = Payment#0, payment.card = 0, payment.credit = 0
 ```
 
 *Why:* the two names read alike, and `paid > asked` looks as plausible as `asked > paid`. The marks point at the `requires` clause of `refund` and at the call in the `else` branch. In that branch `paid > asked` is false, which allows `paid = 0` and `asked = 1`: a refund of 1 cent on an invoice that cost nothing. The precondition catches a swap that a quick review misses.
@@ -2378,7 +2605,7 @@ Give the coupon a rate of 110:
 ```diff include="day-to-day..mistakes/6:src/billing.una" context="1" title="src/billing.una"
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -110,3 +110,3 @@
+@@ -116,3 +116,3 @@
    const gross = subtotal(lamp, second: desk)
 -  const off = discount(gross, coupon: PercentOff(rate: 10))
 +  const off = discount(gross, coupon: PercentOff(rate: 110))
@@ -2392,6 +2619,74 @@ Give the coupon a rate of 110:
 *Why:* a rate of 110 is an easy slip of the keyboard. `rate` is a `Percent`, and the marks point at the range of `Percent` and at the literal 110. The goal names no variable, so there is no counterexample: the literal itself is the case.
 
 *Fix:* a rate from 0 to 100. A rate that a person types while the program runs is checked once, where it enters the program, as [section 7.6](/learn/failure/#s7-6) shows. See [U5001](/docs/errors/U5001/).
+:::
+
+### A call as a constant's value (U2041)
+
+:::mistake
+In the step of module constants, cap the bulk threshold with the prelude's `min`:
+
+```diff include="steps/26-constants..mistakes/7:src/shelf.una" context="1" title="src/shelf.una"
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -9,3 +9,3 @@
+ --- A line of at least this many units is a bulk line: a tenth of the limit, and one more.
+-pub const bulk_from: Int = max_units / 10 + 1
++pub const bulk_from: Int = min(max_units, 10)
+ 
+```
+
+```text include="mistakes/7/expected/rendered.txt"
+[U2041] Error: a call is not a constant expression; a constant's value is computed at check time, so compute this in a function
+    ╭─[ src/shelf.una:10:28 ]
+    │
+ 10 │ pub const bulk_from: Int = min(max_units, 10)
+    │                            ─────────┬────────
+    │                                     ╰────────── a call is not a constant expression; a constant's value is computed at check time, so compute this in a function
+    │
+    │ Note: run `una explain U2041` for an explanation
+────╯
+```
+
+*Why:* `min` is a pure function, so a call of it looks as safe as `max_units / 10 + 1`. But a constant's value is computed when the program is checked, and that computation calls no function: a call, of the prelude or of your own code, is not a constant expression. The mark covers the whole call.
+
+*Fix:* write the value with the operators of a constant expression, as `max_units / 10 + 1`, or compute it in a function and call that function where the value is needed. See [U2041](/docs/errors/U2041/).
+:::
+
+### Two constants that name each other (U1011)
+
+:::mistake
+State the threshold of free shipping as ten times the fee, and the fee as a tenth of the threshold:
+
+```diff include="steps/26-constants..mistakes/8:src/shelf.una" context="1" title="src/shelf.una"
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -12,6 +12,6 @@
+ --- An order ships free from this total, in cents.
+-pub const free_from: Cents = 5000
++pub const free_from: Cents = shipping_fee * 10
+ 
+ --- What shipping costs below `free_from`.
+-pub const shipping_fee: Cents = 495
++pub const shipping_fee: Cents = free_from / 10
+ 
+```
+
+```text include="mistakes/8/expected/rendered.txt"
+[U1011] Error: constant `free_from` depends on itself through `shipping_fee`
+    ╭─[ src/shelf.una:13:11 ]
+    │
+ 13 │ pub const free_from: Cents = shipping_fee * 10
+    │           ────┬────
+    │               ╰────── constant `free_from` depends on itself through `shipping_fee`
+    │
+    │ Note: run `una explain U1011` for an explanation
+────╯
+```
+
+*Why:* each line reads as a true statement of the rule, and a constant may name a constant declared after it. But to compute `free_from`, the checker needs `shipping_fee`, which needs `free_from`: there is no order in which to compute them. The message names the constant and the one it goes through.
+
+*Fix:* give one of the two a literal value, `pub const shipping_fee: Cents = 495`, and compute the other from it. See [U1011](/docs/errors/U1011/).
 :::
 
 ## 5.9 Exercises
@@ -2424,7 +2719,7 @@ pub shipping(total: Cents) -> Cents
 
 Check your answer with `una check .`, then `una test .`, which runs these tests:
 
-```una include="exercises/1/start/src/billing.una#L162-L168" title="exercises/1/start/src/billing.una"
+```una include="exercises/1/start/src/billing.una#L172-L178" title="exercises/1/start/src/billing.una"
 test "an invoice from 50.00 ships free"
   do shipping(5000)
   expect result == 0
@@ -2440,11 +2735,11 @@ Give the body a branch:
 ```diff include="exercises/1/start..exercises/1/answer:src/billing.una" context="1" title="src/billing.una"
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -84,3 +84,2 @@
+@@ -89,3 +89,2 @@
  --- What shipping costs for an invoice of `total` cents: 4.95, and nothing from 50.00.
 ---- Exercise 1: make the body keep the contract.
  pub shipping(total: Cents) -> Cents
-@@ -89,3 +88,3 @@
+@@ -94,3 +93,3 @@
  =
 -  495
 +  if total >= 5000 then 0 else 495
@@ -2458,7 +2753,7 @@ Give the body a branch:
 ::::exercise
 A coupon can set the price of a whole invoice, such as "everything for 150.00". Add a variant `FixedPrice(cents: Cents)` to `Coupon`, and an arm for it in `discount`: it takes off the difference when the invoice costs more than the fixed price, and nothing otherwise. The start package ends with these tests, and `una check .` reports U1001, "cannot find name `FixedPrice`", until the variant exists:
 
-```una include="exercises/2/start/src/billing.una#L154-L160" title="exercises/2/start/src/billing.una"
+```una include="exercises/2/start/src/billing.una#L164-L170" title="exercises/2/start/src/billing.una"
 test "a fixed price below the subtotal takes off the difference"
   do discount(18880, coupon: FixedPrice(cents: 15000))
   expect result == 3880
@@ -2517,7 +2812,7 @@ pub refund_again(paid: Cents, already: Cents, asked: Cents) -> Cents
   ensures already + result <= paid
   derived from BILLING_2
 =
-  if asked > paid then 0 else refund(paid, asked: asked)
+  if asked > paid then 0 else asked
 ```
 
 ```text include="exercises/3/start/expected/rendered.txt#L1,L18"
@@ -2528,12 +2823,12 @@ pub refund_again(paid: Cents, already: Cents, asked: Cents) -> Cents
 The counterexample is a real run: a customer paid 0.01, already got 0.01 back, and asks for 0.01 again. `asked` is not more than `paid`, so the body pays it back, and the refunds together come to 0.02.
 
 :::hint
-*Hint:* the body may not rely on `refund` alone, since `refund` knows nothing of `already`. Write the test yourself: compare `already + asked` with `paid`, return 0 when it is more, and return `asked` otherwise. In the `else` branch, the verifier then knows `already + asked <= paid`, which is the promise.
+*Hint:* the body may not compare `asked` with `paid` alone, since that test knows nothing of `already`. Write the test yourself: compare `already + asked` with `paid`, return 0 when it is more, and return `asked` otherwise. In the `else` branch, the verifier then knows `already + asked <= paid`, which is the promise.
 :::
 
 Check your answer with `una test .`, which runs these tests:
 
-```una include="exercises/3/start/src/billing.una#L164-L170" title="exercises/3/start/src/billing.una"
+```una include="exercises/3/start/src/billing.una#L174-L180" title="exercises/3/start/src/billing.una"
 test "a second refund cannot pass what is left"
   do refund_again(16992, already: 10000, asked: 8000)
   expect result == 0
@@ -2549,20 +2844,20 @@ Refuse what would take the refunds above `paid`:
 ```diff include="exercises/3/start..exercises/3/answer:src/billing.una" context="1" title="src/billing.una"
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -85,3 +85,2 @@
+@@ -90,3 +90,2 @@
  --- than the customer paid, and a refund that would go above `paid` pays back nothing.
 ---- Exercise 3: refuse what would go above `paid`.
  pub refund_again(paid: Cents, already: Cents, asked: Cents) -> Cents
-@@ -91,3 +90,3 @@
+@@ -96,3 +95,3 @@
  =
--  if asked > paid then 0 else refund(paid, asked: asked)
+-  if asked > paid then 0 else asked
 +  if already + asked > paid then 0 else asked
  
 ```
 
 The function is `derived from BILLING_2`, so `una trace BILLING_2` now lists it next to `refund`, with its proofs:
 
-```text include="exercises/3/answer/expected/commands/trace.txt#L11-L15"
+```text include="exercises/3/answer/expected/commands/trace.txt#L16-L20"
 billing.refund_again
   requires already <= paid
   ensures already + result <= paid
@@ -2577,7 +2872,7 @@ billing.refund_again
 ### With your agent
 
 :::agents
-The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. Only U1007 carries an exact edit, which `una fix` applies: it marks a `generated` requirement `proposed`. U5001, U5002, U1005, U1006 and U2014 are repaired by hand: only the author knows whether the code or the contract is wrong.
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. Only U1007 carries an exact edit, which `una fix` applies: it marks a `generated` requirement `proposed`. U5001, U5002, U1005, U1006, U1011, U2014 and U2041 are repaired by hand: only the author knows whether the code or the contract is wrong.
 
 A rule to paste into the agent's instructions: *every call proves the callee's `requires`, every return proves the `ensures`, and unknown is an error; a contract is never weakened to make a proof pass.*
 
@@ -2591,7 +2886,7 @@ Not for the agent to decide alone:
 What you review: every changed `requires`, `ensures` and refined kind, and `una report .`, which counts the obligations and lists the requirements:
 
 ```text include="steps/22-requirements/expected/commands/report.txt#L7,L29-L33"
-obligations: 7 proven, 0 refuted, 0 unknown; 0 cached
+obligations: 9 proven, 0 refuted, 0 unknown; 0 cached
 requirements:
   REFUND_1 (active): refunds.refund
   REFUND_2 (active): refunds.needs_review
@@ -2612,6 +2907,7 @@ U5001, as the agent reads it in `una --json check .`:
 - `requires` is what a caller must prove; `ensures` is what every return promises. Callers know a function by its header alone.
 - A counterexample shows where a contract breaks. Fix the code or the contract, and keep a real case as a test.
 - Put a rule that holds of every value on its kind, `Int where it >= 0`, and name a shared rule with a `reflect` predicate.
+- Name a number that contracts share with a module constant, `pub const max_units: Int in 1..1000 = 99`.
 - Clauses multiply and divide only by literals. Of a product of two values the solver knows only its sign; for a bound, bind it with `const` and guard it.
 - `una obligations .` lists every question and its status. U5001 is refuted, U5002 unknown; both are errors.
 - Record business rules as requirements, tie functions to them with `derived from`, and follow them with `una trace`.
@@ -2620,9 +2916,9 @@ U5001, as the agent reads it in `una --json check .`:
 ### Reference
 
 :::reference
-- Construct pages: [`requires`](/docs/language/functions/requires/), [`ensures`](/docs/language/functions/ensures/), [`where` and refinements](/docs/language/types/where/), [`predicate`](/docs/language/types/predicate/), [`kind`](/docs/language/types/kind/), [`requirement`](/docs/language/requirements/requirement/), [`test`](/docs/language/examples/test/), [verification](/docs/language/verification/)
+- Construct pages: [`requires`](/docs/language/functions/requires/), [`ensures`](/docs/language/functions/ensures/), [`where` and refinements](/docs/language/types/where/), [`predicate`](/docs/language/types/predicate/), [`const` at the top level](/docs/language/types/const/), [`kind`](/docs/language/types/kind/), [`requirement`](/docs/language/requirements/requirement/), [`test`](/docs/language/examples/test/), [verification](/docs/language/verification/)
 - Prelude: [`Nat`, `min`](/docs/std/)
 - Commands: [`una check`](/docs/cli/check/), [`una obligations`](/docs/cli/obligations/), [`una trace`](/docs/cli/trace/), [`una report`](/docs/cli/report/)
-- Diagnostics: [U1001](/docs/errors/U1001/), [U1002](/docs/errors/U1002/) (a name declared twice), [U1005](/docs/errors/U1005/) (a requirement identifier of the wrong form), [U1006](/docs/errors/U1006/), [U1007](/docs/errors/U1007/), [U2002](/docs/errors/U2002/), [U2012](/docs/errors/U2012/) (`result` outside `ensures`), [U2014](/docs/errors/U2014/), [U2015](/docs/errors/U2015/) (a predicate body that is not allowed), [U5001](/docs/errors/U5001/), [U5002](/docs/errors/U5002/), [U5003](/docs/errors/U5003/) (the solver is missing or not the pinned version)
+- Diagnostics: [U1001](/docs/errors/U1001/), [U1002](/docs/errors/U1002/) (a name declared twice), [U1005](/docs/errors/U1005/) (a requirement identifier of the wrong form), [U1006](/docs/errors/U1006/), [U1007](/docs/errors/U1007/), [U1011](/docs/errors/U1011/) (a constant that depends on itself), [U2002](/docs/errors/U2002/), [U2012](/docs/errors/U2012/) (`result` outside `ensures`), [U2014](/docs/errors/U2014/), [U2015](/docs/errors/U2015/) (a predicate body that is not allowed), [U2041](/docs/errors/U2041/) (a value that is not a constant expression), [U5001](/docs/errors/U5001/), [U5002](/docs/errors/U5002/), [U5003](/docs/errors/U5003/) (the solver is missing or not the pinned version)
 - Specification: [functions and contracts](/docs/spec/04-functions-and-contracts/), [types](/docs/spec/03-types/), [verification](/docs/spec/12-verification/), [requirements and tests](/docs/spec/08-requirements-and-examples/)
 :::

@@ -1,0 +1,1 @@
+error U1011 at src/shelf.una:13:11: constant `free_from` depends on itself through `shipping_fee`

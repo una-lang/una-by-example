@@ -1,7 +1,7 @@
 [U3001] Error: `checkout` needs `@payments: Payments[charge]`, which no `given` line binds
-     ╭─[ src/checkout.una:138:6 ]
+     ╭─[ src/checkout.una:139:6 ]
      │
- 138 │   do checkout([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)], email: "buyer@example.invalid")
+ 139 │   do checkout([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)], email: "buyer@example.invalid")
      │      ───────────────────────────────────────────────┬───────────────────────────────────────────────
      │                                                     ╰───────────────────────────────────────────────── `checkout` needs `@payments: Payments[charge]`, which no `given` line binds
      │

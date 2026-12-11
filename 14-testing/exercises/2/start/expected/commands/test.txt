@@ -6,7 +6,7 @@ test checkout "a cart the warehouse cannot hold is never charged" ... ok
 test checkout "a declined card releases the stock and mails nothing" ... ok
 test checkout "a card processor that does not answer is PaymentDown" ... ok
 test checkout "a declined card mails the customer" ... FAILED
-  src/checkout.una:188: expect performed @mailer.send
+  src/checkout.una:189: expect performed @mailer.send
   the trace has no `@mailer.send`
 
 7 tests: 6 passed, 1 failed
