@@ -58,7 +58,7 @@ pub kind Road
 
 The waiting towns are a `PriorityQueue` from `std.collections`, made with `lowest_first()`, so `pop_ranked` gives the town of the least distance, with that distance. Each entry of the table is an `Option[Int]`: `Some(km)` for a town the search has reached, and `None` for one it has not, the value every entry starts with. "Not reached" is in the type, not in a number such as -1 that a caller could add to a distance by mistake. `shorter` compares a new way with what is known, and a town not reached yet loses to any way at all. The verifier proves the same facts as with plain numbers, since its contracts speak of the table's length, not of its entries. The header of `shortest` promises one entry per town, and asks for a depot that is a town:
 
-```una include="program/src/roads.una#shorter..shortest"
+```una include="program/src/roads.una#L10-L21"
 --- Whether a way of `through` km beats the distance `known` so far, `None` for a town not reached yet.
 shorter(through: Int, known: Option[Int]) -> Bool
 =
@@ -71,31 +71,6 @@ shorter(through: Int, known: Option[Int]) -> Bool
 pub shortest(map: List[List[Road]], start: Int) -> List[Option[Int]]
   requires 0 <= start and start < map.len
   ensures result.len == map.len
-=
-  var roads = 0
-  for out in map
-    roads = roads + out.len
-  var dist: List[Option[Int]] = map.map(each: fn(out) -> None)
-  edit dist.set(index: start, item: Some(0))
-  var waiting: PriorityQueue[Int, Int] = lowest_first()
-  edit waiting.push(item: start, priority: 0)
-  for turn in 0..roads
-    const next = edit waiting.pop_ranked()
-    when next
-      is Some(ranked) ->
-        const town = ranked.item
-        const here = ranked.priority
-        if dist.at(index: town) == Some(Some(here))
-          for road in map.at(index: town).or_else(default: [])
-            const through = here + road.km
-            when dist.at(index: road.to)
-              is Some(known) ->
-                if shorter(through, known)
-                  edit dist.set(index: road.to, item: Some(through))
-                  edit waiting.push(item: road.to, priority: through)
-              is None -> unit
-      is None -> unit
-  dist
 ```
 
 Refined types are taught in [contracts](/learn/contracts/), loops in [loops](/learn/loops/), lists in [collections](/learn/collections/), and `std.collections` in [section 10.6](/learn/collections/#s10-6).
