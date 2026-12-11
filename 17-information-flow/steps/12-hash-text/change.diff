@@ -5,6 +5,6 @@
    const hashed = @keys.hmac(key_name: "optout", data: address)
      if error pass
 +  const shown: secret Text = "hash {hashed}"
-   list.filter(keep: fn(entry) -> entry == hashed).len > 0
+   list.contains(item: hashed)
  
  --- A stand-in for the key service, for the examples: one address hashes to the seed 1, and

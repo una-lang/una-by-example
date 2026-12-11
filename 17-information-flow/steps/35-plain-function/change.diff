@@ -9,9 +9,10 @@
  
  pub main() -> Unit
    uses @console: Console[print]
-@@ -10,4 +11,4 @@
+@@ -10,5 +11,5 @@
      if error use unit
-   const list = @files.read("reorder.csv")
-     if error use ""
--  @console.print("{line_count(list)} SKUs to reorder")
-+  @console.print("{count_lines(list)} SKUs to reorder")
+   const outcome = attempt @files.read("reorder.csv")
+   when outcome
+-    is Ok(list) -> @console.print("{line_count(list)} SKUs to reorder")
++    is Ok(list) -> @console.print("{count_lines(list)} SKUs to reorder")
+     is Err -> @console.print("no reorder list to read")

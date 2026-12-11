@@ -9,6 +9,7 @@ pub main() -> Unit
 =
   @files.write("reorder.csv", content: "LAMP-01,20\nDESK-02,5\n")
     if error use unit
-  const list = @files.read("reorder.csv")
-    if error use ""
-  @console.print("{count_lines(list)} SKUs to reorder")
+  const outcome = attempt @files.read("reorder.csv")
+  when outcome
+    is Ok(list) -> @console.print("{count_lines(list)} SKUs to reorder")
+    is Err -> @console.print("no reorder list to read")

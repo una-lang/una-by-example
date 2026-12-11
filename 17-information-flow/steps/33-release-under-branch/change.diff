@@ -1,9 +1,11 @@
 --- a/src/reorder.una
 +++ b/src/reorder.una
-@@ -10,4 +10,5 @@
+@@ -10,5 +10,7 @@
      if error use unit
-   const list = @files.read("reorder.csv")
-     if error use ""
--  @console.print("{line_count(list)} SKUs to reorder")
-+  const shown = if list.len > 0 then line_count(list) else 0
-+  @console.print("{shown} SKUs to reorder")
+   const outcome = attempt @files.read("reorder.csv")
+   when outcome
+-    is Ok(list) -> @console.print("{line_count(list)} SKUs to reorder")
++    is Ok(list) ->
++      const shown = if list.len > 0 then line_count(list) else 0
++      @console.print("{shown} SKUs to reorder")
+     is Err -> @console.print("no reorder list to read")

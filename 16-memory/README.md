@@ -918,7 +918,7 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const printed = labels(20000)
-  const last = printed.at(index: 19999)
+  const last = printed.at(index: printed.len - 1)
     if none use "none"
   @console.print("{printed.len} labels, the last {last}")
 ```
@@ -1006,7 +1006,7 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const printed = labels(9000)
-  const last = printed.at(index: 8999)
+  const last = printed.at(index: printed.len - 1)
     if none use "none"
   @console.print("{printed.len} labels, the last {last}")
 ```

@@ -10,5 +10,7 @@ test notices "the log shows the first letter and the domain of an address" ... o
 test notices "an address the mask cannot read is hidden" ... ok
 test notices "the domain of an address" ... ok
 test notices "an address with no domain has none" ... ok
+test notices "an address with two @ has no domain" ... ok
+test notices "an address that ends in @ has no domain" ... ok
 
-11 tests: 11 passed, 0 failed
+13 tests: 13 passed, 0 failed
