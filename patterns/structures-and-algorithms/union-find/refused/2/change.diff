@@ -1,0 +1,10 @@
+--- a/src/links.una
++++ b/src/links.una
+@@ -81,7 +81,6 @@
+ unite(edit parent: List[Int], edit rank: List[Nat], road: Road) -> Bool
+   requires is_site(road.one_end, count: parent.len)
+   requires is_site(road.other_end, count: parent.len)
+-  requires rank.len == parent.len
+   ensures parent.len == old(parent).len
+   ensures rank.len == old(rank).len
+ =

@@ -1,0 +1,59 @@
+[U5001] Error: precondition `is_site(one, rank.len)` of this call is refuted
+    ╭─[ src/links.una:89:20 ]
+    │
+ 47 │   requires is_site(root, count: rank.len)
+    │            ───────────────┬──────────────
+    │                           ╰──────────────── requires clause
+    │
+ 89 │   const one_rank = rank_of(rank, root: one)
+    │                    ────────────┬───────────
+    │                                ╰───────────── precondition `is_site(one, rank.len)` of this call is refuted
+    │
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `is_site(one, rank.len)` does not hold
+    │
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, is_site(one, rank.len)) else fail <Variant>`
+    │
+    │ Note 1: obligation ob-3e59ba50ef05 (precondition) is refuted: is_site(one, rank.len)
+    │
+    │ Note 2: counterexample: one = 0, other = 0, parent = List#0, parent.len = 1, rank = List#1, rank.len = 0, road = Road#0, road.one_end = 0, road.other_end = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
+[U5001] Error: precondition `is_site(other, rank.len)` of this call is refuted
+    ╭─[ src/links.una:90:22 ]
+    │
+ 47 │   requires is_site(root, count: rank.len)
+    │            ───────────────┬──────────────
+    │                           ╰──────────────── requires clause
+    │
+ 90 │   const other_rank = rank_of(rank, root: other)
+    │                      ─────────────┬────────────
+    │                                   ╰────────────── precondition `is_site(other, rank.len)` of this call is refuted
+    │
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `is_site(other, rank.len)` does not hold
+    │
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, is_site(other, rank.len)) else fail <Variant>`
+    │
+    │ Note 1: obligation ob-443937b9d5fd (precondition) is refuted: is_site(other, rank.len)
+    │
+    │ Note 2: counterexample: one = 0, one_rank = 0, other = 0, parent = List#0, parent.len = 1, rank = List#1, rank.len = 0, road = Road#0, road.one_end = 0, road.other_end = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
+[U5001] Error: precondition `0 <= top and top < rank.len` of this call is refuted
+    ╭─[ src/links.una:94:3 ]
+    │
+ 94 │   edit rank.set(index: top, item: grown)
+    │   ───────────────────┬──────────────────
+    │                      ╰──────────────────── precondition `0 <= top and top < rank.len` of this call is refuted
+    │
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `0 <= top and top < rank.len` does not hold
+    │
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, 0 <= top and top < rank.len) else fail <Variant>`
+    │
+    │ Note 1: obligation ob-7b42a5d667da (precondition) is refuted: 0 <= top and top < rank.len
+    │
+    │ Note 2: counterexample: grown = 1, one = 0, one_rank = 0, other = 1, other_rank = 0, parent = List#0, parent.len = 2, rank = List#1, rank.len = 0, road = Road#0, road.one_end = 1, road.other_end = 0, tie = true, top = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
