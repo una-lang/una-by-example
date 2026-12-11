@@ -2,17 +2,17 @@
 learn: "11"
 title: Packages and modules
 editions: ["0.5"]
-codes: [U1001, U1002, U1003, U1004, U1008, U1009, U7001, U7008]
+codes: [U1001, U1002, U1003, U1004, U1008, U1009, U3020, U3021, U5001, U7001, U7008, U7009, U7012]
 time: 35
 builds: A store's invoice, split into modules for money, the catalog, prices and the invoice itself
 prerequisites: ["1", "6", "7"]
 template: 2
-nav: ["Packages and modules", "pub and import", "The manifest and the lock", "Day-to-day: the store's invoice", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
+nav: ["Packages and modules", "pub and import", "The manifest and the lock", "Path dependencies", "Day-to-day: the store's invoice", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
 ---
 
 # 11 Packages and modules
 
-A program of one file is easy to read until it grows. Then the price rules, the catalog and the invoice text sit side by side, any function can call any other, and a reader cannot tell which functions other parts of the program are meant to use. In Una a package is split into modules, one file each. A module shares only what it marks `pub`, and every other module names what it takes with `import`. This chapter splits a store's invoice into modules, shows how a module shares a function and how another takes it, and walks through the two files at the root of every package, `ita.una` and `ita.lock`.
+A program of one file is easy to read until it grows. Then the price rules, the catalog and the invoice text sit side by side, any function can call any other, and a reader cannot tell which functions other parts of the program are meant to use. In Una a package is split into modules, one file each. A module shares only what it marks `pub`, and every other module names what it takes with `import`. This chapter splits a store's invoice into modules, shows how one module shares a function with another, walks through `ita.una` and `ita.lock`, and uses a second package with only the authority the store grants it.
 
 ## What you'll build
 
@@ -30,13 +30,13 @@ You will learn to:
 - lay out a package: one module per file, named after its path under `src/`;
 - decide what a module shares with `pub`, and take it elsewhere with `import`;
 - read and write `ita.una`, and know what `ita.lock` pins;
-- keep the imports of a package free of cycles, and in the order `una fmt` writes them;
-- test a package of several modules with one command.
+- use another package from `deps/` with `needs`, and grant it only what it must have;
+- keep the imports free of cycles, and test a package of several modules with one command.
 :::
 
 ## Why it works this way
 
-In many languages, a file can see a great deal it never asked for: every public name of every file in the project, globals, and whatever an import brings in with it. Splitting a program into files does not, by itself, say which parts are the interface of a file and which are its details. A dependency added by one line in a manifest can bring in code that reads files or opens connections, and nothing in the caller's code shows it. The packages of this chapter have no dependencies on other packages ([section 11.3](#s11-3)).
+In many languages, a file can see a great deal it never asked for: every public name of every file in the project, globals, and whatever an import brings in with it. Splitting a program into files does not, by itself, say which parts are the interface of a file and which are its details. A dependency added by one line in a manifest can bring in code that reads files or opens connections, and nothing in the caller's code shows it. In Una, a dependency receives only the capabilities its package grants it, within a ceiling written in the manifest ([section 11.4](#s11-4)).
 
 Una keeps the structure small and visible:
 
@@ -733,13 +733,13 @@ The package still runs as before, with the same modules. Only `ita.una` changed.
 
 ### Dependencies on other packages
 
-A package depends on another package only through a section of `ita.una`, `needs`, which names each package it uses and the directory that holds it, its **path dependencies** ([spec/30](/docs/spec/30-packages/)). The packages of this chapter have no `needs` section, so a package imports only its own modules and the standard modules, such as `std.host` and `std.testing`. Importing anything else says so:
+A package depends on another package only through a section of `ita.una`, `needs`, which names each package it uses and the directory that holds it, its **path dependencies** ([section 11.4](#s11-4)). Without a `needs` section, a package imports only its own modules and the standard modules, such as `std.host` and `std.testing`. Importing anything else says so:
 
 ```text include="steps/13-no-dependencies/expected/rendered.txt#L1"
 [U1001] Error: module `vendor.tax` is not a module of this package; the standard modules that can be imported are `std.host`, `std.testing`, `std.time`, `std.drive`, `std.collections` and `std.limit`
 ```
 
-So everything a package runs is in its own `src/`, the prelude, the standard modules, or the host capabilities that `una run` grants, in `grants` of `run` or by a `--grant` flag. Code from elsewhere, such as a supplier's library, is copied into `src/` as modules of the package, or named in `needs`. Either way, `una check` checks it with the package, as one program. Code copied into `src/` is called **vendored** code, and [chapter 13](/learn/authority/) shows how to put a limit on what such a module may do.
+So everything a package runs is in its own `src/`, the prelude, the standard modules, a dependency it names in `needs`, or the host capabilities that `una run` grants, in `grants` of `run` or by a `--grant` flag. Code from elsewhere, such as a supplier's library, is copied into `src/` as modules of the package, or named in `needs`. Either way, `una check` checks it with the package, as one program. Code copied into `src/` is called **vendored** code, and [chapter 13](/learn/authority/) shows how to put a limit on what such a module may do.
 
 ### `ita.lock`
 
@@ -768,7 +768,7 @@ Its section `solver` has six lines:
 | `steps` | How much work the solver may do on one question before it answers "unknown" |
 | `seed` | The solver's starting point, so its search runs the same way every time |
 
-A package with path dependencies has one more section in its lock for each of them, with its version and a digest of its files. With the same sources, `ita.una` and lock, `una check` gives the same diagnostics and the same proofs on every machine. A missing lock is U7009, "the package has no ita.lock; run `una ita lock`", and so is a lock with a missing or unknown line. A solver of another version is U5003. Run `una ita lock` again only to adopt a new solver, in a change of its own.
+A package with path dependencies has one more section in its lock for each of them, with its version and a digest of its files ([section 11.4](#s11-4)). With the same sources, `ita.una` and lock, `una check` gives the same diagnostics and the same proofs on every machine. A missing lock is U7009, "the package has no ita.lock; run `una ita lock`", and so is a lock with a missing or unknown line. A solver of another version is U5003. Run `una ita lock` again only to adopt a new solver, in a change of its own.
 
 ### How the manifest is checked
 
@@ -820,7 +820,555 @@ It does not check:
 A version in `ita.una` is three whole numbers separated by dots, and `2` is only one: the mark points at the value. Write it in full, `version 2.0.0`. Every other line of the file is right, but this value is not a version: una checks the form of each value too, not only the names of the sections and lines.
 :::
 
-## 11.4 Day-to-day: the store's invoice
+## 11.4 Path dependencies
+
+### What a path dependency is
+
+Think of a store that ships its parcels with a carrier. The carrier hands over its rate card and its label printer, and the store uses both without rewriting them. The carrier's code is not the store's, and it is kept apart: its own name, its own version, its own files.
+
+A **dependency** is another package that your package uses. A **path dependency** is a dependency that sits in a directory next to your package, here under `deps/`, rather than one fetched from elsewhere. You name it in the section `needs` of `ita.una`, and from then on your modules import its modules as they import their own. `una check` reads the dependency's modules with yours and checks them together, as one program: no step builds, installs or runs anything of it first.
+
+Path dependencies need edition `0.4` or later. Like everything of editions `0.4` and `0.5`, they are a preview, so their rules may still change before the edition is stable.
+
+### Why a dependency starts with no authority
+
+In many languages, adding a dependency is one line of a manifest, and the code it brings runs with everything the program may do: it can read files, open connections or print, and nothing at the call shows it. A new version can start doing any of that with no change to your code.
+
+Una turns that around. A dependency's functions declare their `uses` as any function does, but a dependency holds no capability of its own. It receives one only when your code hands it over at a call, and only within a **ceiling** that your `ita.una` writes for it with `may` lines, the most it may ever be handed. Your code hands it over with `with`, or inside a function value it passes as an argument. Without `may` lines the ceiling is empty: the dependency reaches no console, no clock and no file, whatever its code says. Every module of a dependency is a boundary, the construct of [section 13.2](/learn/authority/#s13-2), with that ceiling.
+
+### How to write a need
+
+A path dependency takes two things: the dependency itself, a package under `deps/`, and a need in your `ita.una` that names it.
+
+#### The dependency: a package under `deps/`
+
+The dependency is a package like yours, with an `ita.una` and a `src/`, in a directory of its own under `deps/`. Here the carrier's package is `parcels`, in `deps/parcels/`:
+
+```una include="steps/15-path-dependency/deps/parcels/ita.una" title="steps/15-path-dependency/deps/parcels/ita.una"
+ita parcels
+  version 1.2.0
+  edition 0.5
+```
+
+Its head names it, `parcels`, with its own version and edition. Its edition is yours or an earlier one; a later edition is U7012. The dependencies of this book hold their head only. In una 0.5.5, a path dependency may not have `needs`, labels, boundaries or contracts of its own (U7008 at your need), and its `run` and `sources` sections, if it has them, are not read. It may have trusted modules, as [Trusted modules: a second grant](#trusted-modules-a-second-grant) explains.
+
+Its modules are named by their paths under its own `src/`, as yours are, but from the dependency's root. The rate card is `src/rates.una`, the module `rates`:
+
+```una include="steps/15-path-dependency/deps/parcels/src/rates.una" title="steps/15-path-dependency/deps/parcels/src/rates.una" verified="check"
+module rates
+
+--- A parcel's weight in grams: at least 1.
+pub kind Grams = Int where it >= 1
+
+--- The postage of a parcel, in cents: 450 for the first 500 g, and 120 for each 500 g or part of it after that.
+pub postage(grams: Grams) -> Int
+  ensures result >= 450
+=
+  450 + 120 * ((grams - 1) / 500)
+
+test "the first 500 g cost the base fee"
+  do postage(500)
+  expect result == 450
+
+test "one gram more starts the next step"
+  do postage(501)
+  expect result == 570
+```
+
+`Grams` is a refined kind ([section 5.3](/learn/contracts/#s5-3)): a weight of at least 1 g. `postage` is a step formula: `(grams - 1) / 500` counts the 500 g steps after the first, so 500 g costs 450 cents and 501 g costs 570. Its `ensures` is proven for every weight it accepts.
+
+The label printer is the module `label`, which imports `rates` by its path in its own package:
+
+```una include="steps/15-path-dependency/deps/parcels/src/label.una" title="steps/15-path-dependency/deps/parcels/src/label.una" verified="check"
+module label
+
+import rates (Grams, postage)
+
+--- Prints the shipping label of one parcel: its order, its weight and its postage in cents.
+pub print_label(order: Text, grams: Grams) -> Unit
+  uses @console: Console[print]
+=
+  @console.print("{order} | {grams} g | {postage(grams)} cents")
+```
+
+#### The need: `from path` and `accept name`
+
+Your `ita.una` names the dependency in a section `needs`, which comes right after the head:
+
+```una include="steps/15-path-dependency/ita.una" title="steps/15-path-dependency/ita.una"
+ita store
+  version 0.1.0
+  edition 0.5
+
+needs
+  parcels from path "deps/parcels"
+    accept name
+
+run
+  entry store.app
+  grants
+    console
+```
+
+:::steps
+1. **`needs`.** The section of dependencies, one need per line indented under it.
+2. **`parcels`.** The dependency's name, as the head of its `ita.una` says. It is also its **local name**, the first part of the path of each of its modules in your package: its `rates` is your `parcels.rates`.
+3. **`from path "deps/parcels"`.** The directory that holds it, relative to your package, in double quotes. A path need has no version: the version is the one in the dependency's own `ita.una`.
+4. **`accept name`.** A line under the need, indented once more. A published package could carry the same name, `parcels`; this line says that you mean this directory under this name, so a local directory never takes the place of another package by accident.
+:::
+
+#### Another local name: `as`
+
+When the dependency's name would clash with a name of your own, or a shorter name reads better, `as` gives it another local name. Only the local name changes: the imports use it, and the lock does not mention it.
+
+```diff include="steps/15-path-dependency..steps/17-local-name:ita.una" context="0" title="ita.una"
+--- a/ita.una
++++ b/ita.una
+@@ -6 +6 @@
+-  parcels from path "deps/parcels"
++  parcels as post from path "deps/parcels"
+```
+
+```diff include="steps/15-path-dependency..steps/17-local-name:src/store/app.una" context="0" title="src/store/app.una"
+--- a/src/store/app.una
++++ b/src/store/app.una
+@@ -3 +3 @@
+-import parcels.rates (Grams, postage)
++import post.rates (Grams, postage)
+```
+
+The package runs as before.
+
+### Postage from a carrier's package
+
+The store's app imports `Grams` and `postage` from the dependency, and its own `format` from `store.money`, the module of [section 11.2](#s11-2):
+
+```una include="steps/15-path-dependency/src/store/app.una" title="steps/15-path-dependency/src/store/app.una" verified="check, run"
+module store.app
+
+import parcels.rates (Grams, postage)
+import store.money (format)
+
+--- A parcel ready to ship: the order it belongs to, and its weight.
+kind Shipment
+  order: Text
+  grams: Grams
+
+--- Prints the postage of each parcel of the day.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const shipments = [Shipment(order: "A-1001", grams: 350), Shipment(order: "A-1002", grams: 501),
+    Shipment(order: "A-1003", grams: 1200)
+  ]
+  for shipment in shipments
+    @console.print("{shipment.order}: {shipment.grams} g, postage {format(postage(shipment.grams))}")
+```
+
+```text include="steps/15-path-dependency/expected/output.txt"
+A-1001: 350 g, postage 4.50
+A-1002: 501 g, postage 5.70
+A-1003: 1200 g, postage 6.90
+```
+
+The import names the module by the dependency's local name, `parcels`, then by its path in that package, `rates`; otherwise it reads like an import of your own. `postage` needs no capability, so the call is an ordinary call. `una test .` runs the examples of your package's modules only, here the three of `store.money`. The two examples of `rates` belong to the carrier's package, and `una test .` does not run them:
+
+```text include="steps/15-path-dependency/expected/commands/test.txt"
+$ una test .
+test store.money "two digits after the point" ... ok
+test store.money "a leading zero is kept" ... ok
+test store.money "a refund keeps its sign" ... ok
+
+3 tests: 3 passed, 0 failed
+```
+
+### The dependency's entry in `ita.lock`
+
+Run `una ita lock` after you add a need or change a dependency. It writes one more section in the lock, after `solver`, for each dependency:
+
+```una include="steps/15-path-dependency/ita.lock" title="steps/15-path-dependency/ita.lock"
+-- Written by `una ita`; do not edit.
+lock 1
+
+solver
+  encoding "una-smt-1"
+  name "z3"
+  version "5.1.0"
+  logic "QF_UFLIA"
+  steps 5000000
+  seed 0
+
+package parcels 1.2.0
+  from path "deps/parcels"
+  digest "sha256:d60f6fe6b553cae89e00253346455e35554155ba67a665e39969ad2714539f85"
+```
+
+| Line | What it records |
+| --- | --- |
+| `package parcels 1.2.0` | The dependency's name and the version its `ita.una` gave when the lock was written. |
+| `from path "deps/parcels"` | Where it was read from. |
+| `digest "sha256:…"` | A fingerprint of its files: any change to them gives another digest. |
+| `granted by store may …` | The ceiling your package grants it, when it has one, as [Granting a dependency a capability](#granting-a-dependency-a-capability-may-and-with) shows. |
+
+Each command checks that the lock has the dependency at the version its `ita.una` gives, and that every `may` line is within the ceiling the lock records (U7009 otherwise). The digest is for review: `una check` does not compare it, since the files under `deps/` are part of your own working tree, but `una ita lock --check` does, so a changed dependency with an old lock is caught there.
+
+### Granting a dependency a capability: `may` and `with`
+
+The carrier's `print_label` prints, so it declares `uses @console: Console[print]`. To call it, your package does two things. First, `ita.una` writes the ceiling, a `may` line under the need:
+
+```diff include="steps/15-path-dependency..steps/19-label:ita.una" context="0" title="ita.una"
+--- a/ita.una
++++ b/ita.una
+@@ -6,0 +7 @@
++    may Console[print]
+```
+
+A `may` line names host capabilities and their operations, such as `Console[print]`, each operation once; several may share a line, separated by commas. Second, each call grants what the callee declares, with `with`:
+
+```una include="steps/19-label/src/store/app.una#main" title="steps/19-label/src/store/app.una" verified="check, run"
+--- Prints the label of each parcel of the day.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const shipments = [Shipment(order: "A-1001", grams: 350), Shipment(order: "A-1002", grams: 501),
+    Shipment(order: "A-1003", grams: 1200)
+  ]
+  for shipment in shipments
+    print_label(shipment.order, grams: shipment.grams) with @console = @console[print]
+```
+
+```text include="steps/19-label/expected/output.txt"
+A-1001 | 350 g | 450 cents
+A-1002 | 501 g | 570 cents
+A-1003 | 1200 g | 690 cents
+```
+
+`with @console = @console[print]` reads: the callee's `@console` is your `@console`, narrowed to its operation `print` ([section 12.4](/learn/capabilities/#s12-4) covers rebinding and narrowing). The grant is written at the call, so a reader sees there what goes in. [A function value carries authority too](#a-function-value-carries-authority-too) shows the other way a call hands a capability over.
+
+`una report .` lists each dependency with the ceiling your package grants it and the capabilities its own `uses` clauses declare:
+
+```text include="steps/19-label/expected/commands/report.txt#L1,L8-L10,L12-L13"
+$ una report .
+authority:
+  parcels.label.print_label (pub): @console: Console[print]
+  store.app.main (pub): @console: Console[print]
+dependencies:
+  parcels 1.2.0 (path deps/parcels): may Console[print] (by store); uses Console[print]; trust none
+```
+
+`trust none` at the end of the line says that your package consents to none of the dependency's trusted modules, as [Trusted modules: a second grant](#trusted-modules-a-second-grant) explains.
+
+### Widening a ceiling is a reviewed change
+
+A new or wider `may` line does not take effect on its own. Until the lock records it, `una check .` refuses it at the line:
+
+```text include="steps/20-unrecorded/expected/rendered.txt"
+[U7009] Error: the ceiling of `parcels` allows `Console[print]`, which ita.lock does not record as consented; review it and run `una ita lock --accept-authority parcels`
+   ╭─[ ita.una:7:9 ]
+   │
+ 7 │     may Console[print]
+   │         ───────┬──────
+   │                ╰──────── the ceiling of `parcels` allows `Console[print]`, which ita.lock does not record as consented; review it and run `una ita lock --accept-authority parcels`
+   │
+   │ Note: run `una explain U7009` for an explanation
+───╯
+```
+
+`una ita lock` then prints the change for review, and writes nothing:
+
+```text include="steps/20-unrecorded/expected/commands/lock.txt"
+$ una ita lock
+change parcels 1.2.0 (path deps/parcels): digest sha256:d60f6fe6b553cae89e00253346455e35554155ba67a665e39969ad2714539f85; may nothing -> Console[print]; uses Console[print]
+to accept, after reviewing: una ita lock --accept-authority parcels
+nothing written
+```
+
+Its line reads: the version and directory of `parcels`, its digest, the ceiling before and after (`may nothing -> Console[print]`), and what its code uses. After reviewing it, you record the ceiling with the command it names, `una ita lock --accept-authority parcels`. The lock then gains the line `granted by store may Console[print]`:
+
+```una include="steps/19-label/ita.lock#L12-L15" title="steps/19-label/ita.lock"
+package parcels 1.2.0
+  from path "deps/parcels"
+  digest "sha256:d60f6fe6b553cae89e00253346455e35554155ba67a665e39969ad2714539f85"
+  granted by store may Console[print]
+```
+
+So every widening of what a dependency may receive is a change to `ita.una` and to `ita.lock`, both in the diff a reviewer reads. A narrower ceiling needs no such step: `una ita lock` records it directly.
+
+### How a path dependency behaves
+
+#### Without `accept name`, the dependency is not used (U7012)
+
+```diff include="steps/15-path-dependency..steps/16-no-accept:ita.una" title="ita.una"
+--- a/ita.una
++++ b/ita.una
+@@ -4,7 +4,6 @@
+ 
+ needs
+   parcels from path "deps/parcels"
+-    accept name
+ 
+ run
+   entry store.app
+```
+
+```text include="steps/16-no-accept/expected/rendered.txt#L1-L9"
+[U7012] Error: `parcels` is a local package with a name a registry may hold; write `accept name` under the need to use it
+   ╭─[ ita.una:6:3 ]
+   │
+ 6 │   parcels from path "deps/parcels"
+   │   ────────────────┬───────────────
+   │                   ╰───────────────── `parcels` is a local package with a name a registry may hold; write `accept name` under the need to use it
+   │
+   │ Note: run `una explain U7012` for an explanation
+───╯
+```
+
+U7012 points at the need, and its message names the line to write. A dependency that is not used is not read, so every import of its modules is U1001 as well, at each import and each use; they go away with the U7012.
+
+#### Its contracts are checked at your calls
+
+A dependency's `requires`, `ensures` and refined kinds hold across the package line. Here a shipment of 0 g reaches `Grams`, whose refinement is in the carrier's package:
+
+```diff include="steps/15-path-dependency..steps/18-zero-grams:src/store/app.una" context="0" title="src/store/app.una"
+--- a/src/store/app.una
++++ b/src/store/app.una
+@@ -16 +16 @@
+-    Shipment(order: "A-1003", grams: 1200)
++    Shipment(order: "A-1003", grams: 0)
+```
+
+```text include="steps/18-zero-grams/expected/rendered.txt"
+[U5001] Error: refinement `0 >= 1` is refuted
+    ╭─[ deps/parcels/src/rates.una:4:28 ]
+    │
+  4 │ pub kind Grams = Int where it >= 1
+    │                            ───┬───
+    │                               ╰───── where clause
+    │
+    ├─[ src/store/app.una:16:38 ]
+    │
+ 16 │     Shipment(order: "A-1003", grams: 0)
+    │                                      ┬
+    │                                      ╰── refinement `0 >= 1` is refuted
+    │
+    │ Note 1: obligation ob-7524f67a30c8 (refinement) is refuted: 0 >= 1
+    │
+    │ Note 2: run `una explain U5001` for an explanation
+────╯
+```
+
+The diagnostic has two places: the `where` clause in `deps/parcels/src/rates.una`, and the value in your `src/store/app.una` that breaks it. The repair is yours: the weight must be at least 1 g.
+
+#### A call into it takes no capability by name (U3020)
+
+In your own package, a call passes the capabilities its callee needs by name ([section 12.4](/learn/capabilities/#s12-4)). A call into a dependency does not: a capability the callee declares in its `uses` must be granted with `with`, or it is U3020.
+
+```text include="steps/21-no-with/expected/rendered.txt"
+[U3020] Error: `print_label` is in the boundary `parcels` and needs `@console: Console[print]`, which a call into it grants only with `with`
+    ╭─[ deps/parcels/src/label.una:7:3 ]
+    │
+  7 │   uses @console: Console[print]
+    │   ──────────────┬──────────────
+    │                 ╰──────────────── the boundary's requirement
+    │
+    ├─[ src/store/app.una:19:5 ]
+    │
+ 19 │     print_label(shipment.order, grams: shipment.grams)
+    │     ─────────────────────────┬────────────────────────
+    │                              ╰────────────────────────── `print_label` is in the boundary `parcels` and needs `@console: Console[print]`, which a call into it grants only with `with`
+    │
+    │ Help: repair 1: grant `with @console = @console[print]`, narrowed to the operations the callee declares, which lie within the ceiling of `parcels`; edit src/store/app.una:19:55..19:55 to " with @console = @console[print]"
+    │
+    │ Note: run `una explain U3020` for an explanation
+────╯
+1 of 1 diagnostics have an edit that `una fix` applies (`una fix --dry-run` lists them)
+```
+
+The repair adds the grant, narrowed to what the callee declares and within the ceiling. Since it stays within the ceiling, `una fix` applies it, as the last line says.
+
+#### A grant beyond the ceiling is refused (U3021)
+
+With no `may` line, the ceiling is empty, and a grant of the console is beyond it:
+
+```diff include="steps/19-label..steps/22-over-ceiling:ita.una" context="0" title="ita.una"
+--- a/ita.una
++++ b/ita.una
+@@ -7 +6,0 @@
+-    may Console[print]
+```
+
+```text include="steps/22-over-ceiling/expected/rendered.txt"
+[U3021] Error: the call of `print_label` grants `Console[print]` to `parcels`, whose ceiling in `ita.una` allows no operation of `Console`
+    ╭─[ src/store/app.una:19:5 ]
+    │
+ 19 │     print_label(shipment.order, grams: shipment.grams) with @console = @console[print]
+    │     ─────────────────────────┬────────────────────────
+    │                              ╰────────────────────────── the call of `print_label` grants `Console[print]` to `parcels`, whose ceiling in `ita.una` allows no operation of `Console`
+    │
+    │ Help: repair 1: no grant of a binding keeps both: the callee declares `Console[print]`, and the ceiling of `parcels` allows no operation of `Console`; install a handler for `Console` whose own `uses` lie within the ceiling: `with @console = <handler>(...)`, where `handler <handler>(...) for Console` is written outside the boundary, or the consumer decides between this module and its ceiling
+    │
+    │ Note: run `una explain U3021` for an explanation
+────╯
+```
+
+The call is the same as in [Granting a dependency a capability](#granting-a-dependency-a-capability-may-and-with); only the ceiling changed. The repair says what may still go in: a handler, written in your package, whose own `uses` lie within the ceiling, here none. Such a handler gives the dependency a console that your code controls, not the host's. Otherwise the repair is a decision: widen the ceiling, as [Widening a ceiling is a reviewed change](#widening-a-ceiling-is-a-reviewed-change) shows, or stop calling `print_label`.
+
+#### A function value carries authority too
+
+A dependency's function may take a function as an argument and declare `uses of` for it ([section 12.4](/learn/capabilities/#s12-4)): it then uses whatever the function value it receives may use. Here the carrier's package has a module `batch`, whose `each_label` hands each label line to `emit`:
+
+```una include="steps/25-callback/deps/parcels/src/batch.una" title="steps/25-callback/deps/parcels/src/batch.una" verified="check"
+module batch
+
+--- Hands the line of each order's label to `emit`, in order.
+pub each_label(orders: List[Text], emit: fn(Text) -> Unit) -> Unit
+  uses of emit
+=
+  for order in orders
+    emit("label for {order}")
+```
+
+The store passes a function that prints. There is no `with` at the call, and the ceiling is `may Console[print]`:
+
+```una include="steps/25-callback/src/store/app.una#main" title="steps/25-callback/src/store/app.una" verified="check, run"
+--- Prints a label line for each order of the day, through a function the store hands over.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  each_label(["A-1001", "A-1002"], emit: fn(line) -> @console.print(line))
+```
+
+```text include="steps/25-callback/expected/output.txt"
+label for A-1001
+label for A-1002
+```
+
+The dependency decides when and how often the store's console prints. The ceiling still bounds it: with no `may` line, the same call is U3021, and the repair asks for a function value whose own `uses` lie within the ceiling:
+
+```text include="steps/26-callback-no-ceiling/expected/rendered.txt#L1,L8"
+[U3021] Error: the call of `each_label` grants `Console[print]` to `parcels`, whose ceiling in `ita.una` allows no operation of `Console`
+   │ Help: repair 1: narrow what this gives `parcels` to its ceiling, which allows no operation of `Console`: a handler or a function value whose own `uses` lie within it
+```
+
+So when you review the calls into a dependency, read the function values they pass as well as their `with` lines. In una 0.5.5, `una report .` does not show this grant: the `uses` of its `dependencies` line counts only the dependency's own `uses` clauses, so here it says `uses nothing`, although the dependency prints:
+
+```text include="steps/25-callback/expected/commands/report.txt#L1,L12-L13"
+$ una report .
+dependencies:
+  parcels 1.2.0 (path deps/parcels): may Console[print] (by store); uses nothing; trust none
+```
+
+#### Trusted modules: a second grant
+
+Labels mark data, such as a customer's address, whose flow una follows, and a trusted module may declare the policies that let labeled data out ([chapter 17](/learn/information-flow/)). That is a second kind of authority, and the `needs` line does not grant it. A dependency's trusted modules count only when your `ita.una` names the package and each of its trusted modules in a section `trust`, and `una ita lock --accept-trust` records your consent for its exact content: any later change to the dependency's files withdraws it (U7012) until you consent again ([the `trust` page](/docs/configure/ita/trust/)). With such consent, the dependency's ceiling becomes the intersection of the need's `may` lines and the `may` lines of its trust line, never wider than either. The `trust none` of the report line says that your package consents to none. Without that consent, a call into a dependency never reaches a release of a label (U3024). The packages of this book give no dependency a trusted module.
+
+#### The rest of the rules
+
+- **Only your direct dependencies are importable,** and a dependency's modules import their own modules and the standard modules, never one of yours.
+- **A module of yours may not start with a local name.** A module path such as `parcels.extra` in your `src/` could be taken for the dependency's: U1010.
+- **Each package keeps its edition.** A dependency's modules are checked under the edition of its own `ita.una`, not yours.
+- **Nothing of it runs when it is read.** There are no install scripts or build steps.
+- **A dependency holds no symbolic link.** A link in its directory, or below it, refuses the whole dependency (U7008).
+- **Its files are its own.** `una fmt` formats your modules, `una fix` never edits a dependency's files, and `una test .` runs only your examples.
+
+### Copying code in, a boundary or a need
+
+[Dependencies on other packages](#dependencies-on-other-packages) named two ways to use a supplier's code: copy it into `src/`, or name it in `needs`.
+
+:::decide
+**Which to use:**
+
+| You want… | Use |
+| --- | --- |
+| Code that becomes yours, maintained with your modules | Copy it into `src/` as modules of your package |
+| Copied code with a limit on what it may receive | Copy it into `src/`, and give it a boundary ([section 13.2](/learn/authority/#s13-2)) |
+| Another package, with its own name, version and edition, that you update as a whole | A need `from path`, with `accept name` and the `may` lines it needs |
+:::
+
+A need always has a ceiling, empty by default, and the lock records any ceiling that is not empty; copied code has none unless you write a boundary.
+
+### Check yourself: a dependency that wants more
+
+A new version of the carrier's label printer also reads the clock. Your code and your `ita.una` do not change:
+
+```diff include="steps/19-label..steps/23-clock:deps/parcels/src/label.una" title="deps/parcels/src/label.una"
+--- a/deps/parcels/src/label.una
++++ b/deps/parcels/src/label.una
+@@ -2,8 +2,10 @@
+ 
+ import rates (Grams, postage)
+ 
+---- Prints the shipping label of one parcel: its order, its weight and its postage in cents.
++--- Prints the shipping label of one parcel: its order, its weight and its postage in cents. This version also reads the clock.
+ pub print_label(order: Text, grams: Grams) -> Unit
+   uses @console: Console[print]
++  uses @clock: Clock[now]
+ =
++  const printed_at = @clock.now()
+   @console.print("{order} | {grams} g | {postage(grams)} cents")
+```
+
+Does the package still check? If not, what would make it check, and who should decide?
+
+:::answer Show the answer
+It does not check:
+
+```text include="steps/23-clock/expected/rendered.txt"
+[U3020] Error: `print_label` is in the boundary `parcels` and needs `@clock: Clock[now]`, which a call into it grants only with `with`
+    ╭─[ deps/parcels/src/label.una:8:3 ]
+    │
+  8 │   uses @clock: Clock[now]
+    │   ───────────┬───────────
+    │              ╰───────────── the boundary's requirement
+    │
+    ├─[ src/store/app.una:19:5 ]
+    │
+ 19 │     print_label(shipment.order, grams: shipment.grams) with @console = @console[print]
+    │     ─────────────────────────┬────────────────────────
+    │                              ╰────────────────────────── `print_label` is in the boundary `parcels` and needs `@clock: Clock[now]`, which a call into it grants only with `with`
+    │
+    │ Help: repair 1: install a handler for `Clock` whose own `uses` lie within the ceiling of `parcels`, which allows no operation of `Clock`: `with @clock = <handler>(...)`, where `handler <handler>(...) for Clock` is written outside the boundary; the ceiling in `ita.una` withholds `now`, so no binding that permits it can be granted
+    │
+    │ Note: run `una explain U3020` for an explanation
+────╯
+```
+
+The call grants the console only, and a call into a dependency takes nothing by name, so the clock the new version uses never reaches it. The ceiling has no `Clock` either, so the host's clock cannot be granted: the repair says the ceiling withholds `now`, and names what fits instead, a handler of your own. This repair grants nothing new. The store writes a clock that it controls ([section 12.3](/learn/capabilities/#s12-3) covers handlers), and the call installs it:
+
+```diff include="steps/19-label..steps/24-fixed-clock:src/store/app.una" title="src/store/app.una"
+--- a/src/store/app.una
++++ b/src/store/app.una
+@@ -8,6 +8,10 @@
+   order: Text
+   grams: Grams
+ 
++--- A clock that the store controls: it always reads 0, and reaches no host capability.
++handler fixed_time() for Clock
++  op now() = 0
++
+ --- Prints the label of each parcel of the day.
+ pub main() -> Unit
+   uses @console: Console[print]
+@@ -16,4 +20,6 @@
+     Shipment(order: "A-1003", grams: 1200)
+   ]
+   for shipment in shipments
+-    print_label(shipment.order, grams: shipment.grams) with @console = @console[print]
++    print_label(shipment.order,
++      grams: shipment.grams
++    ) with @console = @console[print], @clock = fixed_time()
+```
+
+```text include="steps/24-fixed-clock/expected/output.txt"
+A-1001 | 350 g | 450 cents
+A-1002 | 501 g | 570 cents
+A-1003 | 1200 g | 690 cents
+```
+
+The ceiling stays `may Console[print]`, and the dependency reads a clock that always says 0. Giving it the host's clock instead takes four changes: a wider ceiling, `may Console[print], Clock[now]`, recorded with `una ita lock --accept-authority parcels`; the clock in `main`'s `uses` and in the grants of `run`; and the grant `@clock = @clock[now]` at the call. That is a person's decision, made after reviewing why a label printer needs the clock.
+:::
+
+## 11.5 Day-to-day: the store's invoice
 
 ### Five modules, one job each
 
@@ -876,7 +1424,7 @@ test "a refund keeps its sign"
   expect result == "-1.50"
 ```
 
-The tests sit in the module, next to the function they test, as [Testing it](#s11-5) explains.
+The tests sit in the module, next to the function they test, as [Testing it](#s11-6) explains.
 
 ### The catalog
 
@@ -1007,7 +1555,7 @@ pub main() -> Unit
 
 The whole package checks, runs and passes its tests. `una run .` prints the invoice shown in [What you'll build](#what-youll-build): two lines for the products the catalog lists, with their members' prices, and one for the chair it does not.
 
-## 11.5 Testing it
+## 11.6 Testing it
 
 ### One command for every module
 
@@ -1061,7 +1609,7 @@ The first test passes a catalog of one product and expects it back; the third pa
 
 `store.app` has no tests of its own. Everything it does is a call to a function that another module tests. A test of `main` would need a stand-in for the console ([section 14.3](/learn/testing/#s14-3)), and would only show that something was printed. Keep an entry module this thin: building the values, passing them to functions, and printing what they return. The less it decides, the less goes untested.
 
-## 11.6 Common mistakes
+## 11.7 Common mistakes
 
 Each mistake below is a small change to the day-to-day package, followed by what `una check .` reports.
 
@@ -1251,7 +1799,7 @@ Put `store.money` before `store.catalog`:
 *Fix:* `una fmt .` sorts them, and so does `una fix .`. See [U7001](/docs/errors/U7001/).
 :::
 
-## 11.7 Exercises
+## 11.8 Exercises
 
 The exercises come with the chapter's download, `11-packages.tar.gz`. Each one starts from `exercises/N/start`: the day-to-day package with the exercise's tests added, and a stub of what to write when there is one. `una test .` fails there until the exercise is done. Run `una fmt .` before `una check .`, so the layout is canonical.
 
@@ -1464,19 +2012,20 @@ test store.pricing "a member's price, as a person reads it" ... ok
 :::
 ::::
 
-## 11.8 Recap and reference
+## 11.9 Recap and reference
 
 ### With your agent
 
 :::agents
-The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. U1008 and U7001 carry exact edits, which `una fix` applies: the `module` line that matches the path, and the imports in canonical order. U1004 carries an edit too, but it widens visibility, so `una fix` skips it. U1001, U1002, U1003, U1009 and U7008 depend on intent, so the agent writes the change.
+The loop for this chapter: `una --json check .`, then `una fix .`, then `una test .`. `una fix` applies the edits of U1008 (the `module` line), U7001 (canonical imports) and U3020 (a grant that fits the ceiling). It skips U1004's, which widens visibility. The other codes depend on intent.
 
 A rule to paste into the agent's instructions: *one module per file, its `module` line the file's path under `src/`; import each name you use, by name; keep the imports sorted and free of cycles; never add `pub`, a dependency or a line of `ita.una` without asking.*
 
 Not for the agent to decide alone:
 
 - `pub` on a helper, the repair of U1004 in [Private stays private](#private-stays-private): every module may then call it.
-- A `needs` section, or a supplier's code copied into `src/` ([Dependencies on other packages](#dependencies-on-other-packages)): either way, it runs with the program.
+- A need, or a supplier's code copied into `src/` ([Dependencies on other packages](#dependencies-on-other-packages)).
+- A wider `may` line ([Widening a ceiling is a reviewed change](#widening-a-ceiling-is-a-reviewed-change)) or a `trust` line ([Trusted modules: a second grant](#trusted-modules-a-second-grant)), and the `una ita lock` flag that records it.
 - A higher `checked per module`, or a module added to `trusted` ([`labels`, `trusted` and `escapes`](#labels-trusted-and-escapes)).
 
 ```text include="steps/09-private/expected/commands/fix.txt"
@@ -1484,7 +2033,7 @@ $ una fix --dry-run .
 skipped src/store/money.una:10:1 U1004 declare `digits` with `pub`: widens authority
 ```
 
-What you review: each module's `pub` declarations and imports, and every change to `ita.una`. `una report .` lists what each function may do, and the escapes. The diagnostic, as the agent reads it:
+What you review: `pub` declarations, imports, the calls into `deps/`, and every change to `ita.una` and `ita.lock`. `una report .` lists what each function may do, the escapes and each dependency's ceiling. The diagnostic, as the agent reads it:
 
 ```json include="steps/09-private/expected/commands/json.txt#L2"
 {"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U1004","severity":"error","domain":"names","message":"function `digits` is private to module `store.money`","primary":{"file":"src/store/app.una","start":{"line":4,"col":21},"end":{"line":4,"col":27}},"related":[{"file":"src/store/money.una","start":{"line":10,"col":1},"end":{"line":10,"col":7},"message":"declared here without `pub`"}],"repairs":[{"rank":1,"escape_cost":0,"widens":{"kind":"visibility","cost":"every module may then call it: check that it belongs to the module's interface"},"description":"declare `digits` with `pub`","edit":{"file":"src/store/money.una","start":{"line":10,"col":1},"end":{"line":10,"col":1},"replacement":"pub "}}],"explain":"una explain U1004"}],"fixable":0}
@@ -1495,18 +2044,19 @@ What you review: each module's `pub` declarations and imports, and every change 
 
 :::recap
 - One file is one module, and its header names its path under `src/`: `src/store/money.una` is `module store.money`.
-- Declarations are private by default. Mark `pub` only what other modules need, with a doc comment and its whole header written.
+- Declarations are private by default. Mark `pub` only what other modules need.
 - Import each declaration you use by name. A sum kind brings its variants, and a record its constructor and fields.
 - Keep the imports a graph with no cycle, and let `una fmt` keep them sorted.
-- `ita.una` has a head and a fixed set of sections, in a fixed order; an unknown or misspelt line is U7008. Without `needs`, a package imports only its own and the standard modules.
-- `ita.lock` pins the solver, so every machine gets the same result: `una ita lock` writes it, and you never edit it.
-- Keep each module's tests in the module; `una test .` runs those of every module, after one check of the whole package.
+- `ita.una` has a head and a fixed set of sections, in a fixed order; an unknown or misspelt line is U7008.
+- `ita.lock` pins the solver and the dependencies: `una ita lock` writes it, and you never edit it.
+- A dependency gets only what a call hands it, within its `may` lines; widen a ceiling only after a review.
+- Keep each module's tests in the module; `una test .` runs those of every module.
 :::
 
 ### Reference
 
 :::reference
-- Construct and configuration pages: [modules and imports](/docs/language/modules/), [`kind`](/docs/language/types/kind/), [`where`](/docs/language/types/where/), [`test`](/docs/language/examples/test/), [canonical form](/docs/language/canonical-form/), [`ita.una`](/docs/configure/ita/manifest/), [`ita.lock`](/docs/configure/ita/lock/), [`una ita`](/docs/configure/ita/commands/), [path dependencies](/docs/configure/ita/path-dependencies/), [`version`](/docs/configure/package/version/), [`edition`](/docs/configure/package/edition/), [`entry`](/docs/configure/run/entry/), [`grants`](/docs/configure/run/grants/), [`labels`](/docs/configure/labels/categories/), [`trusted`](/docs/configure/trusted/modules/), [`escapes`](/docs/configure/escape-budget/checked-per-module/)
-- Diagnostics: [U1001](/docs/errors/U1001/), [U1002](/docs/errors/U1002/), [U1003](/docs/errors/U1003/), [U1004](/docs/errors/U1004/), [U1005](/docs/errors/U1005/), [U1008](/docs/errors/U1008/), [U1009](/docs/errors/U1009/), [U3012](/docs/errors/U3012/), [U5001](/docs/errors/U5001/), [U5002](/docs/errors/U5002/), [U5003](/docs/errors/U5003/), [U7001](/docs/errors/U7001/), [U7008](/docs/errors/U7008/), [U7009](/docs/errors/U7009/)
-- Specification: [diagnostics, the command line and project files](/docs/spec/13-diagnostics-and-abi/), [grammar](/docs/spec/02-grammar/), [static semantics](/docs/spec/10-static-semantics/), [functions and contracts](/docs/spec/04-functions-and-contracts/), [canonical form](/docs/spec/15-canonical-form/), [verification](/docs/spec/12-verification/)
+- Construct and configuration pages: [modules and imports](/docs/language/modules/), [`kind`](/docs/language/types/kind/), [`where`](/docs/language/types/where/), [`test`](/docs/language/examples/test/), [canonical form](/docs/language/canonical-form/), [`ita.una`](/docs/configure/ita/manifest/), [`ita.lock`](/docs/configure/ita/lock/), [`una ita`](/docs/configure/ita/commands/), [path dependencies](/docs/configure/ita/path-dependencies/), [`may`](/docs/configure/ita/authority/), [`trust`](/docs/configure/ita/trust/), [`version`](/docs/configure/package/version/), [`edition`](/docs/configure/package/edition/), [`entry`](/docs/configure/run/entry/), [`grants`](/docs/configure/run/grants/), [`labels`](/docs/configure/labels/categories/), [`trusted`](/docs/configure/trusted/modules/), [`escapes`](/docs/configure/escape-budget/checked-per-module/)
+- Diagnostics: [U1001](/docs/errors/U1001/), [U1002](/docs/errors/U1002/), [U1003](/docs/errors/U1003/), [U1004](/docs/errors/U1004/), [U1005](/docs/errors/U1005/), [U1008](/docs/errors/U1008/), [U1009](/docs/errors/U1009/), [U3012](/docs/errors/U3012/), [U3020](/docs/errors/U3020/), [U3021](/docs/errors/U3021/), [U3024](/docs/errors/U3024/), [U5001](/docs/errors/U5001/), [U5002](/docs/errors/U5002/), [U5003](/docs/errors/U5003/), [U7001](/docs/errors/U7001/), [U7008](/docs/errors/U7008/), [U7009](/docs/errors/U7009/), [U7012](/docs/errors/U7012/)
+- Specification: [diagnostics, the command line and project files](/docs/spec/13-diagnostics-and-abi/), [grammar](/docs/spec/02-grammar/), [static semantics](/docs/spec/10-static-semantics/), [functions and contracts](/docs/spec/04-functions-and-contracts/), [canonical form](/docs/spec/15-canonical-form/), [verification](/docs/spec/12-verification/), [packages](/docs/spec/30-packages/)
 :::

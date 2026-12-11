@@ -1,0 +1,4 @@
+error U7012 at ita.una:6:3: `parcels` is a local package with a name a registry may hold; write `accept name` under the need to use it
+error U1001 at src/store/app.una:3:8: module `parcels.rates` is not a module of this package; the standard modules that can be imported are `std.host`, `std.testing`, `std.time`, `std.drive`, `std.collections` and `std.limit`
+error U1001 at src/store/app.una:9:10: cannot find type `Grams` in this module, its imports or the prelude
+error U1001 at src/store/app.una:19:75: cannot find name `postage` in this module, its imports or the prelude

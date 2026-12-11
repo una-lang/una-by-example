@@ -1,0 +1,1 @@
+error U7009 at ita.una:7:9: the ceiling of `parcels` allows `Console[print]`, which ita.lock does not record as consented; review it and run `una ita lock --accept-authority parcels`
