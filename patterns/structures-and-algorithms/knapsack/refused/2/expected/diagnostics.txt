@@ -1,0 +1,2 @@
+error U5001 at src/van.una:43:29: precondition `0 <= (room - weight) and (room - weight) < best.len` of this call is refuted
+  counterexample: best = "Array#0", best.len = 1, capacity = 0, last = 0, nothing = 0, parcel = "Parcel#0", parcel.weight = 1, parcels = "List#0", parcels.len = 1, room = 0, rooms = "Array#0", rooms.len = 1, step = 0, taken = "List#0", taken.len = 0, weight = 1

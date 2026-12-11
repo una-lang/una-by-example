@@ -1,0 +1,162 @@
+module van
+
+--- Weight, in whole kilograms.
+measure Kilogram
+
+--- Money, in cents.
+measure Cent
+
+--- The weight of a parcel: at least one kilogram.
+pub kind Mass = Int of Kilogram where it >= 1
+
+--- An amount of money that is never negative.
+pub kind Worth = Int of Cent where it >= 0
+
+--- A parcel offered for the van: what it is, what it weighs, and what delivering it earns.
+pub kind Parcel
+  label: Text
+  weight: Mass
+  value: Worth
+
+--- The table once every parcel is in. Entry `room` of `best` is the most value that fits in
+--- `room` kilograms, from 0 up to the capacity. `taken` holds one row of flags per parcel, in the
+--- order offered: whether the best load of each room, among the parcels up to that one, holds it.
+pub kind Table
+  best: Array[Worth]
+  taken: List[Array[Bool]]
+
+--- The 0/1 knapsack table of `parcels` for a van of `capacity`: one row, filled once per parcel
+--- from the largest room down, so that no entry counts a parcel twice.
+pub fill(parcels: List[Parcel], capacity: Int of Kilogram) -> Table
+  requires capacity >= 0
+  ensures result.best.len == capacity.magnitude() + 1
+=
+  const last = capacity.magnitude()
+  const nothing: Worth = 0
+  var best: Array[Worth] = array_filled(length: last + 1, value: nothing)
+  var taken: List[Array[Bool]] = []
+  for parcel in parcels
+    const weight = parcel.weight.magnitude()
+    var rooms = array_filled(length: last + 1, value: false)
+    for step in 0..last - weight
+      const room = last - step
+      const loaded: Worth = best.get(index: room - weight) + parcel.value
+      if loaded > best.get(index: room)
+        edit best.set(index: room, item: loaded)
+        edit rooms.set(index: room, item: true)
+    taken = taken.append(item: rooms)
+  Table(best, taken)
+
+--- What a walk back through the table loads: the weight and value of the parcels it chooses,
+--- and the value of every parcel it passes, chosen or not.
+pub kind Load
+  weight: Int of Kilogram
+  value: Int of Cent
+  offered: Int of Cent
+
+--- Walks back from parcel `index` to the first with `room` kilograms left, and adds to `chosen`,
+--- in the order offered, each parcel the table took for the room left at its turn.
+recover(parcels: List[Parcel], taken: List[Array[Bool]], index: Int, room: Int of Kilogram,
+  edit chosen: List[Parcel]
+) -> Load
+  requires room >= 0
+  ensures 0 <= result.weight and result.weight <= room and result.value <= result.offered
+=
+  when parcels.at(index)
+    is None -> Load(weight: 0, value: 0, offered: 0)
+    is Some(parcel) ->
+      const took = when taken.at(index)
+        is Some(rooms) -> rooms.at(index: room.magnitude()) == Some(true)
+        is None -> false
+      if took
+        const rest = recover(parcels, taken, index: index - 1, room: room - parcel.weight,
+          edit chosen
+        )
+        chosen = chosen.append(item: parcel)
+        Load(weight: rest.weight + parcel.weight, value: rest.value + parcel.value,
+          offered: rest.offered + parcel.value
+        )
+      else
+        const rest = recover(parcels, taken, index: index - 1, room, edit chosen)
+        Load(weight: rest.weight, value: rest.value, offered: rest.offered + parcel.value)
+
+--- The parcels to load, in the order offered, and what they weigh and earn.
+pub kind Plan
+  chosen: List[Parcel]
+  load: Load
+
+--- The parcels of `parcels` that earn the most together and fit in a van of `capacity`.
+pub pack(parcels: List[Parcel], capacity: Int of Kilogram) -> Plan
+  requires capacity >= 0
+  ensures result.load.weight <= capacity and result.load.value <= result.load.offered
+=
+  const filled = fill(parcels, capacity)
+  var chosen: List[Parcel] = []
+  const load = recover(parcels, taken: filled.taken, index: parcels.len - 1, room: capacity,
+    edit chosen
+  )
+  Plan(chosen, load)
+
+--- The total weight of `parcels`, added up again from the list.
+weight_of(parcels: List[Parcel]) -> Int of Kilogram
+=
+  var total: Int of Kilogram = 0
+  for parcel in parcels
+    total = total + parcel.weight
+  total
+
+--- The total value of `parcels`, added up again from the list.
+value_of(parcels: List[Parcel]) -> Int of Cent
+=
+  var total: Int of Cent = 0
+  for parcel in parcels
+    total = total + parcel.value
+  total
+
+--- The parcels offered for one van, one morning.
+offered() -> List[Parcel] = [Parcel(label: "pallet of tiles", weight: 420, value: 38000),
+  Parcel(label: "washing machine", weight: 75, value: 12500),
+  Parcel(label: "sofa", weight: 95, value: 21000),
+  Parcel(label: "fridge", weight: 80, value: 15500), Parcel(label: "desk", weight: 60, value: 9000),
+  Parcel(label: "boxes of books", weight: 310, value: 26000),
+  Parcel(label: "piano", weight: 280, value: 52000),
+  Parcel(label: "boiler", weight: 140, value: 24500)
+]
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const capacity: Int of Kilogram = 1000
+  const plan = pack(offered(), capacity)
+  for parcel in plan.chosen
+    @console.print("{parcel.label}: {parcel.weight} kg, {parcel.value} cents")
+  @console.print("load: {plan.load.weight} of {capacity} kg, {plan.load.value} of {plan.load.offered} cents")
+
+test "a parcel is loaded at most once"
+  do fill([Parcel(label: "crate", weight: 2, value: 300)], capacity: 4)
+  expect result.best.at(index: 4) == Some(300)
+
+test "the load is worth the table's answer"
+  do pack(offered(), capacity: 1000)
+  expect Some(result.load.value) == fill(offered(), capacity: 1000).best.at(index: 1000)
+
+test "the load's weight and value are those of the chosen parcels"
+  do pack(offered(), capacity: 1000)
+  expect result.load.weight == 980
+  expect result.load.weight == weight_of(result.chosen)
+  expect result.load.value == value_of(result.chosen)
+
+test "the best value per kilogram first is not the best load"
+  do pack([Parcel(label: "tools", weight: 10, value: 6000),
+      Parcel(label: "tires", weight: 20, value: 10000),
+      Parcel(label: "engine", weight: 30, value: 12000)
+    ], capacity: 50)
+  expect result.chosen.map(each: fn(parcel) -> parcel.label) == ["tires", "engine"]
+
+test "a parcel heavier than the van stays behind"
+  do pack([Parcel(label: "boat", weight: 1200, value: 90000)], capacity: 1000)
+  expect result.chosen == [] and result.load.offered == 90000
+
+test "an empty van takes nothing"
+  do pack([Parcel(label: "desk", weight: 60, value: 9000)], capacity: 0)
+  expect result.load.value == 0

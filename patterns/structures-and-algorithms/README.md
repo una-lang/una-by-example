@@ -14,3 +14,4 @@ The classic algorithms and data structures, and the form each takes in Una. The 
 - [Floyd-Warshall, all-pairs shortest paths](/patterns/structures-and-algorithms/floyd-warshall/): a table of travel times between every pair of depots, with "no route" as a value of its own and no negative time allowed in.
 - [Topological sort](/patterns/structures-and-algorithms/topological-sort/): steps in an order that respects what each waits for, and a cycle as a declared failure.
 - [Longest common subsequence](/patterns/structures-and-algorithms/longest-common-subsequence/): dynamic programming over two rows, with every write proven inside its row.
+- [0/1 knapsack](/patterns/structures-and-algorithms/knapsack/): parcels for one van, from one row filled from the largest room down, with the weight of the load proven within the van.
