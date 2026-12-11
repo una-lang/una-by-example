@@ -1,0 +1,14 @@
+--- a/src/payments.una
++++ b/src/payments.una
+@@ -53,6 +53,11 @@
+   uses @console: Console[print]
+   op debit(key, cents) = @console.print("debit {cents} cents for {key}")
+ 
++--- A bank that keeps its own ledger, as an object would keep it in a field.
++pub handler remembering(seen: HashSet[Text]) for Bank
++  op debit(key, cents) =
++    edit seen.add(item: key)
++
+ --- A stand-in for the bank that does nothing.
+ pub handler quiet() for Bank
+   op debit(key, cents) = unit
