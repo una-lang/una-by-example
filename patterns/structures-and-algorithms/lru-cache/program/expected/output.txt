@@ -1,0 +1,10 @@
+api.example.com: fetched 192.0.2.10
+mail.example.org: fetched 198.51.100.7
+api.example.com: cached 192.0.2.10
+cdn.example.net: fetched 203.0.113.5
+docs.example.com: fetched 192.0.2.24, evicts mail.example.org
+api.example.com: cached 192.0.2.10
+nowhere.example: no such host
+mail.example.org: fetched 198.51.100.7, evicts cdn.example.net
+docs.example.com: cached 192.0.2.24
+cached, most recent first: docs.example.com, mail.example.org, api.example.com

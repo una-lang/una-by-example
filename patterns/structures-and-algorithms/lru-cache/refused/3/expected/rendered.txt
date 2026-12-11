@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `link` is refuted
+    ╭─[ src/resolver.una:45:23 ]
+    │
+ 42 │   ensures is_slot(result, count: links.len)
+    │           ────────────────┬────────────────
+    │                           ╰────────────────── ensures clause
+    │
+ 45 │     is Some(found) -> found
+    │                       ──┬──
+    │                         ╰──── postcondition of `link` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `is_slot(result, count: links.len)` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-b5c9c98704bc (postcondition) is refuted: is_slot(result, count: links.len)
+    │
+    │ Note 2: counterexample: links = List#0, links.len = 1, result = -1, slot = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

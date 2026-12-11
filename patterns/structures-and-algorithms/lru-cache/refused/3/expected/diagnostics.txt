@@ -1,0 +1,2 @@
+error U5001 at src/resolver.una:45:23: postcondition of `link` is refuted
+  counterexample: links = "List#0", links.len = 1, result = -1, slot = 0

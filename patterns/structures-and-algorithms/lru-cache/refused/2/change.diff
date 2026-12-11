@@ -1,0 +1,11 @@
+--- a/src/resolver.una
++++ b/src/resolver.una
+@@ -144,7 +144,7 @@
+       else
+         const last = link(prev, slot: 0)
+         const old_name = names.at(index: last).or_else(default: "")
+-        if last > 0 and slot_of.has(key: old_name)
++        if last > 0
+           edit slot_of.remove(key: old_name)
+           edit slot_of.set(key: name, value: last)
+           edit names.set(index: last, item: name)

@@ -1,0 +1,11 @@
+--- a/src/resolver.una
++++ b/src/resolver.una
+@@ -42,7 +42,7 @@
+   ensures is_slot(result, count: links.len)
+ =
+   when links.at(index: slot)
+-    is Some(found) -> if is_slot(found, count: links.len) then found else 0
++    is Some(found) -> found
+     is None -> 0
+ 
+ --- Makes the writes of `writes` to `links` in order, one write per turn of the loop.
