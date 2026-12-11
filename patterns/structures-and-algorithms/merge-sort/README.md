@@ -52,6 +52,8 @@ flowchart TD
 
 Most versions merge in a loop over a buffer the size of the list; this one recurses once per element taken and builds a new list with `append`, which keeps the length of the result provable at every step.
 
+For n elements, the sort takes O(n log n) time: the splits are log2 n levels deep, and at each level the merges and copies take n elements in all, each with one `at` and one `append`, O(1) and amortized O(1). It takes O(n) space for the lists. The calls cost more: `merge` calls itself once per element it takes, so a merge of n elements is n calls deep. The run's call depth, 10,000 by default, is reached at about that many elements: a list of 12,000 stops with U6003. A merge written as a `for` loop would keep the depth at log2 n.
+
 ## Una's form
 
 Each step is a recursive function whose header says how long its result is. The merge carries the count of what it has merged so far in its `requires` clause, and promises the length of the whole:
@@ -194,6 +196,8 @@ test sorting "the result is the prelude's sort" ... ok
 | The merge uses up both halves | proven | The `ensures` of `merge` at the arm that returns `acc`. |
 | The result is ascending | tested | Four tests, for the lists they name, one against the prelude's `sort`. |
 | The result holds the same elements as the input | tested | The same tests. A length proof rules out a lost element only together with this. |
+| The sort takes O(n log n) time and O(n) space for its lists | by construction | log2 n levels of splitting, each taking n elements with O(1) reads and amortized O(1) appends, as the standard library states. No test measures time. |
+| `merge` recurses once per element, n calls deep at the top | by construction | Each call takes one element and calls itself on the rest. |
 | The sort ends | not checked | Every recursive call works on a smaller range, but the verifier does not check that a recursion ends. |
 
 Make the merge stop as soon as the first half runs out, the classic bug, and the package is refused:
@@ -253,3 +257,4 @@ For a real program, the prelude's `sort` is the answer: it is stable and ascendi
 - The length proof alone does not rule out a duplicated element that replaces a lost one. The tests cover that, for the lists they name.
 - Termination is not proven: the verifier checks no measure for a recursion.
 - No contract speaks of time. The O(n log n) of a merge sort follows from its shape, and the program is written to be read, not to be the fastest sort.
+- `merge` is as deep as the list is long, so a list of more than about 10,000 elements exceeds the run's default call depth. The program is for reading; the prelude's `sort` has no such limit.

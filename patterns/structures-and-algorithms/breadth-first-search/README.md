@@ -38,9 +38,11 @@ flowchart TD
 
 The common form loops while the queue is not empty; this one takes `graph.len` turns, fixed before it starts, and a turn that finds the queue empty does nothing.
 
+For V stops and E edges, the search takes O(V + E) time and O(V) space. Each stop enters the queue at most once, since it is pushed only when its entry leaves -1, so the edges out of each stop are read in one turn only: E reads in all. Each read costs one `at`, and at most one `set` and one `push`, each O(1), the push amortized. Making the table, the V turns and a queue that never holds more than V stops give the rest. The table and the queue take O(V) space each.
+
 ## Una's form
 
-The waves are a `Queue` from `std.collections`, and the table of hops is a list with one entry per stop. The header promises the table's size, and asks for a start that is a stop:
+The waves are a `Queue` from `std.collections`, and the table of hops is a list with one entry per stop. A stop the search cannot reach keeps -1, the value every entry starts with. A count of hops starts at 0, so -1 can never be mistaken for one, and the same comparison, `dist.at(index: other) == Some(-1)`, both finds a stop not yet reached and proves that `other` is a stop. A `List[Option[Int]]` would say "not reached" in its type, at the price of a `when` at every read, and would let the verifier prove nothing more. The header promises the table's size, and asks for a start that is a stop:
 
 ```una include="program/src/routes.una#hops"
 --- The number of hops from `start` to each stop of `graph`, or -1 for a stop it cannot reach.
@@ -161,6 +163,7 @@ test routes "an edge to a stop that does not exist is ignored" ... ok
 | Each stop enters the queue at most once | by construction | A stop is pushed only after its entry leaves -1, and no entry returns to -1. No contract states it. |
 | The hops are the fewest rides | tested | The run and three tests, for the networks they name. |
 | An edge to a missing stop is ignored | tested | The last test. |
+| The search takes O(V + E) time and O(V) space | by construction | Each stop enters the queue once, as the row above says, and `at`, `set` and `push` cost O(1) as the standard library states. No test measures time. |
 
 Take away the `requires` clause, so that any number may be the start, and the package is refused:
 

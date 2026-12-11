@@ -41,13 +41,13 @@ pub shortest(map: List[List[Road]], start: Int) -> List[Int]
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const a = [Road(to: 1, km: 7), Road(to: 2, km: 9), Road(to: 5, km: 14)]
-  const b = [Road(to: 0, km: 7), Road(to: 2, km: 10), Road(to: 3, km: 15)]
-  const c = [Road(to: 0, km: 9), Road(to: 1, km: 10), Road(to: 3, km: 11), Road(to: 5, km: 2)]
-  const d = [Road(to: 1, km: 15), Road(to: 2, km: 11), Road(to: 4, km: 6)]
-  const e = [Road(to: 3, km: 6), Road(to: 5, km: 9)]
-  const f = [Road(to: 0, km: 14), Road(to: 2, km: 2), Road(to: 4, km: 9)]
-  const map = [a, b, c, d, e, f, []]
+  const map = [[Road(to: 1, km: 7), Road(to: 2, km: 9), Road(to: 5, km: 14)],
+    [Road(to: 0, km: 7), Road(to: 2, km: 10), Road(to: 3, km: 15)],
+    [Road(to: 0, km: 9), Road(to: 1, km: 10), Road(to: 3, km: 11), Road(to: 5, km: 2)],
+    [Road(to: 1, km: 15), Road(to: 2, km: 11), Road(to: 4, km: 6)],
+    [Road(to: 3, km: 6), Road(to: 5, km: 9)],
+    [Road(to: 0, km: 14), Road(to: 2, km: 2), Road(to: 4, km: 9)], []
+  ]
   const from_zero = shortest(map, start: 0)
   @console.print("km from town 0: {from_zero}")
 

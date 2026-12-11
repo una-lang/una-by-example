@@ -38,6 +38,8 @@ flowchart TD
 
 The textbook version keeps the whole table, which can also give the subsequence itself; this one keeps two rows and gives only the length.
 
+For texts of n and m characters, `a` and `b`, the function takes O(n·m) time: the inner loop takes one turn per pair of characters, each turn a few `at` reads and one `set`, all O(1), and each new row is made in O(m). It takes O(n + m) space: the characters of both texts, and two rows of m + 1 entries. Passing the shorter text as `b` keeps the rows at O(min(n, m)). The subsequence itself, not only its length, needs either the whole table, O(n·m) space, or a Hirschberg pass, which splits the first text at its middle, finds where the best subsequence crosses it from two rows run in both directions, and recurses on the two halves, in O(n·m) time and linear space.
+
 ## Una's form
 
 The table is kept as two lists, the previous row and the current one, each one longer than the second text. A row is built at that length, with `map` and `append`, whose contracts give the verifier its length, and then changes only through `set`, which keeps the length:
@@ -149,6 +151,7 @@ test compare "an empty text shares nothing" ... ok
 | The computation ends | by construction | Both loops walk a list or a range fixed before they start. |
 | The result is the length of a longest common subsequence | tested | The run and four tests, for the texts they name. |
 | The result is at least 0 and at most the shorter length | not checked | It follows from the recurrence, but no contract states it. |
+| The function takes O(n·m) time and O(n + m) space | by construction | One inner turn per pair of characters, with O(1) list reads and writes as the standard library states. No test measures time. |
 
 Shift the write one place to the right, the off-by-one between table and text, and the package is refused:
 

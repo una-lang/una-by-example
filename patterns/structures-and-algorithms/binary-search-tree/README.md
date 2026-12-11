@@ -8,7 +8,7 @@ codes: [U5001]
 
 # Binary search tree
 
-A recursive kind for the tree you write yourself, and the ordered `Set` whose membership the verifier knows.
+A recursive kind for a tree you write yourself, left unbalanced to show why the ordered `Set` exists, and the `Set` whose membership the verifier knows.
 
 ## The problem
 
@@ -17,6 +17,8 @@ A shop keeps the prices on its shelf in order, adds new ones as stock arrives, a
 ## How it works
 
 A binary search tree keeps each key in a node, with the smaller keys in the subtree to its left and the larger keys in the subtree to its right. An insert and a lookup each walk one path from the top, comparing at each node, and reading the tree from left to right gives the keys in order. Reach for it when keys arrive one by one and must stay in order, for lookups and for ranges. A plain tree has no balance: keys that arrive in order make one long path, so a balanced ordered set from a library, such as the `Set` of `std.collections`, is the usual choice. A list that is sorted once and never changes needs no tree ([Binary search](/patterns/structures-and-algorithms/binary-search/)).
+
+The costs, for n keys. In the tree written here, `insert` and `holds` take O(h) time for a tree of height h, and `insert` builds h new nodes, O(h) space, since a tree is a value and the old one stays as it was. h is about log2 n when the keys arrive in a random order, and n when they arrive in order. `keys` lists all n keys in O(n) time. The `Set` of `std.collections` keeps itself balanced: `with` and `has` take O(log n) comparisons on every input, and `between` O(log n + k) for the k keys it lists.
 
 The tree that `main` builds from its seven prices, with the empty subtrees, `Leaf`, left out, and the path that `holds` walks to find 399:
 
@@ -193,6 +195,7 @@ test shelf "the tree and the set list the same keys" ... ok
 | `keys` gives at least as many keys as it started with | proven | The `ensures` of `keys`, at both recursive calls. |
 | The tree keeps smaller keys to the left and larger to the right | by construction | `insert` sends each key down by `<` and `>`. No contract states it. |
 | A key added to the tree is found, and the keys come out in order, each once | tested | Four tests, one against the set. |
+| The tree's operations take O(h) time, h its height, and the set's O(log n) | by construction | Each call of `insert` and `holds` goes one level down; the set's costs are those the standard library states. No test measures time. |
 | The recursions end | not checked | Each call goes one level down a finite tree, but the verifier does not check that a recursion ends. |
 
 Promise that every addition grows the set by one, forgetting that a price can already be there, and the package is refused:
