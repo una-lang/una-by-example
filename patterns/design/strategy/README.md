@@ -58,7 +58,7 @@ pub capability Shipping
     ensures result >= 0
 ```
 
-What makes this Una's own is the last line: the capability's operation carries an `ensures` clause. Every handler is verified against it when the package is checked, and every caller may rely on it. So a rule can be swapped, and no rule can break the promise. [Capabilities](/learn/capabilities/) and [contracts](/learn/contracts/) are the two chapters behind this page.
+What makes this Una's own is the last line: the capability's operation carries an `ensures` clause. Every handler is proven against it when the package is checked, and every caller may rely on it. So a rule can be swapped, and no rule can break the promise. [Capabilities](/learn/capabilities/) and [contracts](/learn/contracts/) are the two chapters behind this page.
 
 ## The program
 
@@ -104,7 +104,7 @@ handler free_above(limit: Int) for Shipping
     else
       @otherwise.cost(parcel)
 
---- This season's offer: free above 40.00, and below it whatever rule the caller has in force.
+--- This season's offer: free from 4000 cents, and below it whatever rule the caller has in force.
 pub seasonal_total(parcel: Parcel) -> Int
   ensures result >= parcel.value
   uses @otherwise: Shipping[cost]
@@ -116,12 +116,12 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const parcel = Parcel(weight: 2300, value: 4500)
-  const a = total(parcel) with @shipping = flat(price: 900)
-  @console.print("flat: {a}")
-  const b = total(parcel) with @shipping = by_weight(light: 600, heavy: 1400)
-  @console.print("by weight: {b}")
-  const c = seasonal_total(parcel) with @otherwise = flat(price: 900)
-  @console.print("free above 40.00: {c}")
+  const flat_rate = total(parcel) with @shipping = flat(price: 900)
+  @console.print("flat: {flat_rate} cents")
+  const weighed = total(parcel) with @shipping = by_weight(light: 600, heavy: 1400)
+  @console.print("by weight: {weighed} cents")
+  const seasonal = seasonal_total(parcel) with @otherwise = flat(price: 900)
+  @console.print("free from 4000 cents: {seasonal} cents")
 
 test "a flat price is added to the value"
   given @shipping = flat(price: 900)
@@ -142,9 +142,9 @@ test "below the limit, the other rule prices the delivery"
 `una run .` prints:
 
 ```text include="program/expected/output.txt"
-flat: 5400
-by weight: 5900
-free above 40.00: 4500
+flat: 5400 cents
+by weight: 5900 cents
+free from 4000 cents: 4500 cents
 ```
 
 Three things to read in it:
@@ -168,7 +168,7 @@ test checkout "below the limit, the other rule prices the delivery" ... ok
 
 | Claim | Status | How |
 | --- | --- | --- |
-| No rule gives a negative price | proven | Each handler's body is verified against `ensures result >= 0`. |
+| No rule gives a negative price | proven | Each handler's body is proven against `ensures result >= 0`. |
 | The customer never pays less than the parcel's value | proven | The `ensures` of `total` and of `seasonal_total`, for every parcel and every rule. |
 | `total` can do nothing but ask for a price | proven | Its header declares `Shipping[cost]` and nothing else: no console, no files, no network. |
 | The three rules give the prices the shop expects | tested | Three tests, for the inputs they name. |

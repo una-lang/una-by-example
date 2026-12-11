@@ -1,5 +1,5 @@
-rugs; aisle 7
-rugs; other
+last one; 7 left
+start a stock count; unknown command: sell
 wrap it; no wrapping
 small box; large box; pallet
 empty; almost empty; stocked

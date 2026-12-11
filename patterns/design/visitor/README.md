@@ -26,14 +26,14 @@ flowchart TD
     R["Both: amount 25290, items 3"]
     Q["Off(by: 2500): 26890 is above 2500, so amount 24390, items 2"]
     B["Both: amount 26890, items 2"]
-    D["Item(name: desk, cents: 24900): amount 24900, items 1"]
-    L["Item(name: lamp, cents: 1990): amount 1990, items 1"]
-    V["Item(name: delivery, cents: 900): amount 900, items 1"]
-    R -->|a| Q
-    R -->|b| V
+    D["Item, desk at 24900 cents: amount 24900, items 1"]
+    L["Item, lamp at 1990 cents: amount 1990, items 1"]
+    V["Item, delivery at 900 cents: amount 900, items 1"]
+    R -->|left| Q
+    R -->|right| V
     Q -->|of| B
-    B -->|a| D
-    B -->|b| L
+    B -->|left| D
+    B -->|right| L
 ```
 
 There is no `accept` method and no interface of visit methods: `when` reads the variant of each node directly.
@@ -42,18 +42,23 @@ There is no `accept` method and no interface of visit methods: `when` reads the 
 
 The tree is a sum kind whose variants refer to the kind itself. Una has no classes and no methods on them, so there is nothing to visit: an operation is a plain function that decides by `when` and calls itself on the branches.
 
-```una include="program/src/quotes.una#Quote..amount"
---- A price quote, as a tree: an item at a price, two quotes added up, or a quote with an
---- amount taken off. Cents throughout.
-pub kind Quote = Item(name: Text, cents: Nat) | Both(a: Quote, b: Quote) | Off(by: Nat, of: Quote)
+```una include="program/src/quotes.una#Line..amount"
+--- One line of a quote: what is sold, and its price in cents.
+pub kind Line
+  name: Text
+  cents: Nat
+
+--- A price quote, as a tree: a line, two quotes added up, or a quote with an amount, in cents,
+--- taken off.
+pub kind Quote = Item(line: Line) | Both(left: Quote, right: Quote) | Off(by: Nat, of: Quote)
 
 --- What the customer pays. A discount never takes a quote below zero.
 pub amount(quote: Quote) -> Int
   ensures result >= 0
 =
   when quote
-    is Item(cents) -> cents
-    is Both(a, b) -> amount(a) + amount(b)
+    is Item(line) -> line.cents
+    is Both(left, right) -> amount(left) + amount(right)
     is Off(by, of) ->
       const before = amount(of)
       if before > by then before - by else 0
@@ -66,17 +71,22 @@ That is the whole form. Where a language has sum types and matching, it is the s
 ```una title="program/src/quotes.una" verified="check, run, test" include="program/src/quotes.una"
 module quotes
 
---- A price quote, as a tree: an item at a price, two quotes added up, or a quote with an
---- amount taken off. Cents throughout.
-pub kind Quote = Item(name: Text, cents: Nat) | Both(a: Quote, b: Quote) | Off(by: Nat, of: Quote)
+--- One line of a quote: what is sold, and its price in cents.
+pub kind Line
+  name: Text
+  cents: Nat
+
+--- A price quote, as a tree: a line, two quotes added up, or a quote with an amount, in cents,
+--- taken off.
+pub kind Quote = Item(line: Line) | Both(left: Quote, right: Quote) | Off(by: Nat, of: Quote)
 
 --- What the customer pays. A discount never takes a quote below zero.
 pub amount(quote: Quote) -> Int
   ensures result >= 0
 =
   when quote
-    is Item(cents) -> cents
-    is Both(a, b) -> amount(a) + amount(b)
+    is Item(line) -> line.cents
+    is Both(left, right) -> amount(left) + amount(right)
     is Off(by, of) ->
       const before = amount(of)
       if before > by then before - by else 0
@@ -87,43 +97,46 @@ pub items(quote: Quote) -> Int
 =
   when quote
     is Item -> 1
-    is Both(a, b) -> items(a) + items(b)
+    is Both(left, right) -> items(left) + items(right)
     is Off(of) -> items(of)
 
 --- The quote in one line, for a person to read.
 pub show(quote: Quote) -> Text
 =
   when quote
-    is Item(name, cents) -> "{name} {cents}"
-    is Both(a, b) -> "{show(a)} + {show(b)}"
-    is Off(by, of) -> "({show(of)}) - {by}"
+    is Item(line) -> "{line.name} {line.cents} cents"
+    is Both(left, right) -> "{show(left)} + {show(right)}"
+    is Off(by, of) -> "({show(of)}) - {by} cents"
+
+--- A quote of one line.
+pub item(name: Text, cents: Nat) -> Quote = Item(line: Line(name, cents))
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const desk = Both(a: Item(name: "desk", cents: 24900), b: Item(name: "lamp", cents: 1990))
-  const quote = Both(a: Off(by: 2500, of: desk), b: Item(name: "delivery", cents: 900))
+  const desk = Both(left: item("desk", cents: 24900), right: item("lamp", cents: 1990))
+  const quote = Both(left: Off(by: 2500, of: desk), right: item("delivery", cents: 900))
   @console.print(show(quote))
-  @console.print("{items(quote)} items, {amount(quote)} to pay")
+  @console.print("{items(quote)} items, {amount(quote)} cents to pay")
 
 test "a discount larger than the quote gives zero"
-  do amount(Off(by: 5000, of: Item(name: "mug", cents: 1200)))
+  do amount(Off(by: 5000, of: item("mug", cents: 1200)))
   expect result == 0
 
 test "a discount does not change the number of items"
-  do items(Off(by: 100, of: Both(a: Item(name: "a", cents: 1), b: Item(name: "b", cents: 2))))
+  do items(Off(by: 100, of: Both(left: item("mug", cents: 1200), right: item("tray", cents: 800))))
   expect result == 2
 
 test "two items are added up"
-  do amount(Both(a: Item(name: "a", cents: 300), b: Item(name: "b", cents: 200)))
-  expect result == 500
+  do amount(Both(left: item("mug", cents: 1200), right: item("tray", cents: 800)))
+  expect result == 2000
 ```
 
 `una run .` prints the quote and two of its readings:
 
 ```text include="program/expected/output.txt"
-(desk 24900 + lamp 1990) - 2500 + delivery 900
-3 items, 25290 to pay
+(desk 24900 cents + lamp 1990 cents) - 2500 cents + delivery 900 cents
+3 items, 25290 cents to pay
 ```
 
 Three things to read in it:
@@ -151,7 +164,7 @@ test quotes "two items are added up" ... ok
 | No quote costs less than zero, however deep its discounts | proven | The `ensures` of `amount`, for every quote, with the recursive calls assumed to keep it. |
 | Every quote names at least one item | proven | The `ensures` of `items`. |
 | The operations only read the tree | proven | They are public and declare no `uses`, and their parameters are not `edit`. |
-| The walk ends | by construction | Each call is on a branch of the node, and a value of a kind is a finite tree. No tool states it here. |
+| The walk ends | not checked | Termination is not checked. It does end: each call is on a branch of the node, and a value of a kind is a finite tree. |
 | The amounts are the expected ones for the quotes the tests name | tested | Three tests. |
 
 Take a discount away without the floor at zero, and the promise of `amount` is broken:
@@ -159,10 +172,10 @@ Take a discount away without the floor at zero, and the promise of `amount` is b
 ```diff include="program..refused/1:src/quotes.una"
 --- a/src/quotes.una
 +++ b/src/quotes.una
-@@ -11,9 +11,7 @@
+@@ -16,9 +16,7 @@
    when quote
-     is Item(cents) -> cents
-     is Both(a, b) -> amount(a) + amount(b)
+     is Item(line) -> line.cents
+     is Both(left, right) -> amount(left) + amount(right)
 -    is Off(by, of) ->
 -      const before = amount(of)
 -      if before > by then before - by else 0
@@ -172,17 +185,17 @@ Take a discount away without the floor at zero, and the promise of `amount` is b
  pub items(quote: Quote) -> Int
 ```
 
-`una check .` answers with [U5001](/docs/errors/U5001/). The counterexample is a discount of 2 on a quote that costs 0. It also lists fields of the other variants, `a`, `b` and `cents`, which an `Off` node does not have; only `by` and `result` matter.
+`una check .` answers with [U5001](/docs/errors/U5001/). The counterexample is a discount of 2 on a quote that costs 0. It also lists `line.cents`, a field of the `Item` below the discount, which does not matter here; only `by` and `result` do.
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: postcondition of `amount` is refuted
-    ╭─[ src/quotes.una:14:23 ]
+    ╭─[ src/quotes.una:19:23 ]
     │
-  9 │   ensures result >= 0
+ 14 │   ensures result >= 0
     │           ─────┬─────
     │                ╰─────── ensures clause
     │
- 14 │     is Off(by, of) -> amount(of) - by
+ 19 │     is Off(by, of) -> amount(of) - by
     │                       ───────┬───────
     │                              ╰───────── postcondition of `amount` is refuted
     │
@@ -192,7 +205,7 @@ Take a discount away without the floor at zero, and the promise of `amount` is b
     │
     │ Note 1: obligation ob-d69263b2499f (postcondition) is refuted: result >= 0
     │
-    │ Note 2: counterexample: quote = Off, quote.by = 2, quote.of = Item, result = -2
+    │ Note 2: counterexample: line.cents = 0, quote = Off, quote.by = 2, quote.of = Item, result = -2
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
@@ -203,12 +216,12 @@ Add a kind of node, a quote given away, and every operation that does not know i
 ```diff include="program..refused/2:src/quotes.una"
 --- a/src/quotes.una
 +++ b/src/quotes.una
-@@ -2,7 +2,9 @@
+@@ -7,7 +7,9 @@
  
- --- A price quote, as a tree: an item at a price, two quotes added up, or a quote with an
- --- amount taken off. Cents throughout.
--pub kind Quote = Item(name: Text, cents: Nat) | Both(a: Quote, b: Quote) | Off(by: Nat, of: Quote)
-+pub kind Quote = Item(name: Text, cents: Nat) | Both(a: Quote, b: Quote) | Off(by: Nat,
+ --- A price quote, as a tree: a line, two quotes added up, or a quote with an amount, in cents,
+ --- taken off.
+-pub kind Quote = Item(line: Line) | Both(left: Quote, right: Quote) | Off(by: Nat, of: Quote)
++pub kind Quote = Item(line: Line) | Both(left: Quote, right: Quote) | Off(by: Nat,
 +  of: Quote
 +) | Free(of: Quote)
  
@@ -219,9 +232,9 @@ Add a kind of node, a quote given away, and every operation that does not know i
 `una check .` answers with [U2007](/docs/errors/U2007/), once for each of the three operations:
 
 ```text include="refused/2/expected/diagnostics.txt"
-error U2007 at src/quotes.una:13:3: `when` does not match variant `Free` of `Quote`
-error U2007 at src/quotes.una:24:3: `when` does not match variant `Free` of `Quote`
-error U2007 at src/quotes.una:32:3: `when` does not match variant `Free` of `Quote`
+error U2007 at src/quotes.una:18:3: `when` does not match variant `Free` of `Quote`
+error U2007 at src/quotes.una:29:3: `when` does not match variant `Free` of `Quote`
+error U2007 at src/quotes.una:37:3: `when` does not match variant `Free` of `Quote`
 ```
 
 ## What it replaces elsewhere

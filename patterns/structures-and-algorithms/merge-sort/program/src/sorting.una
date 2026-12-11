@@ -6,31 +6,32 @@ copy_range(xs: List[Int], low: Int, high: Int, acc: List[Int]) -> List[Int]
   ensures result.len == acc.len + high - low
 =
   when xs.at(index: low)
-    is Some(x) ->
+    is Some(item) ->
       if low < high
-        copy_range(xs, low: low + 1, high, acc: acc.append(item: x))
+        copy_range(xs, low: low + 1, high, acc: acc.append(item))
       else
         acc
     is None -> acc
 
---- `a` and `b`, each sorted, merged into one sorted list. `acc` holds what is merged so far.
-merge(a: List[Int], b: List[Int], i: Int, j: Int, acc: List[Int]) -> List[Int]
-  requires 0 <= i and i <= a.len and 0 <= j and j <= b.len and acc.len == i + j
-  ensures result.len == a.len + b.len
+--- `xs` and `ys`, each sorted, merged into one sorted list. `acc` holds what is merged so far:
+--- the first `at_x` elements of `xs` and the first `at_y` of `ys`.
+merge(xs: List[Int], ys: List[Int], at_x: Int, at_y: Int, acc: List[Int]) -> List[Int]
+  requires 0 <= at_x and at_x <= xs.len and 0 <= at_y and at_y <= ys.len and acc.len == at_x + at_y
+  ensures result.len == xs.len + ys.len
 =
-  when a.at(index: i)
+  when xs.at(index: at_x)
     is None ->
-      when b.at(index: j)
+      when ys.at(index: at_y)
         is None -> acc
-        is Some(y) -> merge(a, b, i, j: j + 1, acc: acc.append(item: y))
-    is Some(x) ->
-      when b.at(index: j)
-        is None -> merge(a, b, i: i + 1, j, acc: acc.append(item: x))
-        is Some(y) ->
-          if x <= y
-            merge(a, b, i: i + 1, j, acc: acc.append(item: x))
+        is Some(next_y) -> merge(xs, ys, at_x, at_y: at_y + 1, acc: acc.append(item: next_y))
+    is Some(next_x) ->
+      when ys.at(index: at_y)
+        is None -> merge(xs, ys, at_x: at_x + 1, at_y, acc: acc.append(item: next_x))
+        is Some(next_y) ->
+          if next_x <= next_y
+            merge(xs, ys, at_x: at_x + 1, at_y, acc: acc.append(item: next_x))
           else
-            merge(a, b, i, j: j + 1, acc: acc.append(item: y))
+            merge(xs, ys, at_x, at_y: at_y + 1, acc: acc.append(item: next_y))
 
 --- The elements of `xs` from `low` up to `high`, sorted.
 sort_range(xs: List[Int], low: Int, high: Int) -> List[Int]
@@ -43,7 +44,7 @@ sort_range(xs: List[Int], low: Int, high: Int) -> List[Int]
     const middle = low + (high - low) / 2
     const left = sort_range(xs, low, high: middle)
     const right = sort_range(xs, low: middle, high)
-    merge(left, b: right, i: 0, j: 0, acc: [])
+    merge(left, ys: right, at_x: 0, at_y: 0, acc: [])
 
 --- `xs`, sorted ascending, by merge sort.
 pub merge_sort(xs: List[Int]) -> List[Int]

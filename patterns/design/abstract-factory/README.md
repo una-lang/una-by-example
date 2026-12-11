@@ -375,7 +375,7 @@ A family that is not finished, with no way of writing a date:
 
 In a language with classes, Abstract Factory is an interface with one creation method per product, a concrete factory class per family, and an interface per product with a class per family. The client receives a factory and creates every product through it, so the products it gets belong together, provided nobody passes it products made elsewhere.
 
-In Una the factory is the handler and the products are the operations, so there is nothing to create and nothing to pass in from elsewhere. The promise a product makes to its client is an `ensures` that every family is verified against, and a missing product is an error of the checker, not an object that throws when it is first used.
+In Una the factory is the handler and the products are the operations, so there is nothing to create and nothing to pass in from elsewhere. The promise a product makes to its client is an `ensures` that every family is proven against, and a missing product is an error of the checker, not an object that throws when it is first used.
 
 ## Limits
 

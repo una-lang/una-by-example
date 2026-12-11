@@ -1,21 +1,21 @@
 [U5001] Error: refinement `ready.title.len >= 1 and 0 <= ready.start and ready.start < ready.finish and ready.finish <= 24 and ready.guests <= ready.seats` is refuted
-     ╭─[ src/booking.una:102:23 ]
-     │
-  13 │ pub kind Meeting = Draft where it.title.len >= 1 and 0 <= it.start and it.start < it.finish and it.finish <= 24 and it.guests <= it.seats
-     │                                ─────────────────────────────────────────────────────┬────────────────────────────────────────────────────
-     │                                                                                     ╰────────────────────────────────────────────────────── where clause
-     │
- 102 │   @console.print(line(ready))
-     │                       ──┬──
-     │                         ╰──── refinement `ready.title.len >= 1 and 0 <= ready.start and ready.start < ready.finish and ready.finish <= 24 and ready.guests <= ready.seats` is refuted
-     │
-     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `ready.title.len >= 1 and 0 <= ready.start and ready.start < ready.finish and ready.finish <= 24 and ready.guests <= ready.seats` does not hold
-     │
-     │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, ready.title.len >= 1 and 0 <= ready.start and ready.start < ready.finish and ready.finish <= 24 and ready.guests <= ready.seats) else fail <Variant>`
-     │
-     │ Note 1: obligation ob-a55d820eadb6 (refinement) is refuted: ready.title.len >= 1 and 0 <= ready.start and ready.start < ready.finish and ready.finish <= 24 and ready.guests <= ready.seats
-     │
-     │ Note 2: counterexample: ready = Draft#0, ready.finish = 25, ready.guests = 0, ready.seats = -1, ready.start = -1, ready.title = Text#0, ready.title.len = 0
-     │
-     │ Note 3: run `una explain U5001` for an explanation
-─────╯
+    ╭─[ src/booking.una:99:23 ]
+    │
+ 13 │ pub kind Meeting = Draft where it.title.len >= 1 and 0 <= it.start and it.start < it.finish and it.finish <= 24 and it.guests <= it.seats
+    │                                ─────────────────────────────────────────────────────┬────────────────────────────────────────────────────
+    │                                                                                     ╰────────────────────────────────────────────────────── where clause
+    │
+ 99 │   @console.print(line(ready))
+    │                       ──┬──
+    │                         ╰──── refinement `ready.title.len >= 1 and 0 <= ready.start and ready.start < ready.finish and ready.finish <= 24 and ready.guests <= ready.seats` is refuted
+    │
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `ready.title.len >= 1 and 0 <= ready.start and ready.start < ready.finish and ready.finish <= 24 and ready.guests <= ready.seats` does not hold
+    │
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, ready.title.len >= 1 and 0 <= ready.start and ready.start < ready.finish and ready.finish <= 24 and ready.guests <= ready.seats) else fail <Variant>`
+    │
+    │ Note 1: obligation ob-a55d820eadb6 (refinement) is refuted: ready.title.len >= 1 and 0 <= ready.start and ready.start < ready.finish and ready.finish <= 24 and ready.guests <= ready.seats
+    │
+    │ Note 2: counterexample: ready = Draft#0, ready.finish = 25, ready.guests = 1, ready.seats = 0, ready.start = -1, ready.title = Text#0, ready.title.len = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

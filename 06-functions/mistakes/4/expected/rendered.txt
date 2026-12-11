@@ -1,11 +1,11 @@
 [U5001] Error: precondition `chair.quote >= 0` of this call is refuted
-    ╭─[ src/shipping.una:85:23 ]
+    ╭─[ src/shipping.una:89:23 ]
     │
  55 │   requires charge >= 0
     │            ─────┬─────
     │                 ╰─────── requires clause
     │
- 85 │   show(chair, charge: weekend_price(chair.quote))
+ 89 │   show(chair, charge: weekend_price(chair.quote))
     │                       ─────────────┬────────────
     │                                    ╰────────────── precondition `chair.quote >= 0` of this call is refuted
     │

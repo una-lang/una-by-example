@@ -1,1 +1,1 @@
-error U2019 at src/stockcount.una:63:29: `ledger` is not editable; declare it `var ledger`, or the parameter `edit ledger`
+error U2019 at src/stockcount.una:64:29: `ledger` is not editable; declare it `var ledger`, or the parameter `edit ledger`

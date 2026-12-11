@@ -1,21 +1,21 @@
-[U5001] Error: postcondition of `receive` is refuted
-    ╭─[ src/payments.una:23:5 ]
+[U5001] Error: `@bank.debit` may run where `not seen.has(item: charge.key)` is not proven
+    ╭─[ src/payments.una:24:3 ]
     │
- 15 │   ensures result implies seen.len == old(seen).len + 1
-    │           ──────────────────────┬─────────────────────
-    │                                 ╰─────────────────────── ensures clause
+ 22 │   uses @bank: Bank[debit where not seen.has(item: charge.key)]
+    │                                ───────────────┬──────────────
+    │                                               ╰──────────────── condition
     │
- 23 │     true
-    │     ──┬─
-    │       ╰─── postcondition of `receive` is refuted
+ 24 │   @bank.debit(charge.key, cents: charge.cents)
+    │   ──────────────────────┬─────────────────────
+    │                         ╰─────────────────────── `@bank.debit` may run where `not seen.has(item: charge.key)` is not proven
     │
-    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result implies seen.len == old(seen).len + 1` holds
+    │ Help 1: repair 1: guard the operation with `if not seen.has(item: charge.key)`
     │
-    │ Help 2: repair 2: adjust the `ensures` clause
+    │ Help 2: repair 2: add `requires not seen.has(item: charge.key)` to the enclosing function; its callers then prove it
     │
-    │ Note 1: obligation ob-fd370b5227b5 (postcondition) is refuted: result implies seen.len == old(seen).len + 1
+    │ Note 1: obligation ob-3b0601b6a9ae (effect_condition) is refuted: not seen.has(item: charge.key)
     │
-    │ Note 2: counterexample: charge = Charge#0, charge.cents = 0, charge.key = Text#0, seen = List#0, seen.len = 0
+    │ Note 2: counterexample: charge = Charge#0, charge.cents = 0, charge.key = Text#0, seen = HashSet#0, seen.len = 1
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

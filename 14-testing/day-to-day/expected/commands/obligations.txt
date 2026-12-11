@@ -1,0 +1,22 @@
+$ una obligations .
+proven   ob-e7fa9e5e2852 postcondition src/checkout.una:31:11 result >= 0 and result <= 490
+proven   ob-0838b7c61143 postcondition src/checkout.una:32:11 subtotal >= 5000 implies result == 0
+proven   ob-16225ce28119 postcondition src/checkout.una:38:11 result >= 0
+proven   ob-738cb3f27d58 refinement    src/checkout.una:40:23 0 >= 0
+proven   ob-ddecdd4875cd refinement    src/checkout.una:42:16 (subtotal + line.quantity * line.unit_cents) >= 0
+proven   ob-920aac5a6176 refinement    src/checkout.una:122:49 2 >= 0
+proven   ob-9ba065f4c519 refinement    src/checkout.una:122:64 1990 >= 0
+proven   ob-920aac5a6176 refinement    src/checkout.una:123:53 2 >= 0
+proven   ob-f9d0a8fefa5b refinement    src/checkout.una:123:68 24900 >= 0
+proven   ob-1496b7635ee2 refinement    src/checkout.una:124:52 1 >= 0
+proven   ob-f9d0a8fefa5b refinement    src/checkout.una:124:67 24900 >= 0
+proven   ob-f5f0356519bf refinement    src/checkout.una:133:43 1 >= 0
+proven   ob-57b384fea185 refinement    src/checkout.una:133:58 4999 >= 0
+proven   ob-70b5dcca9c95 refinement    src/checkout.una:140:47 2 >= 0
+proven   ob-d62d3f4a223a refinement    src/checkout.una:140:62 1990 >= 0
+proven   ob-d598ba548003 refinement    src/checkout.una:158:47 2 >= 0
+proven   ob-314991aa2ef5 refinement    src/checkout.una:158:62 24900 >= 0
+proven   ob-3b5604ede2f0 refinement    src/checkout.una:168:47 1 >= 0
+proven   ob-879d684e1b11 refinement    src/checkout.una:168:62 24900 >= 0
+proven   ob-4b3e0c9ea94b refinement    src/checkout.una:179:47 2 >= 0
+proven   ob-f385eca43f13 refinement    src/checkout.una:179:62 1990 >= 0

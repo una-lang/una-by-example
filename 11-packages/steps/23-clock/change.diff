@@ -1,0 +1,14 @@
+--- a/deps/parcels/src/label.una
++++ b/deps/parcels/src/label.una
+@@ -2,8 +2,10 @@
+ 
+ import rates (Grams, postage)
+ 
+---- Prints the shipping label of one parcel: its order, its weight and its postage in cents.
++--- Prints the shipping label of one parcel: its order, its weight and its postage in cents. This version also reads the clock.
+ pub print_label(order: Text, grams: Grams) -> Unit
+   uses @console: Console[print]
++  uses @clock: Clock[now]
+ =
++  const printed_at = @clock.now()
+   @console.print("{order} | {grams} g | {postage(grams)} cents")

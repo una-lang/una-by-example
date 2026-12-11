@@ -77,24 +77,29 @@ pub capability Sink
   --- A number of events to add to a running total, such as requests served.
   op count(name: Text, events: Nat) -> Unit
 
+--- A percentile: from 1 to 100.
+pub kind Percent = Int where it >= 1 and it <= 100
+
 --- The percentiles a latency report gives.
-const percentiles: List[Int] = [50, 95, 99]
+const percentiles: List[Percent] = [50, 95, 99]
 
 --- The value at a percentile of a sorted sample, by the nearest-rank method: the smallest value
---- with at least `percent`% of the sample at or below it.
-pub nearest_rank(sorted: List[Int], percent: Int) -> Int
+--- with at least `percent`% of the sample at or below it. An empty sample has no percentile.
+pub nearest_rank(sorted: List[Int], percent: Percent) -> Option[Int]
 =
   const rank = (percent * sorted.len + 99) / 100
-  sorted.at(index: rank - 1).or_else(default: 0)
+  sorted.at(index: rank - 1)
 
---- Reports the latencies of a system: its median, 95th and 99th percentiles, as gauges.
+--- Reports the latencies of a system: its median, 95th and 99th percentiles, as gauges. An empty
+--- sample sends no gauge, since no latency was measured.
 pub report_latency(system: Text, millis: List[Int]) -> Unit
   uses @sink: Sink[gauge]
 =
   const sorted = millis.sort()
   for percent in percentiles
-    const value = nearest_rank(sorted, percent)
-    @sink.gauge("{system}.latency.p{percent}", value)
+    when nearest_rank(sorted, percent)
+      is Some(value) -> @sink.gauge("{system}.latency.p{percent}", value)
+      is None -> unit
 
 --- Reports the requests of a system and how many of them failed on the server's side (a status
 --- of 500 to 599), as counts.
@@ -147,15 +152,20 @@ handler discard() for Sink
 
 test "the median of ten values is the fifth"
   do nearest_rank([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], percent: 50)
-  expect result == 5
+  expect result == Some(5)
 
 test "the 95th percentile of ten values is the largest"
   do nearest_rank([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], percent: 95)
-  expect result == 10
+  expect result == Some(10)
 
-test "an empty sample gives 0"
+test "an empty sample has no percentile"
   do nearest_rank([], percent: 99)
-  expect result == 0
+  expect result == None
+
+test "an empty latency report sends no gauge"
+  given @sink = discard()
+  do report_latency("checkout", millis: [])
+  expect not performed @sink.gauge
 
 test "a latency report sends gauges and no counts"
   given @sink = discard()
@@ -184,7 +194,7 @@ checkout_errors_total 2
 Three things to read in it:
 
 - Two reports and two backends take four pieces of code, not four combinations. A third backend is one more handler, and a third report one more function.
-- `nearest_rank` computes a percentile by a formula: the value at position ⌈p·n/100⌉ of the sorted sample. Of twenty latencies, the 95th percentile is the 19th, 240 ms, and one slow request of 980 ms is the 99th.
+- `nearest_rank` computes a percentile by a formula: the value at position ⌈p·n/100⌉ of the sorted sample. Of twenty latencies, the 95th percentile is the 19th, 240 ms, and one slow request of 980 ms is the 99th. An empty sample has no percentile, so `nearest_rank` returns an `Option` and the report sends nothing for it: a latency of 0 ms would be a measurement nobody made.
 - `statsd` and `prometheus` print. A real backend would be a Una handler that uses a capability of the host, such as `Http`, to send the lines. Una has no UDP capability today, so a StatsD backend that sends over UDP cannot be written yet; a Prometheus push over `Http` can.
 
 `una test .` prints:
@@ -193,10 +203,11 @@ Three things to read in it:
 $ una test .
 test metrics "the median of ten values is the fifth" ... ok
 test metrics "the 95th percentile of ten values is the largest" ... ok
-test metrics "an empty sample gives 0" ... ok
+test metrics "an empty sample has no percentile" ... ok
+test metrics "an empty latency report sends no gauge" ... ok
 test metrics "a latency report sends gauges and no counts" ... ok
 
-4 tests: 4 passed, 0 failed
+5 tests: 5 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -206,7 +217,9 @@ test metrics "a latency report sends gauges and no counts" ... ok
 | A report uses only the operations its header names | proven | A rule of the checker: a call of an operation the `uses` clause does not permit is refused. |
 | A count is never negative, whichever report sends it | proven | The parameter `events` of `count` is a `Nat`, and each call proves it. |
 | The latency report sends gauges and no counts | tested | One test, with `performed` and `not performed`. |
+| A percentile asked of `nearest_rank` is from 1 to 100 | proven | `percent` is a `Percent`, a refinement of `Int`, and each call proves it. |
 | The percentiles are those of the nearest-rank method | tested | Three tests, for the samples they name. |
+| An empty sample sends no gauge, rather than a latency of 0 ms | tested | `nearest_rank` returns `None` for it, and one test checks that `report_latency` then performs no `gauge`. |
 | The lines are what StatsD and Prometheus accept | assumed | They follow the line formats of the two tools; no tool here reads them. |
 
 A report that counts errors also starts sending a ratio as a gauge:
@@ -214,7 +227,7 @@ A report that counts errors also starts sending a ratio as a gauge:
 ```diff include="program..refused/1:src/metrics.una"
 --- a/src/metrics.una
 +++ b/src/metrics.una
-@@ -37,6 +37,7 @@
+@@ -42,6 +42,7 @@
        failed = failed + 1
    @sink.count("{system}.requests", events: statuses.len)
    @sink.count("{system}.errors", events: failed)
@@ -228,13 +241,13 @@ A report that counts errors also starts sending a ratio as a gauge:
 
 ```text include="refused/1/expected/rendered.txt"
 [U3002] Error: `@sink` permits `count`, not `gauge`
-    ╭─[ src/metrics.una:40:9 ]
+    ╭─[ src/metrics.una:45:9 ]
     │
- 40 │   @sink.gauge("{system}.errors_per_thousand", value: failed * 1000 / max(statuses.len, b: 1))
+ 45 │   @sink.gauge("{system}.errors_per_thousand", value: failed * 1000 / max(statuses.len, b: 1))
     │         ──┬──
     │           ╰──── `@sink` permits `count`, not `gauge`
     │
-    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): add `gauge` to the `uses` clause of `@sink`; this is an authority change of the public header of `report_errors`, which every caller in every module must then hold; edit src/metrics.una:32:3..32:26 to "uses @sink: Sink[gauge, count]"
+    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): add `gauge` to the `uses` clause of `@sink`; this is an authority change of the public header of `report_errors`, which every caller in every module must then hold; edit src/metrics.una:37:3..37:26 to "uses @sink: Sink[gauge, count]"
     │
     │ Note: run `una explain U3002` for an explanation
 ────╯

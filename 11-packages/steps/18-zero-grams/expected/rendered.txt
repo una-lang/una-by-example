@@ -1,0 +1,17 @@
+[U5001] Error: refinement `0 >= 1` is refuted
+    ╭─[ deps/parcels/src/rates.una:4:28 ]
+    │
+  4 │ pub kind Grams = Int where it >= 1
+    │                            ───┬───
+    │                               ╰───── where clause
+    │
+    ├─[ src/store/app.una:16:38 ]
+    │
+ 16 │     Shipment(order: "A-1003", grams: 0)
+    │                                      ┬
+    │                                      ╰── refinement `0 >= 1` is refuted
+    │
+    │ Note 1: obligation ob-7524f67a30c8 (refinement) is refuted: 0 >= 1
+    │
+    │ Note 2: run `una explain U5001` for an explanation
+────╯

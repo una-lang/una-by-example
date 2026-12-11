@@ -1,0 +1,13 @@
+[U4002] Error: this `fail` depends on `internal` data, so its failure would reveal it; return a labeled value instead of failing
+    ╭─[ src/covenant.una:71:5 ]
+    │
+ 68 │   if subordinated * 10000 >= 1800 * net_assets
+    │      ────────────────────┬────────────────────
+    │                          ╰────────────────────── the labeled condition
+    │
+ 71 │     fail Short(shortfall: shortfall(net_assets, subordinated))
+    │     ─────────────────────────────┬────────────────────────────
+    │                                  ╰────────────────────────────── this `fail` depends on `internal` data, so its failure would reveal it; return a labeled value instead of failing
+    │
+    │ Note: run `una explain U4002` for an explanation
+────╯

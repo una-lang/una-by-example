@@ -1,0 +1,12 @@
+[U2001] Error: an operand of `+` must be `F32`, found `F64`
+    ╭─[ src/floats.una:18:28 ]
+    │
+ 18 │   const heavier = weight + tare
+    │                            ──┬─
+    │                              ╰─── an operand of `+` must be `F32`, found `F64`
+    │
+    │ Help: repair 1: convert it with `to_f32()`; edit src/floats.una:18:28..18:32 to "(tare).to_f32()"
+    │
+    │ Note: run `una explain U2001` for an explanation
+────╯
+1 of 1 diagnostics have an edit that `una fix` applies (`una fix --dry-run` lists them)

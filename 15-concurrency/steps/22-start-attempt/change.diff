@@ -1,0 +1,12 @@
+--- a/src/slips.una
++++ b/src/slips.una
+@@ -35,8 +35,7 @@
+ =
+   tasks at most 2 at once
+     for order in orders
+-      start write_slip(order)
+-        if error use unit
++      start attempt write_slip(order)
+ 
+ --- Whether the slip of each order is on file, in the order of the orders.
+ slip_states(orders: List[Order]) -> List[Text]

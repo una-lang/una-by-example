@@ -1,0 +1,19 @@
+$ una obligations .
+proven   ob-f94000954477 refinement    src/report.una:59:51 units >= 0
+proven   ob-651a8db5a8b3 refinement    src/report.una:59:65 price >= 0
+proven   ob-8d59ddc48e27 refinement    src/report.una:80:59 0 >= 0
+proven   ob-8d59ddc48e27 refinement    src/report.una:80:69 0 >= 0
+proven   ob-324abb7c6dd9 refinement    src/report.una:85:54 units >= 0
+proven   ob-5d87534a4123 refinement    src/report.una:85:68 cents >= 0
+proven   ob-d396d121fe20 precondition  src/report.una:153:65 summary.cents >= 0
+proven   ob-8f0295bacf56 refinement    src/report.una:159:78 2 >= 0
+proven   ob-65b574642cbc refinement    src/report.una:159:88 1990 >= 0
+proven   ob-dc13435c45df refinement    src/report.una:163:75 2 >= 0
+proven   ob-b94bb60536c2 refinement    src/report.una:163:85 2400 >= 0
+proven   ob-e2e07eb7e3df refinement    src/report.una:178:72 2 >= 0
+proven   ob-e260f09e2e9e refinement    src/report.una:178:82 1990 >= 0
+proven   ob-eb4a5761fa80 refinement    src/report.una:179:61 1 >= 0
+proven   ob-07452f61490a refinement    src/report.una:179:71 1250 >= 0
+proven   ob-3efad14e862d refinement    src/report.una:181:83 3 >= 0
+proven   ob-c0e0768857ff refinement    src/report.una:181:93 5230 >= 0
+proven   ob-eb507d658850 precondition  src/report.una:192:6 1205 >= 0

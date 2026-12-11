@@ -10,3 +10,5 @@ pricetags.member_price
   proven   ob-f6655d5a7e9c refinement    result >= 0
   proven   ob-077e1c646169 postcondition result >= product.cost
   proven   ob-592d56ba992b postcondition result <= product.price
+  proven   ob-a3d23c36e08a precondition  product.cost <= product.price
+  proven   ob-5736d905fc2d refinement    off in 0..90

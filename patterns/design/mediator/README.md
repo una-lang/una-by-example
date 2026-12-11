@@ -170,18 +170,18 @@ handler silent() for Radio
   op clear(flight, movement, minute) = unit
 
 test "a request on a free runway goes at its earliest minute"
-  do schedule(Runway(free: 400), request: landing("a", at: 487)).minute
+  do schedule(Runway(free: 400), request: landing("flight 201", at: 487)).minute
   expect result == 487
 
 test "a request behind another waits for the runway"
-  do schedule(Runway(free: 490), request: takeoff("a", at: 487)).minute
+  do schedule(Runway(free: 490), request: takeoff("flight 55", at: 487)).minute
   expect result == 490
 
 test "three landings at one minute end nine minutes later"
   given @radio = silent()
-  do sequence([landing("a", at: 600), landing("b", at: 600), landing("c", at: 600)],
-    opening: Runway(free: 0)
-  ).free
+  do sequence([landing("flight 12", at: 600), landing("flight 34", at: 600),
+      landing("flight 56", at: 600)
+    ], opening: Runway(free: 0)).free
   expect result == 609
 
 test "a minute of the day reads as a clock"

@@ -1,0 +1,10 @@
+--- a/src/till.una
++++ b/src/till.una
+@@ -5,7 +5,6 @@
+ --- customer, so that the run ends.
+ pub main() -> Unit
+   uses @console: Console[print]
+-  diverges
+ =
+   var served = 0
+   var takings = 0

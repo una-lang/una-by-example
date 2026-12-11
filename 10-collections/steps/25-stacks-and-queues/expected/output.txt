@@ -1,0 +1,7 @@
+["TRAY-3", "TRAY-2", "TRAY-1"] 3 Some("TRAY-3")
+took Some("TRAY-3"), left ["TRAY-2", "TRAY-1"]
+[1041, 1042, 1043] front Some(1041) back Some(1043)
+served Some(1041), waiting [1042, 1043]
+Some(1043) left the line, waiting [1040, 1042]
+None 0 None
+["TRAY-2", "TRAY-1"] ["TRAY-4", "TRAY-2", "TRAY-1"] false

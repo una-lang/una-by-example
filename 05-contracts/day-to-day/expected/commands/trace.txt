@@ -4,7 +4,12 @@ requirement BILLING_2 (active)
   source policy "Store billing rules"
   owner billing
 billing.refund
-  requires asked <= paid
-  ensures result <= paid
-  proven   ob-204eda00affc refinement    result >= 0
-  proven   ob-ef9bbe64fc88 postcondition result <= paid
+  requires asked <= payment.credit + payment.card
+  ensures result.credit + result.card == asked
+  ensures result.card <= payment.card and result.credit <= payment.credit
+  proven   ob-7bb6490a96f3 postcondition result.credit + result.card == asked
+  proven   ob-80e75e9de005 postcondition result.card <= payment.card and result.credit <= payment.credit
+  proven   ob-40111b93f0f8 refinement    0 >= 0
+  proven   ob-c7c06328f322 refinement    asked >= 0
+  proven   ob-9c2b700ab1ea refinement    (asked - payment.card) >= 0
+  proven   ob-7dfcb27199fb refinement    payment.card >= 0

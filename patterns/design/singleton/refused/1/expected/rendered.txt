@@ -1,7 +1,7 @@
 [U3004] Error: `@settings` is used here, but this code declares no `uses`, so it is pure
-    ╭─[ src/store.una:17:16 ]
+    ╭─[ src/store.una:25:16 ]
     │
- 17 │   const rate = @settings.vat()
+ 25 │   const rate = @settings.vat()
     │                ────┬────
     │                    ╰────── `@settings` is used here, but this code declares no `uses`, so it is pure
     │

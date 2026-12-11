@@ -1,6 +1,6 @@
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -124,3 +124,17 @@
+@@ -128,3 +128,17 @@
      charge: 0
    )
    expect result == "order 1043: ships free"

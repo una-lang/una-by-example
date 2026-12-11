@@ -1,0 +1,54 @@
+[U1001] Error: cannot find type `Stack` in this module, its imports or the prelude
+   ╭─[ src/counter.una:6:14 ]
+   │
+ 6 │   var trays: Stack[Text] = empty_stack()
+   │              ──┬──
+   │                ╰──── cannot find type `Stack` in this module, its imports or the prelude
+   │
+   │ Note: run `una explain U1001` for an explanation
+───╯
+[U1001] Error: cannot find name `empty_stack` in this module, its imports or the prelude
+   ╭─[ src/counter.una:6:28 ]
+   │
+ 6 │   var trays: Stack[Text] = empty_stack()
+   │                            ─────┬─────
+   │                                 ╰─────── cannot find name `empty_stack` in this module, its imports or the prelude
+   │
+   │ Note: run `una explain U1001` for an explanation
+───╯
+[U1001] Error: cannot find type `Queue` in this module, its imports or the prelude
+    ╭─[ src/counter.una:13:13 ]
+    │
+ 13 │   var line: Queue[Int] = empty_queue()
+    │             ──┬──
+    │               ╰──── cannot find type `Queue` in this module, its imports or the prelude
+    │
+    │ Note: run `una explain U1001` for an explanation
+────╯
+[U1001] Error: cannot find name `empty_queue` in this module, its imports or the prelude
+    ╭─[ src/counter.una:13:26 ]
+    │
+ 13 │   var line: Queue[Int] = empty_queue()
+    │                          ─────┬─────
+    │                               ╰─────── cannot find name `empty_queue` in this module, its imports or the prelude
+    │
+    │ Note: run `una explain U1001` for an explanation
+────╯
+[U1001] Error: cannot find type `Queue` in this module, its imports or the prelude
+    ╭─[ src/counter.una:23:14 ]
+    │
+ 23 │   var empty: Queue[Int] = empty_queue()
+    │              ──┬──
+    │                ╰──── cannot find type `Queue` in this module, its imports or the prelude
+    │
+    │ Note: run `una explain U1001` for an explanation
+────╯
+[U1001] Error: cannot find name `empty_queue` in this module, its imports or the prelude
+    ╭─[ src/counter.una:23:27 ]
+    │
+ 23 │   var empty: Queue[Int] = empty_queue()
+    │                           ─────┬─────
+    │                                ╰─────── cannot find name `empty_queue` in this module, its imports or the prelude
+    │
+    │ Note: run `una explain U1001` for an explanation
+────╯

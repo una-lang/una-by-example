@@ -60,6 +60,11 @@ handler printed() for Lights
     @console.print("  lights: {room} {state}")
   op dim(room, level) = @console.print("  lights: {room} at {level}%")
 
+--- Lights that do nothing: for tests.
+handler unlit() for Lights
+  op switch(room, on) = unit
+  op dim(room, level) = unit
+
 --- The evening scene: a list of commands, made now and carried out later.
 pub evening() -> List[Command]
 =
@@ -87,6 +92,8 @@ test "undoing twice gives the command back"
   do undo(undo(Command(room: "hall", act: On)))
   expect result == Command(room: "hall", act: On)
 
-test "a scene is plain data"
-  do evening()
-  expect result.len == 3
+test "carrying out a dimming dims the lights and switches none"
+  given @lights = unlit()
+  do perform(Command(room: "lounge", act: Dim(level: 30, was: 100)))
+  expect performed @lights.dim
+  expect not performed @lights.switch

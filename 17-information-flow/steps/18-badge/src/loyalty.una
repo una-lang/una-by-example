@@ -3,8 +3,8 @@ module loyalty
 --- A customer's tier in the loyalty program.
 kind Tier = Gold | Silver | Standard
 
---- `if … then … else` on a labeled condition: the badge printed on a loyalty card.
-badge(spent: confidential Int) -> Text = if spent >= 50000 then "gold" else "standard"
+--- `if … then … else` on a labeled condition: the tier printed as a badge on a loyalty card.
+badge(spent: confidential Int) -> Tier = if spent >= 50000 then Gold else if spent >= 20000 then Silver else Standard
 
 --- An `if` block on a labeled condition: the points a purchase of `cents` earns.
 points(spent: confidential Int, cents: Int) -> confidential Int
@@ -33,18 +33,18 @@ spending(found: confidential Option[Int]) -> confidential Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  @console.print("loyalty rules: 4")
+  @console.print("each result is confidential, so only the tests read it")
 
 test "a customer who spent 720.00 gets the gold badge"
   do badge(72000)
-  expect result == "gold"
+  expect result == Gold
 
 test "a gold customer earns double points"
   do points(72000, cents: 5000)
   expect result == 100
 
-test "a silver customer gets 5 percent off"
-  do discount(Silver)
+test "a customer who spent 300.00 is silver, and gets 5 percent off"
+  do discount(badge(30000))
   expect result == 5
 
 test "a new customer has spent nothing"

@@ -1,0 +1,2 @@
+order 1: shipped, 4499 cents paid with rcpt-0042, tracking 1Z-999-AA
+order 2: refunded, 4500 cents back on rcpt-0043

@@ -1,11 +1,11 @@
 --- a/src/quotes.una
 +++ b/src/quotes.una
-@@ -2,7 +2,9 @@
+@@ -7,7 +7,9 @@
  
- --- A price quote, as a tree: an item at a price, two quotes added up, or a quote with an
- --- amount taken off. Cents throughout.
--pub kind Quote = Item(name: Text, cents: Nat) | Both(a: Quote, b: Quote) | Off(by: Nat, of: Quote)
-+pub kind Quote = Item(name: Text, cents: Nat) | Both(a: Quote, b: Quote) | Off(by: Nat,
+ --- A price quote, as a tree: a line, two quotes added up, or a quote with an amount, in cents,
+ --- taken off.
+-pub kind Quote = Item(line: Line) | Both(left: Quote, right: Quote) | Off(by: Nat, of: Quote)
++pub kind Quote = Item(line: Line) | Both(left: Quote, right: Quote) | Off(by: Nat,
 +  of: Quote
 +) | Free(of: Quote)
  

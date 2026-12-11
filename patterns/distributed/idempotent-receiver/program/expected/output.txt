@@ -1,4 +1,4 @@
 debit 1990 cents for order-17
 debit 4500 cents for order-18
 order-17 again: already debited, nothing done
-ledger: ["order-17", "order-18"]
+ledger: {"order-17", "order-18"}

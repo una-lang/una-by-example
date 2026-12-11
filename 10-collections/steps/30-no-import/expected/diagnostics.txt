@@ -1,0 +1,6 @@
+error U1001 at src/counter.una:6:14: cannot find type `Stack` in this module, its imports or the prelude
+error U1001 at src/counter.una:6:28: cannot find name `empty_stack` in this module, its imports or the prelude
+error U1001 at src/counter.una:13:13: cannot find type `Queue` in this module, its imports or the prelude
+error U1001 at src/counter.una:13:26: cannot find name `empty_queue` in this module, its imports or the prelude
+error U1001 at src/counter.una:23:14: cannot find type `Queue` in this module, its imports or the prelude
+error U1001 at src/counter.una:23:27: cannot find name `empty_queue` in this module, its imports or the prelude
