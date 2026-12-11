@@ -275,24 +275,25 @@ test "a slow payment service fills its own slots, and the catalog keeps its own"
 
 test "requests to a stalled service are refused past its limit, and the other service is served"
   given @backend = quiet()
-  do serve([Arrive(request: "p1", target: Payments), Arrive(request: "p2", target: Payments),
-      Arrive(request: "p3", target: Payments), Arrive(request: "p4", target: Payments),
-      Arrive(request: "c1", target: Catalog), Arrive(request: "c2", target: Catalog),
-      Arrive(request: "c3", target: Catalog), Arrive(request: "c4", target: Catalog)
+  do serve([Arrive(request: "order-1", target: Payments),
+      Arrive(request: "order-2", target: Payments), Arrive(request: "order-3", target: Payments),
+      Arrive(request: "order-4", target: Payments), Arrive(request: "lamp", target: Catalog),
+      Arrive(request: "desk", target: Catalog), Arrive(request: "chair", target: Catalog),
+      Arrive(request: "rug", target: Catalog)
     ])
   expect result == "AARRAAAA"
 
 test "the catalog has a limit of its own too"
   given @backend = quiet()
-  do serve([Arrive(request: "c1", target: Catalog), Arrive(request: "c2", target: Catalog),
-      Arrive(request: "c3", target: Catalog), Arrive(request: "c4", target: Catalog),
-      Arrive(request: "c5", target: Catalog), Arrive(request: "p1", target: Payments)
+  do serve([Arrive(request: "lamp", target: Catalog), Arrive(request: "desk", target: Catalog),
+      Arrive(request: "chair", target: Catalog), Arrive(request: "rug", target: Catalog),
+      Arrive(request: "shelf", target: Catalog), Arrive(request: "order-1", target: Payments)
     ])
   expect result == "AAAARA"
 
 test "an end with no call in flight frees nothing"
   given @backend = quiet()
-  do serve([Finish(target: Payments), Arrive(request: "p1", target: Payments)])
+  do serve([Finish(target: Payments), Arrive(request: "order-1", target: Payments)])
   expect result == "SA"
 ```
 
