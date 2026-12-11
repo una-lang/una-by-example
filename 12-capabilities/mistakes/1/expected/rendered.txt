@@ -1,13 +1,13 @@
 [U3001] Error: `dispatch` needs `@log: Console[print]`, which is not in scope here
-     ╭─[ src/notices.una:122:3 ]
+     ╭─[ src/notices.una:124:3 ]
      │
- 122 │   dispatch(morning) with @customers = directory(customers), @mailer = outbox()
+ 124 │   dispatch(morning) with @customers = directory(customers), @mailer = outbox()
      │   ────────┬────────
      │           ╰────────── `dispatch` needs `@log: Console[print]`, which is not in scope here
      │
-     │ Help 1: repair 1: add `with @log = @console` to this statement, since `@console` permits `print`; edit src/notices.una:122:79..122:79 to ", @log = @console"
+     │ Help 1: repair 1: add `with @log = @console` to this statement, since `@console` permits `print`; edit src/notices.una:124:79..124:79 to ", @log = @console"
      │
-     │ Help 2: repair 2 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @log: Console[print]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold; edit src/notices.una:114:32..114:32 to "\n  uses @log: Console[print]"
+     │ Help 2: repair 2 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @log: Console[print]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold; edit src/notices.una:116:32..116:32 to "\n  uses @log: Console[print]"
      │
      │ Note: run `una explain U3001` for an explanation
 ─────╯

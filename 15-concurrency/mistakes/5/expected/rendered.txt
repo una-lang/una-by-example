@@ -1,7 +1,7 @@
 [U0101] Error: a `together for` must be the last line of its block or the value of a `const` or of an assignment
-     ╭─[ src/availability.una:105:7 ]
+     ╭─[ src/availability.una:109:7 ]
      │
- 105 │       together for line in found
+ 109 │       together for line in found
      │       ────┬───
      │           ╰───── a `together for` must be the last line of its block or the value of a `const` or of an assignment
      │

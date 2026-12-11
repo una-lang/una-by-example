@@ -1,7 +1,7 @@
 module vendor.labels
 
---- Prints a shelf label for a product.
-pub print_label(sku: Text, price: Text) -> Unit
+--- Prints a shelf label for a product, with its price in cents.
+pub print_label(sku: Text, cents: Int) -> Unit
   uses @console: Console[print]
 =
-  @console.print("[{sku} | {price}]")
+  @console.print("[{sku} | {cents} cents]")

@@ -1,23 +1,33 @@
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -57,6 +57,12 @@
-   together for line in lines
-     availability(line)
-       if error pass
+@@ -67,6 +67,19 @@
+ 
+ --- Whether the three warehouses together hold enough units for the line.
+ pub can_ship(found: Availability) -> Bool = held(found) >= found.wanted
 +
-+--- The SKU of each line of an order, in the order of the lines.
-+pub skus_of(lines: List[OrderLine]) -> List[Text]
++--- How many units each line of an order is short, in the order of the lines: 0 for a line the
++--- warehouses can fill. Every line is checked at the same time.
++pub shortfalls(lines: List[OrderLine]) -> List[Int]
++  uses @north: Warehouse[on_hand]
++  uses @south: Warehouse[on_hand]
++  uses @east: Warehouse[on_hand]
++  fails StockError
 +=
 +  together for line in lines
-+    line.sku
++    const found = availability(line)
++      if error pass
++    if can_ship(found) then 0 else found.wanted - held(found)
  
- --- The units of the line's SKU in the three warehouses together.
- pub held(found: Availability) -> Int = found.north + found.south + found.east
-@@ -183,3 +189,7 @@
+ --- Whether every line of the order can ship.
+ pub ships_whole(found: List[Availability]) -> Bool = found.filter(keep: fn(line) -> not can_ship(line)).is_empty
+@@ -187,3 +200,10 @@
  test "the reason names the warehouse"
    do reason(Offline("east"))
    expect result == "the east warehouse did not answer; check again later"
 +
-+test "the SKUs come in the order of the lines"
-+  do skus_of([OrderLine(sku: "LAMP-01", quantity: 5), OrderLine(sku: "DESK-02", quantity: 2)])
-+  expect result == ["LAMP-01", "DESK-02"]
++test "each line's shortfall comes in the order of the lines"
++  given @north = shelves(north_stock())
++  given @south = shelves(south_stock())
++  given @east = shelves(east_stock())
++  do shortfalls([OrderLine(sku: "RUG-07", quantity: 6), OrderLine(sku: "LAMP-01", quantity: 9)])
++  expect result == [0, 3]

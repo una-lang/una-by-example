@@ -9,7 +9,7 @@
  pub main() -> Unit
    uses @console: Console[print]
  =
-   print_label("LAMP-01", price: "19.90") with @console = @console
+   print_label("LAMP-01", cents: 1990) with @console = @console
 +  print_large("LAMP-01")
 --- /dev/null
 +++ b/src/vendor/labels/fonts.una

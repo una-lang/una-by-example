@@ -1,7 +1,7 @@
 [U0103] Error: `await` is not supported; use `tasks` and `start`, or `together`
-    ╭─[ src/availability.una:42:19 ]
+    ╭─[ src/availability.una:46:19 ]
     │
- 42 │     const north = await @north.on_hand(line.sku)
+ 46 │     const north = await @north.on_hand(line.sku)
     │                   ──┬──
     │                     ╰──── `await` is not supported; use `tasks` and `start`, or `together`
     │

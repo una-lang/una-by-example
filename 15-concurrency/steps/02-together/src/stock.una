@@ -30,6 +30,7 @@ pub main() -> Unit
 =
   const north = empty_map().with(key: "LAMP-01", value: 4)
   const south = empty_map().with(key: "LAMP-01", value: 2)
-  const units = total("LAMP-01") with @north = shelves(north), @south = shelves(south)
-    if error use 0
-  @console.print("LAMP-01: {units} units")
+  const counted = attempt total("LAMP-01") with @north = shelves(north), @south = shelves(south)
+  when counted
+    is Ok(units) -> @console.print("LAMP-01: {units} units")
+    is Err(failure) -> @console.print("LAMP-01: no count, {failure}")

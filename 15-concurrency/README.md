@@ -104,9 +104,10 @@ pub main() -> Unit
 =
   const north = empty_map().with(key: "LAMP-01", value: 4)
   const south = empty_map().with(key: "LAMP-01", value: 2)
-  const units = total("LAMP-01") with @north = shelves(north), @south = shelves(south)
-    if error use 0
-  @console.print("LAMP-01: {units} units")
+  const counted = attempt total("LAMP-01") with @north = shelves(north), @south = shelves(south)
+  when counted
+    is Ok(units) -> @console.print("LAMP-01: {units} units")
+    is Err(failure) -> @console.print("LAMP-01: no count, {failure}")
 ```
 
 `una run .` prints:
@@ -114,6 +115,8 @@ pub main() -> Unit
 ```text include="steps/01-one-after-another/expected/output.txt"
 LAMP-01: 6 units
 ```
+
+`main` keeps the outcome of the call with `attempt`, and reads the `Result` with `when` ([chapter 7](/learn/failure/#s7-4)): a warehouse that does not answer is reported as such, never as a count of 0 units that no shelf holds.
 
 The two `const` lines of `total` run in order: first the north warehouse is asked, and only when it has answered, the south one. To ask both at the same time, put the two `const` lines under `together`:
 
@@ -244,21 +247,30 @@ estimate(sku: Text) -> Int
       if error use 0
   in_north + in_south
 
+--- A count as the log shows it: the units, or the failure that stopped the count.
+shown(counted: Result[Int, StockError]) -> Text
+=
+  when counted
+    is Ok(units) -> "{units}"
+    is Err(failure) -> "no count, {failure}"
+
 pub main() -> Unit
   uses @console: Console[print]
 =
   const north = empty_map().with(key: "LAMP-01", value: 4)
   const south = empty_map().with(key: "LAMP-01", value: 2)
   const east = empty_map().with(key: "DESK-02", value: 3)
-  const units = total("LAMP-01") with @north = shelves(north), @south = shelves(south)
-    if error use 0
-  @console.print("two branches: {units}")
-  const line = three_sites("LAMP-01") with @north = shelves(north), @south = shelves(south), @east = shelves(east)
-    if error use "no count"
-  @console.print("three branches: {line}")
-  const stores = two_stores("LAMP-01", harbor: north, market: south)
-    if error use 0
-  @console.print("a handler per branch: {stores}")
+  const units = attempt total("LAMP-01") with @north = shelves(north), @south = shelves(south)
+  @console.print("two branches: {shown(units)}")
+  const line = attempt three_sites("LAMP-01") with @north = shelves(north), @south = shelves(south), @east = shelves(east)
+  const summed = when line
+    is Ok(sum) -> sum
+    is Err(failure) -> "no count, {failure}"
+  @console.print("three branches: {summed}")
+  const stores = attempt two_stores("LAMP-01", harbor: north, market: south)
+  @console.print("a handler per branch: {shown(stores)}")
+  const silent = attempt total("LAMP-01") with @north = shelves(north), @south = offline("south")
+  @console.print("a branch that fails: {shown(silent)}")
   const rough = estimate("LAMP-01") with @north = shelves(north), @south = shelves(south)
   @console.print("a clause per branch: {rough}")
 ```
@@ -269,12 +281,15 @@ pub main() -> Unit
 two branches: 6
 three branches: 4 + 2 + 0 = 6
 a handler per branch: 6
+a branch that fails: no count, Offline("south")
 a clause per branch: 6
 ```
 
 #### Two branches
 
 `total` is the smallest `together`: two branches, each one call of an operation. A `together` block always has at least two branches.
+
+`main` calls it twice. The second call installs `offline("south")`, a warehouse that does not answer: the south branch passes its failure on, `total` fails, and `attempt` keeps the failure. `shown` turns either outcome into the text of the line, so a warehouse that did not answer prints as `no count, Offline("south")`, not as a total. [Rule 2: the first failure in order wins](#rule-2-the-first-failure-in-order-wins) shows how the block ends then.
 
 #### Three branches or more
 
@@ -286,7 +301,7 @@ a clause per branch: 6
 
 #### A branch that handles its own failure
 
-`estimate` handles each failure in its branch, with `if error use 0`: a warehouse that does not answer counts as none. A branch takes any clause of [chapter 7](/learn/failure/#s7-3), and the clause applies to that branch alone. Since every failure is handled, `estimate` itself cannot fail, and its header has no `fails`.
+`estimate` handles each failure in its branch, with `if error use 0`: a warehouse that does not answer counts as none. A branch takes any clause of [chapter 7](/learn/failure/#s7-3), and the clause applies to that branch alone. Since every failure is handled, `estimate` itself cannot fail, and its header has no `fails`. A branch may also keep its outcome with `attempt` in place of a clause, as in `const in_north = attempt @north.on_hand(sku)`: the name is then a `Result` ([chapter 7](/learn/failure/#s7-4)), and the branch never fails.
 
 #### What a branch may hold
 
@@ -623,12 +638,14 @@ pub main() -> Unit
 =
   const north = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 3)
   const south = empty_map().with(key: "LAMP-01", value: 2)
-  const lines = stock_lines(["LAMP-01", "DESK-02",
+  const counted = attempt stock_lines(["LAMP-01", "DESK-02",
       "CHAIR-09"
     ]) with @north = shelves(north), @south = shelves(south)
-    if error use ["a warehouse did not answer"]
-  for line in lines
-    @console.print(line)
+  when counted
+    is Ok(lines) ->
+      for line in lines
+        @console.print(line)
+    is Err(failure) -> @console.print("no stock lines, {failure}")
 ```
 
 1. **`total`, with a `together` of its own.** Tasks inside tasks: `total` asks the two warehouses at the same time, and each task of `stock_lines` calls it. Three SKUs, two warehouses each: six questions, which may all be in progress at once.
@@ -636,6 +653,7 @@ pub main() -> Unit
 3. **`const units = total(sku)`, then `if error pass`.** A line of the body that can fail takes a clause, as in any block. A failure of `total` makes its task fail, and the task's failure makes `stock_lines` fail.
 4. **`"{sku}: {units} units"`.** The last line, the task's value.
 5. **`with @north = shelves(north), @south = shelves(south)`.** The bindings in tasks. Each task uses `@north` and `@south`, the bindings of the `uses` lines of `stock_lines`. `main` installs both handlers for the one call, and every task of that call sees them.
+6. **`attempt`, then `when counted`.** `main` keeps the outcome of the call: the lines, when every task ended, or the failure that stopped the count. It prints the lines, or which warehouse did not answer, and never mixes a message into the stock lines.
 :::
 
 `una run .` prints:
@@ -721,29 +739,31 @@ In an executable, the tasks run on a pool of threads ([The interpreter and an ex
 ```una include="steps/10-restock/src/restock.una" title="steps/10-restock/src/restock.una"
 module restock
 
---- What to do about each SKU: order more when fewer than 3 units are left.
-plan(skus: List[Text], stock: Map[Text, Int]) -> List[Text]
+--- What to do about each SKU: order more when fewer than `reorder_below` units are left. A SKU
+--- the stock does not list is not this store's to order.
+plan(skus: List[Text], stock: Map[Text, Int], reorder_below: Int) -> List[Text]
 =
   together for sku in skus
-    const units = stock.get(key: sku).or_else(default: 0)
-    if units < 3 then "order {sku}" else "{sku} ok"
+    when stock.get(key: sku)
+      is Some(units) -> if units < reorder_below then "order {sku}" else "{sku} ok"
+      is None -> "{sku} not stocked"
 
 pub main() -> Unit
   uses @console: Console[print]
 =
   const stock = empty_map().with(key: "DESK-02", value: 1).with(key: "LAMP-01", value: 8)
   const skus = ["RUG-07", "LAMP-01", "DESK-02"]
-  @console.print("{plan(skus, stock: stock)}")
+  @console.print("{plan(skus, stock: stock, reorder_below: 3)}")
 ```
 
 Suppose the task for `LAMP-01` finishes first. What does `una run .` print?
 
 :::answer Show the answer
 ```text include="steps/10-restock/expected/output.txt"
-["order RUG-07", "LAMP-01 ok", "order DESK-02"]
+["RUG-07 not stocked", "LAMP-01 ok", "order DESK-02"]
 ```
 
-The results come in the order of `skus`, `RUG-07`, `LAMP-01`, `DESK-02`, whatever order the tasks finish in. `RUG-07` is not in the map, so `or_else` gives 0, which is fewer than 3. `DESK-02` has 1 unit left, and `LAMP-01` has 8.
+The results come in the order of `skus`, `RUG-07`, `LAMP-01`, `DESK-02`, whatever order the tasks finish in. `RUG-07` is not in the map, so its task says that the store does not stock it, rather than ordering it as if it had run out. `DESK-02` has 1 unit left, fewer than `reorder_below`, and `LAMP-01` has 8.
 :::
 
 ## 15.3 What the result can depend on: failures and order
@@ -1495,10 +1515,14 @@ The program is one module, `availability`. Its warehouses are handlers inside th
 --- Why a warehouse gave no count.
 pub kind StockError = | Offline(site: Text)
 
+--- How many units of a SKU an order line asks for: at least one, so a line can never ask for
+--- none, or for a negative number that would always ship.
+pub kind Quantity = Int where it >= 1
+
 --- One line of an order: a SKU and how many units the customer wants.
 pub kind OrderLine
   sku: Text
-  quantity: Int
+  quantity: Quantity
 
 --- What each warehouse holds of one line's SKU.
 pub kind Availability
@@ -1522,7 +1546,7 @@ pub handler offline(site: Text) for Warehouse
   op on_hand(sku) = fail Offline(site)
 ```
 
-`OrderLine` is what the customer asks for. `Availability` is what the warehouses answer about one line: the SKU, the units wanted, and one field per warehouse. `Warehouse` is the stock service, with one operation that can fail with `StockError`. `shelves` answers from a map, as a real warehouse would answer from its stock list, and `offline` stands for a warehouse that does not answer, with the name of its site in the failure.
+`OrderLine` is what the customer asks for, in a `Quantity` of at least one unit, a refined kind ([section 5.3](/learn/contracts/#s5-3)): a line of 0 or -2 units, which would always ship, does not check. `Availability` is what the warehouses answer about one line: the SKU, the units wanted, and one field per warehouse. `Warehouse` is the stock service, with one operation that can fail with `StockError`. `shelves` answers from a map, as a real warehouse would answer from its stock list, and `offline` stands for a warehouse that does not answer, with the name of its site in the failure.
 
 ### One line: three warehouses at once
 
@@ -1674,10 +1698,14 @@ module availability
 --- Why a warehouse gave no count.
 pub kind StockError = | Offline(site: Text)
 
+--- How many units of a SKU an order line asks for: at least one, so a line can never ask for
+--- none, or for a negative number that would always ship.
+pub kind Quantity = Int where it >= 1
+
 --- One line of an order: a SKU and how many units the customer wants.
 pub kind OrderLine
   sku: Text
-  quantity: Int
+  quantity: Quantity
 
 --- What each warehouse holds of one line's SKU.
 pub kind Availability
@@ -1862,7 +1890,7 @@ The tests install each warehouse with a `given` line, as [chapter 14](/learn/tes
 
 ### The counts, and the order of the results
 
-```una include="day-to-day/src/availability.una#L124-L145" title="day-to-day/src/availability.una" caption="the happy paths"
+```una include="day-to-day/src/availability.una#L128-L149" title="day-to-day/src/availability.una" caption="the happy paths"
 test "each warehouse's count goes into its own field"
   given @north = shelves(north_stock())
   given @south = shelves(south_stock())
@@ -1891,7 +1919,7 @@ The first test checks that each warehouse's count lands in its own field. The se
 
 ### The failure paths
 
-```una include="day-to-day/src/availability.una#L147-L167" title="day-to-day/src/availability.una" caption="the failure paths"
+```una include="day-to-day/src/availability.una#L151-L171" title="day-to-day/src/availability.una" caption="the failure paths"
 test "a warehouse that does not answer fails the line"
   given @north = shelves(north_stock())
   given @south = shelves(south_stock())
@@ -1954,7 +1982,7 @@ Count the lines checked in an outer `var` name:
 ```diff include="day-to-day..mistakes/1:src/availability.una" context="1"
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -56,5 +56,8 @@
+@@ -60,5 +60,8 @@
  =
 -  together for line in lines
 +  var asked = 0
@@ -1968,9 +1996,9 @@ Count the lines checked in an outer `var` name:
 
 ```text include="mistakes/1/expected/rendered.txt"
 [U2023] Error: `asked` is declared outside this `together` task, which captures its value and cannot change it, so it cannot be assigned here; return the new value from the task instead
-    ╭─[ src/availability.una:59:5 ]
+    ╭─[ src/availability.una:63:5 ]
     │
- 59 │     asked = asked + 1
+ 63 │     asked = asked + 1
     │     ──┬──
     │       ╰──── `asked` is declared outside this `together` task, which captures its value and cannot change it, so it cannot be assigned here; return the new value from the task instead
     │
@@ -1991,7 +2019,7 @@ Indent the line that builds the record, so that it stands under `together`:
 ```diff include="day-to-day..mistakes/2:src/availability.una" context="1"
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -47,3 +47,3 @@
+@@ -51,3 +51,3 @@
        if error pass
 -  Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
 +    Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
@@ -2000,13 +2028,13 @@ Indent the line that builds the record, so that it stands under `together`:
 
 ```text include="mistakes/2/expected/rendered.txt#L1-L13"
 [U2024] Error: the body of `together` holds only `const` or `var` statements, one per branch; call a function from a branch's `const` for more steps
-    ╭─[ src/availability.una:41:3 ]
+    ╭─[ src/availability.una:45:3 ]
     │
- 41 │   together
+ 45 │   together
     │   ────┬───
     │       ╰───── the body of `together` holds only `const` or `var` statements, one per branch; call a function from a branch's `const` for more steps
     │
- 48 │     Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
+ 52 │     Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
     │     ─────────────────────────────────────────────┬────────────────────────────────────────────
     │                                                  ╰────────────────────────────────────────────── not a `const` or `var` statement
     │
@@ -2027,7 +2055,7 @@ Give the block a name, as if it were a value:
 ```diff include="day-to-day..mistakes/3:src/availability.una" context="1"
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -40,3 +40,3 @@
+@@ -44,3 +44,3 @@
  =
 -  together
 +  const counts = together
@@ -2036,9 +2064,9 @@ Give the block a name, as if it were a value:
 
 ```text include="mistakes/3/expected/rendered.txt"
 [U0101] Error: `together` with branches is a statement; write `together for` to build a list
-    ╭─[ src/availability.una:41:18 ]
+    ╭─[ src/availability.una:45:18 ]
     │
- 41 │   const counts = together
+ 45 │   const counts = together
     │                  ────┬───
     │                      ╰───── `together` with branches is a statement; write `together for` to build a list
     │
@@ -2059,7 +2087,7 @@ Leave out the clause of the east branch:
 ```diff include="day-to-day..mistakes/4:src/availability.una" context="1"
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -46,3 +46,2 @@
+@@ -50,3 +50,2 @@
      const east = @east.on_hand(line.sku)
 -      if error pass
    Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
@@ -2067,9 +2095,9 @@ Leave out the clause of the east branch:
 
 ```text include="mistakes/4/expected/rendered.txt"
 [U3007] Error: `@east.on_hand` can fail with `StockError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
-    ╭─[ src/availability.una:46:18 ]
+    ╭─[ src/availability.una:50:18 ]
     │
- 46 │     const east = @east.on_hand(line.sku)
+ 50 │     const east = @east.on_hand(line.sku)
     │                  ───────────┬───────────
     │                             ╰───────────── `@east.on_hand` can fail with `StockError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
     │
@@ -2090,7 +2118,7 @@ Print the lines of the report with `together for`, to print them all at once:
 ```diff include="day-to-day..mistakes/5:src/availability.una" context="1"
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -104,3 +104,3 @@
+@@ -108,3 +108,3 @@
      is Ok(found) ->
 -      for line in found
 +      together for line in found
@@ -2099,9 +2127,9 @@ Print the lines of the report with `together for`, to print them all at once:
 
 ```text include="mistakes/5/expected/rendered.txt"
 [U0101] Error: a `together for` must be the last line of its block or the value of a `const` or of an assignment
-     ╭─[ src/availability.una:105:7 ]
+     ╭─[ src/availability.una:109:7 ]
      │
- 105 │       together for line in found
+ 109 │       together for line in found
      │       ────┬───
      │           ╰───── a `together for` must be the last line of its block or the value of a `const` or of an assignment
      │
@@ -2122,7 +2150,7 @@ Wait for the warehouse with `await`, as some other languages do:
 ```diff include="day-to-day..mistakes/6:src/availability.una" context="1"
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -41,3 +41,3 @@
+@@ -45,3 +45,3 @@
    together
 -    const north = @north.on_hand(line.sku)
 +    const north = await @north.on_hand(line.sku)
@@ -2131,9 +2159,9 @@ Wait for the warehouse with `await`, as some other languages do:
 
 ```text include="mistakes/6/expected/rendered.txt"
 [U0103] Error: `await` is not supported; use `tasks` and `start`, or `together`
-    ╭─[ src/availability.una:42:19 ]
+    ╭─[ src/availability.una:46:19 ]
     │
- 42 │     const north = await @north.on_hand(line.sku)
+ 46 │     const north = await @north.on_hand(line.sku)
     │                   ──┬──
     │                     ╰──── `await` is not supported; use `tasks` and `start`, or `together`
     │
@@ -2150,116 +2178,132 @@ Wait for the warehouse with `await`, as some other languages do:
 
 The exercises come with the chapter's download, `15-concurrency.tar.gz`. Each one starts from `exercises/N/start`: the day-to-day program with the exercise's test added, and a stub of the function to write, a header with a placeholder body. `una test .` fails there until the exercise is done. Check your work with `una check .` and `una test .`.
 
-### Exercise 1: the SKUs of an order
+### Exercise 1: the shortfall of each line
 
 ::::exercise
-Write `skus_of(lines)`, which gives back the SKU of each line of an order, in the order of the lines, with `together for`. The start package has the stub and its test:
+Write `shortfalls(lines)`, which gives back how many units each line of an order is short, in the order of the lines, with `together for`: 0 for a line the three warehouses can fill, and otherwise the units missing. The start package has the stub and its test:
 
-```una include="exercises/1/start/src/availability.una#skus_of" title="exercises/1/start/src/availability.una"
---- The SKU of each line of an order, in the order of the lines.
-pub skus_of(lines: List[OrderLine]) -> List[Text] = []
+```una include="exercises/1/start/src/availability.una#shortfalls" title="exercises/1/start/src/availability.una"
+--- How many units each line of an order is short, in the order of the lines: 0 for a line the
+--- warehouses can fill. Every line is checked at the same time.
+pub shortfalls(lines: List[OrderLine]) -> List[Int]
+  uses @north: Warehouse[on_hand]
+  uses @south: Warehouse[on_hand]
+  uses @east: Warehouse[on_hand]
+  fails StockError
+=
+  []
 ```
 
-```una include="exercises/1/start/src/availability.una#L190-L192" title="exercises/1/start/src/availability.una"
-test "the SKUs come in the order of the lines"
-  do skus_of([OrderLine(sku: "LAMP-01", quantity: 5), OrderLine(sku: "DESK-02", quantity: 2)])
-  expect result == ["LAMP-01", "DESK-02"]
+```una include="exercises/1/start/src/availability.una#L201-L206" title="exercises/1/start/src/availability.una"
+test "each line's shortfall comes in the order of the lines"
+  given @north = shelves(north_stock())
+  given @south = shelves(south_stock())
+  given @east = shelves(east_stock())
+  do shortfalls([OrderLine(sku: "RUG-07", quantity: 6), OrderLine(sku: "LAMP-01", quantity: 9)])
+  expect result == [0, 3]
 ```
 
 :::hint
-*Hint:* the body is a `together for` over `lines`, and the last line of its body is the SKU of the line.
+*Hint:* the body is a `together for` over `lines`. Each task asks `availability` for its line, passes a failure on, and ends with the shortfall, using `can_ship` and `held`.
 :::
 
 On the start package, `una test .` reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L12-L16"
-test availability "the SKUs come in the order of the lines" ... FAILED
-  src/availability.una:192: expect result == ["LAMP-01", "DESK-02"]
+test availability "each line's shortfall comes in the order of the lines" ... FAILED
+  src/availability.una:206: expect result == [0, 3]
   it is false, with `result` = `[]`
 
 11 tests: 10 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/1/answer`).
-Walk the lines, and give back each one's SKU:
+One task per line, each asking the three warehouses for its SKU:
 
 ```diff include="exercises/1/start..exercises/1/answer:src/availability.una" context="1" title="src/availability.una"
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -61,3 +61,6 @@
- --- The SKU of each line of an order, in the order of the lines.
--pub skus_of(lines: List[OrderLine]) -> List[Text] = []
-+pub skus_of(lines: List[OrderLine]) -> List[Text]
-+=
+@@ -78,3 +78,6 @@
+ =
+-  []
 +  together for line in lines
-+    line.sku
++    const found = availability(line)
++      if error pass
++    if can_ship(found) then 0 else found.wanted - held(found)
  
 ```
 
-The function is pure, and asks no warehouse. For a short computation like this one, `lines.map(each: fn(line) -> line.sku)` would do the same, as [Building a list at the same time](#s15-2) says.
+`RUG-07` has 8 units for 6 wanted, so it is short by none; `LAMP-01` has 6 for 9, so it is short by 3. Each task waits on three warehouses, so this is work worth running at the same time: every line of the order, and every warehouse of each line, may be asked at once. `lines.map` would ask them one line after another. A warehouse that does not answer fails its task, and so the whole call, as in `check_order`.
 :::
 ::::
 
-### Exercise 2: counts that record a silent warehouse as none
+### Exercise 2: what each warehouse answered, a silent one included
 
 ::::exercise
-A clerk wants to see what each warehouse holds of a line's SKU, even when one of them does not answer. Write `partial(line)`, which asks the three warehouses at the same time and gives back an `Availability`, as `availability` does, but records 0 in the field of a warehouse that does not answer instead of failing. The start package has the stub, and a test in which the south warehouse is offline:
+A clerk wants to see what each warehouse answered for a line's SKU, even when one of them does not answer. A count of 0 for a silent warehouse would be false: the shelves may be full. Write `partial(line)`, which asks the three warehouses at the same time and gives back an `Answers`, a record that keeps each warehouse's `Result`: its count, or its failure. The start package has the kind, the stub, and a test in which the south warehouse is offline:
+
+```una include="exercises/2/start/src/availability.una#Answers" title="exercises/2/start/src/availability.una"
+--- What each warehouse answered for one line's SKU: its count, or why it gave none.
+pub kind Answers
+  sku: Text
+  north: Result[Int, StockError]
+  south: Result[Int, StockError]
+  east: Result[Int, StockError]
+```
 
 ```una include="exercises/2/start/src/availability.una#partial" title="exercises/2/start/src/availability.una"
---- What each warehouse holds of a line's SKU, all three asked at the same time. A warehouse
---- that does not answer is recorded as holding none.
-pub partial(line: OrderLine) -> Availability
+--- What each warehouse answered for a line's SKU, all three asked at the same time. A warehouse
+--- that does not answer is recorded with its failure, never as a count.
+pub partial(line: OrderLine) -> Answers
   uses @north: Warehouse[on_hand]
   uses @south: Warehouse[on_hand]
   uses @east: Warehouse[on_hand]
 =
-  Availability(sku: line.sku, wanted: line.quantity, north: 0, south: 0, east: 0)
+  Answers(sku: line.sku, north: Ok(0), south: Ok(0), east: Ok(0))
 ```
 
-```una include="exercises/2/start/src/availability.una#L196-L201" title="exercises/2/start/src/availability.una"
-test "a warehouse that does not answer is recorded as holding none"
+```una include="exercises/2/start/src/availability.una#L207-L212" title="exercises/2/start/src/availability.una"
+test "a warehouse that does not answer is recorded with its failure"
   given @north = shelves(north_stock())
   given @south = offline("south")
   given @east = shelves(east_stock())
   do partial(OrderLine(sku: "DESK-02", quantity: 2))
-  expect result == Availability(sku: "DESK-02", wanted: 2, north: 1, south: 0, east: 1)
+  expect result == Answers(sku: "DESK-02", north: Ok(1), south: Err(Offline("south")), east: Ok(1))
 ```
 
 :::hint
-*Hint:* start from the `together` block of `availability`. Change each branch's clause so that a warehouse that does not answer gives 0, and build the record on the line after the block.
+*Hint:* start from the `together` block of `availability`. Wrap each branch's call in `attempt` ([chapter 7](/learn/failure/#s7-4)) in place of its clause, and build the record on the line after the block.
 :::
 
 On the start package, `una test .` reports:
 
 ```text include="exercises/2/start/expected/commands/test.txt#L12-L16"
-test availability "a warehouse that does not answer is recorded as holding none" ... FAILED
-  src/availability.una:201: expect result == Availability(sku: "DESK-02", wanted: 2, north: 1, south: 0, east: 1)
-  it is false, with `result` = `Availability(sku: "DESK-02", wanted: 2, north: 0, south: 0, east: 0)`
+test availability "a warehouse that does not answer is recorded with its failure" ... FAILED
+  src/availability.una:212: expect result == Answers(sku: "DESK-02", north: Ok(1), south: Err(Offline("south")), east: Ok(1))
+  it is false, with `result` = `Answers(sku: "DESK-02", north: Ok(0), south: Ok(0), east: Ok(0))`
 
 11 tests: 10 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/2/answer`).
-A `together` block with a clause per branch that gives a default, then the record:
+A `together` block whose branches each keep their outcome with `attempt`, then the record:
 
 ```diff include="exercises/2/start..exercises/2/answer:src/availability.una" context="1" title="src/availability.una"
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -67,3 +67,10 @@
+@@ -78,3 +78,7 @@
  =
--  Availability(sku: line.sku, wanted: line.quantity, north: 0, south: 0, east: 0)
+-  Answers(sku: line.sku, north: Ok(0), south: Ok(0), east: Ok(0))
 +  together
-+    const north = @north.on_hand(line.sku)
-+      if error use 0
-+    const south = @south.on_hand(line.sku)
-+      if error use 0
-+    const east = @east.on_hand(line.sku)
-+      if error use 0
-+  Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
++    const north = attempt @north.on_hand(line.sku)
++    const south = attempt @south.on_hand(line.sku)
++    const east = attempt @east.on_hand(line.sku)
++  Answers(sku: line.sku, north: north, south: south, east: east)
  
 ```
 
-`DESK-02` has 1 unit in the north warehouse and 1 in the east one. The south one does not answer, so its branch gives 0, and its field says 0. Every failure is handled in its branch, so the block never fails, and `partial` needs no `fails` in its header. Unlike `estimate` of [section 15.1](#s15-1), which adds the counts, `partial` keeps each warehouse's count in its own field.
+`DESK-02` has 1 unit in the north warehouse and 1 in the east one. The south one does not answer, so its branch holds `Err(Offline("south"))`, and its field says so. `attempt` takes the place of a clause in a branch as it does on any `const` line, so no branch fails, the block never fails, and `partial` needs no `fails` in its header. Unlike `estimate` of [section 15.1](#s15-1), which counts a silent warehouse as none, `partial` never turns a failure into a number: the clerk sees which warehouse to call.
 :::
 ::::
 
@@ -2279,7 +2323,7 @@ pub check_day(orders: List[List[OrderLine]]) -> List[Bool]
   []
 ```
 
-```una include="exercises/3/start/src/availability.una#L196-L201" title="exercises/3/start/src/availability.una"
+```una include="exercises/3/start/src/availability.una#L200-L205" title="exercises/3/start/src/availability.una"
 test "each order of the day gets its own answer, in order"
   given @north = shelves(north_stock())
   given @south = shelves(south_stock())
@@ -2300,7 +2344,7 @@ One task per order, and inside it, `check_order`'s own tasks:
 ```diff include="exercises/3/start..exercises/3/answer:src/availability.una" context="1" title="src/availability.una"
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -67,3 +67,6 @@
+@@ -71,3 +71,6 @@
  =
 -  []
 +  together for order in orders
@@ -2332,7 +2376,7 @@ Not for the agent to decide alone:
 What you review: the clause of each branch, and the header of each function that runs tasks; `una report .` lists what each function may do. The diagnostic, as the agent reads it:
 
 ```json include="mistakes/4/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3007","severity":"error","domain":"authority","message":"`@east.on_hand` can fail with `StockError`; handle the failure with an `if error` clause, or wrap the call in `attempt`","primary":{"file":"src/availability.una","start":{"line":46,"col":18},"end":{"line":46,"col":41}},"related":[],"repairs":[],"explain":"una explain U3007"}],"fixable":0}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3007","severity":"error","domain":"authority","message":"`@east.on_hand` can fail with `StockError`; handle the failure with an `if error` clause, or wrap the call in `attempt`","primary":{"file":"src/availability.una","start":{"line":50,"col":18},"end":{"line":50,"col":41}},"related":[],"repairs":[],"explain":"una explain U3007"}],"fixable":0}
 ```
 :::
 

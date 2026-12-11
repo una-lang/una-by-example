@@ -166,7 +166,7 @@ test "three lamps cost 59.70"
 Any condition that is `true` or `false` works: `!=`, `<`, `<=`, `>`, `>=`, and `and`, `or`, `not` to combine them ([section 3.3](/learn/text-and-conditions/#s3-3)). Use them when only a bound matters. A test may hold several `expect` lines, and every one must hold:
 
 ```una include="steps/02-test-forms/src/shelf.una#L36-L39" title="steps/02-test-forms/src/shelf.una"
-test "a price is never below the price of one unit"
+test "three lamps cost at least one lamp"
   do price_of(Product(sku: "LAMP-01", cents: 1990, units: 4), quantity: 3)
   expect result >= 1990
   expect result != 0
@@ -248,7 +248,7 @@ test "the shelf edge shows the SKU and the price"
 ```text include="steps/02-test-forms/expected/commands/test.txt"
 $ una test .
 test shelf "three lamps cost 59.70" ... ok
-test shelf "a price is never below the price of one unit" ... ok
+test shelf "three lamps cost at least one lamp" ... ok
 test shelf "a lamp with units left is in stock" ... ok
 test shelf "a mug with no units left is not" ... ok
 test shelf "only the mug has run out" ... ok
@@ -426,7 +426,7 @@ The mark points at the end of the `do` line, where Una expected an `expect` line
 
 A good test states one fact, in its name and in its `expect` lines. When it fails, its name tells you what broke before you read any code.
 
-Prefer exact values over loose ones. `expect result == 4870` catches a price that is off by one cent, which `expect result > 0` would miss. A bound is right when the bound is the rule, as in "a price is never below the price of one unit"; [section 14.4](#s14-4) shows that such rules usually belong in a contract.
+Prefer exact values over loose ones. `expect result == 4870` catches a price that is off by one cent, which `expect result > 0` would miss. A bound is right when the bound is the fact, as in "three lamps cost at least one lamp". A test checks its one input, so its name claims no more than that input shows: a rule for every quantity, such as "a price is never below the price of one unit", belongs in a contract, as [section 14.4](#s14-4) shows.
 
 When a test fails, the report alone cannot tell you which side is wrong: the code, or the test. Read the function's doc comment and decide which states what the store means, then fix that side. Never change a test only to make it pass.
 
@@ -1016,7 +1016,7 @@ handler printed(prefix: Text) for Mailer
 
 A `given` line names the binding of the function's header, not its capability. `dispatch` holds the console as `@log`, so its test installs the fake console with `given @log = quiet()`:
 
-```una include="steps/17-dispatch/src/notices.una#L135-L141" title="steps/17-dispatch/src/notices.una"
+```una include="steps/17-dispatch/src/notices.una#L137-L143" title="steps/17-dispatch/src/notices.una"
 test "a skipped shipment still writes a log line"
   given @customers = directory(sample_customers())
   given @mailer = mail_down()
@@ -1032,7 +1032,7 @@ The mail service never answers, so `notify` fails for the one shipment, and `att
 
 `printed` is the mail service of [section 12.3](/learn/capabilities/#a-handler-with-capabilities-of-its-own) that prints each message instead of sending it, so it holds the console itself. A fake's own `uses` come from the `given` lines above it. In this test, `given @console = quiet()` comes first, and `printed` takes its console from it:
 
-```una include="steps/17-dispatch/src/notices.una#L143-L149" title="steps/17-dispatch/src/notices.una"
+```una include="steps/17-dispatch/src/notices.una#L145-L151" title="steps/17-dispatch/src/notices.una"
 test "a notice goes out through a mail service that prints"
   given @customers = directory(sample_customers())
   given @console = quiet()

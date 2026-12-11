@@ -1,9 +1,9 @@
 [U3020] Error: `print_label` is in the boundary `vendor.labels` and needs `@console: Console[print]`, which a call into it grants only with `with`
    ╭─[ src/store/app.una:8:3 ]
    │
- 8 │   print_label("LAMP-01", price: "19.90")
-   │   ───────────────────┬──────────────────
-   │                      ╰──────────────────── `print_label` is in the boundary `vendor.labels` and needs `@console: Console[print]`, which a call into it grants only with `with`
+ 8 │   print_label("LAMP-01", cents: 1990)
+   │   ─────────────────┬─────────────────
+   │                    ╰─────────────────── `print_label` is in the boundary `vendor.labels` and needs `@console: Console[print]`, which a call into it grants only with `with`
    │
    ├─[ src/vendor/labels.una:5:3 ]
    │
@@ -11,7 +11,7 @@
    │   ──────────────┬──────────────
    │                 ╰──────────────── the boundary's requirement
    │
-   │ Help: repair 1: grant `with @console = @console[print]`, narrowed to the operations the callee declares, which lie within the ceiling of `vendor.labels`; edit src/store/app.una:8:41..8:41 to " with @console = @console[print]"
+   │ Help: repair 1: grant `with @console = @console[print]`, narrowed to the operations the callee declares, which lie within the ceiling of `vendor.labels`; edit src/store/app.una:8:38..8:38 to " with @console = @console[print]"
    │
    │ Note: run `una explain U3020` for an explanation
 ───╯

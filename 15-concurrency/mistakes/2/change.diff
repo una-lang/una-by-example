@@ -1,6 +1,6 @@
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -45,7 +45,7 @@
+@@ -49,7 +49,7 @@
        if error pass
      const east = @east.on_hand(line.sku)
        if error pass

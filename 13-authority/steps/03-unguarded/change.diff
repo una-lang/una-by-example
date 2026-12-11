@@ -1,11 +1,11 @@
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -11,8 +11,6 @@
- =
-   if left >= 5
+@@ -14,8 +14,6 @@
+   const par_level = 20
+   if left >= reorder_point
      unit
 -  else if dry_run
--    @console.print("would order 20 x {sku}")
+-    @console.print("would order {par_level - left} x {sku}")
    else
-     @supplier.order(sku, units: 20)
+     @supplier.order(sku, units: par_level - left)
  

@@ -1464,18 +1464,20 @@ handler directory_down() for Customers
 --- The customers of this run and of the tests. Every address is fictional.
 pub sample_customers() -> Map[Text, Customer]
 =
-  const c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
-    wants_notices: true
-  )
-  const c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid",
-    wants_notices: true
-  )
-  const c21 = Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid",
-    wants_notices: false
-  )
-  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id,
-    value: c21
-  )
+  const listed = [Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
+      wants_notices: true
+    ),
+    Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid",
+      wants_notices: true
+    ),
+    Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid",
+      wants_notices: false
+    )
+  ]
+  var by_id: Map[Text, Customer] = empty_map()
+  for customer in listed
+    edit by_id.set(key: customer.id, value: customer)
+  by_id
 
 pub main() -> Unit
   uses @console: Console[print]
@@ -1602,18 +1604,20 @@ handler directory_down() for Customers
 --- The customers of this run and of the tests. Every address is fictional.
 pub sample_customers() -> Map[Text, Customer]
 =
-  const c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
-    wants_notices: true
-  )
-  const c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid",
-    wants_notices: true
-  )
-  const c21 = Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid",
-    wants_notices: false
-  )
-  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id,
-    value: c21
-  )
+  const listed = [Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
+      wants_notices: true
+    ),
+    Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid",
+      wants_notices: true
+    ),
+    Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid",
+      wants_notices: false
+    )
+  ]
+  var by_id: Map[Text, Customer] = empty_map()
+  for customer in listed
+    edit by_id.set(key: customer.id, value: customer)
+  by_id
 
 pub main() -> Unit
   uses @console: Console[print]
@@ -1677,7 +1681,7 @@ test "a skipped shipment says why in the log"
 
 A test cannot write `with`, since its `do` line is a single call. The direct way for it to install each handler its `do` line needs is a `given` line, such as `given @mailer = outbox()`, which [section 14.3](/learn/testing/#s14-3) covers in full. With the handlers of this chapter, every path of `notify` can be tested on demand: a customer who wants notices, an unknown customer, a customer who opted out, a directory that does not answer, and a mail service that does not answer.
 
-```una include="day-to-day/src/notices.una#L126-L154" title="day-to-day/src/notices.una" caption="the tests of notify"
+```una include="day-to-day/src/notices.una#L128-L156" title="day-to-day/src/notices.una" caption="the tests of notify"
 test "a customer who wants notices gets one"
   given @customers = directory(sample_customers())
   given @mailer = outbox()
@@ -1719,7 +1723,7 @@ Three tests install `mail_down()` on purpose. Had `notify` sent any mail before 
 
 `notice` and `log_line` hold no binding, so their tests need no handler at all: values in, a text out.
 
-```una include="day-to-day/src/notices.una#L156-L166" title="day-to-day/src/notices.una" caption="the tests of the pure functions"
+```una include="day-to-day/src/notices.una#L158-L168" title="day-to-day/src/notices.una" caption="the tests of the pure functions"
 test "the notice names the customer, the order and the carrier"
   do notice(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
       wants_notices: true
@@ -1763,7 +1767,7 @@ Leave `@log = @console` out of the first `with` in `main`:
 ```diff include="day-to-day..mistakes/1:src/notices.una" context="1" title="src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -121,3 +121,3 @@
+@@ -123,3 +123,3 @@
    ]
 -  dispatch(morning) with @customers = directory(customers), @mailer = outbox(), @log = @console
 +  dispatch(morning) with @customers = directory(customers), @mailer = outbox()
@@ -1840,7 +1844,7 @@ Write `@mailer = directory_down()`:
 ```diff include="day-to-day..mistakes/4:src/notices.una" context="1" title="src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -123,3 +123,3 @@
+@@ -125,3 +125,3 @@
    const late = [Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida")]
 -  dispatch(late) with @customers = directory(customers), @mailer = mail_down(), @log = @console
 +  dispatch(late) with @customers = directory(customers), @mailer = directory_down(), @log = @console
@@ -1916,7 +1920,7 @@ The exercises come with the chapter's download, `12-capabilities.tar.gz`. Each o
 ::::exercise
 Small tests often need a directory with exactly one customer. Write a handler `only(customer: Customer)` for `Customers` whose `find` gives that customer for their id and `None` for any other. The start package ends with these tests, and `una check .` reports U1001 until the handler exists:
 
-```una include="exercises/1/start/src/notices.una#L168-L182" title="exercises/1/start/src/notices.una"
+```una include="exercises/1/start/src/notices.una#L170-L184" title="exercises/1/start/src/notices.una"
 test "a directory of one customer finds that customer"
   given @customers = only(Customer(id: "C-17", name: "customer C-17",
       email: "customer17@example.invalid", wants_notices: true
@@ -1946,13 +1950,13 @@ Add the handler next to the others:
 ```diff include="exercises/1/start..exercises/1/answer:src/notices.una" context="1" title="src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -92,2 +92,6 @@
- 
+@@ -91,2 +91,6 @@
+   op send(to, subject, body) = fail Timeout
++
 +--- A directory that holds one customer, for small tests.
 +handler only(customer: Customer) for Customers
 +  op find(id) = if id == customer.id then Some(customer) else None
-+
- --- A directory that never answers.
+ 
 ```
 
 `una test .` reports 9 tests passing.
@@ -1979,7 +1983,7 @@ pub notify_and_archive(shipment: Shipment) -> Text
 
 and two tests: a notice that is sent and archived gives the address, and one whose copy cannot be archived fails with `MailDown`.
 
-```una include="exercises/2/start/src/notices.una#L179-L191" title="exercises/2/start/src/notices.una"
+```una include="exercises/2/start/src/notices.una#L181-L193" title="exercises/2/start/src/notices.una"
 test "a notice that is sent and archived gives the address"
   given @customers = directory(sample_customers())
   given @mailer = outbox()
@@ -2003,7 +2007,7 @@ Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/2/start/expected/commands/test.txt#L10-L12,L14"
 test notices "a notice whose copy cannot be archived is MailDown" ... FAILED
-  src/notices.una:191: expect fails MailDown
+  src/notices.una:193: expect fails MailDown
   the `do` line completed with `"customer17@example.invalid"`
 9 tests: 8 passed, 1 failed
 ```
@@ -2050,7 +2054,7 @@ pub contact(id: Text) -> Text
   ""
 ```
 
-```una include="exercises/3/start/src/notices.una#L175-L188" title="exercises/3/start/src/notices.una"
+```una include="exercises/3/start/src/notices.una#L177-L190" title="exercises/3/start/src/notices.una"
 test "a known customer gives a name and an address"
   given @customers = directory(sample_customers())
   do contact("C-17")
@@ -2075,7 +2079,7 @@ Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/3/start/expected/commands/test.txt#L9-L11,L19"
 test notices "a known customer gives a name and an address" ... FAILED
-  src/notices.una:178: expect result == "customer C-17 <customer17@example.invalid>"
+  src/notices.una:180: expect result == "customer C-17 <customer17@example.invalid>"
   it is false, with `result` = `""`
 10 tests: 7 passed, 3 failed
 ```
@@ -2136,7 +2140,7 @@ assumptions:
 The diagnostic, as the agent reads it; its second repair carries `widens`:
 
 ```json include="mistakes/1/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3001","severity":"error","domain":"authority","message":"`dispatch` needs `@log: Console[print]`, which is not in scope here","primary":{"file":"src/notices.una","start":{"line":122,"col":3},"end":{"line":122,"col":20}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"add `with @log = @console` to this statement, since `@console` permits `print`","edit":{"file":"src/notices.una","start":{"line":122,"col":79},"end":{"line":122,"col":79},"replacement":", @log = @console"}},{"rank":2,"escape_cost":0,"widens":{"kind":"authority","cost":"the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job"},"description":"declare `uses @log: Console[print]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold","edit":{"file":"src/notices.una","start":{"line":114,"col":32},"end":{"line":114,"col":32},"replacement":"\n  uses @log: Console[print]"}}],"explain":"una explain U3001"}],"fixable":1}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3001","severity":"error","domain":"authority","message":"`dispatch` needs `@log: Console[print]`, which is not in scope here","primary":{"file":"src/notices.una","start":{"line":124,"col":3},"end":{"line":124,"col":20}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"add `with @log = @console` to this statement, since `@console` permits `print`","edit":{"file":"src/notices.una","start":{"line":124,"col":79},"end":{"line":124,"col":79},"replacement":", @log = @console"}},{"rank":2,"escape_cost":0,"widens":{"kind":"authority","cost":"the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job"},"description":"declare `uses @log: Console[print]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold","edit":{"file":"src/notices.una","start":{"line":116,"col":32},"end":{"line":116,"col":32},"replacement":"\n  uses @log: Console[print]"}}],"explain":"una explain U3001"}],"fixable":1}
 ```
 :::
 
