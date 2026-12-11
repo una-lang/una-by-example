@@ -3,7 +3,7 @@ learn: "16"
 title: Memory
 editions: ["0.5"]
 codes: [U2001, U2012, U2017, U2018, U2019, U2020, U3013]
-time: 35
+time: 38
 builds: An end-of-day stock count that replays each site's movements and closes every site at once
 prerequisites: ["9", "10", "15"]
 template: 2
@@ -864,7 +864,33 @@ Every run has both limits, and crossing either stops it with U6003:
 | Call depth | 10,000 calls in progress | `--max-depth <n>` |
 | Memory budget | 4096 MiB | `--max-memory <MiB>`, at least 1 |
 
+#### For one run: the flags
+
 The flags work on `una run`, `una test` and a built executable, for one run. `--max-depth` can go up to what a stack of 1 GiB (1,024 MiB) holds.
+
+#### For every run: `max_memory`
+
+A flag is easy to forget: the next person who runs the program, or the service that starts it, gets the default of 4096 MiB again. When a program must fit in a known amount of memory, such as a till with 64 MiB to spare, the package declares its budget once, in its manifest. In `ita.una`, the line `max_memory 64` goes in the `run` section, after `entry`, and gives the budget in MiB. Every run of the package then has that budget: `una run`, `una test`, and the executable `una build` makes, which carries it.
+
+The rules:
+
+- The value is a whole number from 1 to 4096. Any other value is U7008 at the value, with the message `` `run max_memory` is a number of MiB from 1 to 4096, not 8192 `` for `max_memory 8192`. While the edition is a preview, a declared budget is never above the default, so declaring one never lets a run hold more than it could without it.
+- A flag may lower a declared budget, never raise it. With `max_memory 64`, `--max-memory 32` runs with 32 MiB, and `--max-memory 128` stops before the program starts, with exit code 2 and `--max-memory 128 is above the package's declared max_memory of 64 MiB; it may lower the budget, never raise it`.
+- `una report .` prints the budget under the package's name, as `max memory: 64 MiB`.
+
+#### A program with a hard cap: `profile systems`
+
+A package's **profile** says what kind of program it is. It is a line of the head of `ita.una`, after `edition`: `profile app` or `profile systems`. A package without the line is `app`, the language as every chapter of this book uses it. `systems` is for a program that must stay within fixed machine limits, such as a service with a hard memory cap. It adds obligations and never removes a check, so every check of an `app` package holds in a `systems` package too.
+
+It adds two things:
+
+- **A budget, when the package runs.** A `systems` package with a `run` section and an `entry` must declare `max_memory`. Without it, the manifest fails with U7008 at the `entry` line: `` a `systems` package with a `run entry` declares `run max_memory`, its memory budget in MiB ``. A library, a package with no entry, needs no budget.
+- **`Int` arithmetic that fits a machine word.** In an `app` package, an `Int` grows as large as its value needs. In a `systems` package, each `+`, `-`, `*`, `/` and `mod` on `Int` carries an `overflow` obligation: its exact result lies between -2^62 and 2^62 - 1, and the checker must prove it. `a + b` on two parameters with no bounds is refuted with U5001 and a counterexample, `a = 4611686018427387904, b = 0`, which is 2^62. A guard such as `if a in 0..1000 and b in 0..1000`, a refined kind, or a fixed-width type ([chapter 2](/learn/numbers/)) proves it or replaces it.
+
+`una report .` names the profile on its second line, as `profile: systems`.
+
+> [!NOTE]
+> The packages of this book declare neither line, so this section shows them in prose. The configuration pages for [`profile`](/docs/configure/package/profile/) and [`max_memory`](/docs/configure/run/max_memory/) show each in a whole package.
 
 ### A loop is not a call
 
@@ -1780,9 +1806,10 @@ Not for the agent to decide alone: this chapter shows no escape, so the decision
 
 - Making a parameter of a public function `edit` or `take`, as U2019's message offers: every caller must then pass its binding that way.
 - Changing the `ensures` of `apply`, the promise that `old(ledger)` states ([section 16.2](#s16-2)).
-- Raising `--max-depth` or `--max-memory` after U6003, where the repair is a base case ([section 16.4](#s16-4)).
+- Raising a limit, a flag or `max_memory`, after U6003, where the repair is a base case ([section 16.4](#s16-4)).
+- Removing `profile systems` to clear a U5001.
 
-What you review: every header that gains `edit` or `take`, and every changed `ensures`; `una report .` counts the obligations proven. The diagnostic, as the agent reads it:
+What you review: every header that gains `edit` or `take`, and every changed `ensures` or `ita.una` line; `una report .` counts the obligations proven and prints the `profile:` and `max memory:` lines. The diagnostic, as the agent reads it:
 
 ```json include="mistakes/1/expected/commands/json.txt#L2"
 {"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2020","severity":"error","domain":"types","message":"parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`","primary":{"file":"src/stockcount.una","start":{"line":63,"col":24},"end":{"line":63,"col":30}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `edit ledger`","edit":{"file":"src/stockcount.una","start":{"line":63,"col":24},"end":{"line":63,"col":30},"replacement":"edit ledger"}}],"explain":"una explain U2020"}],"fixable":1}
@@ -1799,6 +1826,7 @@ What you review: every header that gains `edit` or `take`, and every changed `en
 - After `take x`, `x` is not used again until it is assigned.
 - A loop's turns are not calls: only calls in progress count toward the call depth.
 - U6003 stops a run at the call depth or the memory budget. Build long lists with loops.
+- `max_memory` in the `run` section of `ita.una` fixes a package's budget for every run; a flag may lower it, never raise it.
 :::
 
 ### Reference
@@ -1806,7 +1834,8 @@ What you review: every header that gains `edit` or `take`, and every changed `en
 :::reference
 - Construct pages: [`var` and `edit` parameters](/docs/language/control-flow/let-edit/), [`take`](/docs/language/control-flow/take/), [`for`](/docs/language/control-flow/for/), [`ensures`](/docs/language/functions/ensures/), [`attempt`](/docs/language/errors/attempt/), [`capability` and `op`](/docs/language/capabilities/capability/), [`handler`](/docs/language/capabilities/handler/), [`test`](/docs/language/examples/test/)
 - Prelude: [`set`, `append`, `Map` and `with`](/docs/std/)
-- Diagnostics: [U2012](/docs/errors/U2012/), [U2017](/docs/errors/U2017/), [U2018](/docs/errors/U2018/), [U2019](/docs/errors/U2019/), [U2020](/docs/errors/U2020/), [U2021](/docs/errors/U2021/), [U3013](/docs/errors/U3013/), and at run time [U6003](/docs/errors/U6003/) (call depth or memory)
+- Diagnostics: [U2012](/docs/errors/U2012/), [U2017](/docs/errors/U2017/), [U2018](/docs/errors/U2018/), [U2019](/docs/errors/U2019/), [U2020](/docs/errors/U2020/), [U2021](/docs/errors/U2021/), [U3013](/docs/errors/U3013/), and at run time [U6003](/docs/errors/U6003/) (call depth or memory); in the manifest [U7008](/docs/errors/U7008/), and in a `systems` package [U5001](/docs/errors/U5001/)
+- Configuration: [`profile`](/docs/configure/package/profile/), [`max_memory`](/docs/configure/run/max_memory/)
 - Command line: [`una run`](/docs/cli/run/), [`una test`](/docs/cli/test/), [`una build`](/docs/cli/build/)
 - Specification: [memory model](/docs/spec/17-memory-model/), [dynamic semantics, limits](/docs/spec/11-dynamic-semantics/), [native backend](/docs/spec/16-native-backend/)
 :::
