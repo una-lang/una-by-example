@@ -1,0 +1,11 @@
+--- a/src/rooms.una
++++ b/src/rooms.una
+@@ -57,7 +57,7 @@
+   var in_use: Nat = 0
+   var most: Nat = 0
+   var since: Option[Int of Minute] = None
+-  for index in 0..<events.len
++  for index in 0..events.len
+     const event = event_at(events, index)
+     if event mod 2 == 1
+       in_use = in_use + 1

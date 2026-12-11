@@ -1,0 +1,10 @@
+$ una test .
+test rooms "a meeting that ends at 10:00 frees its room for one that starts at 10:00" ... ok
+test rooms "meetings that overlap by one minute need two rooms" ... ok
+test rooms "an empty day needs no room" ... ok
+test rooms "one booking needs one room, from its start" ... ok
+test rooms "identical bookings each need a room" ... ok
+test rooms "the peak is the first moment it is reached, not a later one" ... ok
+test rooms "the sweep agrees with the pairwise count on 200 random days" ... ok
+
+7 tests: 7 passed, 0 failed

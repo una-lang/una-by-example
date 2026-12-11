@@ -1,0 +1,2 @@
+error U5001 at src/rooms.una:61:19: precondition `0 <= index and index < events.len` of this call is refuted
+  counterexample: events = "List#1", events.len = 0, in_use = 0, index = 0, most = 0, since = "None"
