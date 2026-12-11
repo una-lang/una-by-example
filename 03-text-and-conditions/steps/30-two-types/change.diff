@@ -20,7 +20,7 @@
    uses @console: Console[print]
 @@ -27,8 +16,7 @@
    @console.print("{weight_class(2_300)}, {weight_class(800)}")
-   @console.print("{zone_name(1)}, {zone_name(2)}, {zone_name(7)}")
+   @console.print("{delivery_time(4)}, {delivery_time(120)}, {delivery_time(900)}")
    @console.print("{handling(4_500)}, {handling(12_000)}")
 -  @console.print("{box_for(800)}; {box_for(3_200)}; {box_for(9_000)}")
    const units = 1

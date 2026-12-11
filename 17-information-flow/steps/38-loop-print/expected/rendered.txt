@@ -1,10 +1,10 @@
 [U4003] Error: `@console.print` accepts `public` data, and it runs under a `confidential` condition, which it would reveal
-    ╭─[ src/loyalty.una:54:5 ]
+    ╭─[ src/loyalty.una:55:5 ]
     │
- 53 │   for cents in purchases
+ 54 │   for cents in purchases
     │                ────┬────
     │                    ╰────── the labeled condition
- 54 │     @console.print("one more purchase")
+ 55 │     @console.print("one more purchase")
     │     ─────────────────┬─────────────────
     │                      ╰─────────────────── `@console.print` accepts `public` data, and it runs under a `confidential` condition, which it would reveal
     │

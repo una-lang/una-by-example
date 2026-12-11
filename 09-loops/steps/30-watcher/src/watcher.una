@@ -1,0 +1,37 @@
+module watcher
+
+import std.testing (elapse)
+import std.time (Millisecond, minute)
+
+--- Where the watcher reads the stock of a SKU: the warehouse's system in a real run, a
+--- stand-in in a test.
+pub capability Warehouse
+  op stock_of(sku: Text) -> Int
+
+--- A time to wait: a number of milliseconds, never negative.
+pub kind Delay = Int of Millisecond where it >= 0
+
+--- A stand-in warehouse whose shelf holds 4 units, and that takes `delay` to answer.
+pub handler slow_warehouse(delay: Delay) for Warehouse
+  op stock_of(sku) =
+    elapse(delay)
+    4
+
+--- Reads the stock of `sku` again and again until the run is stopped, and gives back how many
+--- readings were below `reorder_point`.
+pub watch(sku: Text, reorder_point: Int) -> Int
+  uses @warehouse: Warehouse[stock_of]
+  diverges
+=
+  var low = 0
+  for ever
+    const stock = @warehouse.stock_of(sku)
+    if stock < reorder_point
+      low = low + 1
+  low
+
+test "three readings an hour apart find the lamp low each time"
+  given @warehouse = slow_warehouse(delay: 60 * minute)
+  do watch("LAMP-01", reorder_point: 6)
+  expect result == 3
+  stop after 3

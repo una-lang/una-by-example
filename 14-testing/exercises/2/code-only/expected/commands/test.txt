@@ -4,7 +4,7 @@ test checkout "a cart of two lamps is charged and mailed" ... ok
 test checkout "an empty cart asks nobody anything" ... ok
 test checkout "a cart the warehouse cannot hold is never charged" ... ok
 test checkout "a declined card releases the stock and mails nothing" ... FAILED
-  src/checkout.una:176: expect not performed @mailer.send
+  src/checkout.una:177: expect not performed @mailer.send
   the trace has `@mailer.send` at event 4
 test checkout "a card processor that does not answer is PaymentDown" ... ok
 test checkout "a declined card mails the customer" ... ok

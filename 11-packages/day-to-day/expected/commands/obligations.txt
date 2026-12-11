@@ -1,0 +1,22 @@
+$ una obligations .
+proven   ob-fb231a5ab4e8 refinement    src/store/app.una:10:70 1990 >= 0
+proven   ob-de196a897f1e refinement    src/store/app.una:11:54 24900 >= 0
+proven   ob-be659f605a4b refinement    src/store/app.una:13:54 2 >= 0
+proven   ob-3187462fe80a refinement    src/store/app.una:13:94 1 >= 0
+proven   ob-3187462fe80a refinement    src/store/app.una:14:42 1 >= 0
+proven   ob-0ef6350758e4 refinement    src/store/invoice.una:25:28 product.cents >= 0
+proven   ob-72bce60e3dd0 refinement    src/store/invoice.una:25:53 line.quantity >= 0
+proven   ob-0ef6350758e4 refinement    src/store/invoice.una:26:31 product.cents >= 0
+proven   ob-20a5b2190e2d refinement    src/store/invoice.una:30:53 2 >= 0
+proven   ob-c8bd8a6936b8 refinement    src/store/invoice.una:31:65 1990 >= 0
+proven   ob-0c7f6dd94f7b refinement    src/store/invoice.una:36:51 2 >= 0
+proven   ob-20df39ea76fd refinement    src/store/invoice.una:37:64 1990 >= 0
+proven   ob-e8bbd66d43d0 refinement    src/store/invoice.una:42:54 1 >= 0
+proven   ob-864a458fa067 precondition  src/store/money.una:7:55 (0 - cents) >= 0
+proven   ob-e923c3c1ca79 precondition  src/store/money.una:7:80 cents >= 0
+proven   ob-0ef5d20cf901 refinement    src/store/pricing.una:6:5 result >= 0
+proven   ob-1659e9e39db9 postcondition src/store/pricing.una:10:11 result >= 0 and result <= cents
+proven   ob-8ad4bad71a27 refinement    src/store/pricing.una:12:20 cents >= 0
+proven   ob-5dfa1ac8ba4b postcondition src/store/pricing.una:16:11 result >= 0 and result <= cents
+proven   ob-0f7a4a25ee59 refinement    src/store/pricing.una:21:19 24900 >= 0
+proven   ob-c809a0dffaec refinement    src/store/pricing.una:25:15 1999 >= 0

@@ -1,0 +1,10 @@
+$ una test .
+test standby "a newer heartbeat ends the silence" ... ok
+test standby "a repeated or older heartbeat is silence" ... ok
+test standby "a failed read is silence too, and is counted" ... ok
+test standby "the third silent tick promotes the standby, and a heartbeat after it does not demote it" ... ok
+test standby "two silent ticks do not promote it" ... ok
+test standby "the recorded link has no answer at 500 ms" ... ok
+test standby "the line of a tick says what happened" ... ok
+
+7 tests: 7 passed, 0 failed

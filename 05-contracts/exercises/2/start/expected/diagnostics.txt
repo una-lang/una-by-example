@@ -1,2 +1,2 @@
-error U1001 at src/billing.una:155:30: cannot find name `FixedPrice` in this module, its imports or the prelude
-error U1001 at src/billing.una:159:29: cannot find name `FixedPrice` in this module, its imports or the prelude
+error U1001 at src/billing.una:165:30: cannot find name `FixedPrice` in this module, its imports or the prelude
+error U1001 at src/billing.una:169:29: cannot find name `FixedPrice` in this module, its imports or the prelude

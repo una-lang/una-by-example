@@ -1,0 +1,26 @@
+module floor
+
+--- The straight-line distance between two spots of the floor plan, in meters.
+pub distance(start: Complex[F64], to: Complex[F64]) -> F64 = (to - start).norm_sqr().sqrt()
+
+--- A spot as seen from another origin, such as a new entrance.
+pub from_origin(spot: Complex[F64], origin: Complex[F64]) -> Complex[F64] = spot - origin
+
+--- A spot after the plan turns about its origin by `heading`, a direction of length 1.
+pub turned(spot: Complex[F64], heading: Complex[F64]) -> Complex[F64] = spot * heading
+
+--- A spot on a plan drawn at another scale, in drawing units per meter.
+pub drawn(spot: Complex[F64], per_meter: F64) -> Complex[F64] = spot * per_meter
+
+--- Prints where two shelves are on the floor plan, and how far apart.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const lamps = complex(re: 3.0, im: 4.0)
+  const rugs = complex(re: 9.0, im: 12.0)
+  @console.print("lamps to rugs: {distance(lamps, to: rugs)} m")
+  const entrance = complex(re: 1.0, im: 1.0)
+  @console.print("rugs from the side entrance: {from_origin(rugs, origin: entrance)}")
+  const aisle_heading = complex(re: 0.6, im: 0.8)
+  @console.print("lamps on the turned plan: {turned(lamps, heading: aisle_heading)}")
+  @console.print("lamps on the drawing: {drawn(lamps, per_meter: 50.0)} mm")

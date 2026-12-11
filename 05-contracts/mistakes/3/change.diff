@@ -1,11 +1,11 @@
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -93,7 +93,7 @@
- --- One line of the refund report: the refund, or why it is refused.
- pub refund_line(paid: Cents, asked: Cents) -> Text
+@@ -99,7 +99,7 @@
+ pub refund_line(payment: Payment, asked: Cents) -> Text
  =
+   const paid = payment.credit + payment.card
 -  if asked > paid
 +  if paid > asked
      "refund {money(asked)}: refused, only {money(paid)} was paid"
    else
-     const back = refund(paid, asked: asked)
+     const back = refund(payment, asked: asked)

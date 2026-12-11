@@ -5,9 +5,9 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const copies: U8 = 300
-  const offset: I8 = -128
-  const largest: U64 = 18_446_744_073_709_551_615
-  @console.print("{copies}, {offset} and {largest}")
+  const freezer: I8 = -18
+  const scans: U64 = 5_000_000_000
+  @console.print("{copies}, {freezer} and {scans}")
   @console.print("{copies.to_int() + 100} as an Int")
   @console.print("{copies.wrapping_add(by: 100)} wrapped, {copies.saturating_add(by: 100)} saturated")
   const count = 42

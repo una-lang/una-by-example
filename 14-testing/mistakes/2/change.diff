@@ -1,6 +1,6 @@
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -134,7 +134,6 @@
+@@ -135,7 +135,6 @@
  
  test "a cart of two lamps is charged and mailed"
    given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))

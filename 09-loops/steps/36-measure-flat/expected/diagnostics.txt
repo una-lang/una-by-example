@@ -1,0 +1,2 @@
+error U5001 at src/reorder.una:10:34: the measure `left` may not decrease in this iteration
+  counterexample: left = 0, per_week = 0, reorder_point = 0, stock = 0, weeks = 0

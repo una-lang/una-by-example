@@ -1,7 +1,7 @@
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -86,6 +86,19 @@
-     stock = stock + order_for(product, stock: stock)
+@@ -109,6 +109,19 @@
+     stock = week.left + week.order
    short
  
 +--- The fewest units the shelf holds after a week's sales, over `weeks` weeks: the stock
@@ -10,19 +10,19 @@
 +=
 +  var stock: Units = product.on_hand
 +  var lowest: Units = product.on_hand
-+  for week in 1..weeks
-+    stock = sell_week(stock, sales: product.weekly_sales)
-+    if stock < lowest
-+      lowest = stock
-+    stock = stock + order_for(product, stock: stock)
++  for number in 1..weeks
++    const week = next_week(product, stock: stock, number: number)
++    if week.left < lowest
++      lowest = week.left
++    stock = week.left + week.order
 +  lowest
 +
  --- One line of the plan: the week, the units left after its sales, and its order, if any.
- pub plan_line(week: Int, left: Units, order: Units) -> Text
+ pub plan_line(week: Week) -> Text
  =
-@@ -166,3 +179,15 @@
+@@ -192,3 +205,15 @@
  test "a week with an order says how many units"
-   do plan_line(2, left: 4, order: 10)
+   do plan_line(Week(number: 2, sold: 5, left: 4, order: 10))
    expect result == "  week 2: 4 left, order 10"
 +
 +test "the lamp's shelf gets down to 4 units"

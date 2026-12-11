@@ -89,7 +89,7 @@ pub shortest(map: List[List[Road]], start: Int) -> List[Int]
   dist
 ```
 
-Refined types are taught in [contracts](/learn/contracts/), loops in [loops](/learn/loops/), and lists and `std.collections` in [collections](/learn/collections/).
+Refined types are taught in [contracts](/learn/contracts/), loops in [loops](/learn/loops/), lists in [collections](/learn/collections/), and `std.collections` in [section 10.6](/learn/collections/#s10-6).
 
 ## The program
 

@@ -2,6 +2,6 @@
 []
 [7, 14, 21]
 []
-["LAMP-01: 7 characters", "DESK-02: 7 characters", "RUG-07: 6 characters"]
+["1692 cents, 298 off", "13515 cents, 2385 off", "3825 cents, 675 off"]
 [["label LAMP-01"], ["label DESK-02", "label DESK-05"]]
 ["shelf DESK-02", "shelf DESK-05"]

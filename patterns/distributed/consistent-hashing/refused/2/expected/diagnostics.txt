@@ -1,6 +1,4 @@
-error U5001 at src/shards.una:52:44: postcondition of `nearer` is refuted
-  counterexample: first = "Node#0", first.at = 1, key = 1, result = "Node#1", result.at = 0, second = "Node#1", second.at = 0
-error U5001 at src/shards.una:52:44: postcondition of `nearer` is refuted
-  counterexample: first = "Node#0", first.at = 1, key = 1, result = "Node#1", second = "Node#1", second.at = 0
-error U5001 at src/shards.una:52:56: postcondition of `nearer` is refuted
-  counterexample: first = "Node#0", first.at = 0, key = 1, result = "Node#0", result.at = 0, second = "Node#1", second.at = 1
+error U5001 at src/shards.una:124:36: postcondition of `owning` is refuted
+  counterexample: key = 0, nodes = "Layout#0", nodes.names = "Array#0", nodes.names.len = 2, nodes.spots = "Array#0", nodes.spots.len = 2, result = 1
+error U5001 at src/shards.una:124:36: postcondition of `owning` is refuted
+  counterexample: key = 0, nodes = "Layout#0", nodes.names = "Array#0", nodes.names.len = 2, nodes.spots = "Array#0", nodes.spots.len = 2, result = 1

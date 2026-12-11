@@ -1,8 +1,8 @@
 9, 5 and 14
 3 full boxes, 1 unit left over
 -7 and -5
-14 and 20
-10 and 18
-1000000000000
+17 after 5 boxes arrive, 4 boxes to pack them
+2 left after sales of 2 and 3
+3000000000000000 cents in 30 trillion units of money
 59
 -4 and 1

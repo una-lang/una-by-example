@@ -1,0 +1,84 @@
+module slips
+
+--- One line of an order: a SKU and how many units the customer wants.
+kind OrderLine
+  sku: Text
+  quantity: Int
+
+--- An order to pack: its number and its lines.
+kind Order
+  number: Int
+  lines: List[OrderLine]
+
+--- The packing slip of an order: its lines, then the units in all.
+slip(order: Order) -> Text
+=
+  const items = order.lines.map(each: fn(line) -> "{line.sku} x{line.quantity}")
+  const units = order.lines.fold(initial: 0, step: fn(sum, line) -> sum + line.quantity)
+  "order {order.number}: {items}, {units} units"
+
+--- The file that holds the packing slip of order `number`.
+slip_file(number: Int) -> Text = "slip-{number}.txt"
+
+--- Writes the packing slip of an order to a file of its own.
+write_slip(order: Order) -> Unit
+  uses @files: Files[write]
+  fails FileError
+=
+  @files.write(slip_file(order.number), content: slip(order))
+    if error pass
+
+--- Writes the slip of every order, at most two at a time. A slip that cannot be written is
+--- left out, and `slip_states` reports it missing.
+write_slips(orders: List[Order]) -> Unit
+  uses @files: Files[write]
+=
+  for order in orders
+    start write_slip(order)
+      if error use unit
+
+--- Whether the slip of each order is on file, in the order of the orders.
+slip_states(orders: List[Order]) -> List[Text]
+  uses @files: Files[read]
+=
+  together for order in orders
+    const found = attempt @files.read(slip_file(order.number))
+    const state = if found.is_ok() then "written" else "missing"
+    "slip of order {order.number}: {state}"
+
+--- Writes the slips of a batch of orders, then reports which are on file.
+pack(orders: List[Order]) -> List[Text]
+  uses @files: Files[read, write]
+=
+  write_slips(orders)
+  slip_states(orders)
+
+--- A disk that is full: every write fails, so no file is ever there to read.
+handler full_disk() for Files
+  op read(path) = fail NotFound
+  op write(path, content) = fail Io
+
+pub main() -> Unit
+  uses @console: Console[print]
+  uses @files: Files[read, write]
+=
+  const lamps = Order(number: 1042,
+    lines: [OrderLine(sku: "LAMP-01", quantity: 5), OrderLine(sku: "DESK-02", quantity: 2)]
+  )
+  const rugs = Order(number: 1043, lines: [OrderLine(sku: "RUG-07", quantity: 6)])
+  const desk = Order(number: 1044, lines: [OrderLine(sku: "DESK-02", quantity: 1)])
+  const report = pack([lamps, rugs, desk])
+  for line in report
+    @console.print(line)
+
+test "a slip that cannot be written is reported missing"
+  given @files = full_disk()
+  do pack([Order(number: 1042, lines: []), Order(number: 1043, lines: [])])
+  expect result == ["slip of order 1042: missing", "slip of order 1043: missing"]
+  expect performed @files.write
+
+test "an empty batch writes no slip"
+  given @files = full_disk()
+  do pack([])
+  expect result == []
+  expect not performed @files.write

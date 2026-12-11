@@ -3,8 +3,8 @@ module choices
 --- Whether a parcel counts as heavy: an `if` as a function's whole body.
 weight_class(grams: Int) -> Text = if grams > 2_000 then "heavy"
 
---- The name of a shipping zone: an `else if` chain.
-zone_name(zone: Int) -> Text = if zone == 1 then "home" else if zone == 2 then "neighbors" else "world"
+--- How soon a parcel arrives, by how far it travels: an `else if` chain.
+delivery_time(km: Int) -> Text = if km <= 10 then "same day" else if km <= 300 then "next day" else "three days"
 
 --- The handling fee of an order: an `if` in parentheses, as one part of a sum.
 handling(goods: Int) -> Int = 190 + (if goods >= 10_000 then 0 else 300)
@@ -14,7 +14,7 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   @console.print("{weight_class(2_300)}, {weight_class(800)}")
-  @console.print("{zone_name(1)}, {zone_name(2)}, {zone_name(7)}")
+  @console.print("{delivery_time(4)}, {delivery_time(120)}, {delivery_time(900)}")
   @console.print("{handling(4_500)}, {handling(12_000)}")
   const units = 1
   const word = if units == 1 then "unit" else "units"

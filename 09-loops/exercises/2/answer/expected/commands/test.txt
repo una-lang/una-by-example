@@ -5,6 +5,7 @@ test restock "a week sells its sales from the stock" ... ok
 test restock "a shelf cannot sell more than it holds" ... ok
 test restock "a stock below the reorder point orders a batch" ... ok
 test restock "a stock at the reorder point orders nothing" ... ok
+test restock "a week that runs short sells what the shelf holds, then orders" ... ok
 test restock "a plan of no weeks leaves the stock as it is" ... ok
 test restock "the lamp ends four weeks with 14 units" ... ok
 test restock "the lamp orders two batches in four weeks" ... ok
@@ -14,4 +15,4 @@ test restock "a week with an order says how many units" ... ok
 test restock "the lamp orders in two of four weeks" ... ok
 test restock "the desk orders every week" ... ok
 
-14 tests: 14 passed, 0 failed
+15 tests: 15 passed, 0 failed
