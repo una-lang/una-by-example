@@ -1,0 +1,1 @@
+error U4002 at src/covenant.una:71:5: this `fail` depends on `internal` data, so its failure would reveal it; return a labeled value instead of failing
