@@ -1,22 +1,13 @@
-[U1002] Error: `stock` is already bound in this scope; a local cannot rebind another
-    ╭─[ src/restock.una:61:11 ]
+[U1002] Error: `ordered` is already bound in this scope; a local cannot rebind another
+    ╭─[ src/restock.una:95:11 ]
     │
- 59 │   var stock: Units = product.on_hand
-    │       ──┬──
-    │         ╰──── first defined here
+ 92 │   var ordered: Units = 0
+    │       ───┬───
+    │          ╰───── first defined here
     │
- 61 │     const stock = sell_week(stock, sales: product.weekly_sales)
-    │           ──┬──
-    │             ╰──── `stock` is already bound in this scope; a local cannot rebind another
+ 95 │     const ordered = ordered + week.order
+    │           ───┬───
+    │              ╰───── `ordered` is already bound in this scope; a local cannot rebind another
     │
     │ Note: run `una explain U1002` for an explanation
-────╯
-[U2019] Error: `stock` is not editable; declare it `var stock`, or the parameter `edit stock`
-    ╭─[ src/restock.una:62:5 ]
-    │
- 62 │     stock = stock + order_for(product, stock: stock)
-    │     ──┬──
-    │       ╰──── `stock` is not editable; declare it `var stock`, or the parameter `edit stock`
-    │
-    │ Note: run `una explain U2019` for an explanation
 ────╯

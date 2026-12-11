@@ -1,0 +1,9 @@
+[U2041] Error: a call is not a constant expression; a constant's value is computed at check time, so compute this in a function
+    ╭─[ src/shelf.una:10:28 ]
+    │
+ 10 │ pub const bulk_from: Int = min(max_units, 10)
+    │                            ─────────┬────────
+    │                                     ╰────────── a call is not a constant expression; a constant's value is computed at check time, so compute this in a function
+    │
+    │ Note: run `una explain U2041` for an explanation
+────╯

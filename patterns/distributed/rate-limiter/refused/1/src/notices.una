@@ -1,5 +1,8 @@
 module notices
 
+import std.limit (Limit, limiter)
+import std.time (millisecond)
+
 --- What the bucket holds: from none to a burst of 3.
 pub kind Tokens = Int where it >= 0 and it <= 3
 
@@ -72,6 +75,32 @@ pub handler printing() for Api
 pub handler quiet() for Api
   op notify(customer) = unit
 
+--- The same service, for a sender that the runtime's limiter holds back. Whether a call goes
+--- out depends on timing, which is `internal` data, so the operation accepts `internal`.
+pub capability Notifier
+  op notify(customer: Text) -> Unit
+    accepts internal
+
+--- A stand-in for the service that does nothing.
+pub handler silent() for Notifier
+  op notify(customer) = unit
+
+--- Sends each notice once `@limit` gives a token, and gives how many went out. A notice that
+--- finds the limiter's queue full is held back. The count depends on timing, so it is `internal`.
+pub send_limited(notices: List[Notice]) -> internal Int
+  uses @notifier: Notifier[notify]
+  uses @limit: Limit[acquire]
+=
+  var sent: internal Int = 0
+  for notice in notices
+    const turn = attempt @limit.acquire()
+    when turn
+      is Ok(value) ->
+        @notifier.notify(notice.customer)
+        sent = sent + 1
+      is Err(reason) -> unit
+  sent
+
 --- Sends the morning's notices, and says how many went out.
 pub main() -> Unit
   uses @console: Console[print]
@@ -90,3 +119,15 @@ test "notices 500 ms apart all pass"
       Notice(customer: "c", at: 1000), Notice(customer: "d", at: 1500)
     ])
   expect result == 4
+
+test "with a queue, the limiter makes every notice wait its turn"
+  given @notifier = silent()
+  given @limit = limiter(at_most: 3, per: 1500 * millisecond, waiting: 10)
+  do send_limited(morning())
+  expect result == 7
+
+test "with no queue, a notice that finds no token is held back"
+  given @notifier = silent()
+  given @limit = limiter(at_most: 3, per: 1500 * millisecond, waiting: 0)
+  do send_limited(morning())
+  expect result == 3

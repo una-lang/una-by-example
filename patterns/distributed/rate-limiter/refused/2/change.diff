@@ -1,6 +1,6 @@
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -19,7 +19,7 @@
+@@ -22,7 +22,7 @@
    ensures result.tokens >= bucket.tokens
  =
    const earned = (now - bucket.counted) / 500

@@ -1,14 +1,14 @@
 --- a/src/sorting.una
 +++ b/src/sorting.una
-@@ -19,10 +19,7 @@
-   ensures result.len == a.len + b.len
+@@ -20,10 +20,7 @@
+   ensures result.len == xs.len + ys.len
  =
-   when a.at(index: i)
+   when xs.at(index: at_x)
 -    is None ->
--      when b.at(index: j)
+-      when ys.at(index: at_y)
 -        is None -> acc
--        is Some(y) -> merge(a, b, i, j: j + 1, acc: acc.append(item: y))
+-        is Some(next_y) -> merge(xs, ys, at_x, at_y: at_y + 1, acc: acc.append(item: next_y))
 +    is None -> acc
-     is Some(x) ->
-       when b.at(index: j)
-         is None -> merge(a, b, i: i + 1, j, acc: acc.append(item: x))
+     is Some(next_x) ->
+       when ys.at(index: at_y)
+         is None -> merge(xs, ys, at_x: at_x + 1, at_y, acc: acc.append(item: next_x))

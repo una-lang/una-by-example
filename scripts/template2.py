@@ -469,15 +469,46 @@ def declarations(text):
     return out
 
 
+HEADER = ":header"
+FUNCTION_LINE = re.compile(r"^(?:pub\s+)?(?:trusted\s+)?[A-Za-z_][A-Za-z0-9_]*\s*[\[(]")
+CONTRACT_LINE = re.compile(r"^(?:pub\s+)?(?:kind|capability)\b")
+
+
+def header_end(lines, name, span):
+    """The last line index of the header of the declaration `name` at `span` in `lines`: its
+    doc comment, signature and clauses (`requires`, `ensures`, `uses`, `fails`, `diverges`,
+    `derived from`), up to the `=` at column 0 that opens a long-form function's body. A kind
+    or a capability has no body: its fields, variants or operations are its contract, so its
+    header is the whole declaration. Returns (index, None) or (None, why)."""
+    first, last = span
+    start = first
+    while lines[start].startswith("---"):
+        start += 1
+    if CONTRACT_LINE.match(lines[start]):
+        return last, None
+    if not FUNCTION_LINE.match(lines[start]):
+        return None, f"`{HEADER}` takes a function, a kind or a capability, and `{name}` is none; include `#{name}` whole"
+    for n in range(start + 1, last + 1):
+        if lines[n].rstrip() == "=":
+            end = n - 1
+            while end > start and not lines[end].strip():
+                end -= 1
+            return end, None
+    return None, f"`{name}` has its body on its header's line, with no `=` line of its own; include `#{name}` whole"
+
+
 def select(text, selector, several=True):
-    """The part of `text` that `selector` names: `name`, `first..last`, `L3-L9`, or with
-    `several`, ascending and disjoint lists such as `L1,L8-L9`. Returns (text, None) or
-    (None, why)."""
+    """The part of `text` that `selector` names: `name`, `first..last`, either followed by
+    `:header` to stop before the last declaration's body, `L3-L9`, or with `several`,
+    ascending and disjoint lists such as `L1,L8-L9`. Returns (text, None) or (None, why)."""
     lines = text.split("\n")
     if lines and lines[-1] == "":
         lines.pop()
+    heading = selector.endswith(HEADER)
+    if heading:
+        selector = selector[:-len(HEADER)]
     parts = selector.split(",")
-    if all(LINES.match(p) for p in parts):
+    if not heading and all(LINES.match(p) for p in parts):
         if len(parts) > 1 and not several:
             return None, "several line ranges are allowed only on an expected/ file"
         picked = []
@@ -498,6 +529,8 @@ def select(text, selector, several=True):
     spans = []
     for name in (first_name, last_name) if sep else (first_name,):
         if not NAME.match(name):
+            if heading:
+                return None, f"`#{selector}{HEADER}` names no declaration; write `#name{HEADER}` or `#first..last{HEADER}`"
             return None, f"`#{selector}` is neither a declaration's name nor lines such as `#L3-L9`"
         if name not in found:
             return None, f"no top-level declaration `{name}`"
@@ -507,6 +540,10 @@ def select(text, selector, several=True):
     first, last = spans[0][0], spans[-1][1]
     if last < first:
         return None, f"`{last_name}` comes before `{first_name}`"
+    if heading:
+        last, why = header_end(lines, last_name or first_name, spans[-1])
+        if last is None:
+            return None, why
     return "\n".join(lines[first:last + 1]) + "\n", None
 
 
@@ -522,6 +559,15 @@ class Package:
         self.runs = False
         self.tested = None
         self.copies = 0
+        # A served entry of patterns/ (scripts/served.py): its program and the overlays over it.
+        self.served = False
+        # A driven entry of patterns/ (check.ITA_DRIVE_LINE): its program and the overlays over it.
+        self.driven = False
+        # The package grants `http` (check.http_granted): it is checked and tested, never run.
+        self.networked = False
+        # Files this package may hold and show beyond PACKAGE_FILE and INCLUDABLE: served.FILES
+        # for the program of a served entry, nothing anywhere else.
+        self.extra = ()
 
     @property
     def overlay(self):
@@ -614,7 +660,7 @@ def package_rules(found, where, failures, home="chapter"):
         if os.path.islink(package.directory):
             continue
         for relative in package.files():
-            if not PACKAGE_FILE.match(relative):
+            if not PACKAGE_FILE.match(relative) and relative not in package.extra:
                 failures.add(f"{here}/{relative}", "not a file a package holds: una.toml, verification.lock, src/**/*.una, base.txt in an overlay, "
                              "ita.una, ita.lock and deps/<name>/ita.una and src/**/*.una from edition 0.4, "
                              "and expected/output.txt, diagnostics.txt, rendered.txt and commands/<name>.txt")
@@ -696,7 +742,7 @@ def tested(una_path, package, scratch):
     target = package.outcome_of()
     if target.tested is None:
         copy = fresh(target, scratch)
-        if not base.manifest(copy, target.ref, base.Failures()):
+        if not base.manifest(copy, target.ref, base.Failures(), served=target.served, driven=target.driven):
             target.tested = -1
         else:
             target.tested = una(una_path, ["test", "."], copy).returncode
@@ -716,14 +762,28 @@ def check_packages(una_path, packages, where, failures, scratch):
         if not os.path.isdir(expected):
             continue
         before = len(failures.items)
-        codes |= base.outcome(una_path, fresh(package, scratch), expected, here, failures)
-        count += base.commands(una_path, None, expected, here, failures, fresh=lambda: fresh(package, scratch))
+        skip = ()
+        if package.served and not package.overlay:
+            # A served program: `una build .` and its client run stand for `una run .`.
+            import served
+
+            codes |= served.outcome(una_path, fresh(package, scratch), package.directory, expected, here, failures)
+            skip, count = (served.BUILD,), count + 1
+        else:
+            copy = fresh(package, scratch)
+            package.networked = base.http_granted(copy)
+            codes |= base.outcome(una_path, copy, expected, here, failures, served=package.served, driven=package.driven)
+        count += base.commands(una_path, None, expected, here, failures, fresh=lambda: fresh(package, scratch),
+                               served=package.served, skip=skip, driven=package.driven)
         package.runs = os.path.isfile(os.path.join(expected, "output.txt"))
-        package.clean = package.runs and len(failures.items) == before
+        # A package with an `http` grant and an empty diagnostics.txt checks clean and is never run.
+        quiet = package.networked and os.path.isfile(os.path.join(expected, "diagnostics.txt")) \
+            and not base.read(os.path.join(expected, "diagnostics.txt")).strip()
+        package.clean = (package.runs or (package.served and not package.overlay) or quiet) and len(failures.items) == before
         shown = os.path.join(expected, "rendered.txt")
         if os.path.isfile(shown):
             copy = fresh(package, scratch)
-            printed = rendered(una_path, copy) if base.manifest(copy, here, base.Failures()) else ""
+            printed = rendered(una_path, copy) if base.manifest(copy, here, base.Failures(), served=package.served, driven=package.driven) else ""
             if printed != base.read(shown):
                 failures.add(f"{here}/expected/rendered.txt", "is not what `una --color never check .` prints on stderr (normalized):\n" + printed)
     for ref, package in packages.items():
@@ -806,7 +866,7 @@ def resolve(block, packages, chapter_dir):
     package, relative = package_of(packages, path)
     if package is None:
         return None, relative
-    if not INCLUDABLE.match(relative):
+    if not INCLUDABLE.match(relative) and relative not in package.extra:
         return None, f"{path}: a block shows una.toml, src/**/*.una or an expected/ file, or from edition 0.4 ita.una, ita.lock or deps/<name>/ita.una and src/**/*.una, not {relative}"
     file = package.file(relative)
     if file is None:

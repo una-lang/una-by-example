@@ -6,7 +6,7 @@ pub kind Zone = Local | National | Abroad
 --- A parcel ready to ship. `order` is the number on the customer's receipt.
 pub kind Parcel
   order: Text
-  grams: Int
+  grams: Nat
   zone: Zone
 
 --- An amount of money in cents. It is never negative.
@@ -46,7 +46,7 @@ zone_cents(zone: Zone) -> Int
     is National -> 450
     is Abroad -> 1200
 
-weight_cents(grams: Int) -> Int
+weight_cents(grams: Nat) -> Int
 =
   when grams
     in 0..500 -> 0

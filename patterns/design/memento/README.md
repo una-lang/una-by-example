@@ -41,7 +41,7 @@ The usual form copies the originator's fields into a separate memento object hid
 
 The state of the document is a value of a record, `Draft`. In Una a value never changes: a function that "changes" a draft answers a new one, and every other holder of the old one still has it as it was. So the snapshot needs no copy and no protection. It is the draft itself.
 
-The history is a `Queue` from `std.collections`, open at both ends: new drafts go in at the back, undo takes from the back, and the oldest leaves from the front. Its bound is a [refined kind](/learn/contracts/), so it is a type, and every function that answers a `History` must prove it holds:
+The history is a `Queue` from [`std.collections`](/learn/collections/#s10-6), open at both ends: new drafts go in at the back, undo takes from the back, and the oldest leaves from the front. Its bound is a [refined kind](/learn/contracts/), so it is a type, and every function that answers a `History` must prove it holds:
 
 ```una include="program/src/editor.una#depth..Editor"
 --- Drafts kept for undo, and for redo, at most.
@@ -194,20 +194,20 @@ pub replay(actions: List[Action]) -> Editor = actions.fold(initial: opened(),
 )
 
 test "undo gives back the draft before the change"
-  do replay([Make(Typed(words: "a")), Make(Typed(words: "b")), Undo]).draft
-  expect result == Draft(text: "a", revision: 1)
+  do replay([Make(Typed(words: "Dear")), Make(Typed(words: " team")), Undo]).draft
+  expect result == Draft(text: "Dear", revision: 1)
 
 test "redo gives back the draft that undo left"
-  do replay([Make(Typed(words: "a")), Make(Typed(words: "b")), Undo, Redo]).draft
-  expect result == Draft(text: "ab", revision: 2)
+  do replay([Make(Typed(words: "Dear")), Make(Typed(words: " team")), Undo, Redo]).draft
+  expect result == Draft(text: "Dear team", revision: 2)
 
 test "a change after an undo leaves nothing to redo"
-  do replay([Make(Typed(words: "a")), Undo, Make(Typed(words: "c"))]).future.len
+  do replay([Make(Typed(words: "Dear")), Undo, Make(Typed(words: ","))]).future.len
   expect result == 0
 
 test "the history keeps only the newest drafts"
-  do replay([Make(Typed(words: "a")), Make(Typed(words: "b")), Make(Typed(words: "c")),
-      Make(Typed(words: "d")), Make(Typed(words: "e"))
+  do replay([Make(Typed(words: "Dear")), Make(Typed(words: " team")), Make(Typed(words: ",")),
+      Make(Typed(words: " hello")), Make(Typed(words: "."))
     ]).past.len
   expect result == 3
 

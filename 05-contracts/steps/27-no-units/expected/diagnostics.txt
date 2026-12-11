@@ -1,0 +1,2 @@
+error U5001 at src/shelf.una:7:39: refinement `0 in 1..1000` is refuted
+error U5001 at src/shelf.una:33:61: refinement `1 in 1..0` is refuted

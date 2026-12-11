@@ -1,0 +1,107 @@
+module crawler
+
+import std.collections (BitSet, empty_bit_set)
+
+--- The number of bits of the filter, m. It is prime, so every stride below is coprime with it.
+pub const filter_bits: Int = 9587
+
+--- The number of strides: 1 up to m - 1.
+pub const strides: Int = filter_bits - 1
+
+--- The number of bits per address, k.
+pub const hashes: Int = 7
+
+--- A filter: a bit set of exactly m bits.
+pub kind Filter = BitSet where it.size == filter_bits
+
+--- FNV-1a, 64 bits, over the UTF-8 bytes of `address`.
+pub fnv1a(address: Text) -> U64
+=
+  var hash: U64 = 14695981039346656037
+  for byte in address.bytes()
+    hash = hash.bit_xor(mask: byte.to_u64()).wrapping_mul(by: 1099511628211)
+  hash
+
+--- The distance between two consecutive bits of one address, from the low half of its hash.
+pub stride(h2: Int) -> Int
+  ensures 1 <= result and result < filter_bits
+=
+  h2 mod strides
+
+--- The `i`-th bit of an address: h1 + i * stride, modulo m.
+pub position(h1: Int, step: Int, i: Int) -> Int
+  requires h1 >= 0 and step >= 1 and i >= 0
+  ensures 0 <= result and result < filter_bits
+=
+  (h1 + i * step) mod filter_bits
+
+--- Sets the k bits of `address` in `seen`.
+pub remember(edit seen: Filter, address: Text) -> Unit
+=
+  const hash = fnv1a(address)
+  const h1 = hash.shift_right(by: 32).to_int()
+  const step = stride(hash.bit_and(mask: 4294967295).to_int())
+  for i in 0..<hashes
+    edit seen.add(item: position(h1, step, i))
+
+--- `false` when `address` was certainly never remembered, `true` when it may have been.
+pub maybe_seen(seen: Filter, address: Text) -> Bool
+=
+  const hash = fnv1a(address)
+  const h1 = hash.shift_right(by: 32).to_int()
+  const step = stride(hash.bit_and(mask: 4294967295).to_int())
+  var every = true
+  for i in 0..<hashes
+    every = every and seen.has(item: position(h1, step, i))
+  every
+
+--- A filter that has remembered every address of `addresses`.
+pub remembered(addresses: List[Text]) -> Filter
+=
+  var seen: Filter = empty_bit_set(size: filter_bits)
+  for address in addresses
+    remember(edit seen, address)
+  seen
+
+--- The address of a page of the shop's catalog.
+pub page(number: Int) -> Text = "https://shop.example/catalog/item/{number}"
+
+--- The addresses of the pages numbered `low` up to `high`, `high` left out.
+pub pages(low: Int, high: Int) -> List[Text]
+=
+  var addresses: List[Text] = []
+  for number in low..<high
+    addresses = addresses.append(item: page(number))
+  addresses
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const fetched = pages(low: 0, high: 1000)
+  const seen = remembered(fetched)
+  const missed = fetched.filter(keep: fn(address) -> not maybe_seen(seen, address)).len
+  const fresh = pages(low: 1000, high: 11000)
+  const false_hits = fresh.filter(keep: fn(address) -> maybe_seen(seen, address)).len
+  @console.print("bits set: {seen.len} of {seen.size}")
+  @console.print("false negatives: {missed} of {fetched.len}")
+  @console.print("false positives: {false_hits} of {fresh.len}")
+
+test "FNV-1a of \"a\" is the published value"
+  do fnv1a("a")
+  expect result == 12638187200555641996
+
+test "the bits of an address step by its stride"
+  do position(h1: 9580, step: 3, i: 4)
+  expect result == 5
+
+test "an empty filter has seen nothing"
+  do maybe_seen(empty_bit_set(size: filter_bits), address: page(1))
+  expect result == false
+
+test "a remembered address is maybe seen"
+  do maybe_seen(remembered([page(1), page(2)]), address: page(2))
+  expect result == true
+
+test "one address sets k different bits"
+  do remembered([page(7)]).len
+  expect result == hashes

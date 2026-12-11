@@ -1,0 +1,11 @@
+--- a/src/takings.una
++++ b/src/takings.una
+@@ -22,7 +22,7 @@
+ part(sums: List[Int of Cent], place: Int) -> Int of Cent
+   requires 1 <= place and place <= sums.len
+ =
+-  when sums.at(index: place - 1)
++  when sums.at(index: place)
+     is Some(amount) -> amount
+     is None -> outside(place)
+ 

@@ -1,0 +1,18 @@
+--- a/src/limits.una
++++ b/src/limits.una
+@@ -139,13 +139,13 @@
+     true
+   else
+     const txn = next_txn(applied, edit last)
++    commits = commits.with(item: txn)
++    apply_all(txn, legs: transfer.legs, commits, applied, edit limits)
+     const sealed = write_ahead(txn, transfer, edit log)
+     if not sealed
+       false
+     else
+-      commits = commits.with(item: txn)
+       requests = requests.with(item: transfer.request)
+-      apply_all(txn, legs: transfer.legs, commits, applied, edit limits)
+       mark(txn, edit applied)
+       true
+ 

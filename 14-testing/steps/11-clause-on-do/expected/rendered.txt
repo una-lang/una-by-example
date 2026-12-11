@@ -1,7 +1,7 @@
 [U0101] Error: unexpected indentation, expected `expect`
-    ╭─[ src/coupons.una:48:1 ]
+    ╭─[ src/coupons.una:57:1 ]
     │
- 48 │     if error use 0
+ 57 │     if error use 0
     │ ──┬─
     │   ╰─── unexpected indentation, expected `expect`
     │

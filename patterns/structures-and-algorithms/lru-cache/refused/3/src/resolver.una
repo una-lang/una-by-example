@@ -1,0 +1,360 @@
+module resolver
+
+import std.collections (HashMap, empty_hash_map)
+
+--- A record of the authoritative zone: a host name and its address.
+pub kind Record
+  name: Text
+  address: Text
+
+--- How a query was answered: from the cache, from upstream (with the name it pushed out of a full
+--- cache, if any), or not at all, for a name upstream does not know.
+pub kind Answer = Hit(address: Text) | Fetched(address: Text, evicted: Option[Text]) | NoSuchHost
+
+--- One query and its answer.
+pub kind Reply
+  name: Text
+  answer: Answer
+
+--- What a run of queries leaves: the replies, and the cached names from the most recently used to
+--- the least.
+pub kind Day
+  replies: List[Reply]
+  cached: List[Text]
+
+--- How a cache's parts can be found to disagree, which no code of this module makes them do:
+--- they do not fit together, a link reads as no slot, the map gives `name` a slot outside the
+--- lists, or the least recently used `slot` holds no cached name.
+pub kind CacheError = Misfit | BadLink(slot: Int) | StraySlot(name: Text) | LostName(slot: Int)
+
+--- One write of a link: `item` goes to position `index`.
+kind Write
+  index: Int
+  item: Int
+
+--- Whether `slot` is one of the `count` slots of the cache's lists, the anchor at 0 included.
+predicate reflect is_slot(slot: Int, count: Int) -> Bool = 0 <= slot and slot < count
+
+--- Whether the parts of a cache fit together: one slot for each cached name and one for the
+--- anchor, four lists of that length, and at most `capacity` names.
+predicate reflect fits(slot_of: HashMap[Text, Int], names: List[Text], addresses: List[Text],
+  next: List[Int], prev: List[Int], capacity: Int
+) -> Bool = names.len == slot_of.len + 1 and addresses.len == names.len and next.len == names.len and prev.len == names.len and slot_of.len <= capacity
+
+--- The slot that `links` holds at `slot`. It fails when what it holds is not a slot.
+link(links: List[Int], slot: Int) -> Int
+  requires is_slot(slot, count: links.len)
+  ensures is_slot(result, count: links.len)
+  fails CacheError
+=
+  when links.at(index: slot)
+    is Some(found) ->
+      if is_slot(found, count: links.len)
+        found
+      else
+        fail BadLink(slot)
+    is None -> outside(slot)
+
+--- A slot outside the lists, which `link` never reads: no call can meet `requires false`.
+outside(slot: Int) -> Int
+  requires false
+=
+  slot
+
+--- Makes three writes to `links`, in order, one per turn of the loop.
+write_all(edit links: List[Int], one: Write, two: Write, three: Write) -> Unit
+  requires is_slot(one.index, count: links.len)
+  requires is_slot(two.index, count: links.len)
+  requires is_slot(three.index, count: links.len)
+  ensures links.len == old(links).len
+=
+  for turn in 0..<3
+    const write = if turn == 0 then one else if turn == 1 then two else three
+    edit links.set(index: write.index, item: write.item)
+
+--- Takes `slot` out of the ring and puts it back just after the anchor, as the most recently used.
+--- It reads every link it needs before it writes one, so it fails before any write.
+move_to_front(edit next: List[Int], edit prev: List[Int], slot: Int) -> Unit
+  requires is_slot(slot, count: next.len)
+  requires prev.len == next.len
+  ensures next.len == old(next).len
+  ensures prev.len == old(prev).len
+  fails CacheError
+=
+  const before = link(prev, slot)
+    if error pass
+  const after = link(next, slot)
+    if error pass
+  const head = link(next, slot: 0)
+    if error pass
+  const first = if before == 0 then after else head
+  write_all(edit next, one: Write(index: before, item: after), two: Write(index: slot, item: first),
+    three: Write(index: 0, item: slot)
+  )
+  write_all(edit prev, one: Write(index: after, item: before), two: Write(index: slot, item: 0),
+    three: Write(index: first, item: slot)
+  )
+
+--- The address cached for `name`, which becomes the most recently used; `None` when the cache
+--- does not hold `name`.
+pub get(edit next: List[Int], edit prev: List[Int], slot_of: HashMap[Text, Int],
+  addresses: List[Text], name: Text
+) -> Option[Text]
+  requires prev.len == next.len
+  requires addresses.len == next.len
+  ensures next.len == old(next).len
+  ensures prev.len == old(prev).len
+  ensures (result is None) == (not slot_of.has(key: name))
+  fails CacheError
+=
+  when slot_of.get(key: name)
+    is Some(slot) ->
+      if slot > 0 and is_slot(slot, count: next.len)
+        move_to_front(edit next, edit prev, slot)
+          if error pass
+        addresses.at(index: slot)
+      else
+        fail StraySlot(name)
+    is None -> None
+
+--- Caches `address` for `name` as the most recently used. When the cache is full and `name` is
+--- new, the least recently used name gives up its slot, and `put` answers that name.
+pub put(edit slot_of: HashMap[Text, Int], edit names: List[Text], edit addresses: List[Text],
+  edit next: List[Int], edit prev: List[Int], capacity: Int, name: Text, address: Text
+) -> Option[Text]
+  requires capacity >= 1
+  requires fits(slot_of, names, addresses, next, prev, capacity)
+  ensures fits(slot_of, names, addresses, next, prev, capacity)
+  ensures slot_of.has(key: name)
+  ensures old(slot_of).has(key: name) implies slot_of.len == old(slot_of).len
+  fails CacheError
+=
+  when slot_of.get(key: name)
+    is Some(slot) ->
+      if slot > 0 and is_slot(slot, count: names.len)
+        move_to_front(edit next, edit prev, slot)
+          if error pass
+        edit addresses.set(index: slot, item: address)
+        None
+      else
+        fail StraySlot(name)
+    is None ->
+      if slot_of.len < capacity
+        const slot = names.len
+        const first = link(next, slot)
+          if error pass
+        names = names.append(item: name)
+        addresses = addresses.append(item: address)
+        next = next.append(item: first)
+        prev = prev.append(item: 0)
+        edit next.set(index: 0, item: slot)
+        edit prev.set(index: first, item: slot)
+        edit slot_of.set(key: name, value: slot)
+        None
+      else
+        const last = link(prev, slot: 0)
+          if error pass
+        const old_name = names.at(index: last).or_else(default: "")
+        if last > 0 and slot_of.has(key: old_name)
+          move_to_front(edit next, edit prev, slot: last)
+            if error pass
+          edit slot_of.remove(key: old_name)
+          edit slot_of.set(key: name, value: last)
+          edit names.set(index: last, item: name)
+          edit addresses.set(index: last, item: address)
+          Some(old_name)
+        else
+          fail LostName(slot: last)
+
+--- The address the authoritative zone gives `name`: the slow store the cache stands in front of.
+upstream(zone: List[Record], name: Text) -> Option[Text]
+=
+  var found: Option[Text] = None
+  for record in zone
+    if record.name == name
+      found = Some(record.address)
+  found
+
+--- The answer for a cached name that `get` does not find, which its `ensures` rules out: no call
+--- can meet `requires false`.
+missing(name: Text) -> Answer
+  requires false
+=
+  NoSuchHost
+
+--- Answers `name` from the cache, or else from `zone`, caching what `zone` answers.
+resolve(edit slot_of: HashMap[Text, Int], edit names: List[Text], edit addresses: List[Text],
+  edit next: List[Int], edit prev: List[Int], zone: List[Record], capacity: Int, name: Text
+) -> Answer
+  requires capacity >= 1
+  requires fits(slot_of, names, addresses, next, prev, capacity)
+  ensures fits(slot_of, names, addresses, next, prev, capacity)
+  fails CacheError
+=
+  if slot_of.has(key: name)
+    const cached = get(edit next, edit prev, slot_of, addresses, name)
+      if error pass
+    when cached
+      is Some(address) -> Hit(address)
+      is None -> missing(name)
+  else
+    when upstream(zone, name)
+      is Some(address) ->
+        const evicted = put(edit slot_of, edit names, edit addresses, edit next, edit prev,
+          capacity, name, address
+        )
+          if error pass
+        Fetched(address, evicted)
+      is None -> NoSuchHost
+
+--- The cached records, from the most recently used to the least: the ring read from the anchor.
+listing(names: List[Text], addresses: List[Text], next: List[Int]) -> List[Record]
+  fails CacheError
+=
+  var listed: List[Record] = []
+  var here = 0
+  for step in 1..<next.len
+    if not is_slot(here, count: next.len)
+      fail BadLink(slot: here)
+    here = link(next, slot: here)
+      if error pass
+    const name = names.at(index: here).or_else(default: "")
+    const address = addresses.at(index: here).or_else(default: "")
+    listed = listed.append(item: Record(name, address))
+  listed
+
+--- Answers each query in turn through a cache of `capacity` names in front of `zone`.
+pub serve(zone: List[Record], capacity: Int, queries: List[Text]) -> Day
+  requires capacity >= 1
+  fails CacheError
+=
+  var slot_of: HashMap[Text, Int] = empty_hash_map()
+  var names: List[Text] = [""]
+  var addresses: List[Text] = [""]
+  var next: List[Int] = [0]
+  var prev: List[Int] = [0]
+  var replies: List[Reply] = []
+  for name in queries
+    if not fits(slot_of, names, addresses, next, prev, capacity)
+      fail Misfit
+    const answer = resolve(edit slot_of, edit names, edit addresses, edit next, edit prev, zone,
+      capacity, name
+    )
+      if error pass
+    replies = replies.append(item: Reply(name, answer))
+  const held = listing(names, addresses, next)
+    if error pass
+  Day(replies, cached: held.map(each: fn(record) -> record.name))
+
+--- What a run of puts leaves: the names evicted, in order, and the cached records from the most
+--- recently used to the least.
+pub kind Kept
+  evicted: List[Text]
+  records: List[Record]
+
+--- Puts each record of `records` in turn into a cache of `capacity` names.
+pub store(capacity: Int, records: List[Record]) -> Kept
+  requires capacity >= 1
+  fails CacheError
+=
+  var slot_of: HashMap[Text, Int] = empty_hash_map()
+  var names: List[Text] = [""]
+  var addresses: List[Text] = [""]
+  var next: List[Int] = [0]
+  var prev: List[Int] = [0]
+  var evicted: List[Text] = []
+  for record in records
+    if not fits(slot_of, names, addresses, next, prev, capacity)
+      fail Misfit
+    const gone = put(edit slot_of, edit names, edit addresses, edit next, edit prev, capacity,
+      name: record.name, address: record.address
+    )
+      if error pass
+    when gone
+      is Some(name) ->
+        evicted = evicted.append(item: name)
+      is None -> unit
+  const held = listing(names, addresses, next)
+    if error pass
+  Kept(evicted, records: held)
+
+--- One line of the resolver's log.
+describe(reply: Reply) -> Text
+=
+  when reply.answer
+    is Hit(address) -> "{reply.name}: cached {address}"
+    is Fetched(address, evicted) ->
+      when evicted
+        is Some(gone) -> "{reply.name}: fetched {address}, evicts {gone}"
+        is None -> "{reply.name}: fetched {address}"
+    is NoSuchHost -> "{reply.name}: no such host"
+
+--- The authoritative zone in `main`.
+const zone: List[Record] = [Record(name: "api.example.com", address: "192.0.2.10"),
+  Record(name: "docs.example.com", address: "192.0.2.24"),
+  Record(name: "mail.example.org", address: "198.51.100.7"),
+  Record(name: "cdn.example.net", address: "203.0.113.5"),
+  Record(name: "status.example.com", address: "192.0.2.80")
+]
+
+--- The queries of `main`, in the order they arrive.
+const queries: List[Text] = ["api.example.com", "mail.example.org", "api.example.com",
+  "cdn.example.net", "docs.example.com", "api.example.com", "nowhere.example", "mail.example.org",
+  "docs.example.com"
+]
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const outcome = attempt serve(zone, capacity: 3, queries)
+  when outcome
+    is Ok(day) ->
+      for reply in day.replies
+        @console.print(describe(reply))
+      const held = day.cached.join(separator: ", ")
+      @console.print("cached, most recent first: {held}")
+    is Err(problem) -> @console.print("the cache broke: {problem}")
+
+test "the day ends with the three names used last, most recent first"
+  do serve(zone, capacity: 3, queries)
+  expect result.cached == ["docs.example.com", "mail.example.org", "api.example.com"]
+
+test "a name used again is saved from eviction, and the one left alone goes"
+  do serve(zone, capacity: 2,
+    queries: ["api.example.com", "mail.example.org", "api.example.com", "cdn.example.net"]
+  )
+  expect result.cached == ["cdn.example.net", "api.example.com"]
+  expect result.replies.map(each: fn(reply) -> reply.answer).at(index: 3) == Some(Fetched(address: "203.0.113.5",
+      evicted: Some("mail.example.org")
+    ))
+
+test "a cache of one name evicts it at every new name"
+  do serve(zone, capacity: 1, queries: ["api.example.com", "mail.example.org", "mail.example.org"])
+  expect result.replies.map(each: fn(reply) -> reply.answer) == [Fetched(address: "192.0.2.10",
+      evicted: None
+    ), Fetched(address: "198.51.100.7", evicted: Some("api.example.com")),
+    Hit(address: "198.51.100.7")
+  ]
+  expect result.cached == ["mail.example.org"]
+
+test "a name upstream does not know is answered and not cached"
+  do serve(zone, capacity: 2, queries: ["nowhere.example", "nowhere.example"])
+  expect result.replies.map(each: fn(reply) -> reply.answer) == [NoSuchHost, NoSuchHost]
+  expect result.cached == []
+
+test "a put of a cached name replaces its address and moves it first, without growing the cache"
+  do store(2,
+    records: [Record(name: "api.example.com", address: "192.0.2.10"),
+      Record(name: "docs.example.com", address: "192.0.2.24"),
+      Record(name: "api.example.com", address: "192.0.2.11")
+    ]
+  )
+  expect result.records == [Record(name: "api.example.com", address: "192.0.2.11"),
+    Record(name: "docs.example.com", address: "192.0.2.24")
+  ]
+
+test "a name asked twice in a row stays first, and the other stays cached"
+  do serve(zone, capacity: 2,
+    queries: ["api.example.com", "mail.example.org", "api.example.com", "api.example.com"]
+  )
+  expect result.cached == ["api.example.com", "mail.example.org"]

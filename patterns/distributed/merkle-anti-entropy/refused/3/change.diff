@@ -1,0 +1,11 @@
+--- a/src/catalogue.una
++++ b/src/catalogue.una
+@@ -91,7 +91,7 @@
+ --- The hash at node `node` of the tree.
+ pub part(tree: Tree, node: NodeIndex) -> Digest
+ =
+-  when tree.at(index: node)
++  when tree.at(index: node + 1)
+     is Some(found) -> found
+     is None -> outside(node)
+ 

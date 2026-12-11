@@ -1,6 +1,6 @@
 --- a/src/storage.una
 +++ b/src/storage.una
-@@ -34,6 +34,13 @@
+@@ -43,6 +43,13 @@
        0
      else
        @store.save(name, body)
@@ -13,4 +13,4 @@
 +    kept + 1
  
  --- The store, with a log in front of it.
- pub archive_logged(month: Text) -> Int
+ pub archive_logged(sales: Sales) -> Int

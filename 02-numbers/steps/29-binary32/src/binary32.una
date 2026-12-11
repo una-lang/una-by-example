@@ -1,0 +1,11 @@
+module binary32
+
+--- Prints what an `F32` keeps of a few values, beside an `F64`.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const tenth: F32 = 0.1
+  @console.print("0.1 as an F32: {tenth}, held exactly as {tenth.to_f64()}")
+  @console.print("16777217 as an F32: {16_777_217.to_f32()}, and as an F64: {16_777_217.to_f64()}")
+  const grams: F32 = 16_777_216.0
+  @console.print("one gram more: {grams + 1.0}")

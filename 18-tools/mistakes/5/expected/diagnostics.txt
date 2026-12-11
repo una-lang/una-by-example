@@ -1,1 +1,1 @@
-error U3001 at src/pricetags.una:64:18: `tag` needs `@catalog: Catalog[product]`, which is not in scope here
+error U3001 at src/pricetags.una:71:18: `tag` needs `@catalog: Catalog[product]`, which is not in scope here

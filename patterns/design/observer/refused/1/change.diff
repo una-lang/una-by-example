@@ -1,6 +1,6 @@
 --- a/src/stock.una
 +++ b/src/stock.una
-@@ -45,6 +45,13 @@
+@@ -51,6 +51,13 @@
      is Sold(item, left) -> "{item} x{left}"
      is Low(item) -> "{item} low"
  

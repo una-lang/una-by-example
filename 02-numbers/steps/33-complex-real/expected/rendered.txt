@@ -1,0 +1,12 @@
+[U2001] Error: an operand of `*` must be `Complex[F64]`, found `F64`
+    ╭─[ src/floor.una:13:72 ]
+    │
+ 13 │ pub drawn(spot: Complex[F64], per_meter: F64) -> Complex[F64] = spot * per_meter
+    │                                                                        ────┬────
+    │                                                                            ╰────── an operand of `*` must be `Complex[F64]`, found `F64`
+    │
+    │ Help: repair 1: scale the complex value by the real one with `scale(by:)`; edit src/floor.una:13:65..13:81 to "(spot).scale(by: per_meter)"
+    │
+    │ Note: run `una explain U2001` for an explanation
+────╯
+1 of 1 diagnostics have an edit that `una fix` applies (`una fix --dry-run` lists them)

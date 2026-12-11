@@ -73,13 +73,18 @@ pub pay(total: Cents, credit: Cents) -> Payment
     card: total - credit
   )
 
---- What a refund pays back: what was asked, which may not be more than what was paid.
-pub refund(paid: Cents, asked: Cents) -> Cents
-  requires asked <= paid
-  ensures result <= paid
+--- How a refund is paid back: to the card first, up to what the card paid, and the rest as
+--- store credit. The refund may not be more than what was paid in all.
+pub refund(payment: Payment, asked: Cents) -> Payment
+  requires asked <= payment.credit + payment.card
+  ensures result.credit + result.card == asked
+  ensures result.card <= payment.card and result.credit <= payment.credit
   derived from BILLING_2
 =
-  asked
+  if asked <= payment.card
+    Payment(credit: 0, card: asked)
+  else
+    Payment(credit: asked - payment.card, card: payment.card)
 
 --- What shipping costs for an invoice of `total` cents: 4.95, and nothing from 50.00.
 pub shipping(total: Cents) -> Cents
@@ -97,14 +102,15 @@ pub money(cents: Cents) -> Text
 --- One line of the invoice as it is printed.
 pub line_text(line: Line) -> Text = "{line.quantity} x {line.sku} at {money(line.unit_cents)}: {money(line_total(line))}"
 
---- One line of the refund report: the refund, or why it is refused.
-pub refund_line(paid: Cents, asked: Cents) -> Text
+--- One line of the refund report: where the refund goes, or why it is refused.
+pub refund_line(payment: Payment, asked: Cents) -> Text
 =
+  const paid = payment.credit + payment.card
   if asked > paid
     "refund {money(asked)}: refused, only {money(paid)} was paid"
   else
-    const back = refund(paid, asked: asked)
-    "refund {money(back)}: paid back"
+    const back = refund(payment, asked: asked)
+    "refund {money(asked)}: {money(back.card)} to the card, {money(back.credit)} as store credit"
 
 --- Prices an invoice of two lines, pays it, and checks two refunds.
 pub main() -> Unit
@@ -120,8 +126,8 @@ pub main() -> Unit
   const payment = pay(total, credit: 5000)
   @console.print("subtotal {money(gross)}, coupon -{money(off)}, total {money(total)}")
   @console.print("store credit {money(payment.credit)}, card {money(payment.card)}")
-  @console.print(refund_line(total, asked: 3980))
-  @console.print(refund_line(total, asked: 20000))
+  @console.print(refund_line(payment, asked: 15000))
+  @console.print(refund_line(payment, asked: 20000))
 
 test "two lines add up"
   do subtotal(Line(sku: "LAMP-01", unit_cents: 1990, quantity: 2),
@@ -146,12 +152,16 @@ test "credit larger than the total leaves nothing for the card"
   do pay(1990, credit: 5000)
   expect result.card == 0
 
-test "a refund within what was paid pays back what was asked"
-  do refund(16992, asked: 3980)
-  expect result == 3980
+test "a refund goes back to the card first"
+  do refund(Payment(credit: 5000, card: 11992), asked: 3980)
+  expect result == Payment(credit: 0, card: 3980)
+
+test "what the card did not pay comes back as store credit"
+  do refund(Payment(credit: 5000, card: 11992), asked: 15000)
+  expect result == Payment(credit: 3008, card: 11992)
 
 test "a refund of more than was paid is refused"
-  do refund_line(16992, asked: 20000)
+  do refund_line(Payment(credit: 5000, card: 11992), asked: 20000)
   expect result == "refund 200.00: refused, only 169.92 was paid"
 
 test "an amount below 10 cents keeps its zero"

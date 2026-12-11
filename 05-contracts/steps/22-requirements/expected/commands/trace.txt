@@ -4,7 +4,7 @@ requirement REFUND_1 (active)
   source policy "Store billing rules"
   owner billing
 refunds.refund
-  requires asked <= paid
+  requires returned <= paid
   ensures result <= paid
   proven   ob-0b48412701fd refinement    result >= 0
   proven   ob-0ac4aeb885fd postcondition result <= paid

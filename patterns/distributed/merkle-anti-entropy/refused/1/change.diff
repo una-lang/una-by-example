@@ -1,0 +1,11 @@
+--- a/src/catalogue.una
++++ b/src/catalogue.una
+@@ -165,7 +165,7 @@
+       const theirs = @peer.hash_at(node)
+       compared = compared + 1
+       if mine != theirs
+-        if node < leaves - 1
++        if node < leaves
+           expand(edit next, node: node, mine: mine, theirs: theirs)
+         else
+           mark(edit wanted, node: node, mine: mine, theirs: theirs)

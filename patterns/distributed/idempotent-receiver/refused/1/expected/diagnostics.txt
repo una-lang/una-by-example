@@ -1,2 +1,2 @@
-error U5001 at src/payments.una:23:5: postcondition of `receive` is refuted
-  counterexample: charge = "Charge#0", charge.cents = 0, charge.key = "Text#0", seen = "List#0", seen.len = 0
+error U5001 at src/payments.una:24:3: `@bank.debit` may run where `not seen.has(item: charge.key)` is not proven
+  counterexample: charge = "Charge#0", charge.cents = 0, charge.key = "Text#0", seen = "HashSet#0", seen.len = 1

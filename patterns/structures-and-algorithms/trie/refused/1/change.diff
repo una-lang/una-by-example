@@ -1,0 +1,11 @@
+--- a/src/catalog.una
++++ b/src/catalog.una
+@@ -142,7 +142,7 @@
+   ensures trie.len >= old(trie).len and trie.len <= old(trie).len + code.len
+ =
+   const letters = code.chars()
+-  const reached = descend(trie, node: 0, letters, position: 0)
++  const reached = descend(trie, node: 1, letters, position: 0)
+   const change = change_for(trie, reached, letters, code, made: trie.len)
+   grow(edit trie, letters, position: reached.position, next: change.next, code,
+     target: change.target, node: change.node

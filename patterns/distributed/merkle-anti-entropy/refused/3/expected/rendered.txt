@@ -1,0 +1,15 @@
+[U5001] Error: precondition `false` of this call is refuted
+     ╭─[ src/catalogue.una:96:16 ]
+     │
+  96 │     is None -> outside(node)
+     │                ──────┬──────
+     │                      ╰──────── precondition `false` of this call is refuted
+     │
+ 101 │   requires false
+     │            ──┬──
+     │              ╰──── requires clause
+     │
+     │ Note 1: obligation ob-1c1e4459d73d (precondition) is refuted: false
+     │
+     │ Note 2: run `una explain U5001` for an explanation
+─────╯

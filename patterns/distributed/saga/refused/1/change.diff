@@ -1,6 +1,6 @@
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -14,6 +14,7 @@
+@@ -16,6 +16,7 @@
    op charge(key: Text, cents: Int) -> Int
      fails StepError
    op refund(receipt: Int) -> Unit

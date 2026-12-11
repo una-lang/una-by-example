@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `add_item` is refuted
+    ╭─[ src/orders.una:54:3 ]
+    │
+ 51 │   ensures result.state.total == order.state.total + price
+    │           ───────────────────────┬───────────────────────
+    │                                  ╰───────────────────────── ensures clause
+    │
+ 54 │   Order(id: order.id, state: Draft(items: order.state.items + 1, total: total))
+    │   ──────────────────────────────────────┬──────────────────────────────────────
+    │                                         ╰──────────────────────────────────────── postcondition of `add_item` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.state.total == order.state.total + price` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-b9a6ef58a96c (postcondition) is refuted: result.state.total == order.state.total + price
+    │
+    │ Note 2: counterexample: order = Order#0, order.id = 1, order.state = S#0, order.state.total = 0, price = 0, result = Order#1, result.state = S#1, result.state.total = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

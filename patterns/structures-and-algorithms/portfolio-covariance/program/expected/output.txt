@@ -1,0 +1,5 @@
+equities: array([1606.875, -288.1875, -576.25]), volatility 40.08584538212959
+bonds: array([-288.1875, 404.625, 218.125]), volatility 20.11529268989144
+gold: array([-576.25, 218.125, 1172.75]), volatility 34.24543765233553
+50/25/25: variance 311.4609375, volatility 17.64825593366098
+50/25/50: the weights add up to 1.25, not 1

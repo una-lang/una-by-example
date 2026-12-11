@@ -1,0 +1,9 @@
+module label
+
+import rates (Grams, postage)
+
+--- Prints the shipping label of one parcel: its order, its weight and its postage in cents.
+pub print_label(order: Text, grams: Grams) -> Unit
+  uses @console: Console[print]
+=
+  @console.print("{order} | {grams} g | {postage(grams)} cents")

@@ -1,16 +1,17 @@
 module stock
 
---- How many whole weeks `stock` units last when `per_week` units sell each week: a
---- function that calls itself, with less stock each time.
-pub weeks_of_stock(stock: Int, per_week: Int) -> Int
-  requires per_week >= 1
+--- How many whole weeks `stock` units last when `sales` units sell in the first week, and each
+--- week after sells a tenth more, rounded down: a function that calls itself, with less stock
+--- and more sales each time.
+pub weeks_of_stock(stock: Int, sales: Int) -> Int
+  requires sales >= 1
 =
-  if stock < per_week then 0 else 1 + weeks_of_stock(stock - per_week, per_week: per_week)
+  if stock < sales then 0 else 1 + weeks_of_stock(stock - sales, sales: sales + sales / 10)
 
 --- Prints how long two shelves last.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const stock = 10
-  while stock >= 3
+  const stock = 100
+  while stock >= 20
     @console.print("one more week")

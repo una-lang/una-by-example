@@ -1,0 +1,242 @@
+module links
+
+--- A road between two warehouses, each named by its place in the list of warehouses.
+pub kind Road
+  one_end: Int
+  other_end: Int
+
+--- What the dispatcher learns, in the order it happens: a road opens, or a load is waiting to go
+--- by road from one warehouse to another.
+pub kind Event = Opens(road: Road) | Asks(route: Road)
+
+--- What the dispatcher answers: the road joined two groups, and so many groups are left; the road
+--- is inside one group; the route is linked or apart; or the event names a warehouse not on the map.
+pub kind Answer = Joined(groups: Int) | Inside | Linked | Apart | NotOnMap
+
+--- One event of the day and its answer.
+pub kind Reply
+  event: Event
+  answer: Answer
+
+--- The replies to a day of events, and the union-find table the day leaves: for each warehouse
+--- the warehouse above it, where a root is its own parent, and for each root its rank.
+pub kind Day
+  replies: List[Reply]
+  parent: List[Int]
+  rank: List[Nat]
+
+--- Whether `index` is one of the warehouses of a map of `count`, numbered from 0.
+predicate reflect is_site(index: Int, count: Int) -> Bool = 0 <= index and index < count
+
+--- The root of the group that holds `site`: the warehouse reached by going up from `site` until
+--- a warehouse is its own parent.
+root_of(parent: List[Int], site: Int) -> Int
+  requires is_site(site, count: parent.len)
+  ensures is_site(result, count: parent.len)
+=
+  when parent.at(index: site)
+    is Some(above) ->
+      if above != site and is_site(above, count: parent.len)
+        root_of(parent, site: above)
+      else
+        site
+    is None -> site
+
+--- The rank of `root`: no warehouse of its group is more steps below it than this.
+rank_of(rank: List[Nat], root: Int) -> Nat
+  requires is_site(root, count: rank.len)
+=
+  when rank.at(index: root)
+    is Some(steps) -> steps
+    is None -> 0
+
+--- Walks from `site` up to its root and points every warehouse on the way straight at `top`
+--- (path compression). The root the walk reaches goes under `top` too, unless it is `top`.
+point(edit parent: List[Int], site: Int, top: Int) -> Unit
+  requires is_site(top, count: parent.len)
+  ensures parent.len == old(parent).len
+=
+  var here = site
+  for step in 0..<parent.len
+    when parent.at(index: here)
+      is Some(above) ->
+        edit parent.set(index: here, item: top)
+        if above == here
+          stop
+        here = above
+      is None ->
+        stop
+
+--- Points every warehouse on the way from `site` up to its root straight at that root.
+compress(edit parent: List[Int], site: Int) -> Unit
+  ensures parent.len == old(parent).len
+=
+  if is_site(site, count: parent.len)
+    const root = root_of(parent, site)
+    point(edit parent, site, top: root)
+
+--- Joins the groups of the two ends of `road`, and answers whether they were apart. The root of
+--- higher rank is the root of the joined group; on a tie, the root of `one_end` is, and its rank
+--- grows by one (union by rank). Both walks also point every warehouse they pass at that root.
+unite(edit parent: List[Int], edit rank: List[Nat], road: Road) -> Bool
+  requires is_site(road.one_end, count: parent.len)
+  requires is_site(road.other_end, count: parent.len)
+  requires rank.len == parent.len
+  ensures parent.len == old(parent).len
+  ensures rank.len == old(rank).len
+=
+  const one = root_of(parent, site: road.one_end)
+  const other = root_of(parent, site: road.other_end)
+  const one_rank = rank_of(rank, root: one)
+  const other_rank = rank_of(rank, root: other)
+  const top = if one_rank < other_rank then other else one
+  const tie = one != other and one_rank == other_rank
+  const grown: Nat = if tie then one_rank + 1 else max(one_rank, b: other_rank)
+  edit rank.set(index: top, item: grown)
+  for site in [road.one_end, road.other_end]
+    point(edit parent, site, top)
+  one != other
+
+--- Answers each event of the day as it comes, for `count` warehouses and no road open at first.
+pub dispatch(count: Nat, events: List[Event]) -> Day
+=
+  var parent: List[Int] = []
+  for site in 0..<count
+    parent = parent.append(item: site)
+  var rank: List[Nat] = parent.map(each: fn(site) -> 0)
+  var groups = count
+  var replies: List[Reply] = []
+  for event in events
+    when event
+      is Opens(road) ->
+        if is_site(road.one_end, count: parent.len) and is_site(road.other_end, count: parent.len)
+          const joined = unite(edit parent, edit rank, road)
+          if joined
+            groups = groups - 1
+            replies = replies.append(item: Reply(event, answer: Joined(groups)))
+          else
+            replies = replies.append(item: Reply(event, answer: Inside))
+        else
+          replies = replies.append(item: Reply(event, answer: NotOnMap))
+      is Asks(route) ->
+        if is_site(route.one_end, count: parent.len) and is_site(route.other_end, count: parent.len)
+          const one = root_of(parent, site: route.one_end)
+          const other = root_of(parent, site: route.other_end)
+          for site in [route.one_end, route.other_end]
+            compress(edit parent, site)
+          const answer = if one == other then Linked else Apart
+          replies = replies.append(item: Reply(event, answer))
+        else
+          replies = replies.append(item: Reply(event, answer: NotOnMap))
+  Day(replies, parent, rank)
+
+--- The name of warehouse `site`, or its number when it is not on the map.
+name_of(names: List[Text], site: Int) -> Text
+=
+  when names.at(index: site)
+    is Some(name) -> name
+    is None -> "warehouse {site}"
+
+--- The two ends of `road`, by name.
+ends(road: Road, names: List[Text]) -> Text
+=
+  const one = name_of(names, site: road.one_end)
+  const other = name_of(names, site: road.other_end)
+  "{one} - {other}"
+
+--- One line of the dispatcher's log: the event, the warehouses it names, and the answer.
+describe(reply: Reply, names: List[Text]) -> Text
+=
+  const head = when reply.event
+    is Opens(road) -> "open {ends(road, names)}"
+    is Asks(route) -> "ask {ends(road: route, names)}"
+  when reply.answer
+    is Joined(groups) -> "{head}: joined, {groups} groups"
+    is Inside -> "{head}: already linked"
+    is Linked -> "{head}: linked"
+    is Apart -> "{head}: not linked"
+    is NotOnMap -> "{head}: not on the map"
+
+--- The warehouses of the region, numbered from 0 in this order.
+const warehouses: List[Text] = ["harbor", "airport", "rail yard", "north depot", "south depot",
+  "cold store", "bonded store"
+]
+
+--- The events of the day in `main`: roads reopen one at a time after a flood, and loads wait.
+const flood_day: List[Event] = [Asks(route: Road(one_end: 0, other_end: 1)),
+  Opens(road: Road(one_end: 0, other_end: 2)), Opens(road: Road(one_end: 1, other_end: 3)),
+  Asks(route: Road(one_end: 0, other_end: 3)), Opens(road: Road(one_end: 2, other_end: 3)),
+  Asks(route: Road(one_end: 0, other_end: 1)), Opens(road: Road(one_end: 4, other_end: 5)),
+  Opens(road: Road(one_end: 1, other_end: 0)), Asks(route: Road(one_end: 5, other_end: 0)),
+  Opens(road: Road(one_end: 5, other_end: 2)), Asks(route: Road(one_end: 4, other_end: 1)),
+  Asks(route: Road(one_end: 6, other_end: 0)), Opens(road: Road(one_end: 6, other_end: 9))
+]
+
+--- Roads that join eight warehouses along a line, each road from the last warehouse joined.
+const line_forward: List[Event] = [Opens(road: Road(one_end: 0, other_end: 1)),
+  Opens(road: Road(one_end: 1, other_end: 2)), Opens(road: Road(one_end: 2, other_end: 3)),
+  Opens(road: Road(one_end: 3, other_end: 4)), Opens(road: Road(one_end: 4, other_end: 5)),
+  Opens(road: Road(one_end: 5, other_end: 6)), Opens(road: Road(one_end: 6, other_end: 7))
+]
+
+--- The same line, each road named from its new warehouse.
+const line_backward: List[Event] = [Opens(road: Road(one_end: 1, other_end: 0)),
+  Opens(road: Road(one_end: 2, other_end: 1)), Opens(road: Road(one_end: 3, other_end: 2)),
+  Opens(road: Road(one_end: 4, other_end: 3)), Opens(road: Road(one_end: 5, other_end: 4)),
+  Opens(road: Road(one_end: 6, other_end: 5)), Opens(road: Road(one_end: 7, other_end: 6))
+]
+
+--- Two pairs joined into one group of four by a road between their roots, which leaves warehouse 3
+--- two steps below the root.
+const two_pairs: List[Event] = [Opens(road: Road(one_end: 0, other_end: 1)),
+  Opens(road: Road(one_end: 2, other_end: 3)), Opens(road: Road(one_end: 0, other_end: 2))
+]
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const day = dispatch(warehouses.len, events: flood_day)
+  for reply in day.replies
+    @console.print(describe(reply, names: warehouses))
+
+test "the flood day leaves two groups, under harbor and bonded store"
+  do dispatch(warehouses.len, events: flood_day)
+  expect result.parent == [0, 0, 0, 0, 0, 0, 6]
+  expect result.rank == [2, 1, 0, 0, 1, 0, 0]
+
+test "a road inside one group joins nothing and leaves the count of groups alone"
+  do dispatch(3,
+    events: [Opens(road: Road(one_end: 0, other_end: 1)),
+      Opens(road: Road(one_end: 1, other_end: 0)), Opens(road: Road(one_end: 2, other_end: 1))
+    ]
+  ).replies.map(each: fn(reply) -> reply.answer)
+  expect result == [Joined(groups: 2), Inside, Joined(groups: 1)]
+
+test "a warehouse not on the map is answered, and the table is left as it was"
+  do dispatch(3,
+    events: [Opens(road: Road(one_end: 0, other_end: 5)),
+      Asks(route: Road(one_end: -1, other_end: 2))
+    ]
+  )
+  expect result.replies.map(each: fn(reply) -> reply.answer) == [NotOnMap, NotOnMap]
+  expect result.parent == [0, 1, 2]
+
+test "a line of eight warehouses stays one step deep"
+  do dispatch(8, events: line_forward)
+  expect result.parent == [0, 0, 0, 0, 0, 0, 0, 0]
+  expect result.rank == [1, 0, 0, 0, 0, 0, 0, 0]
+
+test "the same line, joined from its other end, stays one step deep"
+  do dispatch(8, events: line_backward)
+  expect result.parent == [1, 1, 1, 1, 1, 1, 1, 1]
+  expect result.rank == [0, 1, 0, 0, 0, 0, 0, 0]
+
+test "two groups of equal rank join under the root of the first, whose rank grows"
+  do dispatch(4, events: two_pairs)
+  expect result.parent == [0, 0, 0, 2]
+  expect result.rank == [2, 0, 1, 0]
+
+test "a question points every warehouse on its way straight at the root"
+  do dispatch(4, events: two_pairs.append(item: Asks(route: Road(one_end: 3, other_end: 0))))
+  expect result.parent == [0, 0, 0, 0]
+  expect result.replies.map(each: fn(reply) -> reply.answer).at(index: 3) == Some(Linked)

@@ -1,0 +1,10 @@
+07:00, 6 calls waiting
+crew out: #4 Riverside water main, due 08:15
+crew out: #2 Mill Road signal box, due 09:00
+07:20, in: #7 North Gate gas leak, due 08:00; #8 Canal bridge barrier, due 09:00
+crew out: #7 North Gate gas leak, due 08:00
+crew out: #5 Depot lift 2, due 09:00
+crew out: #8 Canal bridge barrier, due 09:00
+crew out: #6 School boiler, due 10:00
+crew out: #1 Harbor pump station, due 11:00
+crew out: #3 Elm Street substation, due 12:00

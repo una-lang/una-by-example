@@ -5,13 +5,13 @@
     │     ───────────────────────┬───────────────────────
     │                            ╰───────────────────────── lock
     │
-    ├─[ src/store/sale.una:89:27 ]
+    ├─[ src/store/sale.una:93:27 ]
     │
- 89 │   uses @prices: PriceList[set_price]
+ 93 │   uses @prices: PriceList[set_price]
     │                           ────┬────
     │                               ╰────── the header of `end_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
     │
-    │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `end_sale`, or a condition that implies it; edit src/store/sale.una:89:36..89:36 to " where not dry_run"
+    │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `end_sale`, or a condition that implies it; edit src/store/sale.una:93:36..93:36 to " where not dry_run"
     │
     │ Note 1: obligation ob-0b5fcbd98cc9 (contract_lock) is refuted: not dry_run
     │

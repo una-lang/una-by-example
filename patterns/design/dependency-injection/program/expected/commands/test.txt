@@ -1,5 +1,6 @@
 $ una test .
 test app "an order is charged what it costs" ... ok
-test app "a day charges both orders" ... ok
+test app "a payment above the provider's limit is declined" ... ok
+test app "a day takes the paid order and not the declined one" ... ok
 
-2 tests: 2 passed, 0 failed
+3 tests: 3 passed, 0 failed

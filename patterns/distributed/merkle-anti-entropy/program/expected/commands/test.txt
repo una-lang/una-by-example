@@ -1,0 +1,16 @@
+$ una test .
+test catalogue "replicas that agree compare only their roots" ... ok
+test catalogue "one changed price costs the root and two hashes on each level below it" ... ok
+test catalogue "the store's five changes fall in four buckets" ... ok
+test catalogue "after the repair the store's root is the office's" ... ok
+test catalogue "a product the office dropped leaves the store with its bucket" ... ok
+test catalogue "an empty store pulls every bucket that holds a product" ... ok
+test catalogue "the order of the products does not change the tree" ... ok
+test catalogue "two prices swapped inside one bucket are found and repaired" ... ok
+test catalogue "a rise and an equal cut inside one bucket are found and repaired" ... ok
+test catalogue "changes in two sibling buckets do not cancel at their parent" ... ok
+test catalogue "after changes in two sibling buckets the store holds the office's prices" ... ok
+test catalogue "one cent up and one cent down in one bucket are found" ... ok
+test catalogue "the parent hash is neither additive nor xor-linear in its children" ... ok
+
+13 tests: 13 passed, 0 failed

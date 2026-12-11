@@ -1,9 +1,9 @@
 --- a/src/roads.una
 +++ b/src/roads.una
-@@ -62,3 +62,6 @@
+@@ -69,3 +69,6 @@
  test "a road of length zero is allowed"
    do shortest([[Road(to: 1, km: 0)], []], start: 0)
-   expect result == [0, 0]
+   expect result == [Some(0), Some(0)]
 +
 +--- A road read from a file that gives its length in meters.
 +pub road_in_meters(to: Int, meters: Int) -> Road = Road(to, km: meters / 1000)

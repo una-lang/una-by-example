@@ -24,13 +24,13 @@ In this entry's program, `sell` announces through the `Changes` capability, and 
 flowchart TD
     accTitle: sell announces Sold after every sale and Low when fewer than floor are left, and the to_all handler hands each change to deliver for every listener of its list, which prints it or ignores it
     M["main: sells twice, the second time with a new list, Shelf(aisle: 3) appended"] -->|"with @changes = to_all(list)"| S["sell: left = stock - count"]
-    S --> A1["@changes.announce(Sold(item, left))"]
-    A1 --> F{"fewer than floor left?"}
-    F -->|yes| A2["@changes.announce(Low(item, left))"]
-    F -->|no| R["sell returns left"]
-    A2 --> R
-    A1 --> T["handler to_all: for each listener, in list order"]
-    A2 --> T
+    S --> F{"announcements: fewer than floor left?"}
+    F -->|no| L1["Sold(item, left)"]
+    F -->|yes| L2["Sold(item, left), then Low(item, left)"]
+    L1 --> A["for each change: @changes.announce(change)"]
+    L2 --> A
+    A --> R["sell returns left"]
+    A --> T["handler to_all: for each listener, in list order"]
     T --> D{"deliver: when listener"}
     D -->|Till| DT{"when change"}
     DT -->|Sold| P1["print the sale on the till"]
@@ -47,20 +47,28 @@ The usual subject keeps a list of callbacks; here `sell` keeps nothing, and the 
 
 The usual form keeps a list of callbacks in the object that changes, and calls each one. Una refuses half of that: a function value that uses a capability, such as one that prints, is second-class, and cannot be kept in a list. So the form has two parts.
 
-The code that changes something announces it through a capability. It names the capability and nothing else, so it cannot tell who listens:
+The code that changes something announces it through a capability. It names the capability and nothing else, so it cannot tell who listens. What it announces is worked out first, by a plain function that the tests can read:
+
+```una include="program/src/stock.una#announcements"
+--- What a sale announces: always the sale, and a warning when fewer than `floor` are left.
+pub announcements(item: Text, left: Nat, floor: Nat) -> List[Change]
+=
+  if left < floor
+    [Sold(item, left), Low(item, left)]
+  else
+    [Sold(item, left)]
+```
 
 ```una include="program/src/stock.una#sell"
---- Sells `count` of an item and announces what happened: always the sale, and a warning when
---- fewer than `floor` are left.
+--- Sells `count` of an item and announces what happened, in order.
 pub sell(item: Text, stock: Nat, count: Nat, floor: Nat) -> Nat
   requires count <= stock
   ensures result == stock - count
   uses @changes: Changes[announce]
 =
   const left = stock - count
-  @changes.announce(Sold(item, left))
-  if left < floor
-    @changes.announce(Low(item, left))
+  for change in announcements(item, left, floor)
+    @changes.announce(change)
   left
 ```
 
@@ -94,17 +102,23 @@ pub kind Change = Sold(item: Text, left: Nat) | Low(item: Text, left: Nat)
 pub capability Changes
   op announce(change: Change) -> Unit
 
---- Sells `count` of an item and announces what happened: always the sale, and a warning when
---- fewer than `floor` are left.
+--- What a sale announces: always the sale, and a warning when fewer than `floor` are left.
+pub announcements(item: Text, left: Nat, floor: Nat) -> List[Change]
+=
+  if left < floor
+    [Sold(item, left), Low(item, left)]
+  else
+    [Sold(item, left)]
+
+--- Sells `count` of an item and announces what happened, in order.
 pub sell(item: Text, stock: Nat, count: Nat, floor: Nat) -> Nat
   requires count <= stock
   ensures result == stock - count
   uses @changes: Changes[announce]
 =
   const left = stock - count
-  @changes.announce(Sold(item, left))
-  if left < floor
-    @changes.announce(Low(item, left))
+  for change in announcements(item, left, floor)
+    @changes.announce(change)
   left
 
 --- Who listens. A listener is data, so a list of them can be kept, changed and passed around.
@@ -152,14 +166,23 @@ pub main() -> Unit
   const left = sell("lamp", stock: lamps, count: 4, floor: 5) with @changes = to_all(more)
   @console.print("lamps left: {left}")
 
-test "a sale takes the count off the stock"
+test "a sale takes the count off the stock and announces it"
   given @changes = nobody()
   do sell("lamp", stock: 12, count: 4, floor: 5)
   expect result == 8
+  expect performed @changes.announce
 
-test "a change is described in a few words"
-  do describe(Low(item: "lamp", left: 2))
-  expect result == "lamp low"
+test "a sale that leaves exactly the floor announces the sale and no warning"
+  do announcements("lamp", left: 5, floor: 5)
+  expect result == [Sold(item: "lamp", left: 5)]
+
+test "a sale that leaves one below the floor announces the sale, then a warning"
+  do announcements("lamp", left: 4, floor: 5)
+  expect result == [Sold(item: "lamp", left: 4), Low(item: "lamp", left: 4)]
+
+test "a floor of zero never warns, even when nothing is left"
+  do announcements("lamp", left: 0, floor: 0)
+  expect result == [Sold(item: "lamp", left: 0)]
 ```
 
 `una run .` prints two sales. The first is heard by the till alone: purchasing listens only for low stock, and the first sale leaves 8, not below the floor. The second is heard by them and by the aisle screen added in between, and it also brings the stock below the floor:
@@ -183,10 +206,12 @@ Three things to read in it:
 
 ```text include="program/expected/commands/test.txt"
 $ una test .
-test stock "a sale takes the count off the stock" ... ok
-test stock "a change is described in a few words" ... ok
+test stock "a sale takes the count off the stock and announces it" ... ok
+test stock "a sale that leaves exactly the floor announces the sale and no warning" ... ok
+test stock "a sale that leaves one below the floor announces the sale, then a warning" ... ok
+test stock "a floor of zero never warns, even when nothing is left" ... ok
 
-2 tests: 2 passed, 0 failed
+4 tests: 4 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -197,6 +222,7 @@ test stock "a change is described in a few words" ... ok
 | No listener holds an authority the program cannot see | proven | A rule of the checker: a function type with `uses` cannot be an element of a list, so a listener is data, and what it may do is in the headers of `deliver` and `to_all`. |
 | `sell` is never asked to sell more than is in stock, and returns what is left | proven | The `requires` of `sell`, at every call, and its `ensures`. |
 | Every listener of the list hears every announcement, in list order | by construction | The `for` loop of `to_all`. |
+| A sale announces a warning exactly when fewer than `floor` are left, after the sale | tested | Three tests of `announcements`: at the floor, one below it, and a floor of zero. |
 | Each listener prints the lines shown | tested | By `una run .`, for the two sales of `main`; the check compares its output with the page. |
 | A real till or a real mail server receives the line | not checked | This page prints; a real listener would be a handler over a service of the host. |
 
@@ -205,7 +231,7 @@ Try the usual form: a list of callbacks that print.
 ```diff include="program..refused/1:src/stock.una"
 --- a/src/stock.una
 +++ b/src/stock.una
-@@ -45,6 +45,13 @@
+@@ -51,6 +51,13 @@
      is Sold(item, left) -> "{item} x{left}"
      is Low(item) -> "{item} low"
  
@@ -225,9 +251,9 @@ Try the usual form: a list of callbacks that print.
 
 ```text include="refused/1/expected/rendered.txt"
 [U3016] Error: this type argument is, or holds, a function type with `uses` or `fails`, which is second-class, so it cannot instantiate a type parameter; take the function as a parameter of function type instead
-    ╭─[ src/stock.una:49:38 ]
+    ╭─[ src/stock.una:55:38 ]
     │
- 49 │ handler to_callbacks(callbacks: List[fn(Change) -> Unit uses @console: Console[print]]) for Changes
+ 55 │ handler to_callbacks(callbacks: List[fn(Change) -> Unit uses @console: Console[print]]) for Changes
     │                                      ────────────────────────┬───────────────────────
     │                                                              ╰───────────────────────── this type argument is, or holds, a function type with `uses` or `fails`, which is second-class, so it cannot instantiate a type parameter; take the function as a parameter of function type instead
     │
@@ -240,7 +266,7 @@ Sell more lamps than there are, and the precondition of `sell` is refuted at the
 ```diff include="program..refused/2:src/stock.una"
 --- a/src/stock.una
 +++ b/src/stock.una
-@@ -62,7 +62,7 @@
+@@ -68,7 +68,7 @@
    const listeners = [Till, Buyer(name: "purchasing")]
    const lamps = sell("lamp", stock: 12, count: 4, floor: 5) with @changes = to_all(listeners)
    const more = append(listeners, item: Shelf(aisle: 3))
@@ -248,13 +274,13 @@ Sell more lamps than there are, and the precondition of `sell` is refuted at the
 +  const left = sell("lamp", stock: lamps, count: 10, floor: 5) with @changes = to_all(more)
    @console.print("lamps left: {left}")
  
- test "a sale takes the count off the stock"
+ test "a sale takes the count off the stock and announces it"
 ```
 
 `una check .` answers with [U5001](/docs/errors/U5001/). The verifier knows that 8 lamps are left after the first sale, from the `ensures` of `sell`:
 
 ```text include="refused/2/expected/diagnostics.txt"
-error U5001 at src/stock.una:65:16: precondition `10 <= lamps` of this call is refuted
+error U5001 at src/stock.una:71:16: precondition `10 <= lamps` of this call is refuted
   counterexample: lamps = 8, listeners = "List#0", listeners.len = 2, more = "List#1", more.len = 3
 ```
 

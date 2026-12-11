@@ -12,5 +12,7 @@ pub main() -> Unit
   @console.print("15% off: {discount} cents off, {order - discount} to pay")
   const refund = -1_205
   @console.print("refund: {refund / 100} and {refund mod 100}")
-  const past_64_bits = 9_223_372_036_854_775_807 + 1
-  @console.print("no overflow: {past_64_bits}")
+  const year_cents = 10_000_000_000
+  const rate = 1_234_567_890
+  const converted = year_cents * rate
+  @console.print("converted: {converted / 1_000_000_000} cents, by way of {converted}")

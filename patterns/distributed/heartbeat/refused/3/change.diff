@@ -1,0 +1,11 @@
+--- a/src/standby.una
++++ b/src/standby.una
+@@ -37,7 +37,7 @@
+   ensures state.promoted implies result.promoted
+   ensures result.promoted == (state.promoted or result.silent >= silence_limit)
+ =
+-  if beat > state.last
++  if beat >= state.last
+     Standby(last: beat, silent: 0, promoted: state.promoted, failed_reads: state.failed_reads)
+   else
+     const silent = state.silent + 1

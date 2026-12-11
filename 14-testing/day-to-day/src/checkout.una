@@ -3,8 +3,8 @@ module checkout
 --- One line of a cart: a SKU, how many units, and the price of one unit in cents.
 pub kind Line
   sku: Text
-  quantity: Int
-  unit_cents: Int
+  quantity: Nat
+  unit_cents: Nat
 
 --- Why a checkout did not go through.
 pub kind CheckoutError = EmptyCart | OutOfStock(sku: Text) | Declined(cents: Int) | PaymentDown
@@ -35,8 +35,9 @@ pub shipping_fee(subtotal: Int) -> Int
 
 --- What the customer pays for a cart, shipping included.
 pub total(lines: List[Line]) -> Int
+  ensures result >= 0
 =
-  var subtotal = 0
+  var subtotal: Nat = 0
   for line in lines
     subtotal = subtotal + line.quantity * line.unit_cents
   subtotal + shipping_fee(subtotal)

@@ -7,15 +7,18 @@ The problems of programs that talk to other programs over a network: calls that 
 - [Circuit breaker](/patterns/distributed/circuit-breaker/): a state the calling loop owns, and a proof that an open breaker refuses and keeps its state.
 - [Idempotent receiver](/patterns/distributed/idempotent-receiver/): a ledger of keys passed with `edit`, and a contract on how it grows.
 - [Scatter-gather](/patterns/distributed/scatter-gather/): one task per service, a deadline in each, and replies gathered as values, never through shared state.
-- [Saga](/patterns/distributed/saga/): remote steps that may fail, undo steps that may not, and a header that lists both.
+- [Saga](/patterns/distributed/saga/): a list of remote steps that may fail, a stack of undos that may not, and a header that lists both.
 - [Rate limiter](/patterns/distributed/rate-limiter/): a token bucket the sending loop owns, with a count its type keeps from 0 to the burst.
 - [Transactional outbox](/patterns/distributed/transactional-outbox/): a change and the message that announces it written in one step, and a relay that publishes until each is confirmed.
 - [Two-phase commit](/patterns/distributed/two-phase-commit/): votes folded into one decision, where a no or a missing answer aborts every participant.
 - [Leader lease](/patterns/distributed/leader-lease/): a lease that expires, and a fencing token the storage checks, so a stale leader's write is refused once a newer one has written.
 - [Quorum](/patterns/distributed/quorum/): sizes whose kind carries R + W > N, so a read quorum overlaps the last write quorum.
-- [Consistent hashing](/patterns/distributed/consistent-hashing/): keys placed on a ring by a hash, and a join that moves only the keys the new node takes.
+- [Consistent hashing](/patterns/distributed/consistent-hashing/): keys and virtual nodes placed on a ring by a hash, an owner found by binary search in O(log n), and a join that moves only the keys the new node takes.
 - [Logical clocks](/patterns/distributed/logical-clocks/): Lamport times and vector clocks, with contracts on the order they keep, and conflicts found.
 - [Bulkhead](/patterns/distributed/bulkhead/): a pool of slots per dependency, and a proof that filling one leaves the others as they were.
 - [Backpressure](/patterns/distributed/backpressure/): a bounded buffer that tells its producer to slow down, and a rate that halves and recovers.
 - [Dead-letter queue](/patterns/distributed/dead-letter-queue/): bounded tries, then the message set aside with its reason, and a count that loses none.
 - [Hedged requests](/patterns/distributed/hedged-requests/): a second request after a percentile delay, the first answer taken, and a budget on hedges.
+- [Heartbeat](/patterns/distributed/heartbeat/): a standby the host calls every 500 ms, a count of silent ticks with proven rules, and a takeover that is never undone.
+- [Write-ahead log](/patterns/distributed/write-ahead-log/): each change durable in a log before it is applied, a commit that makes it count, and a replay a precondition holds to the committed and the not yet applied.
+- [Anti-entropy with a Merkle tree](/patterns/distributed/merkle-anti-entropy/): two replicas compare trees of hashes from the root down, and exchange only the buckets that differ.

@@ -23,16 +23,19 @@ pub total(value: Nat, grams: Nat) -> Int
 handler carrier_table() for CarrierRates
   op rate(pounds) = 500 + (pounds - 1) * 200
 
---- The shop's capability, over the carrier's: grams become whole pounds, rounded up, and never
---- fewer than one.
+--- The whole pounds a parcel of `grams` is billed for, at 454 g to the pound: enough pounds to
+--- hold its weight and no more, and never fewer than one.
+pub billed_pounds(grams: Nat) -> Nat
+  ensures result >= 1
+  ensures 454 * result >= grams
+  ensures result == 1 or 454 * (result - 1) < grams
+=
+  max((grams + 453) / 454, b: 1)
+
+--- The shop's capability, over the carrier's: grams become the pounds they are billed for.
 handler by_carrier() for Shipping
   uses @carrier: CarrierRates[rate]
-  op cost(grams) =
-    const pounds = (grams + 453) / 454
-    if pounds < 1
-      @carrier.rate(1)
-    else
-      @carrier.rate(pounds)
+  op cost(grams) = @carrier.rate(billed_pounds(grams))
 
 --- A flat price: any parcel at the carrier's price for one pound, less the 1.50 the shop pays
 --- toward each delivery.
@@ -54,14 +57,23 @@ pub main() -> Unit
   const weights: List[Nat] = [0, 300, 454, 455, 2000]
   for grams in weights
     const paid = priced(1000, grams) with @carrier = carrier_table()
-    @console.print("{grams} g: {paid}")
+    @console.print("{grams} g: {paid} cents")
 
 test "a parcel of no weight still pays for one pound"
   given @carrier = carrier_table()
   do priced(1000, grams: 0)
   expect result == 1500
 
+test "exactly one pound pays for one"
+  given @carrier = carrier_table()
+  do priced(1000, grams: 454)
+  expect result == 1500
+
 test "one gram over a pound pays for two"
   given @carrier = carrier_table()
   do priced(1000, grams: 455)
   expect result == 1700
+
+test "two kilograms are billed as five pounds"
+  do billed_pounds(2000)
+  expect result == 5

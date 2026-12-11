@@ -27,13 +27,7 @@ pub payslip(hours: Nat) -> Payslip
 --- A fixed salary, with a fixed amount withheld above an allowance.
 handler salaried(salary: Nat, allowance: Nat, levy: Nat) for PayRules
   op gross(hours) = salary
-  op withheld(gross) =
-    if gross <= allowance
-      0
-    else if gross - allowance < levy
-      gross - allowance
-    else
-      levy
+  op withheld(gross) = min(max(gross - allowance, b: 0), b: levy)
 
 --- A fixed month up to 160 hours and a flat overtime sum on top above that, with nothing
 --- withheld: a contractor pays their own taxes.
@@ -42,17 +36,17 @@ handler contractor(month: Nat, overtime: Nat) for PayRules
   op withheld(gross) = 0
 
 --- One line of the payroll.
-pub line(slip: Payslip) -> Text = "gross {slip.gross}, withheld {slip.withheld}, net {slip.net}"
+pub line(slip: Payslip) -> Text = "gross {slip.gross} cents, withheld {slip.withheld} cents, net {slip.net} cents"
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const slip1 = payslip(168) with @rules = salaried(salary: 320000, allowance: 100000, levy: 45000)
-  @console.print("salaried-1: {line(slip1)}")
-  const slip2 = payslip(168) with @rules = salaried(salary: 120000, allowance: 100000, levy: 45000)
-  @console.print("salaried-2: {line(slip2)}")
-  const slip3 = payslip(172) with @rules = contractor(month: 400000, overtime: 30000)
-  @console.print("contractor-1: {line(slip3)}")
+  const chief = payslip(168) with @rules = salaried(salary: 320000, allowance: 100000, levy: 45000)
+  @console.print("chief, salaried: {line(chief)}")
+  const clerk = payslip(168) with @rules = salaried(salary: 120000, allowance: 100000, levy: 45000)
+  @console.print("clerk, salaried: {line(clerk)}")
+  const consultant = payslip(172) with @rules = contractor(month: 400000, overtime: 30000)
+  @console.print("consultant, contractor: {line(consultant)}")
 
 test "a salary above the allowance has the levy withheld"
   given @rules = salaried(salary: 320000, allowance: 100000, levy: 45000)
@@ -63,6 +57,16 @@ test "a salary just above the allowance loses no more than the part above it"
   given @rules = salaried(salary: 120000, allowance: 100000, levy: 45000)
   do payslip(168)
   expect result.withheld == 20000
+
+test "a salary at the allowance has nothing withheld"
+  given @rules = salaried(salary: 100000, allowance: 100000, levy: 45000)
+  do payslip(168)
+  expect result.withheld == 0
+
+test "a salary below the allowance has nothing withheld"
+  given @rules = salaried(salary: 80000, allowance: 100000, levy: 45000)
+  do payslip(168)
+  expect result.withheld == 0
 
 test "a contractor above 160 hours is paid the overtime"
   given @rules = contractor(month: 400000, overtime: 30000)

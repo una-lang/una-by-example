@@ -846,8 +846,8 @@ The checker tracks implicit flows with the label of the **program counter**: the
 Give a loyalty card a badge, decided by what the customer spent, and declare the badge public:
 
 ```una include="steps/18-badge/src/loyalty.una#badge" title="steps/18-badge/src/loyalty.una"
---- `if … then … else` on a labeled condition: the badge printed on a loyalty card.
-badge(spent: confidential Int) -> Text = if spent >= 50000 then "gold" else "standard"
+--- `if … then … else` on a labeled condition: the tier printed as a badge on a loyalty card.
+badge(spent: confidential Int) -> Tier = if spent >= 50000 then Gold else if spent >= 20000 then Silver else Standard
 ```
 
 `una check .` reports:
@@ -856,12 +856,12 @@ badge(spent: confidential Int) -> Text = if spent >= 50000 then "gold" else "sta
 [U4001] Error: the result of `badge` is `public`, and which value it returns depends on this `confidential` condition: a flow from `confidential` to `public`
    ╭─[ src/loyalty.una:7:45 ]
    │
- 7 │ badge(spent: confidential Int) -> Text = if spent >= 50000 then "gold" else "standard"
+ 7 │ badge(spent: confidential Int) -> Tier = if spent >= 50000 then Gold else if spent >= 20000 then Silver else Standard
    │                                             ───────┬──────
    │                                                    ╰──────── the result of `badge` is `public`, and which value it returns depends on this `confidential` condition: a flow from `confidential` to `public`
 ```
 
-`"gold"` and `"standard"` are literals, so each is public. But a reader who sees the badge learns whether `spent` is at least 50000. The diagnostic says so, and points at the condition, `spent >= 50000`, since that is where the information enters. Without this rule, a program could copy a secret one bit at a time through branches, and no single value in it would carry a label.
+`Gold`, `Silver` and `Standard` are constants, so each is public. But a reader who sees the badge learns whether `spent` is at least 50000, or at least 20000. The diagnostic says so, and points at the condition, `spent >= 50000`, since that is where the information enters; a second one, the same, points at `spent >= 20000`. Without this rule, a program could copy a secret one bit at a time through branches, and no single value in it would carry a label.
 
 ### How the program counter rises
 
@@ -870,8 +870,8 @@ Every construct that chooses a way by a value raises the program counter by that
 #### `if … then … else`
 
 ```una include="steps/17-pc-forms/src/loyalty.una#badge" title="steps/17-pc-forms/src/loyalty.una"
---- `if … then … else` on a labeled condition: the badge printed on a loyalty card.
-badge(spent: confidential Int) -> confidential Text = if spent >= 50000 then "gold" else "standard"
+--- `if … then … else` on a labeled condition: the tier printed as a badge on a loyalty card.
+badge(spent: confidential Int) -> confidential Tier = if spent >= 50000 then Gold else if spent >= 20000 then Silver else Standard
 ```
 
 #### An `if` block
@@ -929,16 +929,17 @@ total_spent(purchases: confidential List[Int]) -> confidential Int
     total = total + cents
   total
 
---- A `for` loop over a labeled range: the stamps on a card, 10 for each visit.
+--- A `for` loop over a labeled range: the stamps on a card, 10 for a visit and 50 for every
+--- fifth visit.
 stamps(visits: confidential Int) -> confidential Int
 =
   var earned: confidential Int = 0
   for visit in 1..visits
-    earned = earned + 10
+    earned = earned + (if visit mod 5 == 0 then 50 else 10)
   earned
 ```
 
-`total` and `earned` are made with `var`: they are accumulators that each turn updates ([chapter 9](/learn/loops/#s9-2)). A `var` keeps the label it was declared with, so each one is declared with the label the loop gives it: `var total: confidential Int = 0`. Without that label, `total` would be a public `Int`, and the update inside the loop would be U4001.
+`stamps` adds 10 for each visit, and 50 for every fifth, so the `if` inside the loop runs under the loop's label too. `total` and `earned` are made with `var`: they are accumulators that each turn updates ([chapter 9](/learn/loops/#s9-2)). A `var` keeps the label it was declared with, so each one is declared with the label the loop gives it: `var total: confidential Int = 0`. Without that label, `total` would be a public `Int`, and the update inside the loop would be U4001.
 
 A loop over a list whose elements alone are labeled, such as the catalog of [step 03](#a-catalog-with-a-confidential-cost), a `List[Product]` with a confidential field, runs at the program counter it had: how many products there are is public. Each element still carries its own labels. The prelude's `map`, `filter` and `fold` follow the same rule as a loop: the function they call once per element runs under the label of the whole list.
 
@@ -947,7 +948,7 @@ An operation in the body is under the loop's label too. Print a line for each pu
 ```diff include="steps/17-pc-forms..steps/38-loop-print:src/loyalty.una" context="1" title="src/loyalty.una"
 --- a/src/loyalty.una
 +++ b/src/loyalty.una
-@@ -48,2 +48,9 @@
+@@ -49,2 +49,9 @@
  
 +--- Prints a line for each purchase on the receipt.
 +print_purchases(purchases: confidential List[Int]) -> Unit
@@ -961,12 +962,12 @@ An operation in the body is under the loop's label too. Print a line for each pu
 
 ```text include="steps/38-loop-print/expected/rendered.txt#L1-L9"
 [U4003] Error: `@console.print` accepts `public` data, and it runs under a `confidential` condition, which it would reveal
-    ╭─[ src/loyalty.una:54:5 ]
+    ╭─[ src/loyalty.una:55:5 ]
     │
- 53 │   for cents in purchases
+ 54 │   for cents in purchases
     │                ────┬────
     │                    ╰────── the labeled condition
- 54 │     @console.print("one more purchase")
+ 55 │     @console.print("one more purchase")
     │     ─────────────────┬─────────────────
     │                      ╰─────────────────── `@console.print` accepts `public` data, and it runs under a `confidential` condition, which it would reveal
 ```
@@ -977,17 +978,17 @@ The mark "the labeled condition" points at `purchases`, after `in`: the list dec
 
 The tests look at each labeled result:
 
-```una include="steps/17-pc-forms/src/loyalty.una#L54-L76" title="steps/17-pc-forms/src/loyalty.una" caption="the tests"
+```una include="steps/17-pc-forms/src/loyalty.una#L55-L77" title="steps/17-pc-forms/src/loyalty.una" caption="the tests"
 test "a customer who spent 720.00 gets the gold badge"
   do badge(72000)
-  expect result == "gold"
+  expect result == Gold
 
 test "a gold customer earns double points"
   do points(72000, cents: 5000)
   expect result == 100
 
-test "a silver customer gets 5 percent off"
-  do discount(Silver)
+test "a customer who spent 300.00 is silver, and gets 5 percent off"
+  do discount(badge(30000))
   expect result == 5
 
 test "a new customer has spent nothing"
@@ -998,18 +999,18 @@ test "three purchases add up"
   do total_spent([2100, 4990, 12600])
   expect result == 19690
 
-test "a customer with 3 visits has 30 stamps"
-  do stamps(3)
-  expect result == 30
+test "a customer with 5 visits has 90 stamps, the fifth worth 50"
+  do stamps(5)
+  expect result == 90
 ```
 
 ```text include="steps/17-pc-forms/expected/commands/test.txt#L2-L9"
 test loyalty "a customer who spent 720.00 gets the gold badge" ... ok
 test loyalty "a gold customer earns double points" ... ok
-test loyalty "a silver customer gets 5 percent off" ... ok
+test loyalty "a customer who spent 300.00 is silver, and gets 5 percent off" ... ok
 test loyalty "a new customer has spent nothing" ... ok
 test loyalty "three purchases add up" ... ok
-test loyalty "a customer with 3 visits has 30 stamps" ... ok
+test loyalty "a customer with 5 visits has 90 stamps, the fifth worth 50" ... ok
 
 6 tests: 6 passed, 0 failed
 ```

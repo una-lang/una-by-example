@@ -1,0 +1,17 @@
+[U5001] Error: precondition `0 <= (room - weight) and (room - weight) < best.len` of this call is refuted
+    ╭─[ src/van.una:43:29 ]
+    │
+ 43 │       const loaded: Worth = best.get(index: room - weight) + parcel.value
+    │                             ───────────────┬──────────────
+    │                                            ╰──────────────── precondition `0 <= (room - weight) and (room - weight) < best.len` of this call is refuted
+    │
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `0 <= (room - weight) and (room - weight) < best.len` does not hold
+    │
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, 0 <= (room - weight) and (room - weight) < best.len) else fail <Variant>`
+    │
+    │ Note 1: obligation ob-c70e0f8730b8 (precondition) is refuted: 0 <= (room - weight) and (room - weight) < best.len
+    │
+    │ Note 2: counterexample: best = Array#0, best.len = 1, capacity = 0, last = 0, nothing = 0, parcel = Parcel#0, parcel.weight = 1, parcels = List#0, parcels.len = 1, room = 0, rooms = Array#0, rooms.len = 1, step = 0, taken = List#0, taken.len = 0, weight = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
