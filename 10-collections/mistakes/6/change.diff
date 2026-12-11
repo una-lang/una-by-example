@@ -1,11 +1,10 @@
 --- a/src/report.una
 +++ b/src/report.una
-@@ -33,7 +33,7 @@
- --- but not an object. A broken line is never read as JSON `null`.
- fields_of(text: Text) -> Option[Map[Text, Json]]
+@@ -34,7 +34,6 @@
+ pub read_line(text: Text) -> Option[Line]
  =
--  const parsed = attempt text.parse_json()
-+  const parsed = text.parse_json()
-   when parsed
-     is Err -> None
-     is Ok(json) ->
+   const json = text.parse_json()
+-    if error use Null
+   when json
+     is Object(fields) ->
+       const category = text_field(fields, name: "category").or_else(default: "other")

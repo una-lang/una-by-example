@@ -1,6 +1,6 @@
 --- a/src/report.una
 +++ b/src/report.una
-@@ -191,3 +191,17 @@
+@@ -180,3 +180,17 @@
  test "amounts keep two digits of cents"
    do money(1205)
    expect result == "12.05"

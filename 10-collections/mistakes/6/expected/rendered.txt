@@ -1,18 +1,9 @@
 [U3007] Error: `parse_json` can fail with `JsonError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
-    ╭─[ src/report.una:36:18 ]
+    ╭─[ src/report.una:36:16 ]
     │
- 36 │   const parsed = text.parse_json()
-    │                  ────────┬────────
-    │                          ╰────────── `parse_json` can fail with `JsonError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
+ 36 │   const json = text.parse_json()
+    │                ────────┬────────
+    │                        ╰────────── `parse_json` can fail with `JsonError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
     │
     │ Note: run `una explain U3007` for an explanation
-────╯
-[U1001] Error: `Json` has no variant `Err`
-    ╭─[ src/report.una:38:8 ]
-    │
- 38 │     is Err -> None
-    │        ─┬─
-    │         ╰─── `Json` has no variant `Err`
-    │
-    │ Note: run `una explain U1001` for an explanation
 ────╯

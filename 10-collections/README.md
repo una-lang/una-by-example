@@ -2,7 +2,7 @@
 learn: "10"
 title: Collections
 editions: ["0.5"]
-codes: [U0007, U0101, U1001, U2001, U2007, U2010, U2020, U2025, U3001, U3003, U3007, U3009]
+codes: [U0007, U0101, U2001, U2007, U2010, U2020, U2025, U3001, U3003, U3007, U3009]
 time: 70
 builds: A daily sales report that reads order lines from JSON, groups them by category and sums them up
 prerequisites: ["4", "5", "6", "7", "8", "9"]
@@ -1668,11 +1668,10 @@ price(record: Json) -> Option[Int]
         else -> None
     else -> None
 
---- The feed's line for the text of one record: its price, or why the text is not JSON.
-shown(text: Text) -> Text
+--- The feed's line for one parsed record: its price, or why the text was not JSON.
+shown(outcome: Result[Json, JsonError]) -> Text
 =
-  const parsed = attempt text.parse_json()
-  when parsed
+  when outcome
     is Ok(record) -> "{price(record)}"
     is Err(failure) -> "not JSON: {failure}"
 
@@ -1685,8 +1684,9 @@ pub main() -> Unit
     is Ok(record) -> "{record}"
     is Err(failure) -> "not JSON: {failure}"
   @console.print(value)
-  @console.print(shown(text))
-  @console.print(shown("\{\"sku\": \"LAMP-01\",\}"))
+  @console.print(shown(parsed))
+  const broken = attempt "\{\"sku\": \"LAMP-01\",\}".parse_json()
+  @console.print(shown(broken))
   var fields: Map[Text, Json] = empty_map()
   edit fields.set(key: "sku", value: Str(value: "LAMP-01"))
   edit fields.set(key: "in_stock", value: Boolean(value: true))
@@ -1696,7 +1696,7 @@ pub main() -> Unit
 
 1. **`when record` with `is Object(fields)`.** Reading JSON is reading a sum kind: one arm for the variant you expect, and `else` for the rest. Then `fields.get(key: "cents")` is an ordinary map lookup, and `or_else(default: Null)` treats a missing field like a `null` one.
 2. **`\{`, `\}` and `\"`.** JSON in a text literal: a literal brace is written `\{` and `\}`, and a quote is `\"`.
-3. **`attempt text.parse_json()`, in `shown` and `main`.** Parsing can fail, so each call keeps the outcome, and a `when` gives one line for `Ok` and one for `Err`. A broken record is reported as broken, not as a record without a price.
+3. **`attempt text.parse_json()` and `shown`.** Parsing can fail, so `main` keeps each outcome, parsing each text once, and `shown` gives one line for `Ok` and one for `Err`. A broken record is reported as broken, not as a record without a price.
 4. **`Object(fields).to_json()`.** Writing. `to_json` writes one canonical text: no spaces, and the keys of each object in order.
 :::
 
@@ -1800,7 +1800,7 @@ pub kind Summary
 
 ### Reading a line
 
-This is the only part of the program that sees JSON. Two private helpers read one field each, as an `Option`: they use the reading form of [Reading a field](#reading-a-field-when-then-get), and give `None` when the field is missing or holds another kind of value. `fields_of` parses the text with `attempt`, and gives the fields only when the text is JSON and an object: a broken line takes the `Err` arm, and is never read as JSON `null`. `read_line` builds a `Line` when the fields it needs are there.
+This is the only part of the program that sees JSON. Two private helpers read one field each, as an `Option`: they use the reading form of [Reading a field](#reading-a-field-when-then-get), and give `None` when the field is missing or holds another kind of value. `read_line` parses the text, checks that it is an object, and builds a `Line` when the fields it needs are there.
 
 ```una include="day-to-day/src/report.una#text_field..read_line" title="day-to-day/src/report.una" caption="reading JSON"
 --- The text in the field `name` of a JSON object, or `None` when it is missing or not a string.
@@ -1819,25 +1819,14 @@ int_field(fields: Map[Text, Json], name: Text) -> Option[Int]
     is Number(value) -> Some(value)
     else -> None
 
---- The fields of the JSON object in `text`, or `None` when the text is not JSON, or is JSON
---- but not an object. A broken line is never read as JSON `null`.
-fields_of(text: Text) -> Option[Map[Text, Json]]
-=
-  const parsed = attempt text.parse_json()
-  when parsed
-    is Err -> None
-    is Ok(json) ->
-      when json
-        is Object(fields) -> Some(fields)
-        else -> None
-
 --- An order line from one line of the export, or `None` when the line cannot be read.
 --- A line without a category counts under "other".
 pub read_line(text: Text) -> Option[Line]
 =
-  const object = fields_of(text)
-  when object
-    is Some(fields) ->
+  const json = text.parse_json()
+    if error use Null
+  when json
+    is Object(fields) ->
       const category = text_field(fields, name: "category").or_else(default: "other")
       const sku = text_field(fields, name: "sku")
       const quantity = int_field(fields, name: "quantity")
@@ -1853,7 +1842,7 @@ pub read_line(text: Text) -> Option[Line]
                 is Some(price) -> Some(Line(sku: code, category: category, quantity: units,
                     cents: price
                   ))
-    is None -> None
+    else -> None
 ```
 
 A missing category has a sensible default, so `or_else` gives "other". A missing SKU, quantity or price has none: the line cannot be used, so the result is `None`. Each `when` handles one of these fields, and the three nest: the `Line` is built only in the innermost arm, where all three are `Some`.
@@ -1915,7 +1904,7 @@ The default for a new category is a `Summary` with zeros, so the same lines hand
 --- The SKU that sold the most units, the first in SKU order on a tie; `None` for no sales.
 pub best_seller(units: Map[Text, Int]) -> Option[Entry[Text, Int]]
 =
-  const most = units.values().fold(initial: 0, step: fn(best, sold) -> max(best, b: sold))
+  const most = units.values().fold(initial: 0, step: fn(top, n) -> max(top, b: n))
   units.entries().first_where(keep: fn(entry) -> entry.value == most)
 
 --- The report's line about the best seller.
@@ -2026,25 +2015,14 @@ int_field(fields: Map[Text, Json], name: Text) -> Option[Int]
     is Number(value) -> Some(value)
     else -> None
 
---- The fields of the JSON object in `text`, or `None` when the text is not JSON, or is JSON
---- but not an object. A broken line is never read as JSON `null`.
-fields_of(text: Text) -> Option[Map[Text, Json]]
-=
-  const parsed = attempt text.parse_json()
-  when parsed
-    is Err -> None
-    is Ok(json) ->
-      when json
-        is Object(fields) -> Some(fields)
-        else -> None
-
 --- An order line from one line of the export, or `None` when the line cannot be read.
 --- A line without a category counts under "other".
 pub read_line(text: Text) -> Option[Line]
 =
-  const object = fields_of(text)
-  when object
-    is Some(fields) ->
+  const json = text.parse_json()
+    if error use Null
+  when json
+    is Object(fields) ->
       const category = text_field(fields, name: "category").or_else(default: "other")
       const sku = text_field(fields, name: "sku")
       const quantity = int_field(fields, name: "quantity")
@@ -2060,7 +2038,7 @@ pub read_line(text: Text) -> Option[Line]
                 is Some(price) -> Some(Line(sku: code, category: category, quantity: units,
                     cents: price
                   ))
-    is None -> None
+    else -> None
 
 --- The lines that could be read, in the order of the export.
 pub read_all(export: List[Text]) -> List[Line]
@@ -2100,7 +2078,7 @@ pub units_by_sku(lines: List[Line]) -> Map[Text, Int]
 --- The SKU that sold the most units, the first in SKU order on a tie; `None` for no sales.
 pub best_seller(units: Map[Text, Int]) -> Option[Entry[Text, Int]]
 =
-  const most = units.values().fold(initial: 0, step: fn(best, sold) -> max(best, b: sold))
+  const most = units.values().fold(initial: 0, step: fn(top, n) -> max(top, b: n))
   units.entries().first_where(keep: fn(entry) -> entry.value == most)
 
 --- The report's line about the best seller.
@@ -2196,7 +2174,7 @@ test "amounts keep two digits of cents"
 
 Each path through the program gets a test: a complete line, a line that uses the default category, a line without a quantity, a line that is not JSON, two lines of one category, a tie for the best seller, a day without sales, and an amount with a leading zero in its cents. Each test calls one function with a `do` line and checks the result with an `expect` line, as in [chapter 1](/learn/hello/#s1-7), so each one names the case it covers. [Chapter 14](/learn/testing/#s14-1) covers tests in full.
 
-```una include="day-to-day/src/report.una#L161-L193" title="day-to-day/src/report.una" caption="the tests"
+```una include="day-to-day/src/report.una#L150-L182" title="day-to-day/src/report.una" caption="the tests"
 test "a line with every field is read"
   do read_line("\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": 2, \"cents\": 1990\}")
   expect result == Some(Line(sku: "LAMP-01", category: "lighting", quantity: 2, cents: 1990))
@@ -2269,7 +2247,7 @@ Read the first line of the export as `export[0]`:
 ```diff include="day-to-day..mistakes/1:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -152,2 +152,3 @@
+@@ -141,2 +141,3 @@
    const lines = read_all(export)
 +  const first = export[0]
    const skipped = export.len - lines.len
@@ -2292,7 +2270,7 @@ Leave out the default when reading the units so far:
 ```diff include="day-to-day..mistakes/2:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -98,3 +98,3 @@
+@@ -87,3 +87,3 @@
    for line in lines
 -    const before = units.get(key: line.sku).or_else(default: 0)
 +    const before = units.get(key: line.sku)
@@ -2316,7 +2294,7 @@ Remove the `is None` arm of `headline`:
 ```diff include="day-to-day..mistakes/3:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -113,3 +113,2 @@
+@@ -102,3 +102,2 @@
      is Some(entry) -> "best seller: {entry.key}, {entry.value} units"
 -    is None -> "no sales"
  
@@ -2340,7 +2318,7 @@ Sort the lines as they are read:
 ```diff include="day-to-day..mistakes/4:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -151,3 +151,3 @@
+@@ -140,3 +140,3 @@
    const export = sample_export()
 -  const lines = read_all(export)
 +  const lines = read_all(export).sort()
@@ -2364,7 +2342,7 @@ Write the update in `units_by_sku` as a plain call:
 ```diff include="day-to-day..mistakes/5:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -99,3 +99,3 @@
+@@ -88,3 +88,3 @@
      const before = units.get(key: line.sku).or_else(default: 0)
 -    edit units.set(key: line.sku, value: before + line.quantity)
 +    units.set(key: line.sku, value: before + line.quantity)
@@ -2380,30 +2358,27 @@ Write the update in `units_by_sku` as a plain call:
 *Fix:* `edit units.set(...)`, as the message says. See [U2020](/docs/errors/U2020/).
 :::
 
-### Parsing JSON without `attempt` (U3007)
+### Parsing JSON without a clause (U3007)
 
 :::mistake
-Remove `attempt` from `fields_of`:
+Remove `if error use Null` from `read_line`:
 
 ```diff include="day-to-day..mistakes/6:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -35,3 +35,3 @@
- =
--  const parsed = attempt text.parse_json()
-+  const parsed = text.parse_json()
-   when parsed
+@@ -36,3 +36,2 @@
+   const json = text.parse_json()
+-    if error use Null
+   when json
 ```
 
 ```text include="mistakes/6/expected/rendered.txt#L1"
 [U3007] Error: `parse_json` can fail with `JsonError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
 ```
 
-*Why:* `parse_json` can fail with `JsonError`, and a call that can fail is handled where it is made: wrapped in `attempt`, or with a clause on the line under it. The message names the call, the kind it fails with, and the two ways to handle it: an `if error` clause, or `attempt`.
+*Why:* `parse_json` can fail with `JsonError`, and a call that can fail takes a clause on the line under it. The message names the call, the kind it fails with, and the two ways to handle it: an `if error` clause, or `attempt`.
 
-Without `attempt`, `parsed` is a `Json`, so the `is Err` arm under it is a second error, U1001, which goes away with the first.
-
-*Fix:* put `attempt` back, as [section 7.4](/learn/failure/#s7-4) shows, or handle the call with a clause of [section 7.3](/learn/failure/#s7-3). See [U3007](/docs/errors/U3007/).
+*Fix:* add a clause, such as `if error use Null`, as [section 7.3](/learn/failure/#s7-3) shows. See [U3007](/docs/errors/U3007/).
 :::
 
 ### A brace in JSON text (U0007)
@@ -2414,14 +2389,14 @@ Write a JSON object in a text literal without escaping its braces:
 ```diff include="day-to-day..mistakes/7:src/report.una" context="0"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -144 +144 @@
+@@ -133 +133 @@
 -  lines = lines.append(item: "\{\"sku\": \"VASE-03\", \"quantity\": 2, \"cents\": 2400\}")
 +  lines = lines.append(item: "{\"sku\": \"VASE-03\", \"quantity\": 2, \"cents\": 2400}")
 ```
 
 ```text include="mistakes/7/expected/rendered.txt#L1,L8"
 [U0007] Error: unescaped `{` in text, where no interpolation can start; write `\{`
-     │ Help: repair 1: write `\{`; edit src/report.una:144:31..144:32 to "\\{"
+     │ Help: repair 1: write `\{`; edit src/report.una:133:31..133:32 to "\\{"
 ```
 
 *Why:* JSON is full of braces, and in a Una text `{` starts an interpolation. The message says that the brace cannot start one here, and the help line gives the exact edit, with the line and the columns of the brace.
@@ -2464,16 +2439,16 @@ The exercises come with the chapter's download, `10-collections.tar.gz`. Each st
 Write `skus_in(lines, category)`, the SKUs sold in one category, each once, in SKU order. The start package ends with:
 
 ```una include="exercises/1/start/src/report.una#L184-L193" title="exercises/1/start/src/report.una"
-  do best_seller(empty_map().with(key: "RUG-07", value: 3).with(key: "LAMP-01", value: 3))
-  expect result == Some(Entry(key: "LAMP-01", value: 3))
+--- The SKUs sold in `category`, each once, in SKU order.
+pub skus_in(lines: List[Line], category: Text) -> List[Text] = []
 
-test "a day without sales has no best seller"
-  do headline(best_seller(empty_map()))
-  expect result == "no sales"
+test "each SKU of a category appears once"
+  do skus_in(read_all(sample_export()), category: "lighting")
+  expect result == ["LAMP-01", "SHADE-05"]
 
-test "amounts keep two digits of cents"
-  do money(1205)
-  expect result == "12.05"
+test "a category that sold nothing has no SKUs"
+  do skus_in(read_all(sample_export()), category: "garden")
+  expect result == []
 ```
 
 :::hint
@@ -2484,7 +2459,7 @@ Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L10-L15"
 test report "each SKU of a category appears once" ... FAILED
-  src/report.una:200: expect result == ["LAMP-01", "SHADE-05"]
+  src/report.una:189: expect result == ["LAMP-01", "SHADE-05"]
   it is false, with `result` = `[]`
 test report "a category that sold nothing has no SKUs" ... ok
 
@@ -2497,7 +2472,7 @@ Give `skus_in` its body:
 ```diff include="exercises/1/start..exercises/1/answer:src/report.una" context="1" title="src/report.una"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -195,3 +195,6 @@
+@@ -184,3 +184,6 @@
  --- The SKUs sold in `category`, each once, in SKU order.
 -pub skus_in(lines: List[Line], category: Text) -> List[Text] = []
 +pub skus_in(lines: List[Line], category: Text) -> List[Text]
@@ -2517,12 +2492,12 @@ Give `skus_in` its body:
 The report says how many lines it skipped. Write `skipped_lines(export)`, the numbers of those lines in the export, counting from 1, and print them on the first line of the report: `8 lines, 1 skipped: [5]`. The start package ends with:
 
 ```una include="exercises/2/start/src/report.una#L184-L189" title="exercises/2/start/src/report.una"
-  do best_seller(empty_map().with(key: "RUG-07", value: 3).with(key: "LAMP-01", value: 3))
-  expect result == Some(Entry(key: "LAMP-01", value: 3))
+--- The numbers of the lines that could not be read, counting from 1.
+pub skipped_lines(export: List[Text]) -> List[Int] = []
 
-test "a day without sales has no best seller"
-  do headline(best_seller(empty_map()))
-  expect result == "no sales"
+test "the skipped lines are numbered from 1"
+  do skipped_lines(["LAMP-01", "\{\"sku\": \"RUG-07\", \"quantity\": 1, \"cents\": 4500\}", "\{\}"])
+  expect result == [1, 3]
 ```
 
 :::hint
@@ -2537,12 +2512,12 @@ Give `skipped_lines` its body, and print its result in `main`:
 ```diff include="exercises/2/start..exercises/2/answer:src/report.una" context="1" title="src/report.una"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -153,3 +153,3 @@
+@@ -142,3 +142,3 @@
    const skipped = export.len - lines.len
 -  @console.print("{export.len} lines, {skipped} skipped")
 +  @console.print("{export.len} lines, {skipped} skipped: {skipped_lines(export)}")
    const summaries = by_category(lines).values()
-@@ -195,3 +195,12 @@
+@@ -184,3 +184,12 @@
  --- The numbers of the lines that could not be read, counting from 1.
 -pub skipped_lines(export: List[Text]) -> List[Int] = []
 +pub skipped_lines(export: List[Text]) -> List[Int]
@@ -2568,16 +2543,16 @@ The test covers a line that is not JSON and an object without a SKU, around a li
 Write `ranked(summaries)`, the categories from the highest revenue to the lowest, and print them after the category lines: `by revenue: furniture, textiles, lighting, other`. When two categories have the same revenue, they keep the order of `summaries`. The start package ends with:
 
 ```una include="exercises/3/start/src/report.una#L184-L193" title="exercises/3/start/src/report.una"
-  do best_seller(empty_map().with(key: "RUG-07", value: 3).with(key: "LAMP-01", value: 3))
-  expect result == Some(Entry(key: "LAMP-01", value: 3))
+--- The categories, the highest revenue first. On a tie they keep the order of `summaries`,
+--- which is name order when they come from `by_category`.
+pub ranked(summaries: List[Summary]) -> List[Text] = []
 
-test "a day without sales has no best seller"
-  do headline(best_seller(empty_map()))
-  expect result == "no sales"
-
-test "amounts keep two digits of cents"
-  do money(1205)
-  expect result == "12.05"
+test "categories with the same revenue keep the order of the summaries"
+  do ranked([Summary(category: "lighting", units: 1, cents: 500),
+      Summary(category: "garden", units: 2, cents: 900),
+      Summary(category: "textiles", units: 5, cents: 500)
+    ])
+  expect result == ["garden", "lighting", "textiles"]
 ```
 
 :::hint
@@ -2592,12 +2567,12 @@ Give `ranked` its body, and print its result in `main`:
 ```diff include="exercises/3/start..exercises/3/answer:src/report.una" context="1" title="src/report.una"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -157,2 +157,4 @@
+@@ -146,2 +146,4 @@
      @console.print("{summary.category}: {summary.units} units, {money(summary.cents)}")
 +  const order = ranked(summaries).join(separator: ", ")
 +  @console.print("by revenue: {order}")
    @console.print(headline(best_seller(units_by_sku(lines))))
-@@ -196,3 +198,14 @@
+@@ -185,3 +187,14 @@
  --- which is name order when they come from `by_category`.
 -pub ranked(summaries: List[Summary]) -> List[Text] = []
 +pub ranked(summaries: List[Summary]) -> List[Text]

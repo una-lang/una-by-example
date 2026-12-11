@@ -1,7 +1,7 @@
 [U2025] Error: `sort` needs its type parameter `T` to satisfy `Ord`, and `Line` does not
-     ╭─[ src/report.una:152:17 ]
+     ╭─[ src/report.una:141:17 ]
      │
- 152 │   const lines = read_all(export).sort()
+ 141 │   const lines = read_all(export).sort()
      │                 ───────────┬───────────
      │                            ╰───────────── `sort` needs its type parameter `T` to satisfy `Ord`, and `Line` does not
      │

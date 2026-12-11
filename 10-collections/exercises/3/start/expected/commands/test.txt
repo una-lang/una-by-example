@@ -8,7 +8,7 @@ test report "on a tie, the first SKU in order is the best seller" ... ok
 test report "a day without sales has no best seller" ... ok
 test report "amounts keep two digits of cents" ... ok
 test report "categories with the same revenue keep the order of the summaries" ... FAILED
-  src/report.una:204: expect result == ["garden", "lighting", "textiles"]
+  src/report.una:193: expect result == ["garden", "lighting", "textiles"]
   it is false, with `result` = `[]`
 
 9 tests: 8 passed, 1 failed

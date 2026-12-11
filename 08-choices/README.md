@@ -810,8 +810,8 @@ per_unit_or_fail(pack_cents: Int, units: Int) -> Int
     fail NoUnits
   pack_cents / units
 
---- The units sold per week. A store open less than a week has not finished its first week, so it
---- counts as one: the guard picks a number of weeks that is never 0.
+--- The units sold per completed week, counting a store open less than a week as one week: the
+--- guard picks a number of weeks that is never 0.
 weekly_sales(sold: Int, days_open: Int) -> Int
 =
   const weeks = if days_open >= 7 then days_open / 7 else 1

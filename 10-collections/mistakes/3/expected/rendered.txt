@@ -1,7 +1,7 @@
 [U2007] Error: `when` does not match variant `None` of `Option`
-     ╭─[ src/report.una:112:3 ]
+     ╭─[ src/report.una:101:3 ]
      │
- 112 │   when best
+ 101 │   when best
      │   ──┬─
      │     ╰─── `when` does not match variant `None` of `Option`
      │
