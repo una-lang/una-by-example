@@ -1155,7 +1155,7 @@ The package is still checked in edition `0.4`, so the rest of its diagnostics sh
 `una` keeps a list of the constructs that each preview edition adds: its **edition ledger**. Each entry is one construct. `una report .` names the entries a package uses on its `edition:` line, each with its decision record and its number of **sites**, the places in the package that use it. The label printer of [section 19.6](#s19-6) uses three, two of edition `0.4` and one of `0.5`:
 
 ```text include="day-to-day/expected/commands/report.txt#L4"
-edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 10 sites)
+edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 11 sites)
 ```
 
 A package of a preview may use every construct of its edition and of the previews before it, so a package of `0.5` may use the ledger of `0.4` too. Edition `0.4` has eighteen entries, each with its page:
