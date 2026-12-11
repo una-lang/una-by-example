@@ -1,6 +1,6 @@
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -164,3 +164,19 @@
+@@ -166,3 +166,19 @@
      outcome: Err(MailDown)
    )
    expect result == "skipped  A-1005: the mail service did not answer; retry later"

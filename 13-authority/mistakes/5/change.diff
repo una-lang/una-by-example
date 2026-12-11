@@ -1,11 +1,11 @@
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -40,7 +40,7 @@
-   show_price("LAMP-01") with @prices = @prices[price]
-   if not dry_run
-     raise_price("LAMP-01", cents: 100) with @prices = @prices[price, set_price]
--  const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price]
-+  const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price where not dry_run]
-   @console.print("DESK-02 goes to {sale}")
-   if not dry_run
-     @prices.remove("RUG-07")
+@@ -52,7 +52,7 @@
+         if not dry_run
+           raise_price(sku, cents) with @prices = @prices[price, set_price]
+       is MarkDown(sku, percent) ->
+-        const sale = mark_down(sku, percent, dry_run) with @prices = @prices[price, set_price]
++        const sale = mark_down(sku, percent, dry_run) with @prices = @prices[price, set_price where not dry_run]
+         @console.print("{sku} goes to {sale}")
+       is Drop(sku) ->
+         if not dry_run

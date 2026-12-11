@@ -1,13 +1,13 @@
 [U5001] Error: `@supplier.order` may run where `not dry_run` is not proven
-    ╭─[ src/restock.una:15:5 ]
+    ╭─[ src/restock.una:18:5 ]
     │
-  9 │   uses @supplier: Supplier[order where not dry_run]
+ 10 │   uses @supplier: Supplier[order where not dry_run]
     │                                        ─────┬─────
     │                                             ╰─────── condition
     │
- 15 │     @supplier.order(sku, units: 20)
-    │     ───────────────┬───────────────
-    │                    ╰───────────────── `@supplier.order` may run where `not dry_run` is not proven
+ 18 │     @supplier.order(sku, units: par_level - left)
+    │     ──────────────────────┬──────────────────────
+    │                           ╰──────────────────────── `@supplier.order` may run where `not dry_run` is not proven
     │
     │ Help 1: repair 1: guard the operation with `if not dry_run`
     │
@@ -15,7 +15,7 @@
     │
     │ Note 1: obligation ob-c36fd10895b1 (effect_condition) is refuted: not dry_run
     │
-    │ Note 2: counterexample: dry_run = true, left = 4
+    │ Note 2: counterexample: dry_run = true, left = 4, par_level = 20, reorder_point = 5
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

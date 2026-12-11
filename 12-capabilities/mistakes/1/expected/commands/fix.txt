@@ -1,2 +1,2 @@
 $ una fix --dry-run .
-fixed src/notices.una:122:79 U3001 add `with @log = @console` to this statement, since `@console` permits `print`
+fixed src/notices.una:124:79 U3001 add `with @log = @console` to this statement, since `@console` permits `print`

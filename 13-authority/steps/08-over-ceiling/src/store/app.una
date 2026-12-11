@@ -6,4 +6,4 @@ pub main() -> Unit
   uses @console: Console[print]
   uses @clock: Clock[now]
 =
-  print_label("LAMP-01", price: "19.90") with @console = @console, @clock = @clock
+  print_label("LAMP-01", cents: 1990) with @console = @console, @clock = @clock

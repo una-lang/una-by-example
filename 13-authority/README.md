@@ -99,17 +99,20 @@ module restock
 capability Supplier
   op order(sku: Text, units: Int) -> Unit
 
---- Reorders a SKU that runs low. A dry run only says what it would order.
+--- Reorders a SKU that runs low, enough to fill its shelf again. A dry run only says what it
+--- would order.
 reorder(sku: Text, left: Int, dry_run: Bool) -> Unit
   uses @supplier: Supplier[order where not dry_run]
   uses @console: Console[print]
 =
-  if left >= 5
+  const reorder_point = 5
+  const par_level = 20
+  if left >= reorder_point
     unit
   else if dry_run
-    @console.print("would order 20 x {sku}")
+    @console.print("would order {par_level - left} x {sku}")
   else
-    @supplier.order(sku, units: 20)
+    @supplier.order(sku, units: par_level - left)
 
 --- A supplier on a developer's machine: it prints each order instead of placing it.
 handler printed() for Supplier
@@ -126,18 +129,19 @@ pub main() -> Unit
 
 1. **`capability Supplier`.** A capability of the package, with one operation, `order` ([chapter 12](/learn/capabilities/#s12-3)).
 2. **`uses @supplier: Supplier[order where not dry_run]`.** The operation `order`, then `where`, then the condition `not dry_run`. The condition is a `Bool` over the function's parameters, written in the refinement language of [chapter 5](/learn/contracts/#the-refinement-language), like a `requires` clause.
-3. **`if left >= 5` … `else if dry_run` … `else`.** The body. In the `else` branch, which places the order, the verifier knows that `dry_run` is false, which is the condition.
-4. **`handler printed()`.** A supplier for a developer's machine: it prints each order instead of placing it.
+3. **`const reorder_point = 5` and `const par_level = 20`.** The store's rule, each number named once: a SKU with fewer than `reorder_point` units left is ordered back up to `par_level`, so an order is `par_level - left` units.
+4. **`if left >= reorder_point` … `else if dry_run` … `else`.** The body. In the `else` branch, which places the order, the verifier knows that `dry_run` is false, which is the condition.
+5. **`handler printed()`.** A supplier for a developer's machine: it prints each order instead of placing it.
 :::
 
 `una run .` prints:
 
 ```text include="steps/01-conditions/expected/output.txt"
-would order 20 x LAMP-01
-ordered 20 x LAMP-01
+would order 18 x LAMP-01
+ordered 18 x LAMP-01
 ```
 
-The first call is a dry run, so it only prints what it would order. The second places the order. The third finds enough stock and does nothing.
+The first call is a dry run, so it only prints what it would order. The second places the order: 18 units, which bring the 2 left back to the par level of 20. The third finds enough stock and does nothing.
 
 ### Every form of a condition
 
@@ -168,12 +172,12 @@ restock(sku: Text, units: Int, dry_run: Bool) -> Int
   cost
 
 --- A call is checked too: `reorder` may order only where `not dry_run` holds, and so may this
---- function.
-reorder_pair(first: Text, second: Text, dry_run: Bool) -> Unit
+--- function, which reorders the same number of units of each SKU in `skus`.
+reorder_all(skus: List[Text], units: Int, dry_run: Bool) -> Unit
   uses @supplier: Supplier[order where not dry_run]
 =
-  reorder(first, units: 10, dry_run)
-  reorder(second, units: 10, dry_run)
+  for sku in skus
+    reorder(sku, units, dry_run)
 
 --- A supplier on a developer's machine: it quotes 250 cents a unit, and prints each order
 --- unless it is `quiet`. A handler's `uses` may carry a condition too.
@@ -193,9 +197,8 @@ pub main() -> Unit
   @console.print("5 desks cost {small}")
   const large = restock("RUG-07", units: 80, dry_run: false) with @supplier = printed(quiet: false)
   @console.print("80 rugs would cost {large}, too many to order at once")
-  reorder_pair("CHAIR-09", second: "SHELF-04",
-    dry_run: false
-  ) with @supplier = printed(quiet: false)
+  const low = ["CHAIR-09", "SHELF-04", "STOOL-11"]
+  reorder_all(low, units: 10, dry_run: false) with @supplier = printed(quiet: false)
   reorder("CHAIR-09", units: 10, dry_run: false) with @supplier = printed(quiet: true)
 ```
 
@@ -206,6 +209,7 @@ ordered 5 x DESK-02
 80 rugs would cost 20000, too many to order at once
 ordered 10 x CHAIR-09
 ordered 10 x SHELF-04
+ordered 10 x STOOL-11
 ```
 
 #### One operation with a condition
@@ -222,7 +226,7 @@ A condition is any `Bool` of the refinement language over the parameters: `not d
 
 #### A call of a function with a condition
 
-`reorder_pair` calls `reorder` twice, and holds the same condition. A call is checked as an operation is: `reorder` may order where `not dry_run` holds of the arguments it receives, and `reorder_pair` passes its own `dry_run`, so the condition of `reorder_pair` covers each call.
+`reorder_all` calls `reorder` once for each SKU of its list, and holds the same condition. A call is checked as an operation is: `reorder` may order where `not dry_run` holds of the arguments it receives, and `reorder_all` passes its own `dry_run`, so the condition of `reorder_all` covers the call, however many times the loop makes it.
 
 #### A condition in a handler's `uses`
 
@@ -237,24 +241,24 @@ The verifier proves the condition at every place where the operation can run. Ta
 ```diff include="steps/01-conditions..steps/03-unguarded:src/restock.una" context="1" title="src/restock.una"
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -13,4 +13,2 @@
+@@ -16,4 +16,2 @@
      unit
 -  else if dry_run
--    @console.print("would order 20 x {sku}")
+-    @console.print("would order {par_level - left} x {sku}")
    else
 ```
 
 ```text include="steps/03-unguarded/expected/rendered.txt"
 [U5001] Error: `@supplier.order` may run where `not dry_run` is not proven
-    ╭─[ src/restock.una:15:5 ]
+    ╭─[ src/restock.una:18:5 ]
     │
-  9 │   uses @supplier: Supplier[order where not dry_run]
+ 10 │   uses @supplier: Supplier[order where not dry_run]
     │                                        ─────┬─────
     │                                             ╰─────── condition
     │
- 15 │     @supplier.order(sku, units: 20)
-    │     ───────────────┬───────────────
-    │                    ╰───────────────── `@supplier.order` may run where `not dry_run` is not proven
+ 18 │     @supplier.order(sku, units: par_level - left)
+    │     ──────────────────────┬──────────────────────
+    │                           ╰──────────────────────── `@supplier.order` may run where `not dry_run` is not proven
     │
     │ Help 1: repair 1: guard the operation with `if not dry_run`
     │
@@ -262,7 +266,7 @@ The verifier proves the condition at every place where the operation can run. Ta
     │
     │ Note 1: obligation ob-c36fd10895b1 (effect_condition) is refuted: not dry_run
     │
-    │ Note 2: counterexample: dry_run = true, left = 4
+    │ Note 2: counterexample: dry_run = true, left = 4, par_level = 20, reorder_point = 5
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
@@ -272,7 +276,7 @@ Read it as any diagnostic of the verifier:
 
 - The first line names the operation and the condition: `@supplier.order` may run where `not dry_run` is not proven.
 - The marks point at two places: the condition in the header, labeled `condition`, and the operation that may break it.
-- The counterexample, `dry_run = true, left = 4`, is a call where it goes wrong: a dry run with 4 units left, few enough to order.
+- The counterexample, `dry_run = true, left = 4, par_level = 20, reorder_point = 5`, is a call where it goes wrong: a dry run with 4 units left, fewer than the reorder point. It lists the two constants of the body too, with their values.
 - The first repair guards the operation with `if not dry_run`. The second adds `requires not dry_run`, which would forbid dry runs altogether: callers would then have to prove that `dry_run` is false.
 
 #### At every call
@@ -327,19 +331,17 @@ In the step of [Every form of a condition](#every-form-of-a-condition), `reorder
  =
 ```
 
-`reorder_pair` is unchanged. Does the package check?
+`reorder_all` is unchanged. Does the package check?
 
 :::answer Show the answer
-No. `una check .` reports one diagnostic for each call in `reorder_pair`:
+No. `una check .` reports one diagnostic, at the call in `reorder_all`:
 
 ```text include="steps/04-header-not-body/expected/diagnostics.txt"
-error U5001 at src/supply.una:29:3: `@supplier.order` may run where `not dry_run` is not proven
-  counterexample: dry_run = true
-error U5001 at src/supply.una:30:3: `@supplier.order` may run where `not dry_run` is not proven
-  counterexample: dry_run = true
+error U5001 at src/supply.una:30:5: `@supplier.order` may run where `not dry_run` is not proven
+  counterexample: dry_run = true, skus = "List#0", skus.len = 1
 ```
 
-The verifier checks a call against the callee's header, not its body. The header of `reorder` now lets it order on every call, so at each call in `reorder_pair` the condition `not dry_run` is not proven, and `dry_run = true` refutes it. The first repair writes the condition back into the `uses` of `reorder`, and since `reorder` is private and in the same module, `una fix .` can make that edit:
+The verifier checks a call against the callee's header, not its body. The header of `reorder` now lets it order on every call, so at the call in `reorder_all` the condition `not dry_run` is not proven, and `dry_run = true` refutes it, with a list of one SKU. The call stands once in the loop, so it is one diagnostic, whatever the length of the list. The first repair writes the condition back into the `uses` of `reorder`, and since `reorder` is private and in the same module, `una fix .` can make that edit:
 
 ```text include="steps/04-header-not-body/expected/rendered.txt#L12"
     │ Help 1: repair 1: write the condition in the `uses` of `reorder`, as `order where ...`: `not dry_run` with each parameter of this function replaced by the parameter of `reorder` it is passed as; `reorder` then proves it where it runs `order`; edit src/supply.una:10:33..10:33 to " where not dry_run"
@@ -362,7 +364,7 @@ The store copied a label printer's module into `src/vendor/labels.una`. A new ve
 --- a/src/vendor/labels.una
 +++ b/src/vendor/labels.una
 @@ -3 +3 @@
----- Prints a shelf label for a product.
+---- Prints a shelf label for a product, with its price in cents.
 +--- Prints a shelf label for a product. This version also reads the clock.
 @@ -5,0 +6 @@
 +  uses @clock: Clock[now]
@@ -394,11 +396,11 @@ pub main() -> Unit
   uses @console: Console[print]
   uses @clock: Clock[now]
 =
-  print_label("LAMP-01", price: "19.90")
+  print_label("LAMP-01", cents: 1990)
 ```
 
 ```text include="steps/06-unbounded/expected/output.txt"
-[LAMP-01 | 19.90]
+[LAMP-01 | 1990 cents]
 ```
 
 The package checks and runs, and the label looks as before. The call itself did not change: `print_label` takes the clock by name, as any call passes the capabilities its callee needs ([chapter 12](/learn/capabilities/#s12-4)). Nothing at the call says where the clock goes, and once the store's code holds a capability for a job of its own, a later version of the supplier's module can start using it with no change at all in the store's code. With access to files, the same change could read data it was never meant to see. A boundary makes every such grant visible at the call, and turns one beyond the ceiling into an error.
@@ -435,11 +437,11 @@ The module itself is ordinary Una. It declares what it uses, as any public funct
 ```una include="steps/05-boundary/src/vendor/labels.una" title="steps/05-boundary/src/vendor/labels.una" verified="check"
 module vendor.labels
 
---- Prints a shelf label for a product.
-pub print_label(sku: Text, price: Text) -> Unit
+--- Prints a shelf label for a product, with its price in cents.
+pub print_label(sku: Text, cents: Int) -> Unit
   uses @console: Console[print]
 =
-  @console.print("[{sku} | {price}]")
+  @console.print("[{sku} | {cents} cents]")
 ```
 
 The store's code calls it:
@@ -452,11 +454,11 @@ import vendor.labels (print_label)
 pub main() -> Unit
   uses @console: Console[print]
 =
-  print_label("LAMP-01", price: "19.90") with @console = @console
+  print_label("LAMP-01", cents: 1990) with @console = @console
 ```
 
 ```text include="steps/05-boundary/expected/output.txt"
-[LAMP-01 | 19.90]
+[LAMP-01 | 1990 cents]
 ```
 
 A call into the boundary takes nothing by name. The caller grants each capability with `with`, here `with @console = @console`: the label module's `@console` is the app's own `@console`. Elsewhere, this rebinding would be redundant; at a boundary it is the grant, so every call into the module shows exactly what it receives.
@@ -473,17 +475,17 @@ Call the label module the usual way, without `with`:
 --- a/src/store/app.una
 +++ b/src/store/app.una
 @@ -8 +8 @@
--  print_label("LAMP-01", price: "19.90") with @console = @console
-+  print_label("LAMP-01", price: "19.90")
+-  print_label("LAMP-01", cents: 1990) with @console = @console
++  print_label("LAMP-01", cents: 1990)
 ```
 
 ```text include="steps/07-by-name/expected/rendered.txt"
 [U3020] Error: `print_label` is in the boundary `vendor.labels` and needs `@console: Console[print]`, which a call into it grants only with `with`
    ╭─[ src/store/app.una:8:3 ]
    │
- 8 │   print_label("LAMP-01", price: "19.90")
-   │   ───────────────────┬──────────────────
-   │                      ╰──────────────────── `print_label` is in the boundary `vendor.labels` and needs `@console: Console[print]`, which a call into it grants only with `with`
+ 8 │   print_label("LAMP-01", cents: 1990)
+   │   ─────────────────┬─────────────────
+   │                    ╰─────────────────── `print_label` is in the boundary `vendor.labels` and needs `@console: Console[print]`, which a call into it grants only with `with`
    │
    ├─[ src/vendor/labels.una:5:3 ]
    │
@@ -491,7 +493,7 @@ Call the label module the usual way, without `with`:
    │   ──────────────┬──────────────
    │                 ╰──────────────── the boundary's requirement
    │
-   │ Help: repair 1: grant `with @console = @console[print]`, narrowed to the operations the callee declares, which lie within the ceiling of `vendor.labels`; edit src/store/app.una:8:41..8:41 to " with @console = @console[print]"
+   │ Help: repair 1: grant `with @console = @console[print]`, narrowed to the operations the callee declares, which lie within the ceiling of `vendor.labels`; edit src/store/app.una:8:38..8:38 to " with @console = @console[print]"
    │
    │ Note: run `una explain U3020` for an explanation
 ───╯
@@ -513,16 +515,16 @@ pub main() -> Unit
   uses @console: Console[print]
   uses @clock: Clock[now]
 =
-  print_label("LAMP-01", price: "19.90") with @console = @console, @clock = @clock
+  print_label("LAMP-01", cents: 1990) with @console = @console, @clock = @clock
 ```
 
 ```text include="steps/08-over-ceiling/expected/rendered.txt"
 [U3021] Error: the call of `print_label` grants `Clock[now]` to `vendor.labels`, whose ceiling in `ita.una` allows no operation of `Clock`
    ╭─[ src/store/app.una:9:3 ]
    │
- 9 │   print_label("LAMP-01", price: "19.90") with @console = @console, @clock = @clock
-   │   ───────────────────┬──────────────────
-   │                      ╰──────────────────── the call of `print_label` grants `Clock[now]` to `vendor.labels`, whose ceiling in `ita.una` allows no operation of `Clock`
+ 9 │   print_label("LAMP-01", cents: 1990) with @console = @console, @clock = @clock
+   │   ─────────────────┬─────────────────
+   │                    ╰─────────────────── the call of `print_label` grants `Clock[now]` to `vendor.labels`, whose ceiling in `ita.una` allows no operation of `Clock`
    │
    │ Help: repair 1: no grant of a binding keeps both: the callee declares `Clock[now]`, and the ceiling of `vendor.labels` allows no operation of `Clock`; install a handler for `Clock` whose own `uses` lie within the ceiling: `with @clock = <handler>(...)`, where `handler <handler>(...) for Clock` is written outside the boundary, or the consumer decides between this module and its ceiling
    │
@@ -658,29 +660,42 @@ raise_price(sku: Text, cents: Int) -> Unit
   const current = @prices.price(sku)
   @prices.set_price(sku, cents: current + cents)
 
---- Takes 10 percent off a SKU, and gives back the new price. A dry run sets no price.
-mark_down(sku: Text, dry_run: Bool) -> Int
+--- A share of a price, from 0 to 100 percent.
+kind Percent = Int in 0..100
+
+--- One change of a price review: raise a SKU's price by `cents`, mark it down by `percent`, or
+--- drop it from the list.
+kind Change = Raise(sku: Text, cents: Int) | MarkDown(sku: Text, percent: Percent) | Drop(sku: Text)
+
+--- Takes `percent` off a SKU, rounding the discount down, and gives back the new price. A dry run
+--- sets no price.
+mark_down(sku: Text, percent: Percent, dry_run: Bool) -> Int
   uses @prices: PriceList[price, set_price where not dry_run]
 =
   const cents = @prices.price(sku)
-  const sale = cents - cents / 10
+  const sale = cents - cents * percent / 100
   if not dry_run
     @prices.set_price(sku, cents: sale)
   sale
 
---- Reviews the price list. It holds every operation, and hands each helper only the ones named
---- at the call. A dry run changes nothing.
-review(dry_run: Bool) -> Unit
+--- Applies each change of a review in order. It holds every operation, and hands each helper
+--- only the ones named at the call. A dry run changes nothing.
+review(changes: List[Change], dry_run: Bool) -> Unit
   uses @prices: PriceList[price, set_price where not dry_run, remove where not dry_run]
   uses @console: Console[print]
 =
-  show_price("LAMP-01") with @prices = @prices[price]
-  if not dry_run
-    raise_price("LAMP-01", cents: 100) with @prices = @prices[price, set_price]
-  const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price]
-  @console.print("DESK-02 goes to {sale}")
-  if not dry_run
-    @prices.remove("RUG-07")
+  for change in changes
+    when change
+      is Raise(sku, cents) ->
+        show_price(sku) with @prices = @prices[price]
+        if not dry_run
+          raise_price(sku, cents) with @prices = @prices[price, set_price]
+      is MarkDown(sku, percent) ->
+        const sale = mark_down(sku, percent, dry_run) with @prices = @prices[price, set_price]
+        @console.print("{sku} goes to {sale}")
+      is Drop(sku) ->
+        if not dry_run
+          @prices.remove(sku)
 
 --- A price list where every product costs `each` cents, and that prints each change.
 handler flat(each: Int) for PriceList
@@ -692,16 +707,20 @@ handler flat(each: Int) for PriceList
 pub main() -> Unit
   uses @console: Console[print]
 =
+  const changes = [Raise(sku: "LAMP-01", cents: 100), MarkDown(sku: "DESK-02", percent: 10),
+    Drop(sku: "RUG-07")
+  ]
   @console.print("Dry run:")
-  review(dry_run: true) with @prices = flat(1990)
+  review(changes, dry_run: true) with @prices = flat(1990)
   @console.print("Review:")
-  review(dry_run: false) with @prices = flat(1990)
+  review(changes, dry_run: false) with @prices = flat(1990)
 ```
 
-1. **`show_price("LAMP-01") with @prices = @prices[price]`.** One operation in the brackets: `show_price` receives a binding that may only read.
-2. **`if not dry_run`.** `review` may set a price only where `not dry_run` holds, and a binding narrowed from it keeps that condition. `raise_price` has no condition, so its call on the next line needs the guard.
-3. **`raise_price(…) with @prices = @prices[price, set_price]`.** Several operations, separated by commas, as in the brackets of `uses`. `raise_price` never receives `remove`.
-4. **`mark_down(…) with @prices = @prices[price, set_price]`.** No guard here: the condition of `mark_down`, `not dry_run`, implies the one the binding carries.
+1. **`kind Change = Raise(…) | MarkDown(…) | Drop(…)`.** A review is a list of changes, one per SKU, and `review` loops over it with `when`, as [chapter 8](/learn/choices/) and [chapter 9](/learn/loops/) teach. A markdown takes `percent` off, `cents * percent / 100` rounded down; that product of two unknowns is fine in the body, though the verifier could not prove a contract written with it.
+2. **`show_price(sku) with @prices = @prices[price]`.** One operation in the brackets: `show_price` receives a binding that may only read.
+3. **`if not dry_run`.** `review` may set a price only where `not dry_run` holds, and a binding narrowed from it keeps that condition. `raise_price` has no condition, so its call on the next line needs the guard.
+4. **`raise_price(…) with @prices = @prices[price, set_price]`.** Several operations, separated by commas, as in the brackets of `uses`. `raise_price` never receives `remove`.
+5. **`mark_down(…) with @prices = @prices[price, set_price]`.** No guard here: the condition of `mark_down`, `not dry_run`, implies the one the binding carries.
 :::
 
 `una run .` prints:
@@ -718,7 +737,7 @@ DESK-02 goes to 1791
 removed RUG-07
 ```
 
-The dry run reads two prices and sets none. The review sets two prices and removes a product.
+The list raises the lamp by 100 cents, marks the desk down by 10 percent and drops the rug. The dry run reads two prices and sets none. The review sets two prices and removes a product.
 
 #### How a narrowed rebinding behaves
 
@@ -770,7 +789,7 @@ import vendor.labels.fonts (print_large)
 pub main() -> Unit
   uses @console: Console[print]
 =
-  print_label("LAMP-01", price: "19.90") with @console = @console
+  print_label("LAMP-01", cents: 1990) with @console = @console
   print_large("LAMP-01")
 ```
 
@@ -793,9 +812,9 @@ In the step of [Several operations, and calls outside a boundary](#several-opera
 ```diff include="steps/18-narrow-forms..steps/19-narrow-too-few:src/pricing.una" context="0" title="src/pricing.una"
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -40 +40 @@
--  show_price("LAMP-01") with @prices = @prices[price]
-+  show_price("LAMP-01") with @prices = @prices[set_price]
+@@ -51 +51 @@
+-        show_price(sku) with @prices = @prices[price]
++        show_price(sku) with @prices = @prices[set_price]
 ```
 
 `review` holds `set_price`, so the brackets are allowed. Does the package check?
@@ -804,7 +823,7 @@ In the step of [Several operations, and calls outside a boundary](#several-opera
 No:
 
 ```text include="steps/19-narrow-too-few/expected/diagnostics.txt"
-error U3002 at src/pricing.una:40:3: `show_price` needs `@prices` to permit `price`, which it does not here
+error U3002 at src/pricing.una:51:9: `show_price` needs `@prices` to permit `price`, which it does not here
 ```
 
 `show_price` reads a price, so its header needs `@prices` to permit `price`. The narrowed binding permits only `set_price`, so the call gives `show_price` too few operations, which is U3002 at the call. Narrow to what the callee's header lists: `@prices[price]`.
@@ -1675,18 +1694,18 @@ In the step of [Several operations, and calls outside a boundary](#several-opera
 ```diff include="steps/18-narrow-forms..mistakes/5:src/pricing.una" context="0" title="src/pricing.una"
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -43 +43 @@
--  const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price]
-+  const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price where not dry_run]
+@@ -55 +55 @@
+-        const sale = mark_down(sku, percent, dry_run) with @prices = @prices[price, set_price]
++        const sale = mark_down(sku, percent, dry_run) with @prices = @prices[price, set_price where not dry_run]
 ```
 
 ```text include="mistakes/5/expected/rendered.txt"
 [U0101] Error: unexpected keyword `where`, expected `,` or `]`
-    ╭─[ src/pricing.una:43:86 ]
+    ╭─[ src/pricing.una:55:95 ]
     │
- 43 │   const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price where not dry_run]
-    │                                                                                      ──┬──
-    │                                                                                        ╰──── unexpected keyword `where`, expected `,` or `]`
+ 55 │         const sale = mark_down(sku, percent, dry_run) with @prices = @prices[price, set_price where not dry_run]
+    │                                                                                               ──┬──
+    │                                                                                                 ╰──── unexpected keyword `where`, expected `,` or `]`
     │
     │ Note: run `una explain U0101` for an explanation
 ────╯

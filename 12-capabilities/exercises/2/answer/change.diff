@@ -23,7 +23,7 @@
  
  --- What an operator reads in the dispatch log.
  pub reason(failure: NoticeError) -> Text
-@@ -164,3 +180,17 @@
+@@ -166,3 +182,17 @@
      outcome: Err(MailDown)
    )
    expect result == "skipped  A-1005: the mail service did not answer; retry later"

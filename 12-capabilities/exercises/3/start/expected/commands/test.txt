@@ -7,13 +7,13 @@ test notices "a mail service that does not answer is MailDown" ... ok
 test notices "the notice names the customer, the order and the carrier" ... ok
 test notices "a skipped shipment says why in the log" ... ok
 test notices "a known customer gives a name and an address" ... FAILED
-  src/notices.una:178: expect result == "customer C-17 <customer17@example.invalid>"
+  src/notices.una:180: expect result == "customer C-17 <customer17@example.invalid>"
   it is false, with `result` = `""`
 test notices "an unknown customer gives a note" ... FAILED
-  src/notices.una:183: expect result == "C-99: no address on file"
+  src/notices.una:185: expect result == "C-99: no address on file"
   it is false, with `result` = `""`
 test notices "a directory that does not answer gives a note, and no failure" ... FAILED
-  src/notices.una:188: expect result == "C-17: no address on file"
+  src/notices.una:190: expect result == "C-17: no address on file"
   it is false, with `result` = `""`
 
 10 tests: 7 passed, 3 failed

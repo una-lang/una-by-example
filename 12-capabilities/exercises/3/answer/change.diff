@@ -18,7 +18,7 @@
  
  --- Sends a notice for every shipment and logs each outcome. One failure does not stop the batch.
  pub dispatch(shipments: List[Shipment]) -> Unit
-@@ -164,3 +175,18 @@
+@@ -166,3 +177,18 @@
      outcome: Err(MailDown)
    )
    expect result == "skipped  A-1005: the mail service did not answer; retry later"

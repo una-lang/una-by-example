@@ -104,18 +104,20 @@ handler directory_down() for Customers
 --- The customers of this run and of the tests. Every address is fictional.
 pub sample_customers() -> Map[Text, Customer]
 =
-  const c17 = Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
-    wants_notices: true
-  )
-  const c20 = Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid",
-    wants_notices: true
-  )
-  const c21 = Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid",
-    wants_notices: false
-  )
-  empty_map().with(key: c17.id, value: c17).with(key: c20.id, value: c20).with(key: c21.id,
-    value: c21
-  )
+  const listed = [Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
+      wants_notices: true
+    ),
+    Customer(id: "C-20", name: "customer C-20", email: "customer20@example.invalid",
+      wants_notices: true
+    ),
+    Customer(id: "C-21", name: "customer C-21", email: "customer21@example.invalid",
+      wants_notices: false
+    )
+  ]
+  var by_id: Map[Text, Customer] = empty_map()
+  for customer in listed
+    edit by_id.set(key: customer.id, value: customer)
+  by_id
 
 pub main() -> Unit
   uses @console: Console[print]

@@ -21,29 +21,42 @@ raise_price(sku: Text, cents: Int) -> Unit
   const current = @prices.price(sku)
   @prices.set_price(sku, cents: current + cents)
 
---- Takes 10 percent off a SKU, and gives back the new price. A dry run sets no price.
-mark_down(sku: Text, dry_run: Bool) -> Int
+--- A share of a price, from 0 to 100 percent.
+kind Percent = Int in 0..100
+
+--- One change of a price review: raise a SKU's price by `cents`, mark it down by `percent`, or
+--- drop it from the list.
+kind Change = Raise(sku: Text, cents: Int) | MarkDown(sku: Text, percent: Percent) | Drop(sku: Text)
+
+--- Takes `percent` off a SKU, rounding the discount down, and gives back the new price. A dry run
+--- sets no price.
+mark_down(sku: Text, percent: Percent, dry_run: Bool) -> Int
   uses @prices: PriceList[price, set_price where not dry_run]
 =
   const cents = @prices.price(sku)
-  const sale = cents - cents / 10
+  const sale = cents - cents * percent / 100
   if not dry_run
     @prices.set_price(sku, cents: sale)
   sale
 
---- Reviews the price list. It holds every operation, and hands each helper only the ones named
---- at the call. A dry run changes nothing.
-review(dry_run: Bool) -> Unit
+--- Applies each change of a review in order. It holds every operation, and hands each helper
+--- only the ones named at the call. A dry run changes nothing.
+review(changes: List[Change], dry_run: Bool) -> Unit
   uses @prices: PriceList[price, set_price where not dry_run, remove where not dry_run]
   uses @console: Console[print]
 =
-  show_price("LAMP-01") with @prices = @prices[set_price]
-  if not dry_run
-    raise_price("LAMP-01", cents: 100) with @prices = @prices[price, set_price]
-  const sale = mark_down("DESK-02", dry_run) with @prices = @prices[price, set_price]
-  @console.print("DESK-02 goes to {sale}")
-  if not dry_run
-    @prices.remove("RUG-07")
+  for change in changes
+    when change
+      is Raise(sku, cents) ->
+        show_price(sku) with @prices = @prices[set_price]
+        if not dry_run
+          raise_price(sku, cents) with @prices = @prices[price, set_price]
+      is MarkDown(sku, percent) ->
+        const sale = mark_down(sku, percent, dry_run) with @prices = @prices[price, set_price]
+        @console.print("{sku} goes to {sale}")
+      is Drop(sku) ->
+        if not dry_run
+          @prices.remove(sku)
 
 --- A price list where every product costs `each` cents, and that prints each change.
 handler flat(each: Int) for PriceList
@@ -55,7 +68,10 @@ handler flat(each: Int) for PriceList
 pub main() -> Unit
   uses @console: Console[print]
 =
+  const changes = [Raise(sku: "LAMP-01", cents: 100), MarkDown(sku: "DESK-02", percent: 10),
+    Drop(sku: "RUG-07")
+  ]
   @console.print("Dry run:")
-  review(dry_run: true) with @prices = flat(1990)
+  review(changes, dry_run: true) with @prices = flat(1990)
   @console.print("Review:")
-  review(dry_run: false) with @prices = flat(1990)
+  review(changes, dry_run: false) with @prices = flat(1990)

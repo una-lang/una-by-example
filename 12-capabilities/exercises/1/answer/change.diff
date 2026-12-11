@@ -11,7 +11,7 @@
  --- A directory that never answers.
  handler directory_down() for Customers
    op find(id) = fail Timeout
-@@ -164,3 +168,19 @@
+@@ -166,3 +170,19 @@
      outcome: Err(MailDown)
    )
    expect result == "skipped  A-1005: the mail service did not answer; retry later"

@@ -1,9 +1,9 @@
 module vendor.labels
 
 --- Prints a shelf label for a product, with the time it was printed.
-pub print_label(sku: Text, price: Text) -> Unit
+pub print_label(sku: Text, cents: Int) -> Unit
   uses @console: Console[print]
   uses @clock: Clock[now]
 =
   const printed_at = @clock.now()
-  @console.print("[{sku} | {price} | {printed_at}]")
+  @console.print("[{sku} | {cents} cents | {printed_at}]")

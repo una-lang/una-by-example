@@ -1,2 +1,2 @@
-error U1001 at src/notices.una:169:22: cannot find handler `only` in this module, its imports or the prelude
-error U1001 at src/notices.una:177:22: cannot find handler `only` in this module, its imports or the prelude
+error U1001 at src/notices.una:171:22: cannot find handler `only` in this module, its imports or the prelude
+error U1001 at src/notices.una:179:22: cannot find handler `only` in this module, its imports or the prelude

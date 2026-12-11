@@ -22,12 +22,12 @@ restock(sku: Text, units: Int, dry_run: Bool) -> Int
   cost
 
 --- A call is checked too: `reorder` may order only where `not dry_run` holds, and so may this
---- function.
-reorder_pair(first: Text, second: Text, dry_run: Bool) -> Unit
+--- function, which reorders the same number of units of each SKU in `skus`.
+reorder_all(skus: List[Text], units: Int, dry_run: Bool) -> Unit
   uses @supplier: Supplier[order where not dry_run]
 =
-  reorder(first, units: 10, dry_run)
-  reorder(second, units: 10, dry_run)
+  for sku in skus
+    reorder(sku, units, dry_run)
 
 --- A supplier on a developer's machine: it quotes 250 cents a unit, and prints each order
 --- unless it is `quiet`. A handler's `uses` may carry a condition too.
@@ -47,7 +47,6 @@ pub main() -> Unit
   @console.print("5 desks cost {small}")
   const large = restock("RUG-07", units: 80, dry_run: false) with @supplier = printed(quiet: false)
   @console.print("80 rugs would cost {large}, too many to order at once")
-  reorder_pair("CHAIR-09", second: "SHELF-04",
-    dry_run: false
-  ) with @supplier = printed(quiet: false)
+  const low = ["CHAIR-09", "SHELF-04", "STOOL-11"]
+  reorder_all(low, units: 10, dry_run: false) with @supplier = printed(quiet: false)
   reorder("CHAIR-09", units: 10, dry_run: false) with @supplier = printed(quiet: true)
