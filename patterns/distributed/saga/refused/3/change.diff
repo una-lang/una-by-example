@@ -1,0 +1,11 @@
+--- a/src/checkout.una
++++ b/src/checkout.una
+@@ -55,7 +55,7 @@
+ pub kind Undo = Release(hold: Int) | Refund(receipt: Int)
+ 
+ --- The plan of every order: hold the units, charge the card, then ship.
+-pub standard() -> Plan = Plan(steps: [Reserve, Charge], pivot: Ship)
++pub standard() -> Plan = Plan(steps: [Reserve, Ship, Charge], pivot: Ship)
+ 
+ --- Why an order stopped at `step`, as a reader of the shop's log would put it.
+ pub reason(step: Step) -> Text
