@@ -1,45 +1,58 @@
 module compare
 
---- The length of the longest common subsequence of `a` and `b`: the most characters that
---- both texts hold in the same order, not always side by side.
-pub common(a: Text, b: Text) -> Int
+--- The length of the longest common subsequence of `first` and `second`: the most characters
+--- that both texts hold in the same order, not always side by side.
+pub common(first: Text, second: Text) -> Int
 =
-  const xs = a.chars()
-  const ys = b.chars()
-  var previous: List[Int] = ys.map(each: fn(y) -> 0).append(item: 0)
-  for x in xs
-    var current: List[Int] = ys.map(each: fn(y) -> 0).append(item: 0)
-    for j in 1..ys.len
-      const diagonal = previous.at(index: j - 1).or_else(default: 0)
-      const above = previous.at(index: j).or_else(default: 0)
-      const left = current.at(index: j - 1).or_else(default: 0)
-      if ys.at(index: j - 1) == Some(x)
-        edit current.set(index: j + 1, item: diagonal + 1)
+  const first_chars = first.chars()
+  const second_chars = second.chars()
+  if first_chars.len < second_chars.len
+    rows(second_chars, ys: first_chars)
+  else
+    rows(first_chars, ys: second_chars)
+
+--- The same length, for the characters of two texts. The table is kept as two rows, each
+--- one longer than `ys`, so `common` passes the shorter text as `ys`.
+rows(xs: List[Text], ys: List[Text]) -> Int
+=
+  var previous: List[Int] = ys.map(each: fn(letter) -> 0).append(item: 0)
+  for letter in xs
+    var current: List[Int] = ys.map(each: fn(other) -> 0).append(item: 0)
+    for column in 1..ys.len
+      const diagonal = previous.at(index: column - 1).or_else(default: 0)
+      const above = previous.at(index: column).or_else(default: 0)
+      const left = current.at(index: column - 1).or_else(default: 0)
+      if ys.at(index: column - 1) == Some(letter)
+        edit current.set(index: column + 1, item: diagonal + 1)
       else
-        edit current.set(index: j, item: max(above, b: left))
+        edit current.set(index: column, item: max(above, b: left))
     previous = current
   previous.at(index: ys.len).or_else(default: 0)
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const one = common("kitten", b: "sitting")
+  const one = common("kitten", second: "sitting")
   @console.print("kitten, sitting: {one}")
-  const two = common("ACCGGTCGAGTGCGCGGAAGCCGGCCGAA", b: "GTCGTTCGGAATGCCGTTGCTCTGTAAA")
+  const two = common("ACCGGTCGAGTGCGCGGAAGCCGGCCGAA", second: "GTCGTTCGGAATGCCGTTGCTCTGTAAA")
   @console.print("two strands of DNA: {two}")
 
 test "a text shares all of itself"
-  do common("abc", b: "abc")
+  do common("abc", second: "abc")
   expect result == 3
 
 test "no character in common"
-  do common("abc", b: "xyz")
+  do common("abc", second: "xyz")
   expect result == 0
 
 test "the common characters need not be side by side"
-  do common("abcde", b: "ace")
+  do common("abcde", second: "ace")
   expect result == 3
 
+test "the order of the two texts does not change the length"
+  do common("axe", second: "abcde")
+  expect result == 2
+
 test "an empty text shares nothing"
-  do common("", b: "abc")
+  do common("", second: "abc")
   expect result == 0

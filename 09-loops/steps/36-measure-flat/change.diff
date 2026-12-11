@@ -1,0 +1,10 @@
+--- a/src/reorder.una
++++ b/src/reorder.una
+@@ -3,7 +3,6 @@
+ --- How many weeks pass before a shelf of `stock` units falls below its reorder point, when
+ --- `per_week` units sell each week. The stock left is the measure: it gets smaller each week.
+ pub weeks_until_reorder(stock: Int, per_week: Int, reorder_point: Int) -> Int
+-  requires per_week >= 1
+   requires reorder_point >= 0
+ =
+   var left = stock

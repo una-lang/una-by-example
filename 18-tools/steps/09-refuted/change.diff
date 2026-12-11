@@ -1,11 +1,11 @@
 --- a/src/discount.una
 +++ b/src/discount.una
-@@ -21,7 +21,7 @@
+@@ -23,7 +23,7 @@
    derived from PRICING_1
  =
    const discounted = price - price * off / 100
 -  if discounted < cost then cost else discounted
-+  if discounted < cost then price else discounted
++  if discounted < cost then 0 else discounted
  
  --- A percent typed by a person, such as "30".
  parse_percent(raw: Text) -> Percent

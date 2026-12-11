@@ -1,5 +1,7 @@
 $ una test .
-test stock "a sale takes the count off the stock" ... ok
-test stock "a change is described in a few words" ... ok
+test stock "a sale takes the count off the stock and announces it" ... ok
+test stock "a sale that leaves exactly the floor announces the sale and no warning" ... ok
+test stock "a sale that leaves one below the floor announces the sale, then a warning" ... ok
+test stock "a floor of zero never warns, even when nothing is left" ... ok
 
-2 tests: 2 passed, 0 failed
+4 tests: 4 passed, 0 failed

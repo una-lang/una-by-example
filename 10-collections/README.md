@@ -2,17 +2,17 @@
 learn: "10"
 title: Collections
 editions: ["0.5"]
-codes: [U0007, U0101, U2001, U2007, U2010, U2020, U2025, U3001, U3003, U3007, U3009]
-time: 70
+codes: [U0007, U0101, U1001, U2001, U2007, U2010, U2011, U2020, U2025, U3001, U3003, U3007, U3009, U5002]
+time: 90
 builds: A daily sales report that reads order lines from JSON, groups them by category and sums them up
 prerequisites: ["4", "5", "6", "7", "8", "9"]
 template: 2
-nav: ["Lists", "Functions as values", "map, filter and fold", "Maps", "JSON", "Day-to-day: a daily sales report", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
+nav: ["Lists", "Functions as values", "map, filter and fold", "Maps", "JSON", "The collections module", "Day-to-day: a daily sales report", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
 ---
 
 # 10 Collections
 
-Most of a working program handles data in groups: the lines of an order, the products of a catalog, the stock of each SKU, a batch of records that arrives as JSON text. A group of values held as one value is a **collection**. This chapter teaches the two collections that every module has without an import, the list and the map. It also shows how to pass a function as a value, so that one call can apply a rule to every element of a list, and how to read and write JSON. It ends with a report that a store runs at the end of each day.
+Most of a working program handles data in groups: the lines of an order, the products of a catalog, the stock of each SKU, a batch of records that arrives as JSON text. A group of values held as one value is a **collection**. This chapter teaches the two collections that every module has without an import, the list and the map. It also shows how to pass a function as a value, so that one call can apply a rule to every element of a list, how to read and write JSON, and the collections of `std.collections`. It ends with a report that a store runs at the end of each day.
 
 ## What you'll build
 
@@ -34,7 +34,7 @@ You will learn to:
 - build lists, and visit each of their elements with `for`;
 - pass functions as values, and write lambdas, functions without a name;
 - transform lists with `map`, `filter`, `fold` and `first_where`, and choose between them and a loop;
-- count and group with a `Map`, whose keys come out in order;
+- count and group with a `Map`, whose keys come out in order, and choose a stack, a queue, a set, a hash map or a priority queue of `std.collections` when the shape of the data asks for one;
 - read fields from parsed JSON, and write JSON back.
 :::
 
@@ -589,16 +589,23 @@ pub main() -> Unit
 --- Why a price list has no price for a SKU.
 kind PriceError = | NoPrice(sku: Text)
 
---- The store's price list. It knows two SKUs, and fails for any other.
+--- A line of the store's price list: a SKU and its price in cents.
+kind Price
+  sku: Text
+  cents: Int
+
+--- The store's price list, as data: one `Price` for each SKU it knows. It fails for any other.
 listed(sku: Text) -> Int
   fails PriceError
 =
-  if sku == "LAMP-01"
-    1990
-  else if sku == "DESK-02"
-    15900
-  else
-    fail NoPrice(sku)
+  const prices = [Price(sku: "LAMP-01", cents: 1990), Price(sku: "DESK-02", cents: 15900)]
+  var found: Option[Int] = None
+  for line in prices
+    if line.sku == sku
+      found = Some(line.cents)
+  const cents = found
+    if none fail NoPrice(sku)
+  cents
 
 --- The total of a cart, each SKU priced by `price`. It fails when, and only when, `price`
 --- fails, and with the same error kind.
@@ -624,7 +631,9 @@ pub strict_total(skus: List[Text], price: fn(Text) -> Int fails PriceError) -> I
   total
 ```
 
-```una include="steps/10-fails-of/src/prices.una#L44-L55" title="steps/10-fails-of/src/prices.una"
+`listed` keeps the price list as data: a list of `Price` records, which a `for` loop walks until a line has the SKU. Adding a SKU adds one record, and no code. [Section 10.4](#s10-4) keeps such a table in a map, which finds a SKU without walking the whole list.
+
+```una include="steps/10-fails-of/src/prices.una#L51-L62" title="steps/10-fails-of/src/prices.una"
   const cart = ["LAMP-01", "GIFT-50"]
   const flat = total_with(cart, price: fn(sku) -> 500)
   const no_gifts = total_with(cart,
@@ -661,7 +670,7 @@ A lambda that can fail exists only as an argument: it can be passed, but not nam
 ```diff include="steps/10-fails-of..steps/11-failing-lambda-const:src/prices.una" context="1" title="src/prices.una"
 --- a/src/prices.una
 +++ b/src/prices.una
-@@ -45,5 +45,4 @@
+@@ -52,5 +52,4 @@
    const flat = total_with(cart, price: fn(sku) -> 500)
 -  const no_gifts = total_with(cart,
 -    price: fn(sku) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
@@ -673,9 +682,9 @@ A lambda that can fail exists only as an argument: it can be passed, but not nam
 
 ```text include="steps/11-failing-lambda-const/expected/rendered.txt#L1-L6"
 [U3009] Error: this code declares no error kind, so it cannot fail with `NoPrice`; declare `fails` in its header
-    ╭─[ src/prices.una:46:88 ]
+    ╭─[ src/prices.una:53:88 ]
     │
- 46 │   const no_gifts_rule = fn(sku: Text) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
+ 53 │   const no_gifts_rule = fn(sku: Text) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
     │                                                                                        ───┬───
     │                                                                                           ╰───── this code declares no error kind, so it cannot fail with `NoPrice`; declare `fails` in its header
 ```
@@ -699,8 +708,8 @@ pub promoted(charge: Int, promotion: fn(Int) -> Int) -> Int
   max(0, b: min(promotion(charge), b: charge))
 ```
 
-```una include="steps/12-shipping-quotes/src/shipping.una#L73-L78" title="steps/12-shipping-quotes/src/shipping.una"
-  const charge = quote(4_500, grams: 3_200, zone: 3)
+```una include="steps/12-shipping-quotes/src/shipping.una#L71-L76" title="steps/12-shipping-quotes/src/shipping.una"
+  const charge = quote(4_500, grams: 3_200, zone: World)
   show(1044, charge)
   const weekend = promoted(charge, promotion: half_off)
   show(1045, charge: weekend)
@@ -1080,7 +1089,7 @@ The message says what `keep` must give, a `Bool`, and what the lambda gives, an 
 
 `map`, `filter`, `fold` and `first_where` declare `fails of` their function, as `total_with` of [section 10.2](#s10-2) does. So you may pass them a function that can fail, such as `listed`, and the call then takes a clause:
 
-```una include="steps/10-fails-of/src/prices.una#L56-L60" title="steps/10-fails-of/src/prices.una"
+```una include="steps/10-fails-of/src/prices.una#L63-L67" title="steps/10-fails-of/src/prices.una"
   const found = ["LAMP-01", "DESK-02"].map(each: listed)
     if error use []
   const unknown = ["LAMP-01", "VASE-03"].map(each: listed)
@@ -1433,7 +1442,7 @@ Each lookup, insertion and removal takes time in proportion to the logarithm of 
 | Values sorted by something a record holds | a map keyed by that field, then `values()` |
 :::
 
-The list and the map need no import, and they cover the programs of this book. Edition `0.5` adds more collections, such as stacks, queues, sets and hash maps, in the module `std.collections`, which a module imports to use them. This chapter does not use it.
+The list and the map need no import, and they cover most programs. Edition `0.5` adds more collections, such as stacks, queues, sets and hash maps, in the module `std.collections`, which a module imports to use them. [Section 10.6](#s10-6) teaches it.
 
 ### Check yourself: maps
 
@@ -1715,7 +1724,7 @@ The first line is the interpolation of a `Json`, which shows the Una value, not 
 #### Numbers with a fraction
 
 > [!WARNING]
-> A JSON number with a fraction, such as `19.90`, is a `Decimal`, not a `Number`, so `is Number(value)` does not match it. Keep money in whole cents, in JSON as in Una. Edition `0.5` has types for numbers with a fraction, the approximate `F64` and `F32` and the exact `Decimal[2]` ([section 2.2](/learn/numbers/#s2-2)), but the JSON `Decimal` holds only the number's text, as written.
+> A JSON number with a fraction, such as `19.90`, is a `Decimal`, not a `Number`, so `is Number(value)` does not match it. Keep money in whole cents, in JSON as in Una. Edition `0.5` has types for numbers with a fraction, the approximate `F64` and `F32` ([section 2.5](/learn/numbers/#s2-5)) and the exact `Decimal[2]` ([section 2.4](/learn/numbers/#s2-4)), but the JSON `Decimal` holds only the number's text, as written.
 
 #### Read once, then use typed values
 
@@ -1754,7 +1763,650 @@ These lines read a record and write it back. Predict the line they print:
 The record parses as an `Object`, whose fields form a map, so `to_json` writes them in key order, `active`, `cents`, `sku`, and with no spaces. The order of the input is not kept.
 :::
 
-## 10.6 Day-to-day: a daily sales report
+## 10.6 The collections module
+
+### What the collections module is
+
+A store keeps more than shelves and a ledger. It keeps a pile of trays, where the clerk takes the tray put down last. It keeps a line at the pickup counter, where the customer who came first is served first. It keeps a list of SKUs out of stock, where writing a SKU twice changes nothing. It keeps a board of shipments, where the most urgent one goes out next. A list and a map can stand in for each, but only with code that walks or copies them. The module `std.collections` gives each shape a type of its own:
+
+- A **stack**, `Stack[T]`, gives back the item pushed last first, like a pile of trays.
+- A **queue**, `Queue[T]`, gives back the item pushed first first, like a line at a counter, and its two ends are open.
+- A **set**, `Set[T]`, holds each item at most once, in ascending order.
+- A **hash map**, `HashMap[K, V]`, holds values under keys, as a map does, and lists its keys in the order they were first added.
+- A **priority queue**, `PriorityQueue[T, P]`, gives back the item of the first priority: the lowest, or the highest.
+
+A **module** of the standard library is code that comes with Una, as the prelude does, but that a module of yours takes only when it asks for it, with `import` ([section 11.2](/learn/packages/#s11-2) teaches `import` for your own modules). The module also has `HashSet[T]`, a set in the order its items were added, and `BitSet`, a set of small integers, which the reference covers.
+
+`std.collections` and `update` on a map exist only in edition `0.5`, the edition of every package of this chapter. Edition `0.5` is a preview: what this section shows may still change before that edition is stable. The edition's ledger lists no open question about the module today.
+
+### Why a list and a map are not always enough
+
+Here is a pickup line kept in a list, and a list of SKUs out of stock:
+
+```una include="steps/24-line-by-hand/src/pickups.una" title="steps/24-line-by-hand/src/pickups.una" verified="check, run"
+module pickups
+
+--- The pickup line after the first order is served. A list has no way to take its first
+--- element off, so every order behind it is copied into a new list.
+after_first(line: List[Int]) -> List[Int]
+=
+  var rest: List[Int] = []
+  var position = 0
+  for order in line
+    if position > 0
+      rest = rest.append(item: order)
+    position = position + 1
+  rest
+
+--- The SKUs out of stock, each once: the list is searched before each append.
+mark_out(out: List[Text], sku: Text) -> List[Text]
+=
+  if out.contains(item: sku)
+    out
+  else
+    out.append(item: sku)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const line = [1041, 1042, 1043]
+  const first = line.first()
+  @console.print("serving {first}, waiting {after_first(line)}")
+  const out = mark_out(mark_out(mark_out([], sku: "RUG-07"), sku: "LAMP-01"), sku: "RUG-07")
+  @console.print("out of stock: {out}")
+```
+
+```text include="steps/24-line-by-hand/expected/output.txt"
+serving Some(1041), waiting [1042, 1043]
+out of stock: ["RUG-07", "LAMP-01"]
+```
+
+The output is right, and the code is wrong for a store. `after_first` serves one customer by copying every order behind them into a new list, so a line of a thousand orders costs a thousand appends for each customer served. `mark_out` searches the whole list before each append, so that `RUG-07` is not written twice. Most of the code keeps the shape by hand, and none of it names the shape. A `Queue` serves its front in constant time, and a `Set` refuses a repeat in O(log n) steps, with no code of yours.
+
+### How to import the module
+
+A module of yours names what it takes from `std.collections` on an `import` line, after its `module` line:
+
+```una include="steps/25-stacks-and-queues/src/counter.una#L1-L3" title="steps/25-stacks-and-queues/src/counter.una"
+module counter
+
+import std.collections (Queue, Stack, empty_queue, empty_stack)
+```
+
+The names between the parentheses are of two sorts: the types you write, such as `Stack` and `Queue`, and the functions you call by name, such as `empty_stack` and `empty_queue`, which make an empty collection. The operations of a collection, such as `push` and `pop`, are called with method syntax on the collection, and need no import, as a map's `set` and `get` need none. Leave out the import line, and the checker does not know the names:
+
+```text include="steps/30-no-import/expected/rendered.txt#L1-L8"
+[U1001] Error: cannot find type `Stack` in this module, its imports or the prelude
+   ╭─[ src/counter.una:6:14 ]
+   │
+ 6 │   var trays: Stack[Text] = empty_stack()
+   │              ──┬──
+   │                ╰──── cannot find type `Stack` in this module, its imports or the prelude
+   │
+   │ Note: run `una explain U1001` for an explanation
+```
+
+The message says that `Stack` is in none of the places a name can come from: the module, its imports, the prelude. The same error follows for `empty_stack` and for each name of the module the code uses. The fix is the import line. A module that does not import `Queue` may declare a `Queue` of its own; one that imports the name and declares it too gets U1002, as for any import.
+
+### Stacks and queues
+
+The step of this part has one stack of trays and one pickup line. Each group of lines prints one line.
+
+#### A stack: `push`, `pop` and `peek`
+
+```una include="steps/25-stacks-and-queues/src/counter.una#L8-L14" title="steps/25-stacks-and-queues/src/counter.una"
+  var trays: Stack[Text] = empty_stack()
+  edit trays.push(item: "TRAY-1")
+  edit trays.push(item: "TRAY-2")
+  edit trays.push(item: "TRAY-3")
+  @console.print("{trays} {trays.len} {trays.peek()}")
+  const taken = edit trays.pop()
+  @console.print("took {taken}, left {trays.items()}")
+```
+
+```text include="steps/25-stacks-and-queues/expected/output.txt#L1-L2"
+["TRAY-3", "TRAY-2", "TRAY-1"] 3 Some("TRAY-3")
+took Some("TRAY-3"), left ["TRAY-2", "TRAY-1"]
+```
+
+- `empty_stack()` makes an empty stack. It takes its item type from the name it is given to, as `empty_map()` does, so you write the type there: `Stack[Text]`.
+- `edit trays.push(item: "TRAY-1")` puts an item on top. It changes the stack, so the name is a `var`, and the call starts with `edit`, as `edit stock.set(...)` does for a map.
+- `trays.peek()` reads the top item without taking it, as an `Option`; `trays.len` is the number of items.
+- `const taken = edit trays.pop()` takes the top item off and gives it back, as an `Option`. It changes the stack, so it is written with `edit`, and it gives a value, so you bind that value with `const`.
+- `trays.items()` gives the items as a list, the top first. A stack in an interpolation is written the same way.
+
+#### A queue: `push` at the back, `pop` from the front
+
+```una include="steps/25-stacks-and-queues/src/counter.una#L15-L21" title="steps/25-stacks-and-queues/src/counter.una"
+  var line: Queue[Int] = empty_queue()
+  edit line.push(item: 1041)
+  edit line.push(item: 1042)
+  edit line.push(item: 1043)
+  @console.print("{line} front {line.peek()} back {line.peek_back()}")
+  const served = edit line.pop()
+  @console.print("served {served}, waiting {line}")
+```
+
+```text include="steps/25-stacks-and-queues/expected/output.txt#L3-L4"
+[1041, 1042, 1043] front Some(1041) back Some(1043)
+served Some(1041), waiting [1042, 1043]
+```
+
+`push` adds an order at the back, and `pop` takes the order at the front: 1041 came first, so it is served first. `peek` reads the front, and `peek_back` the back.
+
+#### The other end of a queue: `push_front` and `pop_back`
+
+```una include="steps/25-stacks-and-queues/src/counter.una#L22-L24" title="steps/25-stacks-and-queues/src/counter.una"
+  edit line.push_front(item: 1040)
+  const left = edit line.pop_back()
+  @console.print("{left} left the line, waiting {line}")
+```
+
+```text include="steps/25-stacks-and-queues/expected/output.txt#L5"
+Some(1043) left the line, waiting [1040, 1042]
+```
+
+`push_front` puts order 1040 at the front, ahead of the line, and `pop_back` takes the order at the back, 1043, whose customer left.
+
+#### An empty stack or queue
+
+```una include="steps/25-stacks-and-queues/src/counter.una#L25-L27" title="steps/25-stacks-and-queues/src/counter.una"
+  var empty: Queue[Int] = empty_queue()
+  const nobody = edit empty.pop()
+  @console.print("{nobody} {empty.len} {empty.peek()}")
+```
+
+```text include="steps/25-stacks-and-queues/expected/output.txt#L6"
+None 0 None
+```
+
+`pop`, `pop_back`, `peek` and `peek_back` give `None` on an empty collection, and a `pop` leaves it empty. None of them stops the program.
+
+### Sets
+
+A set holds each item once, and keeps its items in ascending order, so the item type needs an order, the constraint `Ord`, as a map's key does. The step of this part keeps SKUs out of stock and shoe sizes:
+
+#### Adding and asking: `add`, `remove` and `has`
+
+```una include="steps/26-sets/src/catalog.una#L8-L13" title="steps/26-sets/src/catalog.una"
+  var out: Set[Text] = empty_set()
+  edit out.add(item: "RUG-07")
+  edit out.add(item: "LAMP-01")
+  edit out.add(item: "RUG-07")
+  const lamps_out = out.has(item: "LAMP-01")
+  @console.print("{out} {out.len} {lamps_out}")
+```
+
+```text include="steps/26-sets/expected/output.txt#L1"
+{"LAMP-01", "RUG-07"} 2 true
+```
+
+`edit out.add(item: "RUG-07")` adds the SKU, and adding it again changes nothing: the set has 2 items, not 3. `has` answers whether the set holds an item. A set in an interpolation is written between braces, in ascending order, so `LAMP-01` comes first.
+
+#### New sets: `with` and `without`
+
+```una include="steps/26-sets/src/catalog.una#L14-L17" title="steps/26-sets/src/catalog.una"
+  edit out.remove(item: "LAMP-01")
+  const restocked = out.without(item: "RUG-07")
+  const vases_out = out.with(item: "VASE-03")
+  @console.print("{out} {restocked} {vases_out}")
+```
+
+```text include="steps/26-sets/expected/output.txt#L2"
+{"RUG-07"} {} {"RUG-07", "VASE-03"}
+```
+
+`edit out.remove(item: "LAMP-01")` takes an item out of `out`. `with` and `without` give a new set, and leave `out` as it is, as a map's `with` and `without` do. The empty set prints as `{}`.
+
+#### In order: `to_set`, `first`, `last`, `between` and `items`
+
+```una include="steps/26-sets/src/catalog.una#L18-L20" title="steps/26-sets/src/catalog.una"
+  const sizes = [42, 38, 40, 38, 44].to_set()
+  const middle = sizes.between(low: 39, high: 43)
+  @console.print("{sizes} {sizes.first()} {sizes.last()} {middle} {sizes.items()}")
+```
+
+```text include="steps/26-sets/expected/output.txt#L3"
+{38, 40, 42, 44} Some(38) Some(44) [40, 42] [38, 40, 42, 44]
+```
+
+`to_set()` makes a set from a list, here with the repeated size 38 once. It is imported by name, and called on the list. `first` and `last` give the least and the greatest item, as an `Option`. `between(low: 39, high: 43)` gives the items from 39 to 43, both included, as a list in ascending order, and `items()` gives every item.
+
+#### Two sets: `union`, `intersection`, `difference` and `is_subset`
+
+```una include="steps/26-sets/src/catalog.una#L21-L24" title="steps/26-sets/src/catalog.una"
+  const lighting = ["LAMP-01", "SHADE-05", "BULB-09"].to_set()
+  const on_sale = ["BULB-09", "RUG-07"].to_set()
+  @console.print("{lighting.union(other: on_sale)} {lighting.intersection(other: on_sale)}")
+  @console.print("{lighting.difference(other: on_sale)} {on_sale.is_subset(of: lighting)}")
+```
+
+```text include="steps/26-sets/expected/output.txt#L4-L5"
+{"BULB-09", "LAMP-01", "RUG-07", "SHADE-05"} {"BULB-09"}
+{"LAMP-01", "SHADE-05"} false
+```
+
+`union` gives the items of either set, `intersection` the items of both, and `difference` the items of the first that the second lacks. `is_subset(of: lighting)` is `false`, since `RUG-07` is on sale and is not a lighting product.
+
+### Hash maps, and `update`
+
+#### A value changed in one statement: `edit m.update`
+
+[Section 10.4](#s10-4) grouped sales with two lines per sale: read the total with `get` and `or_else`, then `set` the new total. In edition `0.5`, a map does both in one statement:
+
+```una include="steps/27-hash-maps/src/tally.una#units_by_sku" title="steps/27-hash-maps/src/tally.una"
+--- How many units each SKU sold, in a map: one `update` per sale.
+units_by_sku(skus: List[Text]) -> Map[Text, Int]
+=
+  var units: Map[Text, Int] = empty_map()
+  for sku in skus
+    edit units.update(key: sku, initial: 0, change: fn(count) -> count + 1)
+  units
+```
+
+```text include="steps/27-hash-maps/expected/output.txt#L1"
+{"LAMP-01": 1, "RUG-07": 2}
+```
+
+`edit units.update(key: sku, initial: 0, change: fn(count) -> count + 1)` calls `change` once, with the value under `sku`, or with `initial` when the map has no `sku`, and stores what `change` gives back under `sku`. Its three arguments are the key, the value to start from, and the function that makes the new value, often a lambda. `update` is a method of the map of the prelude, with no import, and of `HashMap` too.
+
+#### A hash map: `set`, `get` and `remove`
+
+```una include="steps/27-hash-maps/src/tally.una#L18-L25" title="steps/27-hash-maps/src/tally.una"
+  var sold: HashMap[Text, Int] = empty_hash_map()
+  edit sold.set(key: "RUG-07", value: 2)
+  edit sold.set(key: "LAMP-01", value: 1)
+  edit sold.set(key: "DESK-02", value: 4)
+  edit sold.set(key: "RUG-07", value: 3)
+  const rugs = sold.get(key: "RUG-07")
+  const vases = sold.get(key: "VASE-03")
+  @console.print("{sold} {sold.len} {rugs} {vases}")
+```
+
+```text include="steps/27-hash-maps/expected/output.txt#L2"
+{"RUG-07": 3, "LAMP-01": 1, "DESK-02": 4} 3 Some(3) None
+```
+
+A `HashMap[K, V]` has the methods of a map: `edit sold.set(...)` adds or replaces, `get` gives an `Option`, `has` answers whether a key is there, and `len` counts the entries. What differs is the order. A map lists its keys sorted; a hash map lists them in the order they were first added, so `RUG-07` comes first, and setting it again, to 3, keeps its place.
+
+#### `update` and `remove` on a hash map
+
+```una include="steps/27-hash-maps/src/tally.una#L26-L29" title="steps/27-hash-maps/src/tally.una"
+  edit sold.update(key: "LAMP-01", initial: 0, change: fn(units) -> units + 5)
+  edit sold.update(key: "VASE-03", initial: 0, change: fn(units) -> units + 1)
+  edit sold.remove(key: "DESK-02")
+  @console.print("{sold.keys()} {sold.values()}")
+```
+
+```text include="steps/27-hash-maps/expected/output.txt#L3"
+["RUG-07", "LAMP-01", "VASE-03"] [3, 6, 1]
+```
+
+`update` on `LAMP-01` adds 5 to its 1, and on `VASE-03`, which the map lacks, starts from 0 and adds the key at the end. `remove` takes `DESK-02` out. `keys()` and `values()` list in insertion order.
+
+#### Comparing hash maps: `same_entries`
+
+```una include="steps/27-hash-maps/src/tally.una#L30-L34" title="steps/27-hash-maps/src/tally.una"
+  var again: HashMap[Text, Int] = empty_hash_map()
+  edit again.set(key: "VASE-03", value: 1)
+  edit again.set(key: "LAMP-01", value: 6)
+  edit again.set(key: "RUG-07", value: 3)
+  @console.print("{again} {sold.same_entries(as: again)}")
+```
+
+```text include="steps/27-hash-maps/expected/output.txt#L4"
+{"VASE-03": 1, "LAMP-01": 6, "RUG-07": 3} true
+```
+
+`again` holds the entries of `sold`, added in another order. `same_entries(as: again)` compares the entries whatever their order, and is `true`. A hash map has no `==`: [How the collections behave](#how-the-collections-behave) shows why.
+
+#### A hash set
+
+```una include="steps/27-hash-maps/src/tally.una#L35-L37" title="steps/27-hash-maps/src/tally.una"
+  const tags: HashSet[Text] = ["sale", "new", "sale", "gift"].to_hash_set()
+  const gift = tags.has(item: "gift")
+  @console.print("{tags} {gift}")
+```
+
+```text include="steps/27-hash-maps/expected/output.txt#L5"
+{"sale", "new", "gift"} true
+```
+
+A `HashSet[T]` is a set listed in insertion order: `to_hash_set()` keeps the first `sale` and drops the second. It has the methods of a `Set` but `first`, `last` and `between`, which need an order, and adds `same_items(as:)` in place of `==`.
+
+### Priority queues
+
+A priority queue gives back the item whose priority comes first. Each item is pushed with its priority, and the queue keeps the order for you. The step of this part ranks shipments:
+
+#### The direction: `lowest_first` and `highest_first`
+
+```una include="steps/28-priority-queues/src/dispatch.una#L8-L12" title="steps/28-priority-queues/src/dispatch.una"
+  var due: PriorityQueue[Text, Int] = lowest_first()
+  edit due.push(item: "order 1044", priority: 3)
+  edit due.push(item: "order 1045", priority: 1)
+  edit due.push(item: "order 1046", priority: 3)
+  @console.print("{due} {due.len} {due.peek()} {due.peek_priority()}")
+```
+
+```text include="steps/28-priority-queues/expected/output.txt#L1"
+["order 1045", "order 1044", "order 1046"] 3 Some("order 1045") Some(1)
+```
+
+`lowest_first()` makes a queue whose `pop` gives the item of the least priority, here the shipment due first, in 1 day. `highest_first()` makes one that gives the greatest first. The direction is part of the queue's value. The priority type needs an order, `Ord`; the item type may be any type. `peek` reads the item that `pop` would give, and `peek_priority` its priority.
+
+#### Taking items out: `pop` and `pop_ranked`
+
+```una include="steps/28-priority-queues/src/dispatch.una#L13-L15" title="steps/28-priority-queues/src/dispatch.una"
+  const next = edit due.pop()
+  const ranked = edit due.pop_ranked()
+  @console.print("{next} then {ranked}, left {due.items()}")
+```
+
+```text include="steps/28-priority-queues/expected/output.txt#L2"
+Some("order 1045") then Some(Ranked(item: "order 1044", priority: 3)), left ["order 1046"]
+```
+
+`pop` gives the item, and `pop_ranked` gives a `Ranked` record with the fields `item` and `priority`. `items()` lists what is left, in the order the pops would give it.
+
+#### Ties: the item pushed first comes out first
+
+```una include="steps/28-priority-queues/src/dispatch.una#L16-L20" title="steps/28-priority-queues/src/dispatch.una"
+  var biggest: PriorityQueue[Text, Int] = highest_first()
+  edit biggest.push(item: "order 1044", priority: 4_200)
+  edit biggest.push(item: "order 1045", priority: 31_800)
+  edit biggest.push(item: "order 1046", priority: 4_200)
+  @console.print("{biggest}")
+```
+
+```text include="steps/28-priority-queues/expected/output.txt#L3"
+["order 1045", "order 1044", "order 1046"]
+```
+
+The largest order, 31800 cents, comes first. Orders 1044 and 1046 have the same priority, and come out in the order they were pushed. That rule is fixed, so the same pushes always give the same pops.
+
+### A pickup counter
+
+The forms together. The counter serves its line in arrival order. A customer whose SKU is out of stock gets a call back, and the customer who has waited longest is called first. The counter counts what it handed over, by SKU:
+
+:::steps
+```una include="steps/29-pickup-counter/src/counter.una" title="steps/29-pickup-counter/src/counter.una" verified="check, run"
+module counter
+
+import std.collections (HashMap, PriorityQueue, Set, empty_hash_map, empty_set, highest_first,
+  to_queue
+)
+
+--- A customer at the pickup counter: the order, the SKU it collects, and how many minutes
+--- the customer has waited.
+kind Pickup
+  order: Int
+  sku: Text
+  waited: Int
+
+--- The SKUs out of stock, with `sku` among them.
+out_with(out: Set[Text], sku: Text) -> Set[Text]
+  ensures result.has(item: sku)
+=
+  var marked = out
+  edit marked.add(item: sku)
+  marked
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const lamp = Pickup(order: 1041, sku: "LAMP-01", waited: 4)
+  const rug = Pickup(order: 1042, sku: "RUG-07", waited: 9)
+  const second_lamp = Pickup(order: 1043, sku: "LAMP-01", waited: 2)
+  const vase = Pickup(order: 1044, sku: "VASE-03", waited: 15)
+  var line = [lamp, rug, second_lamp, vase].to_queue()
+  const out = out_with(out_with(empty_set(), sku: "RUG-07"), sku: "VASE-03")
+  var callbacks: PriorityQueue[Int, Int] = highest_first()
+  var handed: HashMap[Text, Int] = empty_hash_map()
+  for turn in 1..line.len
+    const next = edit line.pop()
+    when next
+      is Some(pickup) ->
+        if out.has(item: pickup.sku)
+          edit callbacks.push(item: pickup.order, priority: pickup.waited)
+        else
+          edit handed.update(key: pickup.sku, initial: 0, change: fn(units) -> units + 1)
+      is None -> unit
+  @console.print("handed over: {handed}")
+  @console.print("call back first: {callbacks.items()}")
+  @console.print("still in line: {line.len}")
+```
+
+1. **`import std.collections (...)`.** The types the code writes and the functions it calls by name. `to_queue` is one of them; `pop`, `push`, `has` and `update` are methods and need no import.
+2. **`out_with`.** A set with one more SKU. Its `ensures` line promises that the SKU is in the result, and the verifier proves it from what `add` guarantees.
+3. **`[lamp, rug, second_lamp, vase].to_queue()`.** The line, with the first customer at the front.
+4. **`for turn in 1..line.len`.** One turn per customer. The range is computed once, before the first turn, so the `pop` inside does not change how many turns there are.
+5. **`const next = edit line.pop()`.** The next customer, as an `Option`, read with `when` ([section 8.2](/learn/choices/#s8-2)).
+6. **`edit callbacks.push(item: pickup.order, priority: pickup.waited)`.** A queue of order numbers by minutes waited, made with `highest_first()`, so the longest wait comes first.
+7. **`edit handed.update(...)`.** One more unit handed over for the SKU, starting from 0.
+:::
+
+`una run .` prints:
+
+```text include="steps/29-pickup-counter/expected/output.txt"
+handed over: {"LAMP-01": 2}
+call back first: [1044, 1042]
+still in line: 0
+```
+
+The two lamps were handed over. Order 1044 waited 15 minutes and order 1042 waited 9, so 1044 is called back first. `una obligations .` lists what the verifier proved:
+
+```text include="steps/29-pickup-counter/expected/commands/obligations.txt"
+$ una obligations .
+proven   ob-49b9fc9f077d postcondition src/counter.una:16:11 result.has(item: sku)
+```
+
+### How the collections behave
+
+#### Every update is written with `edit`
+
+`push`, `pop`, `push_front`, `pop_back`, `pop_ranked`, `add`, `remove`, `set` and `update` change the collection they are called on. Each call starts with `edit`, on a name declared `var`, and stands alone as a step or as the value of a `const`. Leave out `edit` on the second push:
+
+```diff include="steps/25-stacks-and-queues..steps/31-push-without-edit:src/counter.una" context="1" title="src/counter.una"
+--- a/src/counter.una
++++ b/src/counter.una
+@@ -9,3 +9,3 @@
+   edit trays.push(item: "TRAY-1")
+-  edit trays.push(item: "TRAY-2")
++  trays.push(item: "TRAY-2")
+   edit trays.push(item: "TRAY-3")
+```
+
+```text include="steps/31-push-without-edit/expected/rendered.txt"
+[U2020] Error: `push` updates the stack, so the call is written `edit trays.push(...)`
+    ╭─[ src/counter.una:10:3 ]
+    │
+ 10 │   trays.push(item: "TRAY-2")
+    │   ──┬──
+    │     ╰──── `push` updates the stack, so the call is written `edit trays.push(...)`
+    │
+    │ Note: run `una explain U2020` for an explanation
+────╯
+```
+
+The message names the method, says what it does, `push` updates the stack, and writes the call as it must be. `edit` before a method that only reads, such as `peek` or `items`, is U2020 too.
+
+#### A removal gives a value to bind
+
+`pop`, `pop_back` and `pop_ranked` change the collection and give back what they took, so their value is bound with `const`. Drop the `const`:
+
+```diff include="steps/25-stacks-and-queues..steps/32-pop-discarded:src/counter.una" context="1" title="src/counter.una"
+--- a/src/counter.una
++++ b/src/counter.una
+@@ -12,4 +12,4 @@
+   @console.print("{trays} {trays.len} {trays.peek()}")
+-  const taken = edit trays.pop()
+-  @console.print("took {taken}, left {trays.items()}")
++  edit trays.pop()
++  @console.print("left {trays.items()}")
+   var line: Queue[Int] = empty_queue()
+```
+
+```text include="steps/32-pop-discarded/expected/rendered.txt#L1-L6"
+[U2011] Error: this statement has type `Option[Text]`, and only `Unit` values can be discarded; bind the value with `const`
+    ╭─[ src/counter.una:13:3 ]
+    │
+ 13 │   edit trays.pop()
+    │   ────────┬───────
+    │           ╰───────── this statement has type `Option[Text]`, and only `Unit` values can be discarded; bind the value with `const`
+```
+
+A statement may drop only a `Unit` value, and `pop` gives an `Option[Text]`. Bind it, `const taken = edit trays.pop()`, even when you do not use it, so the code says that an item was taken.
+
+#### A collection is a value
+
+Every collection of the module is a value, as a list and a map are. A name that held the collection before an update keeps what it held:
+
+```una include="steps/25-stacks-and-queues/src/counter.una#L28-L30" title="steps/25-stacks-and-queues/src/counter.una"
+  const before = trays
+  edit trays.push(item: "TRAY-4")
+  @console.print("{before} {trays} {before == trays}")
+```
+
+```text include="steps/25-stacks-and-queues/expected/output.txt#L7"
+["TRAY-2", "TRAY-1"] ["TRAY-4", "TRAY-2", "TRAY-1"] false
+```
+
+`before` keeps two trays after the push to `trays`. When no other name holds the collection, the update happens in place, without a copy; when another name holds it, as `before` does here, the update copies it first. The program cannot tell which.
+
+#### Nothing aborts, and absence is `None`
+
+An operation of a stack, a queue, a set, a hash map or a priority queue stops the program only when memory runs out, or, for a hash map or a hash set, when the host gives the run no random bytes for its hash key. `update` fails when its `change` fails, and the map then keeps its value from before the call. A read or a removal on an empty collection gives `None`, `remove` of an item that is not there changes nothing, and `get` of a missing key gives `None`.
+
+#### Equality
+
+Two stacks, two queues or two sets are equal with `==` when they hold equal items in the same listing order. A hash map, a hash set and a priority queue have no `==`. Two hash maps with the same entries, added in different orders, list them differently, so an `==` that ignored the order would let the verifier prove false facts. Compare two hash maps with `==`:
+
+```diff include="steps/27-hash-maps..steps/33-hash-map-equals:src/tally.una" context="1" title="src/tally.una"
+--- a/src/tally.una
++++ b/src/tally.una
+@@ -33,3 +33,3 @@
+   edit again.set(key: "RUG-07", value: 3)
+-  @console.print("{again} {sold.same_entries(as: again)}")
++  @console.print("{again} {sold == again}")
+   const tags: HashSet[Text] = ["sale", "new", "sale", "gift"].to_hash_set()
+```
+
+```text include="steps/33-hash-map-equals/expected/rendered.txt"
+[U2001] Error: hash maps have no `==`; use `same_entries(as:)`
+    ╭─[ src/tally.una:34:28 ]
+    │
+ 34 │   @console.print("{again} {sold == again}")
+    │                            ──────┬──────
+    │                                  ╰──────── hash maps have no `==`; use `same_entries(as:)`
+    │
+    │ Note: run `una explain U2001` for an explanation
+────╯
+```
+
+The message names the method to use instead, `same_entries(as:)`. For a hash set it is `same_items(as:)`, and for a priority queue, compare their `items()`.
+
+#### The types they need
+
+A set's item and a priority queue's priority need an order, `Ord`, as a map's key does. A hash map's key and a hash set's item need equality, `Eq`: a record such as `Sale` may be a key of a hash map, though it cannot be a key of a map. A type that does not meet the constraint is U2025 where the type is written, as [Keys need an order](#keys-need-an-order) shows for a map.
+
+#### What the verifier knows
+
+A contract may use `len` of every collection of the module, `has` of a set, a hash set, a hash map and a bit set, and `size` of a bit set; it cannot use their other methods. After each call the verifier knows the call's contract: a `push` adds 1 to `len`, an `add` of `x` makes `has(item: x)` true, a `pop` of an empty collection gives `None`. That is how it proves `out_with`.
+
+A loop is different. After a loop that updates a collection, the verifier keeps no fact about it but the refinements of its declared type. Build the pickup line with a loop, and promise its length:
+
+```diff include="steps/29-pickup-counter..steps/34-queue-in-loop:src/counter.una" title="src/counter.una"
+--- a/src/counter.una
++++ b/src/counter.una
+@@ -1,7 +1,7 @@
+ module counter
+ 
+-import std.collections (HashMap, PriorityQueue, Set, empty_hash_map, empty_set, highest_first,
+-  to_queue
++import std.collections (HashMap, PriorityQueue, Queue, Set, empty_hash_map, empty_queue, empty_set,
++  highest_first, to_queue
+ )
+ 
+ --- A customer at the pickup counter: the order, the SKU it collects, and how many minutes
+@@ -18,6 +18,15 @@
+   var marked = out
+   edit marked.add(item: sku)
+   marked
++
++--- The line at the counter, built by a loop, in the order the customers arrived.
++arrived(pickups: List[Pickup]) -> Queue[Pickup]
++  ensures result.len == pickups.len
++=
++  var line: Queue[Pickup] = empty_queue()
++  for pickup in pickups
++    edit line.push(item: pickup)
++  line
+ 
+ pub main() -> Unit
+   uses @console: Console[print]
+```
+
+```text include="steps/34-queue-in-loop/expected/rendered.txt#L1-L5"
+[U5002] Error: postcondition of `arrived` could not be proven (the loop forgets every fact about `line` but the refinements of its type, so the counterexample sets `line` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
+    ╭─[ src/counter.una:24:11 ]
+    │
+ 24 │   ensures result.len == pickups.len
+    │           ────────────┬────────────
+```
+
+The message says that the loop forgets every fact about `line`, so the verifier cannot prove the length, and the obligation is unknown, which is an error. Its advice, a helper with an `edit` parameter whose `ensures` states one step, does not help in una 0.5.5: the helper's promise is proven at each call, and still forgotten after the loop. Two forms do work. A conversion whose contract gives the promise, such as `to_queue`, whose result has the list's length, as the pickup counter uses. Or a refined type, such as a queue whose length is at most a capacity, which the [backpressure pattern](/patterns/distributed/backpressure/) uses: its refinement holds after the loop, since it is part of the type. The rules that keep labeled data from leaking through these collections are enforced by the checker and covered by its tests; the formal model of the language does not cover the collections yet.
+
+#### What each operation costs
+
+| Collection | Each update and lookup |
+| --- | --- |
+| `Stack`, `Queue` | O(1) amortized: a push may grow the buffer, so it is O(1) on average over many pushes |
+| `Set` | O(log n) for `add`, `remove` and `has`; O(n + m) for `union`, `intersection`, `difference` and `is_subset` |
+| `HashMap`, `HashSet` | O(size of the key) expected, and amortized for updates, for any keys chosen by someone who does not know the table's random hash key |
+| `PriorityQueue` | O(log n) comparisons for `push` and `pop`, amortized, and O(1) for `peek` |
+
+These costs hold when no other name holds the collection. When one does, as `before` holds `trays` in [A collection is a value](#a-collection-is-a-value), the update first copies the collection, in O(n). `items()` of a stack, a queue or a set, and `keys()`, `values()` and `entries()`, build a list in O(n); `items()` of a priority queue costs O(n log n) comparisons, since it lists the items in the order of the pops.
+
+### Which collection to use
+
+:::decide
+**Which to use:**
+
+| You want… | Use |
+| --- | --- |
+| Values in order, repeats allowed, read by position | a list |
+| The last item added, first | `Stack` |
+| The first item added, first, or work at both ends | `Queue` |
+| Each value once, in ascending order, or ranges of values | `Set` |
+| A value per key, the keys sorted | a map |
+| A value per key, the keys in the order they arrived, or a key with no order | `HashMap` |
+| Each value once, in the order it arrived | `HashSet` |
+| The item of the lowest or highest priority, next | `PriorityQueue` |
+:::
+
+### Check yourself: collections
+
+Read these lines, and predict what they print:
+
+```una include="steps/28-priority-queues/src/dispatch.una#L21-L27" title="steps/28-priority-queues/src/dispatch.una"
+  const question: PriorityQueue[Text, Int] = lowest_first()
+  var shelf = question
+  edit shelf.push(item: "LAMP-01", priority: 2)
+  edit shelf.push(item: "RUG-07", priority: 1)
+  edit shelf.push(item: "DESK-02", priority: 2)
+  const first = edit shelf.pop()
+  @console.print("question: {first} {shelf} {question.len}")
+```
+
+:::answer Show the answer
+```text include="steps/28-priority-queues/expected/output.txt#L4"
+question: Some("RUG-07") ["LAMP-01", "DESK-02"] 0
+```
+
+`shelf` is a `lowest_first` queue, so `pop` gives `RUG-07`, of priority 1. `LAMP-01` and `DESK-02` tie at 2, and stay in the order they were pushed. `question` is still empty: `shelf` started as a copy of it, and the pushes changed only `shelf`.
+:::
+
+## 10.7 Day-to-day: a daily sales report
 
 ### What the report must do
 
@@ -1766,21 +2418,27 @@ The program is one module, and each part uses one idea of this chapter: records 
 
 ### The records
 
-Two kinds: one for a line of the export, and one for what a category sold.
+Two refined kinds of [section 5.3](/learn/contracts/#s5-3), `Units` and `Cents`, hold a number that is never below zero. Two records use them: one for a line of the export, and one for what a category sold.
 
-```una include="day-to-day/src/report.una#Line..Summary" title="day-to-day/src/report.una" caption="the records"
+```una include="day-to-day/src/report.una#Units..Summary" title="day-to-day/src/report.una" caption="the records"
+--- A number of units, never below zero.
+pub kind Units = Int where it >= 0
+
+--- An amount in cents, never below zero.
+pub kind Cents = Int where it >= 0
+
 --- One line of an order: a SKU, its category, how many units, and the price of one unit in cents.
 pub kind Line
   sku: Text
   category: Text
-  quantity: Int
-  cents: Int
+  quantity: Units
+  cents: Cents
 
 --- What one category sold: its units and its revenue in cents.
 pub kind Summary
   category: Text
-  units: Int
-  cents: Int
+  units: Units
+  cents: Cents
 ```
 
 ### Reading a line
@@ -1804,8 +2462,8 @@ int_field(fields: Map[Text, Json], name: Text) -> Option[Int]
     is Number(value) -> Some(value)
     else -> None
 
---- An order line from one line of the export, or `None` when the line cannot be read.
---- A line without a category counts under "other".
+--- An order line from one line of the export, or `None` when the line cannot be read or
+--- holds a negative quantity or price. A line without a category counts under "other".
 pub read_line(text: Text) -> Option[Line]
 =
   const json = text.parse_json()
@@ -1824,13 +2482,13 @@ pub read_line(text: Text) -> Option[Line]
             is Some(units) ->
               when cents
                 is None -> None
-                is Some(price) -> Some(Line(sku: code, category: category, quantity: units,
-                    cents: price
+                is Some(price) -> if units < 0 or price < 0 then None else Some(Line(sku: code,
+                    category: category, quantity: units, cents: price
                   ))
     else -> None
 ```
 
-A missing category has a sensible default, so `or_else` gives "other". A missing SKU, quantity or price has none: the line cannot be used, so the result is `None`. Each `when` handles one of these fields, and the three nest: the `Line` is built only in the innermost arm, where all three are `Some`.
+A missing category has a sensible default, so `or_else` gives "other". A missing SKU, quantity or price has none: the line cannot be used, so the result is `None`. Each `when` handles one of these fields, and the three nest: the `Line` is built only in the innermost arm, where all three are `Some`. Even there, a negative quantity or price gives `None`: the export comes from another system, and a line of -2 lamps is an error in the data, not a refund. That `if` is also what lets the checker prove that `units` is a `Units` and `price` a `Cents`.
 
 ### Keeping the lines that could be read
 
@@ -1879,7 +2537,7 @@ pub units_by_sku(lines: List[Line]) -> Map[Text, Int]
   units
 ```
 
-The default for a new category is a `Summary` with zeros, so the same lines handle the first line of a category and every later one. No list of categories is written anywhere: a category the store adds tomorrow gets its own entry the first time a line names it.
+The default for a new category is a `Summary` with zeros, so the same lines handle the first line of a category and every later one. The new totals stay `Units` and `Cents`, and the checker proves it: a sum of two numbers that are not negative is not negative, and so is a product of two. No list of categories is written anywhere: a category the store adds tomorrow gets its own entry the first time a line names it.
 
 ### The best seller
 
@@ -1907,6 +2565,7 @@ pub headline(best: Option[Entry[Text, Int]]) -> Text
 ```una include="day-to-day/src/report.una#money..totals_json" title="day-to-day/src/report.una" caption="output"
 --- Cents as a decimal amount: 13930 is "139.30".
 pub money(cents: Int) -> Text
+  requires cents >= 0
 =
   const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
@@ -1924,7 +2583,7 @@ pub totals_json(summaries: List[Summary], skipped: Int) -> Text
   Object(fields).to_json()
 ```
 
-For an amount that is not negative, `cents / 100` is the whole part and `cents mod 100` the cents left over. The `if … then … else` on one line chooses the form with a leading zero.
+`requires cents >= 0` says what `money` is for: an amount that is not negative. For one, `cents / 100` is the whole part and `cents mod 100` the cents left over; for -150, `/` rounds down and would give -2. The checker proves the precondition where `main` calls `money`, since `summary.cents` is a `Cents`. The `if … then … else` on one line chooses the form with a leading zero.
 
 ### Running it
 
@@ -1971,18 +2630,24 @@ The whole file, to read in one piece or to copy:
 ```una include="day-to-day/src/report.una" title="day-to-day/src/report.una" caption="the whole program" verified="check, run, test"
 module report
 
+--- A number of units, never below zero.
+pub kind Units = Int where it >= 0
+
+--- An amount in cents, never below zero.
+pub kind Cents = Int where it >= 0
+
 --- One line of an order: a SKU, its category, how many units, and the price of one unit in cents.
 pub kind Line
   sku: Text
   category: Text
-  quantity: Int
-  cents: Int
+  quantity: Units
+  cents: Cents
 
 --- What one category sold: its units and its revenue in cents.
 pub kind Summary
   category: Text
-  units: Int
-  cents: Int
+  units: Units
+  cents: Cents
 
 --- The text in the field `name` of a JSON object, or `None` when it is missing or not a string.
 text_field(fields: Map[Text, Json], name: Text) -> Option[Text]
@@ -2000,8 +2665,8 @@ int_field(fields: Map[Text, Json], name: Text) -> Option[Int]
     is Number(value) -> Some(value)
     else -> None
 
---- An order line from one line of the export, or `None` when the line cannot be read.
---- A line without a category counts under "other".
+--- An order line from one line of the export, or `None` when the line cannot be read or
+--- holds a negative quantity or price. A line without a category counts under "other".
 pub read_line(text: Text) -> Option[Line]
 =
   const json = text.parse_json()
@@ -2020,8 +2685,8 @@ pub read_line(text: Text) -> Option[Line]
             is Some(units) ->
               when cents
                 is None -> None
-                is Some(price) -> Some(Line(sku: code, category: category, quantity: units,
-                    cents: price
+                is Some(price) -> if units < 0 or price < 0 then None else Some(Line(sku: code,
+                    category: category, quantity: units, cents: price
                   ))
     else -> None
 
@@ -2075,6 +2740,7 @@ pub headline(best: Option[Entry[Text, Int]]) -> Text
 
 --- Cents as a decimal amount: 13930 is "139.30".
 pub money(cents: Int) -> Text
+  requires cents >= 0
 =
   const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
@@ -2130,6 +2796,10 @@ test "a line without a quantity is skipped"
   do read_line("\{\"sku\": \"CHAIR-09\", \"category\": \"furniture\"\}")
   expect result == None
 
+test "a line with a negative quantity is skipped"
+  do read_line("\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": -2, \"cents\": 1990\}")
+  expect result == None
+
 test "a line that is not JSON is skipped"
   do read_line("LAMP-01, 2")
   expect result == None
@@ -2153,13 +2823,13 @@ test "amounts keep two digits of cents"
   expect result == "12.05"
 ```
 
-## 10.7 Testing it
+## 10.8 Testing it
 
 ### One test per path
 
-Each path through the program gets a test: a complete line, a line that uses the default category, a line without a quantity, a line that is not JSON, two lines of one category, a tie for the best seller, a day without sales, and an amount with a leading zero in its cents. Each test calls one function with a `do` line and checks the result with an `expect` line, as in [chapter 1](/learn/hello/#s1-7), so each one names the case it covers. [Chapter 14](/learn/testing/#s14-1) covers tests in full.
+Each path through the program gets a test: a complete line, a line that uses the default category, a line without a quantity, a line with a negative quantity, a line that is not JSON, two lines of one category, a tie for the best seller, a day without sales, and an amount with a leading zero in its cents. Each test calls one function with a `do` line and checks the result with an `expect` line, as in [chapter 1](/learn/hello/#s1-7), so each one names the case it covers. [Chapter 14](/learn/testing/#s14-1) covers tests in full.
 
-```una include="day-to-day/src/report.una#L150-L182" title="day-to-day/src/report.una" caption="the tests"
+```una include="day-to-day/src/report.una#L157-L193" title="day-to-day/src/report.una" caption="the tests"
 test "a line with every field is read"
   do read_line("\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": 2, \"cents\": 1990\}")
   expect result == Some(Line(sku: "LAMP-01", category: "lighting", quantity: 2, cents: 1990))
@@ -2170,6 +2840,10 @@ test "a line without a category counts under other"
 
 test "a line without a quantity is skipped"
   do read_line("\{\"sku\": \"CHAIR-09\", \"category\": \"furniture\"\}")
+  expect result == None
+
+test "a line with a negative quantity is skipped"
+  do read_line("\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": -2, \"cents\": 1990\}")
   expect result == None
 
 test "a line that is not JSON is skipped"
@@ -2207,20 +2881,21 @@ Every function the tests call is pure, with no `uses` line, so a test only gives
 
 In the `day-to-day` directory, `una test .` prints:
 
-```text include="day-to-day/expected/commands/test.txt#L2-L11"
+```text include="day-to-day/expected/commands/test.txt#L2-L12"
 test report "a line with every field is read" ... ok
 test report "a line without a category counts under other" ... ok
 test report "a line without a quantity is skipped" ... ok
+test report "a line with a negative quantity is skipped" ... ok
 test report "a line that is not JSON is skipped" ... ok
 test report "two lines of one category add up" ... ok
 test report "on a tie, the first SKU in order is the best seller" ... ok
 test report "a day without sales has no best seller" ... ok
 test report "amounts keep two digits of cents" ... ok
 
-8 tests: 8 passed, 0 failed
+9 tests: 9 passed, 0 failed
 ```
 
-## 10.8 Common mistakes
+## 10.9 Common mistakes
 
 Each mistake is a small change to `day-to-day/src/report.una`, except the last, which changes the shipping report of [A promotion that cannot overcharge](#a-promotion-that-cannot-overcharge). Each is followed by what `una check .` reports.
 
@@ -2232,7 +2907,7 @@ Read the first line of the export as `export[0]`:
 ```diff include="day-to-day..mistakes/1:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -141,2 +141,3 @@
+@@ -148,2 +148,3 @@
    const lines = read_all(export)
 +  const first = export[0]
    const skipped = export.len - lines.len
@@ -2255,7 +2930,7 @@ Leave out the default when reading the units so far:
 ```diff include="day-to-day..mistakes/2:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -87,3 +87,3 @@
+@@ -93,3 +93,3 @@
    for line in lines
 -    const before = units.get(key: line.sku).or_else(default: 0)
 +    const before = units.get(key: line.sku)
@@ -2279,7 +2954,7 @@ Remove the `is None` arm of `headline`:
 ```diff include="day-to-day..mistakes/3:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -102,3 +102,2 @@
+@@ -108,3 +108,2 @@
      is Some(entry) -> "best seller: {entry.key}, {entry.value} units"
 -    is None -> "no sales"
  
@@ -2303,7 +2978,7 @@ Sort the lines as they are read:
 ```diff include="day-to-day..mistakes/4:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -140,3 +140,3 @@
+@@ -147,3 +147,3 @@
    const export = sample_export()
 -  const lines = read_all(export)
 +  const lines = read_all(export).sort()
@@ -2327,7 +3002,7 @@ Write the update in `units_by_sku` as a plain call:
 ```diff include="day-to-day..mistakes/5:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -88,3 +88,3 @@
+@@ -94,3 +94,3 @@
      const before = units.get(key: line.sku).or_else(default: 0)
 -    edit units.set(key: line.sku, value: before + line.quantity)
 +    units.set(key: line.sku, value: before + line.quantity)
@@ -2351,7 +3026,7 @@ Remove `if error use Null` from `read_line`:
 ```diff include="day-to-day..mistakes/6:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -36,3 +36,2 @@
+@@ -42,3 +42,2 @@
    const json = text.parse_json()
 -    if error use Null
    when json
@@ -2374,14 +3049,14 @@ Write a JSON object in a text literal without escaping its braces:
 ```diff include="day-to-day..mistakes/7:src/report.una" context="0"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -133 +133 @@
+@@ -140 +140 @@
 -  lines = lines.append(item: "\{\"sku\": \"VASE-03\", \"quantity\": 2, \"cents\": 2400\}")
 +  lines = lines.append(item: "{\"sku\": \"VASE-03\", \"quantity\": 2, \"cents\": 2400}")
 ```
 
 ```text include="mistakes/7/expected/rendered.txt#L1,L8"
 [U0007] Error: unescaped `{` in text, where no interpolation can start; write `\{`
-     │ Help: repair 1: write `\{`; edit src/report.una:133:31..133:32 to "\\{"
+     │ Help: repair 1: write `\{`; edit src/report.una:140:31..140:32 to "\\{"
 ```
 
 *Why:* JSON is full of braces, and in a Una text `{` starts an interpolation. The message says that the brace cannot start one here, and the help line gives the exact edit, with the line and the columns of the brace.
@@ -2397,7 +3072,7 @@ Name the members' rule of the shipping report before passing it:
 ```diff include="steps/12-shipping-quotes..mistakes/8:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -76,3 +76,4 @@
+@@ -74,3 +74,4 @@
    show(1045, charge: weekend)
 -  const members = promoted(lamps, promotion: fn(cents) -> cents * 80 / 100)
 +  const members_rule = fn(cents) -> cents * 80 / 100
@@ -2414,7 +3089,7 @@ Name the members' rule of the shipping report before passing it:
 *Fix:* `fn(cents: Int) -> cents * 80 / 100`, or pass the lambda straight to `promoted`. See [U2010](/docs/errors/U2010/).
 :::
 
-## 10.9 Exercises
+## 10.10 Exercises
 
 The exercises come with the chapter's download, `10-collections.tar.gz`. Each starts from `exercises/N/start`: a program of this chapter with the exercise's tests added, and a **stub** of the function to write, a header with a placeholder body. The first three start from the day-to-day program, and the last two from the shipping report of [A promotion that cannot overcharge](#a-promotion-that-cannot-overcharge). `una test .` fails there until the exercise is done. Run `una fmt .` before `una check .`: canonical form, for example, puts a body of one expression on the header line.
 
@@ -2423,7 +3098,7 @@ The exercises come with the chapter's download, `10-collections.tar.gz`. Each st
 ::::exercise
 Write `skus_in(lines, category)`, the SKUs sold in one category, each once, in SKU order. The start package ends with:
 
-```una include="exercises/1/start/src/report.una#L184-L193" title="exercises/1/start/src/report.una"
+```una include="exercises/1/start/src/report.una#L195-L204" title="exercises/1/start/src/report.una"
 --- The SKUs sold in `category`, each once, in SKU order.
 pub skus_in(lines: List[Line], category: Text) -> List[Text] = []
 
@@ -2442,13 +3117,13 @@ test "a category that sold nothing has no SKUs"
 
 Check your answer with `una test .`. On the start package it reports:
 
-```text include="exercises/1/start/expected/commands/test.txt#L10-L15"
+```text include="exercises/1/start/expected/commands/test.txt#L11-L16"
 test report "each SKU of a category appears once" ... FAILED
-  src/report.una:189: expect result == ["LAMP-01", "SHADE-05"]
+  src/report.una:200: expect result == ["LAMP-01", "SHADE-05"]
   it is false, with `result` = `[]`
 test report "a category that sold nothing has no SKUs" ... ok
 
-10 tests: 9 passed, 1 failed
+11 tests: 10 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/1/answer`).
@@ -2457,7 +3132,7 @@ Give `skus_in` its body:
 ```diff include="exercises/1/start..exercises/1/answer:src/report.una" context="1" title="src/report.una"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -184,3 +184,6 @@
+@@ -195,3 +195,6 @@
  --- The SKUs sold in `category`, each once, in SKU order.
 -pub skus_in(lines: List[Line], category: Text) -> List[Text] = []
 +pub skus_in(lines: List[Line], category: Text) -> List[Text]
@@ -2476,7 +3151,7 @@ Give `skus_in` its body:
 ::::exercise
 The report says how many lines it skipped. Write `skipped_lines(export)`, the numbers of those lines in the export, counting from 1, and print them on the first line of the report: `8 lines, 1 skipped: [5]`. The start package ends with:
 
-```una include="exercises/2/start/src/report.una#L184-L189" title="exercises/2/start/src/report.una"
+```una include="exercises/2/start/src/report.una#L195-L200" title="exercises/2/start/src/report.una"
 --- The numbers of the lines that could not be read, counting from 1.
 pub skipped_lines(export: List[Text]) -> List[Int] = []
 
@@ -2497,12 +3172,12 @@ Give `skipped_lines` its body, and print its result in `main`:
 ```diff include="exercises/2/start..exercises/2/answer:src/report.una" context="1" title="src/report.una"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -142,3 +142,3 @@
+@@ -149,3 +149,3 @@
    const skipped = export.len - lines.len
 -  @console.print("{export.len} lines, {skipped} skipped")
 +  @console.print("{export.len} lines, {skipped} skipped: {skipped_lines(export)}")
    const summaries = by_category(lines).values()
-@@ -184,3 +184,12 @@
+@@ -195,3 +195,12 @@
  --- The numbers of the lines that could not be read, counting from 1.
 -pub skipped_lines(export: List[Text]) -> List[Int] = []
 +pub skipped_lines(export: List[Text]) -> List[Int]
@@ -2527,7 +3202,7 @@ The test covers a line that is not JSON and an object without a SKU, around a li
 ::::exercise
 Write `ranked(summaries)`, the categories from the highest revenue to the lowest, and print them after the category lines: `by revenue: furniture, textiles, lighting, other`. When two categories have the same revenue, they keep the order of `summaries`. The start package ends with:
 
-```una include="exercises/3/start/src/report.una#L184-L193" title="exercises/3/start/src/report.una"
+```una include="exercises/3/start/src/report.una#L195-L204" title="exercises/3/start/src/report.una"
 --- The categories, the highest revenue first. On a tie they keep the order of `summaries`,
 --- which is name order when they come from `by_category`.
 pub ranked(summaries: List[Summary]) -> List[Text] = []
@@ -2552,12 +3227,12 @@ Give `ranked` its body, and print its result in `main`:
 ```diff include="exercises/3/start..exercises/3/answer:src/report.una" context="1" title="src/report.una"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -146,2 +146,4 @@
+@@ -153,2 +153,4 @@
      @console.print("{summary.category}: {summary.units} units, {money(summary.cents)}")
 +  const order = ranked(summaries).join(separator: ", ")
 +  @console.print("by revenue: {order}")
    @console.print(headline(best_seller(units_by_sku(lines))))
-@@ -185,3 +187,14 @@
+@@ -196,3 +198,14 @@
  --- which is name order when they come from `by_category`.
 -pub ranked(summaries: List[Summary]) -> List[Text] = []
 +pub ranked(summaries: List[Summary]) -> List[Text]
@@ -2584,7 +3259,7 @@ Give `ranked` its body, and print its result in `main`:
 ::::exercise
 Members pay 300 cents less for shipping. Write `member_discount(charge)`, and print a sixth line of the shipping report, for order 1047, with the charge of order 1044 at the members' price. The start package ends with:
 
-```una include="exercises/4/start/src/shipping.una#L116-L125" title="exercises/4/start/src/shipping.una"
+```una include="exercises/4/start/src/shipping.una#L114-L123" title="exercises/4/start/src/shipping.una"
 --- A promotion for members: 300 cents off the charge.
 pub member_discount(charge: Int) -> Int = charge
 
@@ -2609,12 +3284,12 @@ Give `member_discount` its body, and print order 1047 in `main`:
 ```diff include="exercises/4/start..exercises/4/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -78,2 +78,4 @@
+@@ -76,2 +76,4 @@
    show(1046, charge: members)
 +  const member = promoted(charge, promotion: member_discount)
 +  show(1047, charge: member)
  
-@@ -116,3 +118,3 @@
+@@ -114,3 +116,3 @@
  --- A promotion for members: 300 cents off the charge.
 -pub member_discount(charge: Int) -> Int = charge
 +pub member_discount(charge: Int) -> Int = charge - 300
@@ -2630,7 +3305,7 @@ Give `member_discount` its body, and print order 1047 in `main`:
 ::::exercise
 Write `both(first, second)`, which gives back a new promotion: `first`, then `second` on what `first` gives. The start package ends with:
 
-```una include="exercises/5/start/src/shipping.una#L116-L125" title="exercises/5/start/src/shipping.una"
+```una include="exercises/5/start/src/shipping.una#L114-L123" title="exercises/5/start/src/shipping.una"
 --- A promotion made of two: `first`, then `second` on what `first` gives.
 pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
 
@@ -2655,7 +3330,7 @@ Give back a lambda that applies both:
 ```diff include="exercises/5/start..exercises/5/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -116,3 +116,5 @@
+@@ -114,3 +114,5 @@
  --- A promotion made of two: `first`, then `second` on what `first` gives.
 -pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
 +pub both(first: fn(Int) -> Int,
@@ -2668,7 +3343,7 @@ Give back a lambda that applies both:
 :::
 ::::
 
-## 10.10 Recap and reference
+## 10.11 Recap and reference
 
 ### With your agent
 
@@ -2693,20 +3368,21 @@ What you review: every new `uses` line, each `None` arm and each clause after a 
 ### Recap
 
 :::recap
-- A list holds values of one type, from position 0. `append` and `sort` give back new lists; `at` and `first` read one element, as an `Option`.
-- `for x in xs` runs its body once per element, in order, and zero times for an empty list.
+- A list holds values of one type, from position 0; `at` and `first` give an `Option`.
+- `for x in xs` runs its body once per element, in order.
 - A function type, `fn(Int) -> Int`, lets you pass a function by its name or as a lambda, `fn(x) -> …`, whose types come from where it is passed.
 - A function type without `uses` or `fails` is pure; a lambda may fail only for a parameter whose function declares `fails of` it.
 - Use `map`, `filter`, `fold` and `first_where` for one-expression steps, and `for` for longer ones.
 - Group with a map: `get` and `or_else`, then `edit m.set(...)`. A map lists its keys in order, and its keys need an order.
 - Parse JSON with a clause or `attempt`, read it with `when` and `get`, and write it with `to_json`.
+- Import a stack, queue, set, hash map or priority queue from `std.collections`.
 :::
 
 ### Reference
 
 :::reference
 - Construct pages: [functions and lambdas](/docs/language/functions/), [`for`](/docs/language/control-flow/for/), [`var` (`let edit` before edition `0.5`) and `edit` parameters](/docs/language/control-flow/let-edit/), [`when`](/docs/language/control-flow/when/), [`if error` and `if none`](/docs/language/errors/if-error/), [`test`](/docs/language/examples/test/)
-- Standard library: [the prelude](/docs/std/) (`List`, `Option`, `append`, `set`, `at`, `first`, `is_empty`, `first_where`, `contains`, `sum`, `sort`, `map`, `filter`, `fold`, `or_else`, `min`, `max`), [maps](/docs/std/maps/) (`Map`, `Entry`, `empty_map`), [text](/docs/std/text/) (`join`), [JSON](/docs/std/json/) (`Json`, `JsonError`, `parse_json`, `to_json`, `quote_json`)
-- Diagnostics: [U0007](/docs/errors/U0007/), [U0101](/docs/errors/U0101/), [U2001](/docs/errors/U2001/), [U2007](/docs/errors/U2007/), [U2010](/docs/errors/U2010/), [U2020](/docs/errors/U2020/), [U2025](/docs/errors/U2025/), [U3001](/docs/errors/U3001/), [U3003](/docs/errors/U3003/), [U3007](/docs/errors/U3007/), [U3009](/docs/errors/U3009/)
-- Specification: [functions and contracts](/docs/spec/04-functions-and-contracts/) (lambdas), [the standard library](/docs/spec/14-standard-library/), [the memory model](/docs/spec/17-memory-model/) (`for`, `var`, `set`), [constraints on generics](/docs/spec/20-constraints-on-generics/), [maps](/docs/spec/21-maps/), [JSON](/docs/spec/23-json/)
+- Standard library: [the prelude](/docs/std/) (`List`, `Option`, `append`, `set`, `at`, `first`, `is_empty`, `first_where`, `contains`, `sum`, `sort`, `map`, `filter`, `fold`, `or_else`, `min`, `max`), [maps](/docs/std/maps/) (`Map`, `Entry`, `empty_map`, `update`), [the built-in methods](/docs/std/builtin/) (`push`, `pop`, `peek`, `add`, `has`, `update`, `pop_ranked` and the other methods of `std.collections`), [text](/docs/std/text/) (`join`), [JSON](/docs/std/json/) (`Json`, `JsonError`, `parse_json`, `to_json`, `quote_json`)
+- Diagnostics: [U0007](/docs/errors/U0007/), [U0101](/docs/errors/U0101/), [U1001](/docs/errors/U1001/), [U2001](/docs/errors/U2001/), [U2007](/docs/errors/U2007/), [U2010](/docs/errors/U2010/), [U2011](/docs/errors/U2011/), [U2020](/docs/errors/U2020/), [U2025](/docs/errors/U2025/), [U3001](/docs/errors/U3001/), [U3003](/docs/errors/U3003/), [U3007](/docs/errors/U3007/), [U3009](/docs/errors/U3009/), [U5002](/docs/errors/U5002/)
+- Specification: [functions and contracts](/docs/spec/04-functions-and-contracts/) (lambdas), [the standard library](/docs/spec/14-standard-library/), [the memory model](/docs/spec/17-memory-model/) (`for`, `var`, `set`), [constraints on generics](/docs/spec/20-constraints-on-generics/), [maps](/docs/spec/21-maps/) (`update`), [JSON](/docs/spec/23-json/), [collections](/docs/spec/28-collections/)
 :::

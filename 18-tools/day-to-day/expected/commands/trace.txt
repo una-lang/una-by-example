@@ -4,6 +4,7 @@ requirement PRICING_1 (active)
   source human
   owner pricing
 pricetags.sale_price
-  ensures result >= product.cost
+  requires product.cost <= product.price
+  ensures result >= product.cost and result <= product.price
   proven   ob-7c59f0c13fa3 refinement    result >= 0
-  proven   ob-a498f6efa270 postcondition result >= product.cost
+  proven   ob-a2a50f42a39d postcondition result >= product.cost and result <= product.price

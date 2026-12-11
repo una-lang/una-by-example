@@ -130,23 +130,25 @@ handler quiet() for Console
 
 test "a one-byte file takes a whole block"
   given @console = quiet()
-  do usage(File(name: "a", bytes: 1), path: "").allocated
+  do usage(File(name: "notes.txt", bytes: 1), path: "").allocated
   expect result == 4096
 
 test "a file of exactly one block takes one block"
   given @console = quiet()
-  do usage(File(name: "a", bytes: 4096), path: "").allocated
+  do usage(File(name: "page.bin", bytes: 4096), path: "").allocated
   expect result == 4096
 
 test "an empty directory takes its own block"
   given @console = quiet()
-  do usage(Dir(name: "d", entries: []), path: "").allocated
+  do usage(Dir(name: "drafts", entries: []), path: "").allocated
   expect result == 4096
 
 test "a directory adds up what it holds, at every depth"
   given @console = quiet()
-  do usage(Dir(name: "d",
-      entries: [File(name: "a", bytes: 10), Dir(name: "e", entries: [File(name: "b", bytes: 5000)])]
+  do usage(Dir(name: "site",
+      entries: [File(name: "index.html", bytes: 10),
+        Dir(name: "images", entries: [File(name: "logo.png", bytes: 5000)])
+      ]
     ), path: "").allocated
   expect result == 20480
 ```

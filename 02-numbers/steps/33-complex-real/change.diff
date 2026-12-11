@@ -1,0 +1,11 @@
+--- a/src/floor.una
++++ b/src/floor.una
+@@ -10,7 +10,7 @@
+ pub turned(spot: Complex[F64], heading: Complex[F64]) -> Complex[F64] = spot * heading
+ 
+ --- A spot on a plan drawn at another scale, in drawing units per meter.
+-pub drawn(spot: Complex[F64], per_meter: F64) -> Complex[F64] = spot.scale(by: per_meter)
++pub drawn(spot: Complex[F64], per_meter: F64) -> Complex[F64] = spot * per_meter
+ 
+ --- Prints where two shelves are on the floor plan, and how far apart.
+ pub main() -> Unit

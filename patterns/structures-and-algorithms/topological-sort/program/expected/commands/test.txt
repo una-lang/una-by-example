@@ -2,5 +2,6 @@ $ una test .
 test build "a chain keeps its order" ... ok
 test build "independent steps keep their numbering" ... ok
 test build "two steps that wait for each other fail" ... ok
+test build "a step that unlocks a step not in the plan fails, and is named" ... ok
 
-3 tests: 3 passed, 0 failed
+4 tests: 4 passed, 0 failed

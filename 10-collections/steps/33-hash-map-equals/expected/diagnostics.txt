@@ -1,0 +1,1 @@
+error U2001 at src/tally.una:34:28: hash maps have no `==`; use `same_entries(as:)`

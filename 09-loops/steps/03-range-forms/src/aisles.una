@@ -24,6 +24,15 @@ pub next_two(aisle: Int) -> Unit
   for next in aisle + 1..aisle + 2
     @console.print("  aisle {next}")
 
+--- Prints the weeks around this one, each numbered from it: -1 is last week, 0 this week and 1
+--- next week. A range may start below zero.
+pub around(weeks: Int) -> Unit
+  uses @console: Console[print]
+=
+  @console.print("{-weeks}..{weeks}:")
+  for offset in -weeks..weeks
+    @console.print("  week {offset}")
+
 --- Prints the last two label codes of a roll, which fit in one byte: a range of `U8`.
 pub last_codes() -> Unit
   uses @console: Console[print]
@@ -42,6 +51,6 @@ pub main() -> Unit
   through(2, last: 2)
   before(2, last: 2)
   through(3, last: 1)
-  through(-1, last: 1)
+  around(1)
   next_two(4)
   last_codes()

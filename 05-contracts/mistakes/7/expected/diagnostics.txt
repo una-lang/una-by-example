@@ -1,0 +1,1 @@
+error U2041 at src/shelf.una:10:28: a call is not a constant expression; a constant's value is computed at check time, so compute this in a function

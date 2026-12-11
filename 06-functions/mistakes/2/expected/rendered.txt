@@ -1,7 +1,7 @@
 [U2001] Error: `report_line` returns `Text`, found `Int`
-    ╭─[ src/shipping.una:67:73 ]
+    ╭─[ src/shipping.una:71:73 ]
     │
- 67 │ ) -> Text = if charge == 0 then "order {order.number}: ships free" else charge
+ 71 │ ) -> Text = if charge == 0 then "order {order.number}: ships free" else charge
     │                                                                         ───┬──
     │                                                                            ╰──── `report_line` returns `Text`, found `Int`
     │

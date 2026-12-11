@@ -1,0 +1,17 @@
+[U5001] Error: refinement `result.is_finite()` is refuted
+   ╭─[ src/floats.una:7:45 ]
+   │
+ 7 │ pub doubled(weight: Finite32) -> Finite32 = weight * 2.0
+   │                                             ──────┬─────
+   │                                                   ╰─────── refinement `result.is_finite()` is refuted
+   │
+   │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `result.is_finite()` does not hold
+   │
+   │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, result.is_finite()) else fail <Variant>`
+   │
+   │ Note 1: obligation ob-74a1582494f8 (refinement) is refuted: result.is_finite()
+   │
+   │ Note 2: counterexample: result = inf, weight = 2.1345912e38
+   │
+   │ Note 3: run `una explain U5001` for an explanation
+───╯

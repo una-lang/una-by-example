@@ -22,9 +22,11 @@ pub kind Product
 pub capability Catalog
   op product(sku: Text) -> Option[Product]
 
---- The price after `off` percent, never below cost.
+--- The price after `off` percent, never below cost and never above the price. A product sold
+--- below what it cost the store has no sale price.
 pub sale_price(product: Product, off: Percent) -> Cents
-  ensures result >= product.cost
+  requires product.cost <= product.price
+  ensures result >= product.cost and result <= product.price
   derived from PRICING_1
 =
   const discounted = product.price - product.price * off / 100
@@ -37,13 +39,18 @@ pub shown(amount: Cents) -> Text
   const pad = if cents < 10 then "0" else ""
   "{amount / 100}.{pad}{cents}"
 
---- The tag printed on the shelf for `sku` during a sale of `off` percent.
+--- The tag printed on the shelf for `sku` during a sale of `off` percent. A product priced
+--- below its cost keeps its price.
 pub tag(sku: Text, off: Percent) -> Text
   uses @catalog: Catalog[product]
 =
   const found = @catalog.product(sku)
   when found
-    is Some(product) -> "{sku}  {shown(product.price)} now {shown(sale_price(product, off: off))}"
+    is Some(product) ->
+      if product.cost > product.price
+        "{sku}  {shown(product.price)}, below cost, no sale"
+      else
+        "{sku}  {shown(product.price)} now {shown(sale_price(product, off: off))}"
     is None -> "{sku}  not in the catalog"
 
 --- A catalog held in memory, for this run and for tests.
@@ -72,6 +79,13 @@ test "a sale price stops at cost"
   do sale_price(Product(sku: "DESK-02", price: 12900, cost: 11000), off: 30)
   expect result == 11000
 
+test "a product priced below its cost keeps its price"
+  given @catalog = listed(empty_map().with(key: "VASE-03",
+      value: Product(sku: "VASE-03", price: 900, cost: 1000)
+    ))
+  do tag("VASE-03", off: 30)
+  expect result == "VASE-03  9.00, below cost, no sale"
+
 test "cents are shown with two digits"
   do shown(1905)
   expect result == "19.05"
@@ -90,7 +104,9 @@ pub basket_total(skus: List[Text], off: Percent) -> Cents
   for sku in skus
     const found = @catalog.product(sku)
     total = when found
-      is Some(product) -> total + sale_price(product, off: off)
+      is Some(product) -> if product.cost > product.price then total + product.price else total + sale_price(product,
+        off: off
+      )
       is None -> total
   total
 

@@ -1,0 +1,11 @@
+[U3021] Error: the call of `print_label` grants `Console[print]` to `parcels`, whose ceiling in `ita.una` allows no operation of `Console`
+    ╭─[ src/store/app.una:19:5 ]
+    │
+ 19 │     print_label(shipment.order, grams: shipment.grams) with @console = @console[print]
+    │     ─────────────────────────┬────────────────────────
+    │                              ╰────────────────────────── the call of `print_label` grants `Console[print]` to `parcels`, whose ceiling in `ita.una` allows no operation of `Console`
+    │
+    │ Help: repair 1: no grant of a binding keeps both: the callee declares `Console[print]`, and the ceiling of `parcels` allows no operation of `Console`; install a handler for `Console` whose own `uses` lie within the ceiling: `with @console = <handler>(...)`, where `handler <handler>(...) for Console` is written outside the boundary, or the consumer decides between this module and its ceiling
+    │
+    │ Note: run `una explain U3021` for an explanation
+────╯

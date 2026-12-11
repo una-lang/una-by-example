@@ -1,6 +1,6 @@
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -167,7 +167,7 @@
+@@ -168,7 +168,7 @@
    do checkout([Line(sku: "DESK-02", quantity: 1, unit_cents: 24900)],
      email: "buyer@example.invalid"
    )

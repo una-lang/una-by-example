@@ -4,9 +4,9 @@
 order-17: shipped as TRK-order-17
   warehouse: hold 7 for 1 x DESK-02
   warehouse: released hold 7
-order-18: payment refused; released the stock
+order-18: payment refused; released hold 7
   warehouse: hold 7 for 1 x RUG-07
   payments: charged 8900 cents for order-19, receipt 41
   payments: refunded receipt 41
   warehouse: released hold 7
-order-19: no carrier; refunded, then released the stock
+order-19: no carrier; refunded receipt 41; released hold 7

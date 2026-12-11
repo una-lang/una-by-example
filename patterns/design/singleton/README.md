@@ -43,20 +43,22 @@ Una has no global mutable state to put the object in, so the form is different. 
 --- The settings of one store: what every part of the program must agree on.
 pub capability Settings
   op currency() -> Text
+  --- The rate of tax, in basis points: 2300 is 23%.
   op vat() -> Int
-    ensures 0 <= result and result <= 100
+    ensures 0 <= result and result <= basis
 
 --- The settings, fixed when the program starts.
-handler fixed(currency: Text, vat: Int in 0..100) for Settings
+handler fixed(currency: Text, vat: Int in 0..10000) for Settings
   op currency() = currency
   op vat() = vat
 
---- A price with the store's tax added, rounded down to a cent.
-pub with_vat(cents: Nat) -> Int
+--- A price with the store's tax added, rounded to the nearest cent.
+pub with_vat(cents: Nat) -> Nat
+  ensures result >= cents
   uses @settings: Settings[vat]
 =
   const rate = @settings.vat()
-  cents + cents * rate / 100
+  cents + (cents * rate + half) / basis
 ```
 
 A public function with no `uses` is pure, and cannot read the settings at all; a private function's `uses` are worked out from its body and count against its public callers. So the dependency a singleton hides is the one thing every public header shows, down to which setting: `with_vat` reads the rate and not the currency. The value still does not travel through the arguments. [Capabilities](/learn/capabilities/) is the chapter behind this page.
@@ -66,23 +68,31 @@ A public function with no `uses` is pure, and cannot read the settings at all; a
 ```una title="program/src/store.una" verified="check, run, test" include="program/src/store.una"
 module store
 
+--- Rates are in basis points, hundredths of a percent.
+const basis: Nat = 10000
+
+--- Half of `basis`: added before dividing, it rounds half a cent up.
+const half: Nat = 5000
+
 --- The settings of one store: what every part of the program must agree on.
 pub capability Settings
   op currency() -> Text
+  --- The rate of tax, in basis points: 2300 is 23%.
   op vat() -> Int
-    ensures 0 <= result and result <= 100
+    ensures 0 <= result and result <= basis
 
 --- The settings, fixed when the program starts.
-handler fixed(currency: Text, vat: Int in 0..100) for Settings
+handler fixed(currency: Text, vat: Int in 0..10000) for Settings
   op currency() = currency
   op vat() = vat
 
---- A price with the store's tax added, rounded down to a cent.
-pub with_vat(cents: Nat) -> Int
+--- A price with the store's tax added, rounded to the nearest cent.
+pub with_vat(cents: Nat) -> Nat
+  ensures result >= cents
   uses @settings: Settings[vat]
 =
   const rate = @settings.vat()
-  cents + cents * rate / 100
+  cents + (cents * rate + half) / basis
 
 --- A price tag in the store's currency.
 pub tag(name: Text, cents: Nat) -> Text
@@ -112,19 +122,24 @@ pub show() -> Unit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  show() with @settings = fixed(currency: "EUR", vat: 23)
+  show() with @settings = fixed(currency: "EUR", vat: 2300)
   @console.print("-- the same window, for an export order --")
   show() with @settings = fixed(currency: "USD", vat: 0)
 
-test "the tax is added and rounded down"
-  given @settings = fixed(currency: "EUR", vat: 23)
+test "the tax is added and rounded to the nearest cent"
+  given @settings = fixed(currency: "EUR", vat: 2300)
   do with_vat(1990)
-  expect result == 2447
+  expect result == 2448
+
+test "half a cent of tax rounds up"
+  given @settings = fixed(currency: "EUR", vat: 2300)
+  do with_vat(50)
+  expect result == 62
 
 test "a tag names the currency"
-  given @settings = fixed(currency: "EUR", vat: 23)
+  given @settings = fixed(currency: "EUR", vat: 2300)
   do tag("Desk lamp", cents: 1990)
-  expect result == "Desk lamp: 24.47 EUR"
+  expect result == "Desk lamp: 24.48 EUR"
 
 test "other settings need no reset between tests"
   given @settings = fixed(currency: "USD", vat: 0)
@@ -135,7 +150,7 @@ test "other settings need no reset between tests"
 `una run .` prints:
 
 ```text include="program/expected/output.txt"
-Desk lamp: 24.47 EUR
+Desk lamp: 24.48 EUR
 Oak desk: 306.27 EUR
 -- the same window, for an export order --
 Desk lamp: 19.90 USD
@@ -152,11 +167,12 @@ Three things to read in it:
 
 ```text include="program/expected/commands/test.txt"
 $ una test .
-test store "the tax is added and rounded down" ... ok
+test store "the tax is added and rounded to the nearest cent" ... ok
+test store "half a cent of tax rounds up" ... ok
 test store "a tag names the currency" ... ok
 test store "other settings need no reset between tests" ... ok
 
-3 tests: 3 passed, 0 failed
+4 tests: 4 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -164,9 +180,11 @@ test store "other settings need no reset between tests" ... ok
 | Claim | Status | How |
 | --- | --- | --- |
 | A public function reads the settings only if its header says so, directly or through the functions it calls, and only the ones it names | proven | The `uses` clauses, checked against each body and each call. |
-| The tax rate is between 0 and 100, whichever handler is installed | proven | The `ensures` of `vat`, against each handler. |
+| The tax rate is between 0 and 10000 basis points, 0% to 100%, whichever handler is installed | proven | The `ensures` of `vat`, against each handler. |
+| A price with tax is never below the price without it | proven | The `ensures` of `with_vat`, from the signs of the price and the rate. |
+| The tax is rounded to the nearest cent, half a cent up | tested | Two tests, for the prices they name. |
 | The same settings reach every function under one `with` | by construction | A handler is installed for the whole call, and nothing below can replace it without a `with` of its own. |
-| The tags are the ones shown, under both settings | tested | Three tests. |
+| The tags are the ones shown, under both settings | tested | Two tests, and the run. |
 | The currency code is a real one | assumed | It is a `Text`; nothing here checks it. |
 
 Read the settings from a public function that does not declare them, and the package is refused:
@@ -174,21 +192,21 @@ Read the settings from a public function that does not declare them, and the pac
 ```diff include="program..refused/1:src/store.una"
 --- a/src/store.una
 +++ b/src/store.una
-@@ -13,7 +13,6 @@
- 
- --- A price with the store's tax added, rounded down to a cent.
- pub with_vat(cents: Nat) -> Int
+@@ -21,7 +21,6 @@
+ --- A price with the store's tax added, rounded to the nearest cent.
+ pub with_vat(cents: Nat) -> Nat
+   ensures result >= cents
 -  uses @settings: Settings[vat]
  =
    const rate = @settings.vat()
-   cents + cents * rate / 100
+   cents + (cents * rate + half) / basis
 ```
 
 ```text include="refused/1/expected/rendered.txt"
 [U3004] Error: `@settings` is used here, but this code declares no `uses`, so it is pure
-    ╭─[ src/store.una:17:16 ]
+    ╭─[ src/store.una:25:16 ]
     │
- 17 │   const rate = @settings.vat()
+ 25 │   const rate = @settings.vat()
     │                ────┬────
     │                    ╰────── `@settings` is used here, but this code declares no `uses`, so it is pure
     │
@@ -203,11 +221,11 @@ The answer is [U3004](/docs/errors/U3004/). Let the handler take any number as t
 ```diff include="program..refused/2:src/store.una"
 --- a/src/store.una
 +++ b/src/store.una
-@@ -7,7 +7,7 @@
-     ensures 0 <= result and result <= 100
+@@ -14,7 +14,7 @@
+     ensures 0 <= result and result <= basis
  
  --- The settings, fixed when the program starts.
--handler fixed(currency: Text, vat: Int in 0..100) for Settings
+-handler fixed(currency: Text, vat: Int in 0..10000) for Settings
 +handler fixed(currency: Text, vat: Int) for Settings
    op currency() = currency
    op vat() = vat
@@ -215,8 +233,8 @@ The answer is [U3004](/docs/errors/U3004/). Let the handler take any number as t
 ```
 
 ```text include="refused/2/expected/diagnostics.txt"
-error U5001 at src/store.una:12:14: postcondition of `vat` is refuted
-  counterexample: result = 101, vat = 101
+error U5001 at src/store.una:19:14: postcondition of `vat` is refuted
+  counterexample: result = 10001, vat = 10001
 ```
 
 ## What it replaces elsewhere
@@ -230,4 +248,4 @@ In Una the instance is whatever handler the caller installed, and the signature 
 - A handler holds no state between calls. This form fits what is fixed for a run: settings, a price list, a catalog. A counter or a cache that changes is a value some function owns and passes with `edit`, or a service of the host behind a capability.
 - Nothing makes the instance the only one. A function may install other settings for a call of its own, as `main` does twice. Where that must not happen, keep the handlers private to the module that starts the program: a function cannot install a handler it cannot name.
 - The `uses` line is repeated at every level. It can be narrowed on the way down and never left out.
-- The rate is multiplied by a price in `with_vat`, so nothing is promised about the result: of a product of two unknowns the solver knows at most the sign, when both are at least 0, and nothing of its size.
+- The rate is multiplied by a price in `with_vat`. Of a product of two unknowns the solver knows the sign, when both are at least 0, and that is enough for `result >= cents`. Nothing about the size of the tax is promised, so the rounding is tested, not proven.
