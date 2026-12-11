@@ -337,3 +337,16 @@ test "after changes in two sibling buckets the store holds the office's prices"
     remote: [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)]
   )
   expect result == [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)]
+
+test "one cent up and one cent down in one bucket are found"
+  do synced([Product(sku: "COF-02", cents: 1151), Product(sku: "OIL-02", cents: 844)],
+    remote: [Product(sku: "COF-02", cents: 1150), Product(sku: "OIL-02", cents: 845)]
+  )
+  expect result == [Product(sku: "COF-02", cents: 1150), Product(sku: "OIL-02", cents: 845)]
+
+test "the parent hash is neither additive nor xor-linear in its children"
+  do joined(1, right: 0).wrapping_add(by: joined(0, right: 1))
+  expect result != joined(1, right: 1).wrapping_add(by: joined(0, right: 0))
+  expect joined(1, right: 0).bit_xor(mask: joined(0, right: 1)) != joined(1,
+    right: 1
+  ).bit_xor(mask: joined(0, right: 0))

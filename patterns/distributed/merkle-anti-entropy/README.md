@@ -151,7 +151,7 @@ Three things make the form Una's own:
 - **A step down is tied to a difference.** `expand` and `mark` take the two hashes that were compared, and their `requires` says they differ. The descent cannot go below a node, or want a bucket, whose two hashes are equal, and the verifier proves that at each call.
 - **The network is a capability.** `differing` uses only `hash_at` and `repaired` only `bucket`, and each says so in its header ([Capabilities](/learn/capabilities/)). The program reaches the office through a stand-in written in Una, with no ambient authority to reach anything else.
 
-Every hash is a `U64`, and every operation on it wraps modulo 2^64 by name: `wrapping_mul`, `wrapping_add`, `bit_xor` ([Numbers](/learn/numbers/)). A product's hash is FNV-1a over the bytes of its SKU, then its price, then the finalizer of SplitMix64. A leaf adds up its products' hashes, so the order of the products does not matter. A parent folds in its left child, mixes, folds in its right child and mixes again. The mixing step is what matters: without it a hash is linear in the prices, and a swap of two prices, or a rise on one product and an equal cut on another, leaves the root unchanged. The tests show three such drifts found and repaired.
+Every hash is a `U64`, and every operation on it wraps modulo 2^64 by name: `wrapping_mul`, `wrapping_add`, `bit_xor` ([Numbers](/learn/numbers/)). A product's hash is FNV-1a over the bytes of its SKU, then its price, then the finalizer of SplitMix64. A leaf adds up its products' hashes, so the order of the products does not matter. A parent folds in its left child, mixes, folds in its right child and mixes again. The mixing step is what matters: without it a hash is linear in the prices, and a swap of two prices, or a rise on one product and an equal cut on another, leaves the root unchanged. The tests show four such drifts found and repaired, and one test checks that the parent hash is neither additive nor XOR-linear in its children.
 
 ```una include="program/src/catalogue.una#absorb..mixed"
 --- One step of FNV-1a: fold `next` into the hash, then multiply by the prime, modulo 2^64.
@@ -510,6 +510,19 @@ test "after changes in two sibling buckets the store holds the office's prices"
     remote: [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)]
   )
   expect result == [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)]
+
+test "one cent up and one cent down in one bucket are found"
+  do synced([Product(sku: "COF-02", cents: 1151), Product(sku: "OIL-02", cents: 844)],
+    remote: [Product(sku: "COF-02", cents: 1150), Product(sku: "OIL-02", cents: 845)]
+  )
+  expect result == [Product(sku: "COF-02", cents: 1150), Product(sku: "OIL-02", cents: 845)]
+
+test "the parent hash is neither additive nor xor-linear in its children"
+  do joined(1, right: 0).wrapping_add(by: joined(0, right: 1))
+  expect result != joined(1, right: 1).wrapping_add(by: joined(0, right: 0))
+  expect joined(1, right: 0).bit_xor(mask: joined(0, right: 1)) != joined(1,
+    right: 1
+  ).bit_xor(mask: joined(0, right: 0))
 ```
 
 `una run .` prints:
@@ -556,8 +569,10 @@ test catalogue "two prices swapped inside one bucket are found and repaired" ...
 test catalogue "a rise and an equal cut inside one bucket are found and repaired" ... ok
 test catalogue "changes in two sibling buckets do not cancel at their parent" ... ok
 test catalogue "after changes in two sibling buckets the store holds the office's prices" ... ok
+test catalogue "one cent up and one cent down in one bucket are found" ... ok
+test catalogue "the parent hash is neither additive nor xor-linear in its children" ... ok
 
-11 tests: 11 passed, 0 failed
+13 tests: 13 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -574,7 +589,7 @@ test catalogue "after changes in two sibling buckets the store holds the office'
 | The repair pulls each wanted bucket once, and no other | by construction | `repaired` calls `bucket` in a `for` over the bucket numbers, once for each member of `wanted`. |
 | The descent ends | proven | The measure `leaves - width`, with `Width` at least 1 and doubled every level. |
 | A descent over d differing buckets compares at most 1 + 2d log2(leaves) node hashes | tested | Two tests, at 1 and at 4 differing buckets, and the measurements in Limits. The verifier does not count what a loop does. |
-| After the repair, the store holds the office's catalogue | tested | Tests on the page's catalogues, and on three drifts that a linear hash misses: two prices swapped in one bucket, a rise and an equal cut in one bucket, and changes of +1 and -31 cents in two sibling buckets. Outside the package, a model written separately in Python matched every number of 1,003 random runs in Una, with swaps, offsetting changes, added and dropped products, on trees of 1 to 1,024 buckets and up to 4,000 products, and compared the repaired catalogue with the office's product by product: no difference was left. A further 159,068 drifts of the page's catalogue in the model, pairs of random changes, swaps and offsetting changes, left none either. |
+| After the repair, the store holds the office's catalogue | tested | Tests on the page's catalogues, and on three drifts that a linear hash misses: two prices swapped in one bucket, a rise and an equal cut in one bucket, changes of +1 and -31 cents in two sibling buckets, and one cent up and one cent down in one bucket. Another test checks that `joined` is neither additive nor XOR-linear, which a linear parent fails. Outside the package, a model written separately in Python matched every number of 1,003 random runs in Una, with swaps, offsetting changes, added and dropped products, on trees of 1 to 1,024 buckets and up to 4,000 products, and compared the repaired catalogue with the office's product by product: no difference was left. A further 159,068 drifts of the page's catalogue in the model, pairs of random changes, swaps and offsetting changes, left none either. |
 | Equal roots mean equal catalogues | assumed | It holds unless, at some node, two different contents give the same 64-bit hash. See Limits. |
 | The office's catalogue does not change during the exchange | assumed | A fact about the shop's operations. |
 | The peer answers with its true hashes and products | assumed | A fact about the real office, played here by a stand-in. |
@@ -728,7 +743,7 @@ In Una the length of the tree and the range of every index are types the verifie
 
 ## Limits
 
-- **The hash.** FNV-1a and the SplitMix64 finalizer, 64 bits, with a leaf as the sum of its products' hashes modulo 2^64. A difference is missed only when two different contents of a node give the same 64-bit hash. If the hash behaves like a random function, which is a belief and not a proof, that happens with a probability near 2^-64 per differing node, about 5 · 10^-20. A miss does not heal: the same contents give the same hash, so running the repair again finds nothing, and only a write to that bucket brings it back to light. The hash has no key, and both functions are public and easy to invert, so anyone who can choose products can build two buckets with the same hash. A real tree uses a keyed or cryptographic hash of 128 bits or more, which edition 0.5 does not let a program compute over its own data.
+- **The hash.** FNV-1a and the SplitMix64 finalizer, 64 bits, with a leaf as the sum of its products' hashes modulo 2^64. A difference is missed only when two different contents of a node give the same 64-bit hash. The price is folded in by one XOR, so the hash is not a random function of SKU and price, and the belief is about natural drifts. If the hash behaves like a random function on them, which is a belief and not a proof, that happens with a probability near 2^-64 per differing node, about 5 · 10^-20. A miss does not heal: the same contents give the same hash, so running the repair again finds nothing, and only a write to that bucket brings it back to light. The hash has no key, and both functions are public and easy to invert, so anyone who can choose products can build two buckets with the same hash. A real tree uses a keyed or cryptographic hash of 128 bits or more, which edition 0.5 does not let a program compute over its own data.
 - **When the tree pays.** Measured on 4,096 buckets and 32,768 products, with drifts of swaps, offsetting changes, single changes, added and dropped products, and the comparisons counted by `differing`:
 
   | Buckets that differ, d | Nodes compared | 1 + 2d log2(4,096) |

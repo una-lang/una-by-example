@@ -10,5 +10,7 @@ test catalogue "two prices swapped inside one bucket are found and repaired" ...
 test catalogue "a rise and an equal cut inside one bucket are found and repaired" ... ok
 test catalogue "changes in two sibling buckets do not cancel at their parent" ... ok
 test catalogue "after changes in two sibling buckets the store holds the office's prices" ... ok
+test catalogue "one cent up and one cent down in one bucket are found" ... ok
+test catalogue "the parent hash is neither additive nor xor-linear in its children" ... ok
 
-11 tests: 11 passed, 0 failed
+13 tests: 13 passed, 0 failed
