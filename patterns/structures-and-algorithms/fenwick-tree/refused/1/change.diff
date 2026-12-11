@@ -1,0 +1,11 @@
+--- a/src/takings.una
++++ b/src/takings.una
+@@ -32,7 +32,7 @@
+   ensures sums.len == old(sums).len
+ =
+   const before = part(sums, place)
+-  edit sums.set(index: place - 1, item: before + amount)
++  edit sums.set(index: place, item: before + amount)
+ 
+ --- The tree of a period whose day `d` took `daily[d - 1]`, built in one pass: O(n).
+ pub tree_of(daily: List[Int of Cent]) -> List[Int of Cent]

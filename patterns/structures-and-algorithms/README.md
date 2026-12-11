@@ -10,3 +10,4 @@ The classic algorithms and data structures, and the form each takes in Una. The 
 - [Kruskal's minimum spanning tree](/patterns/structures-and-algorithms/kruskal/): the cheapest cables first, and a union-find table proven never to be read outside itself.
 - [Topological sort](/patterns/structures-and-algorithms/topological-sort/): steps in an order that respects what each waits for, and a cycle as a declared failure.
 - [Longest common subsequence](/patterns/structures-and-algorithms/longest-common-subsequence/): dynamic programming over two rows, with every write proven inside its row.
+- [Fenwick tree](/patterns/structures-and-algorithms/fenwick-tree/): takings to any day and refunds on past days, both in O(log n), with every place the loops touch proven inside the list.
