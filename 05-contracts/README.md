@@ -12,7 +12,7 @@ nav: ["requires", "ensures and counterexamples", "Refined kinds and predicates",
 
 # 5 Contracts and the verifier
 
-Billing code is where a small slip costs real money: a coupon that is worth more than the order, a refund that pays back more than was paid, a rate typed as 110 percent. Tests catch the cases someone thought of. In Una you write the rule itself into the function's header, as a contract, and the verifier proves before the program runs that the rule holds for every input. When it does not, the verifier shows you an input that breaks it. This chapter writes contracts for the billing step of a store, and shows how to read what the verifier says.
+Billing code is where a small slip costs real money: a coupon that is worth more than the order, a refund that pays back more than was paid, a rate typed as 110 percent. Tests catch the cases someone thought of. In Una you write the rule itself into the function's header, as a contract, and the verifier proves before the program runs that the function keeps the rule for every input that meets its `requires`. When it does not, the verifier shows you an input that breaks it. This chapter writes contracts for the billing step of a store, and shows how to read what the verifier says.
 
 ## What you'll build
 
@@ -45,14 +45,14 @@ Una moves the rules into the header and proves them:
 
 :::steps
 1. **A contract is part of the header.** `requires` states what must hold of the arguments, and `ensures` what holds of the result. A reader learns what a function does from its header alone.
-2. **The verifier proves every contract, for every input.** `una check` turns each rule into a question for the solver Z3, at the version `ita.lock` pins. A rule that fails for some input is refuted, and the diagnostic shows that input: a counterexample.
+2. **The verifier proves every contract, for every input that meets `requires`.** `una check` turns each rule into a question for the solver Z3. A rule that fails for some input is refuted, and the diagnostic shows that input: a counterexample.
 3. **Nothing unproven passes.** When the solver cannot decide a question, the result is an error too, never a silent pass. A program that checks holds no value that breaks its contracts, and its contracts cost nothing when it runs. The exceptions are visible in the code: a test that runs with the program, `checked` ([chapter 7](/learn/failure/#s7-5)), and the contracts of the standard library, which are trusted, not proven.
 :::
 
 The price: you state your rules in a small language the solver understands, and sometimes add a guard to give it a fact. In return, the checker finds the input that breaks a rule before a customer does.
 
 > [!KEY]
-> A contract is a rule the verifier proves for every input before the program runs. When it cannot prove the rule, it does not pass the program: it shows an input that breaks the rule, or says that it cannot decide.
+> A contract is proven before the program runs, for every input that meets `requires`. When the verifier cannot prove it, it does not pass the program: it shows an input that breaks the rule, or says that it cannot decide.
 
 ## 5.1 Preconditions: `requires`
 
@@ -67,7 +67,7 @@ A contract has two halves:
 - A **precondition**, written `requires`, is what the caller promises about the arguments. It is this section's subject.
 - A **postcondition**, written `ensures`, is what the function promises about its result. [Section 5.2](#s5-2) covers it.
 
-A contract in Una is more than a comment: `una` checks both halves, for every caller and every input, before the program runs.
+A contract in Una is more than a comment. `una` checks both halves before the program runs, `requires` at every call and `ensures` for every input that meets `requires`.
 
 ### Why a function needs a precondition
 
@@ -124,9 +124,9 @@ The **verifier** is the part of `una check` that proves facts about your program
 
 1. **It lists what must be true.** Every place where the program relies on a fact becomes a question: "is `count != 0` here, whatever the inputs?" Such a question is a proof obligation. A division gives one, each `requires` gives one at every call, and each `ensures` gives one for the body.
 2. **It asks a solver.** A **solver** is a program that answers such questions by reasoning about every possible value at once, not by trying values one after another. Una uses the solver Z3, at the exact version that `ita.lock` names, so every machine gets the same answers.
-3. **It reports the answer.** An obligation is **proven** when it holds for every input, which needs no message. It is **refuted** when some input breaks it: that is U5001, and the input is the counterexample, on the line `Note 2: counterexample: …`. When the solver cannot decide, the obligation is **unknown**: that is U5002, an error too ([section 5.4](#s5-4)).
+3. **It reports the answer.** An obligation is **proven** when it holds for every input that meets the function's `requires`, which needs no message. It is **refuted** when some such input breaks it: that is U5001, and the input is the counterexample, on the line `Note 2: counterexample: …`. When the solver cannot decide, the obligation is **unknown**: that is U5002, an error too ([section 5.4](#s5-4)).
 
-A test runs the code on the inputs someone wrote down. The verifier covers every input, before the program runs, and its proofs cost nothing when the program runs. In exchange, you write your conditions in a small language the solver can decide, [the refinement language](#the-refinement-language) of section 5.3.
+A test runs the code on the inputs someone wrote down. The verifier covers every input that meets `requires`, before the program runs, and its proofs cost nothing when the program runs. In exchange, you write your conditions in a small language the solver can decide, [the refinement language](#the-refinement-language) of section 5.3.
 
 ### How to write `requires`
 
@@ -791,7 +791,7 @@ A postcondition and a test both say something about the result, but not the same
 
 | You want to… | Use |
 | --- | --- |
-| State a rule that holds for every input, such as "never negative" | `ensures` |
+| State a rule about the result for every input that meets `requires`, such as "never negative" | `ensures` |
 | Give callers a fact they need to prove their own contracts | `ensures` |
 | Pin down one exact answer, such as "10% of 188.85 is 18.88" | a `test` |
 | Keep a counterexample as a case a reader can see | a `test` |
@@ -1449,9 +1449,11 @@ Before a new shop opens, an inspector walks through it with a checklist: the fir
 
 The verifier works through your program the same way. Its checklist is the list of proof obligations, or **obligations** for short: one question for each place where the program relies on a fact, as [What the verifier is](#what-the-verifier-is) in section 5.1 says. "Is this divisor never 0?" "Does this call meet the callee's `requires`?" "Does this value fit the kind it enters?" Each question gets one mark, its **status**:
 
-- **proven:** the fact holds for every input;
-- **refuted:** some input breaks it, and the verifier shows that input;
+- **proven:** the fact holds for every input that meets the function's `requires`;
+- **refuted:** some such input breaks it, and the verifier shows that input;
 - **unknown:** the solver could not decide.
+
+A proven `ensures` holds whenever the function returns. A loop written `for until ... decreases` is proven to end, as this section shows below, but a recursion is never checked to end: the verifier checks no measure for it. And a proof is as sound as Z3 and as the way `una` turns the code into questions for it.
 
 A program checks only when every obligation is proven. You never write an obligation yourself: `una` derives them from what you wrote, the contracts, the refined kinds, the divisions and a few other constructs. This section shows how to see them, what each kind asks, and what to do when the solver cannot answer.
 
@@ -2355,7 +2357,7 @@ test "an amount below 10 cents keeps its zero"
 
 ### What the tests pin down
 
-A proof covers every input, so why write tests? Because a contract states only what you wrote in it. `discount` promises `result <= amount`, and a body that always returns 0 keeps that promise too. The tests pin down the values the business expects: 10% of 188.85 is 18.88, rounded down; credit pays before the card; a refund goes back to the card before any of it becomes store credit; a refund of more than was paid is refused, in these words.
+A proof covers every input that meets `requires`, so why write tests? Because a contract states only what you wrote in it. `discount` promises `result <= amount`, and a body that always returns 0 keeps that promise too. The tests pin down the values the business expects: 10% of 188.85 is 18.88, rounded down; credit pays before the card; a refund goes back to the card before any of it becomes store credit; a refund of more than was paid is refused, in these words.
 
 ```una include="day-to-day/src/billing.una#L125-L162" title="day-to-day/src/billing.una" caption="the tests"
 test "two lines add up"
@@ -2409,7 +2411,7 @@ The tests are verified like the rest of the code: a `do` line that calls `pay` w
 Two habits make tests and proofs work together:
 
 - **Turn each counterexample into a test**, as in [section 5.2](#s5-2). The case that broke the code once is the case a later change is most likely to break again.
-- **Test the exact values; prove the bounds.** A contract states a range or a relation that holds for every input. A test states one exact answer that a person can check by hand.
+- **Test the exact values; prove the bounds.** A contract states a range or a relation that holds for every input that meets `requires`. A test states one exact answer that a person can check by hand.
 
 ### Running the tests
 

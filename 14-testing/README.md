@@ -12,7 +12,7 @@ nav: ["do and expect", "expect fails", "Fakes and expect performed", "What proof
 
 # 14 Testing
 
-The verifier proves what a contract states, for every input. It cannot tell you whether a cart of two lamps costs 44.70, whether a declined card puts the stock back, or whether a receipt goes out only after the payment. You check those with tests that live next to the code, run against fake services you write in Una, and see every operation the code performs. This chapter writes tests for values, for failures and for effects, and shows where a test ends and a contract begins.
+The verifier proves what a contract states, for every input that meets `requires`. It cannot tell you whether a cart of two lamps costs 44.70, whether a declined card puts the stock back, or whether a receipt goes out only after the payment. You check those with tests that live next to the code, run against fake services you write in Una, and see every operation the code performs. This chapter writes tests for values, for failures and for effects, and shows where a test ends and a contract begins.
 
 ## What you'll build
 
@@ -48,7 +48,7 @@ Una takes a different route:
 :::
 
 > [!KEY]
-> A contract is proven for every input, before the program runs. A test is checked for one input, when you run `una test`. State in a contract what must always hold, and write a test for the cases a reader should see and for what the code does to the world.
+> A contract is proven before the program runs, for every input that meets `requires`, whenever the function returns. A test is checked for one input, when you run `una test`. State in a contract what must always hold, and write a test for the cases a reader should see and for what the code does to the world.
 
 ## 14.1 Tests: `do` and `expect`
 
@@ -441,7 +441,7 @@ When a test fails, the report alone cannot tell you which side is wrong: the cod
 | State the right answer, and be told when it changes | a `test`, with `una test .` |
 | Pin down an edge case, such as an empty cart | a `test` for that case alone |
 | Know that the code has the right types and authority | `una check .`, which needs no test |
-| A rule that must hold for every input | a contract ([section 14.4](#s14-4)) |
+| A rule that must hold for every input that meets `requires` | a contract ([section 14.4](#s14-4)) |
 :::
 
 ### Check yourself: tests
@@ -1289,7 +1289,7 @@ test restock "three units left mails the buyer" ... FAILED
 
 A contract ([chapter 5](/learn/contracts/)) and a test both state what a function must do, and Una checks both. [A contract or a test](/learn/contracts/#a-contract-or-a-test), in section 5.2, compared them in a table. This section shows the difference on real bugs:
 
-- A **contract**, `requires` and `ensures` in the header, is proven by the verifier for every input, before the program runs. It states a rule, such as "the fee is never above 4.90".
+- A **contract**, `requires` and `ensures` in the header, is proven by the verifier for every input that meets `requires`, before the program runs. It states a rule, such as "the fee is never above 4.90".
 - A **test** is checked by running the code on one input. It states one exact case, such as "an order of 49.99 pays 4.90".
 
 Neither is weaker. A contract covers inputs no one thought to try. A test states the exact answer, which a contract that gives a range does not.
@@ -1397,7 +1397,7 @@ The counterexample of the off-by-one bug, `subtotal = 5000`, is the order of the
 
 #### What each one covers
 
-A contract covers every input, but only the facts it states. A test covers one input, but states the whole answer, and with fakes, the effects. So write the rule as a contract, and add a test at each edge of the rule, such as each side of a threshold, and for each exact value a reader should see.
+A contract covers every input that meets `requires`, but only the facts it states, and only when the function returns. A loop written `for until ... decreases` is proven to end, but a recursion is never checked to end. A test covers one input, but states the whole answer, and with fakes, the effects. So write the rule as a contract, and add a test at each edge of the rule, such as each side of a threshold, and for each exact value a reader should see.
 
 ### Choosing a contract or a test
 
@@ -1406,7 +1406,7 @@ A contract covers every input, but only the facts it states. A test covers one i
 
 | You want to… | Use |
 | --- | --- |
-| A rule that must hold for every input, such as a bound or a threshold | `ensures` in the header, proven by `una check` |
+| A rule that must hold for every input that meets `requires`, such as a bound or a threshold | `ensures` in the header, proven by `una check` |
 | A precondition that callers must meet | `requires` |
 | An exact value for a case a reader should see | a `test` with `expect result == …` |
 | A failure path | a `test` with `expect fails` |
@@ -1436,7 +1436,7 @@ error U5001 at src/shipping.una:15:35: postcondition of `shipping_fee` is refute
   counterexample: result = 500, subtotal = 4999
 ```
 
-500 is above the bound of the first `ensures`, `result <= 490`, so the verifier refutes it, with an order of 49.99 as the counterexample. The test would catch it too, but `una test` checks the package first and runs nothing when it does not check. A bug that breaks a contract is caught for every input; a bug that stays inside the contract, like the dropped zero, needs a test.
+500 is above the bound of the first `ensures`, `result <= 490`, so the verifier refutes it, with an order of 49.99 as the counterexample. The test would catch it too, but `una test` checks the package first and runs nothing when it does not check. A bug that breaks a contract is caught for every input that meets `requires`; a bug that stays inside the contract, like the dropped zero, needs a test.
 :::
 
 ## 14.5 Day-to-day: checkout
@@ -2418,7 +2418,7 @@ And a diagnostic with an exact edit:
 - Replace each service with a fake handler installed by `given`. Tests never use host capabilities.
 - Check effects with `expect performed` and `expect not performed`: what a call must do, and what it must not.
 - A fake is checked against the operations it implements, so it keeps their promises.
-- Prove in `ensures` what must hold for every input; pin exact values, the edges of each rule, and effects with tests.
+- Prove in `ensures` what must hold for every input that meets `requires`; pin exact values, the edges of each rule, and effects with tests.
 :::
 
 ### Reference
