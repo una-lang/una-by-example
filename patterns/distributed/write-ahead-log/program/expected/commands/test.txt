@@ -1,0 +1,12 @@
+$ una test .
+test limits "a crash before the first commit leaves no limit" ... ok
+test limits "a crash between the legs of a move applies neither leg" ... ok
+test limits "a crash just after a commit keeps the transaction" ... ok
+test limits "a restart numbers its transactions past one that never committed" ... ok
+test limits "after the restart, the limits are those of a day with no crash" ... ok
+test limits "a request sent again after its answer was lost is not written again" ... ok
+test limits "a request sent again after its answer was lost is applied once" ... ok
+test limits "with no crash, the limits the process holds are those it recovers from its log" ... ok
+test limits "replaying twice gives the limits of replaying once" ... ok
+
+9 tests: 9 passed, 0 failed
