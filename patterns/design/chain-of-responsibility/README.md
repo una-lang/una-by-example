@@ -83,6 +83,22 @@ walk(chain: Chain, amount: Nat) -> Approver
           if error pass
 ```
 
+A chain is not nested by hand. `chain_of` links a list of approvers, the first of the list asked first, so the shop's chain is its staff in order, and the chain of a day without the clerk is the same list with the clerk filtered out:
+
+```una include="program/src/approvals.una#chain_of..link"
+--- Links a list of approvers into a chain, the first of the list asked first.
+pub chain_of(approvers: List[Approver]) -> Chain = link(approvers, position: 0)
+
+--- The chain of the approvers from `position` on: past the last one, the end.
+link(approvers: List[Approver], position: Nat) -> Chain
+=
+  when approvers.at(index: position)
+    is None -> End
+    is Some(approver) -> Next(approver, rest: link(approvers, position: position + 1))
+```
+
+`link` is a right fold written as recursion: it reads the list at `position`, and `at` answers `None` exactly when `position` is past the last approver, which is where the chain ends.
+
 What makes the form Una's own is that both ends of the chain are in the header. The `ensures` says that the approver found has a high enough limit, and the verifier proves it for every chain. The `fails` says that the walk can end with nobody, so a caller cannot forget that case: it turns the failure into a value with `attempt`, or passes it on and declares it in its own header. [Kinds](/learn/kinds/), [contracts](/learn/contracts/) and [failure](/learn/failure/) are the chapters behind this page.
 
 ## The program
@@ -126,13 +142,26 @@ walk(chain: Chain, amount: Nat) -> Approver
         walk(rest, amount)
           if error pass
 
---- The shop's chain: a clerk, then a manager, then the director.
-pub shop() -> Chain
+--- Links a list of approvers into a chain, the first of the list asked first.
+pub chain_of(approvers: List[Approver]) -> Chain = link(approvers, position: 0)
+
+--- The chain of the approvers from `position` on: past the last one, the end.
+link(approvers: List[Approver], position: Nat) -> Chain
+=
+  when approvers.at(index: position)
+    is None -> End
+    is Some(approver) -> Next(approver, rest: link(approvers, position: position + 1))
+
+--- The shop's approvers, in the order a purchase goes to them.
+pub staff() -> List[Approver]
 =
   const clerk = Approver(title: "clerk", limit: 10000)
   const manager = Approver(title: "manager", limit: 100000)
   const director = Approver(title: "director", limit: 1000000)
-  Next(approver: clerk, rest: Next(approver: manager, rest: Next(approver: director, rest: End)))
+  [clerk, manager, director]
+
+--- The shop's chain: a clerk, then a manager, then the director.
+pub shop() -> Chain = chain_of(staff())
 
 --- What happens to a purchase, in one line.
 pub decide(chain: Chain, amount: Nat) -> Text
@@ -153,7 +182,7 @@ pub main() -> Unit
   for amount in amounts
     @console.print(decide(chain, amount))
   @console.print("-- the clerk is away --")
-  const away = Next(approver: Approver(title: "manager", limit: 100000), rest: End)
+  const away = chain_of(staff().filter(keep: fn(approver) -> approver.title != "clerk"))
   @console.print(decide(away, amount: 2500))
 
 test "a small purchase stops at the clerk"
@@ -171,6 +200,14 @@ test "an empty chain approves nothing"
 test "an amount at a limit is approved there"
   do decide(shop(), amount: 100000)
   expect result == "100000: approved by the manager"
+
+test "a chain built without the clerk starts at the manager"
+  do decide(chain_of(staff().filter(keep: fn(approver) -> approver.title != "clerk")), amount: 2500)
+  expect result == "2500: approved by the manager"
+
+test "a chain built from no approvers is empty"
+  do decide(chain_of([]), amount: 1)
+  expect result == "1: the chain is empty"
 ```
 
 `una run .` prints four purchases through the shop's chain, then one through a chain without the clerk:
@@ -188,7 +225,7 @@ Three things to read in it:
 
 - `decide` handles both reasons a purchase is not approved, by `when`. The failure is a value of `Unapproved`, and the checker makes the match name both variants.
 - `approver_for` is pure. The chain holds people's titles and limits, not code, so walking it can do nothing but compare numbers.
-- The second chain in `main` is built on the spot. A chain from a settings file, or one per department, is built the same way.
+- The second chain in `main` is the shop's staff without the clerk, linked by the same `chain_of`. A chain from a settings file, or one per department, is built the same way.
 
 `una test .` prints:
 
@@ -198,8 +235,10 @@ test approvals "a small purchase stops at the clerk" ... ok
 test approvals "a purchase above every limit is not approved" ... ok
 test approvals "an empty chain approves nothing" ... ok
 test approvals "an amount at a limit is approved there" ... ok
+test approvals "a chain built without the clerk starts at the manager" ... ok
+test approvals "a chain built from no approvers is empty" ... ok
 
-4 tests: 4 passed, 0 failed
+6 tests: 6 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -210,6 +249,7 @@ test approvals "an amount at a limit is approved there" ... ok
 | A purchase nobody can approve is reported, not dropped | proven | A rule of the checker: `fails Unapproved` is in the header, and a caller handles it or declares it. |
 | Both reasons for a refusal are handled | proven | A rule of the checker: the `when` over `Unapproved` names every variant. |
 | The first approver whose limit covers the amount is the one chosen | by construction | `walk` asks in order and stops at the first. No contract states "first". |
+| `chain_of` keeps the order of its list, and an empty list is an empty chain | tested | Two tests: the staff without the clerk starts at the manager, and no approvers is `End`. |
 | The shop's chain gives the decisions shown | tested | Four tests, for the amounts they name. |
 | The limits are the shop's real ones | assumed | They are written in `shop`. |
 
@@ -289,5 +329,5 @@ In Una the links are a field of a data kind, not of an object with behavior, and
 
 - A link here carries no code. Each kind of link is a field or a variant that `walk` knows how to read; a new rule for passing a request on is a change to `walk`.
 - The contract says the approver found can approve the amount. It does not say that it is the first such approver; that follows from the order of the code, and the tests check it for the amounts they name.
-- The walk calls itself once for each approver. That is fine for a chain of a few links, and it is the shape of the kind.
+- The walk calls itself once for each approver, and so does `link` when it builds the chain. That is fine for a chain of a few links, and it is the shape of the kind.
 - The verifier proves `walk` assuming that the call on the rest of the chain keeps the promise. That the chain ends is not stated; it follows from the chain being a finite value.
