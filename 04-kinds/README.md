@@ -443,7 +443,8 @@ pub main() -> Unit
   const store = AtStore(store: "Harbour Road", opens: 9)
   @console.print("{locker} {store} {AtDoor}")
   @console.print("code needed: {needs_code(locker)} {needs_code(AtDoor)}")
-  @console.print("Local before Abroad: {Local < Abroad}; same zone: {National == National}")
+  const parcel_zone = Abroad
+  @console.print("Local before Abroad: {Local < Abroad}; ships abroad: {parcel_zone == Abroad}")
   @console.print("{NoCarrier}")
   const later = AtStore(store: "Harbour Road", opens: 10)
   @console.print("{Abroad > National} {store == later} {needs_code(store)}")
@@ -454,7 +455,7 @@ pub main() -> Unit
 3. **`kind QuoteError = | NoCarrier`.** A sum with one variant starts with a bar.
 4. **`delivery is AtLocker`.** `is` tests which variant a value is, and gives a `Bool`. It does not need the fields.
 5. **`AtLocker(locker: "Station 14")`.** A variant with fields is built like a record.
-6. **`Local < Abroad` and `National == National`.** Variants without fields are ordered as they are declared, so list them in an order that means something: here, nearest first. `==` compares any two values of the same kind.
+6. **`Local < Abroad` and `parcel_zone == Abroad`.** Variants without fields are ordered as they are declared, so list them in an order that means something: here, nearest first. `==` compares any two values of the same kind: here, whether a parcel's zone is `Abroad`.
 :::
 
 `una run .` prints, among other lines:
@@ -462,7 +463,7 @@ pub main() -> Unit
 ```text include="steps/06-sums/expected/output.txt#L1-L4"
 AtLocker("Station 14") AtStore(store: "Harbour Road", opens: 9) AtDoor
 code needed: true false
-Local before Abroad: true; same zone: true
+Local before Abroad: true; ships abroad: true
 NoCarrier
 ```
 
@@ -493,7 +494,7 @@ A variant with fields prints as you would build it: one field without its label,
 +
 +--- How a parcel is packed. `AtDoor` is a variant of `Delivery` already.
 +kind Packing = Box | AtDoor
-@@ -23,0 +27,2 @@
+@@ -24,0 +28,2 @@
 +  const pending = AtLocker
 +  const first = locker < store
 ```
@@ -579,7 +580,7 @@ A record and a sum combine. A variant's field can be a record, and a record's fi
 
 `main` ends with three more values:
 
-```una include="steps/06-sums/src/carriers.una#L24-L25" title="steps/06-sums/src/carriers.una"
+```una include="steps/06-sums/src/carriers.una#L25-L26" title="steps/06-sums/src/carriers.una"
   const later = AtStore(store: "Harbour Road", opens: 10)
   @console.print("{Abroad > National} {store == later} {needs_code(store)}")
 ```
@@ -725,7 +726,8 @@ opening(delivery: Delivery) -> Text
 =
   when delivery
     is AtStore(store, opens) ->
-      const closes = opens + 9
+      const hours_open = 9
+      const closes = opens + hours_open
       "{store}, {opens}:00 to {closes}:00"
     else -> "any time"
 ```
@@ -738,7 +740,7 @@ Harbour Road, 9:00 to 18:00
 
 A `when` can stand after `const`, and the name takes the value of the arm that matched:
 
-```una include="steps/10-when-forms/src/desk.una#L54-L57" title="steps/10-when-forms/src/desk.una"
+```una include="steps/10-when-forms/src/desk.una#L55-L58" title="steps/10-when-forms/src/desk.una"
   const urgent = when locker
     is AtDoor -> "no"
     else -> "yes"
@@ -1067,7 +1069,7 @@ pub main() -> Unit
   @console.print("price changed: {changed(price)}, name changed: {changed(name)}")
   @console.print("larger price {larger(price)}, farther zone {larger(zone)}")
   const label = Change(before: "desk lamp", after: "Desk lamp")
-  @console.print("{changed(label)} {larger(label)}")
+  @console.print("changed: {changed(label)}, listed last: {larger(label)}")
 ```
 
 1. **`kind Change[T]`.** A record with a type parameter. Both fields have the type `T`, so a change from a price to a name cannot be built.
@@ -1186,14 +1188,14 @@ Write the weakest constraint the body needs. `undo` needs none, so it works on a
 
 ```una include="steps/15-generics/src/changes.una#L28-L29" title="steps/15-generics/src/changes.una"
   const label = Change(before: "desk lamp", after: "Desk lamp")
-  @console.print("{changed(label)} {larger(label)}")
+  @console.print("changed: {changed(label)}, listed last: {larger(label)}")
 ```
 
-Does `changed(label)` say `true` or `false`, and which name does `larger(label)` give?
+Does `changed(label)` say `true` or `false`, and which name does `larger(label)` give, the one that a catalog index sorted in `Text` order lists last?
 
 :::answer Show the answer
 ```text include="steps/15-generics/expected/output.txt#L4"
-true desk lamp
+changed: true, listed last: desk lamp
 ```
 
 `"desk lamp"` and `"Desk lamp"` are different texts, since `==` compares them character by character, so the change counts. `Text` is ordered character by character too, by each character's number in Unicode, where the capital letters `A` to `Z` come before the small letters `a` to `z`. `d` comes after `D`, so `"desk lamp"` is the larger.

@@ -30,7 +30,8 @@ opening(delivery: Delivery) -> Text
 =
   when delivery
     is AtStore(store, opens) ->
-      const closes = opens + 9
+      const hours_open = 9
+      const closes = opens + hours_open
       "{store}, {opens}:00 to {closes}:00"
     else -> "any time"
 
