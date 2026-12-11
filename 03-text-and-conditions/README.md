@@ -421,16 +421,16 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const sku = "COFFEE-05"
-  const food = sku.starts_with(prefix: "COFFEE-")
-  const small = sku.ends_with(suffix: "-05")
+  const in_family = sku.starts_with(prefix: "COFFEE-")
+  const item_05 = sku.ends_with(suffix: "-05")
   const dash = sku.contains_text(part: "-")
-  @console.print("starts with COFFEE-: {food}, ends with -05: {small}, has a dash: {dash}")
+  @console.print("starts with COFFEE-: {in_family}, ends with -05: {item_05}, has a dash: {dash}")
   const lower = sku.starts_with(prefix: "coffee-")
   @console.print("starts with coffee-: {lower}")
-  const count = "0042"
+  const quantity = "0042"
   const typed = "42 "
   const empty = ""
-  @console.print("only digits: {count.is_digits}, {typed.is_digits}, {empty.is_digits}")
+  @console.print("only digits: {quantity.is_digits}, {typed.is_digits}, {empty.is_digits}")
 ```
 
 ```text include="steps/11-search/expected/output.txt"
@@ -441,7 +441,7 @@ only digits: true, false, true
 
 The search is exact: `"coffee-"` is not found at the start of `"COFFEE-05"`, since the case differs. `"42 "` is not all digits, because of its space. `is_digits` of the empty text is `true`: it has no character that is not a digit.
 
-Each answer is named with `const` before it is printed, such as `const food = sku.starts_with(prefix: "COFFEE-")`. The call holds a text literal, `"COFFEE-"`, and a text literal cannot stand inside the braces of an interpolation; the name can.
+Each answer is named with `const` before it is printed, such as `const in_family = sku.starts_with(prefix: "COFFEE-")`, which asks whether the SKU belongs to the coffee family. The call holds a text literal, `"COFFEE-"`, and a text literal cannot stand inside the braces of an interpolation; the name can.
 
 ### Replacing: `replace`
 
@@ -811,14 +811,17 @@ pub looks_like_sku(typed: Text) -> Bool = typed.trim.len >= 4 and typed.contains
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const home = ships_free(12_000, domestic: true)
-  const abroad = ships_free(12_000, domestic: false)
-  @console.print("12000 cents: free at home {home}, free abroad {abroad}")
-  const gift = needs_signature(30_000, gift: true)
-  const plain = needs_signature(30_000, gift: false)
-  @console.print("30000 cents: a signature as a gift {gift}, otherwise {plain}")
-  const pays = not ships_free(2_500, domestic: true)
-  @console.print("2500 cents pays for shipping: {pays}")
+  const large = 12_000
+  const home = ships_free(large, domestic: true)
+  const abroad = ships_free(large, domestic: false)
+  @console.print("{large} cents: free at home {home}, free abroad {abroad}")
+  const valuable = 30_000
+  const gift = needs_signature(valuable, gift: true)
+  const plain = needs_signature(valuable, gift: false)
+  @console.print("{valuable} cents: a signature as a gift {gift}, otherwise {plain}")
+  const small = 2_500
+  const pays = not ships_free(small, domestic: true)
+  @console.print("{small} cents pays for shipping: {pays}")
   const typed = " lamp-01"
   const word = "lamp"
   @console.print("{looks_like_sku(typed)} {looks_like_sku(word)}")
@@ -834,7 +837,7 @@ true false
 1. **`cents >= 10_000 and domestic`.** Both parts must hold. `domestic` is already a `Bool`, so it needs no comparison: write `domestic`, not `domestic == true`.
 2. **`cents > 50_000 or (gift and cents > 20_000)`.** `and` comes before `or` anyway, but the parentheses make the rule readable at a glance.
 3. **`typed.trim.len >= 4 and typed.contains_text(part: "-")`.** A condition on a text, built from the functions of [section 3.2](#s3-2).
-4. **`not ships_free(2_500, domestic: true)`.** `not` turns the answer of a call around: a small order pays for shipping.
+4. **`not ships_free(small, domestic: true)`.** `not` turns the answer of a call around: a small order pays for shipping. Each amount is named once, as `small` is, and the printed line reads it from the name, so the text and the call cannot disagree.
 
 Each rule lives in one function, with a name that says which question it answers. When the threshold for free shipping changes, one line changes.
 
@@ -1153,15 +1156,16 @@ The condition of an `if` follows the rule of [section 3.3](#s3-3): an `Int` or a
 The branch that the condition does not pick is never worked out. And inside the branch it picks, the checker knows that the condition holds, as it knew the left side of `and` in [section 3.3](#s3-3). So an `if` can guard a step that would not be safe for every value:
 
 ```una include="steps/31-per-unit/src/packs.una#per_unit" title="src/packs.una" verified="check"
---- The price of one unit of a pack, in cents, rounded down. An empty pack gives 0.
-per_unit(cents: Int, units: Int) -> Int = if units > 0 then cents / units else 0
+--- The price of one unit of a pack, in cents, rounded down, as a shelf label shows it. An empty
+--- pack has no unit, so it has no unit price.
+per_unit(cents: Int, units: Int) -> Text = if units > 0 then "{cents / units} each" else "no unit"
 ```
 
 ```text include="steps/31-per-unit/expected/output.txt"
-150, 333, 0
+150 each, 333 each, no unit
 ```
 
-In the `then` branch, `units > 0` holds, so the division by `units` is proved safe. For an empty pack, the `else` branch gives 0, and the division never runs.
+In the `then` branch, `units > 0` holds, so the division by `units` is proved safe. For an empty pack, the `else` branch says that there is no unit price, and the division never runs. It does not make up a price: a 0 on a label would read as a free unit.
 
 This repairs the cut of [section 3.2](#s3-2). `fit_name` cuts a name only when it is longer than 24 characters, and gives the name itself otherwise:
 

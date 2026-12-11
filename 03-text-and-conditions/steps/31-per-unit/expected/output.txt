@@ -1,1 +1,1 @@
-150, 333, 0
+150 each, 333 each, no unit

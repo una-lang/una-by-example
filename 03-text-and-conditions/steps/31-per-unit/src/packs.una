@@ -1,7 +1,8 @@
 module packs
 
---- The price of one unit of a pack, in cents, rounded down. An empty pack gives 0.
-per_unit(cents: Int, units: Int) -> Int = if units > 0 then cents / units else 0
+--- The price of one unit of a pack, in cents, rounded down, as a shelf label shows it. An empty
+--- pack has no unit, so it has no unit price.
+per_unit(cents: Int, units: Int) -> Text = if units > 0 then "{cents / units} each" else "no unit"
 
 --- Prints the price of one unit for three packs.
 pub main() -> Unit
