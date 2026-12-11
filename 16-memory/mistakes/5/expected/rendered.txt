@@ -1,7 +1,7 @@
 [U2012] Error: `old` is allowed only in `ensures` clauses
-    ╭─[ src/stockcount.una:42:20 ]
+    ╭─[ src/stockcount.una:40:20 ]
     │
- 42 │   ledger.applied = old(ledger).applied + 1
+ 40 │   ledger.applied = old(ledger).applied + 1
     │                    ─────┬─────
     │                         ╰─────── `old` is allowed only in `ensures` clauses
     │

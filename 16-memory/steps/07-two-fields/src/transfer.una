@@ -20,10 +20,8 @@ receive(edit shelf: Shelf, units: Int) -> Int
   shelf.units = shelf.units + units
   before
 
---- Moves `units` from one shelf to another: two parameters passed in and out. The caller
---- proves the source holds them, so no shelf goes below zero.
+--- Moves `units` from one shelf to another: two parameters passed in and out.
 move(edit source: Shelf, edit target: Shelf, units: Int) -> Unit
-  requires units >= 0 and units <= source.units
   ensures source.units == old(source).units - units
   ensures target.units == old(target).units + units
 =

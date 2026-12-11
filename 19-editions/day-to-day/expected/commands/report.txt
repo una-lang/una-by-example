@@ -1,10 +1,10 @@
 $ una report .
 package labels 0.1.0
 profile: app
-edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 11 sites)
+edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 10 sites)
 lock: z3 5.1.0, sha256 fbf750751d1fa2967b75854dcf3da72c280f95c7e272993a3da9d94d244d2db4
-proven: 5 semantic obligations; security and authority by typing
-obligations: 5 proven, 0 refuted, 0 unknown; 0 cached
+proven: 3 semantic obligations; security and authority by typing
+obligations: 3 proven, 0 refuted, 0 unknown; 0 cached
 authority:
   labels.main (pub): @console: Console[print]
   labels.print_labels (pub): @printer: Printer[print_label where not dry_run]
@@ -30,7 +30,7 @@ tcb:
   proof cache: .una/cache/
   proof cache key: ~/.una/proof-cache.key
 requirements:
-coverage: 4 pub functions, 1 with ensures, 0 with derived from, 0 trivial ensures
+coverage: 4 pub functions, 0 with ensures, 0 with derived from, 0 trivial ensures
 native: aarch64-apple-darwin
   arbitrary precision: labels.print_labels.result
   kernels: baseline

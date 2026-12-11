@@ -1,6 +1,6 @@
 --- a/src/transfer.una
 +++ b/src/transfer.una
-@@ -59,6 +59,7 @@
+@@ -57,6 +57,7 @@
    move(edit back, target: edit front, units: 3)
    @console.print("front {front.units}, back {back.units}")
    var spot = Spot(front: front, back: back)

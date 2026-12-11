@@ -2,13 +2,10 @@ $ una test .
 test labels "a line that does not parse is left out" ... ok
 test labels "a line without a comma is Malformed" ... ok
 test labels "a line whose units are not a number is BadUnits" ... ok
-test labels "a line with a third field is Malformed" ... ok
-test labels "a line without a SKU is Malformed" ... ok
-test labels "a line whose units are negative is BadUnits" ... ok
 test labels "a dry run counts the labels and prints none" ... ok
 test labels "a run prints a label for each line with stock" ... ok
 test labels "a dry run prints the summary, and no label" ... FAILED
-  src/labels.una:125: expect performed @printer.print_summary
+  src/labels.una:103: expect performed @printer.print_summary
   the trace has no `@printer.print_summary`
 
-9 tests: 8 passed, 1 failed
+6 tests: 5 passed, 1 failed

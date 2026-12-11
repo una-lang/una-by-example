@@ -1,10 +1,10 @@
 [U2017] Error: `ledger` was passed by `take`, so it cannot be used afterwards
-    ╭─[ src/stockcount.una:68:65 ]
+    ╭─[ src/stockcount.una:67:65 ]
     │
- 67 │   const report = close(take ledger, lines: lines)
+ 66 │   const report = close(take ledger, lines: lines)
     │                             ───┬──
     │                                ╰──── passed by `take` here
- 68 │   Report(summary: report.summary, lines: report.lines, closing: ledger.counts)
+ 67 │   Report(summary: report.summary, lines: report.lines, closing: ledger.counts)
     │                                                                 ───┬──
     │                                                                    ╰──── `ledger` was passed by `take`, so it cannot be used afterwards
     │

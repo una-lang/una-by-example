@@ -1,11 +1,11 @@
 [U5001] Error: `@printer.print_label` may run where `not dry_run` is not proven
-    ╭─[ src/labels.una:56:7 ]
+    ╭─[ src/labels.una:46:7 ]
     │
- 51 │   uses @printer: Printer[print_label where not dry_run]
+ 41 │   uses @printer: Printer[print_label where not dry_run]
     │                                            ─────┬─────
     │                                                 ╰─────── condition
     │
- 56 │       @printer.print_label(line.sku, units: line.units)
+ 46 │       @printer.print_label(line.sku, units: line.units)
     │       ────────────────────────┬────────────────────────
     │                               ╰────────────────────────── `@printer.print_label` may run where `not dry_run` is not proven
     │

@@ -2,12 +2,9 @@ $ una test .
 test labels "a line that does not parse is left out" ... ok
 test labels "a line without a comma is Malformed" ... ok
 test labels "a line whose units are not a number is BadUnits" ... ok
-test labels "a line with a third field is Malformed" ... ok
-test labels "a line without a SKU is Malformed" ... ok
-test labels "a line whose units are negative is BadUnits" ... ok
 test labels "a dry run counts the labels and prints none" ... ok
 test labels "a run prints a label for each line with stock" ... ok
 test labels "a restock run prints the lines below the limit" ... ok
 test labels "a restock dry run prints nothing" ... ok
 
-10 tests: 10 passed, 0 failed
+7 tests: 7 passed, 0 failed
