@@ -1,6 +1,6 @@
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -64,7 +64,8 @@
+@@ -63,7 +63,8 @@
      const line = apply(edit ledger, movement: movement)
        if error use "rejected: {reason(error)}"
      lines = lines.append(item: line)

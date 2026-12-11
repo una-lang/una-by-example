@@ -1,6 +1,6 @@
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -58,7 +58,7 @@
+@@ -57,7 +57,7 @@
  --- Replays one site's day, movement by movement.
  pub close_day(day: Day) -> Report
  =

@@ -5,9 +5,9 @@
     │     ────────────────────────┬───────────────────────
     │                             ╰───────────────────────── the lock
     │
-    ├─[ src/labels.una:53:57 ]
+    ├─[ src/labels.una:43:57 ]
     │
- 53 │   uses @printer: Printer[print_label where not dry_run, print_summary]
+ 43 │   uses @printer: Printer[print_label where not dry_run, print_summary]
     │                                                         ──────┬──────
     │                                                               ╰──────── the header of `print_labels` lets `@printer.print_summary` run, which its lock in `ita.una` does not list
     │

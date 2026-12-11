@@ -1,6 +1,6 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -48,7 +48,7 @@
+@@ -38,7 +38,7 @@
  
  --- Prints a label for every line with stock, and gives how many. A dry run prints nothing.
  pub print_labels(lines: List[Line], dry_run: Bool) -> Int

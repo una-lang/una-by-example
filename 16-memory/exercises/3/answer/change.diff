@@ -1,6 +1,6 @@
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -141,3 +141,49 @@
+@@ -140,3 +140,49 @@
  test "closing every day at once gives the reports in site order"
    do close_all([north_day(), south_day()])
    expect result == [close_day(north_day()), close_day(south_day())]

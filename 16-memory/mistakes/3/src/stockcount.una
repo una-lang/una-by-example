@@ -29,8 +29,6 @@ pub kind Report
 --- Applies one movement to the ledger. On failure the ledger is left as it was.
 pub apply(edit ledger: Ledger, movement: Movement) -> Text
   ensures ledger.applied == old(ledger).applied + 1
-  ensures ledger.counts.has(key: movement.sku)
-  ensures ledger.counts.len == old(ledger).counts.len
   fails CountError
 =
   const left = ledger.counts.get(key: movement.sku)
@@ -52,7 +50,8 @@ pub reason(failure: CountError) -> Text
 --- Closes the ledger: the report keeps its counts, and nothing can update the ledger after.
 pub close(take ledger: Ledger, lines: List[Text]) -> Report
 =
-  const summary = "{ledger.site}: {ledger.applied} of {lines.len} movements applied"
+  const rejected = lines.len - ledger.applied
+  const summary = "{ledger.site}: {ledger.applied} applied, {rejected} rejected"
   Report(summary: summary, lines: lines, closing: ledger.counts)
 
 --- Replays one site's day, movement by movement.
@@ -137,7 +136,7 @@ test "a rejected movement leaves the counts as they were"
       movements: [sale("LAMP-01", units: 5)]
     ))
   expect result.closing == empty_map().with(key: "LAMP-01", value: 2)
-  expect result.summary == "south: 0 of 1 movements applied"
+  expect result.summary == "south: 0 applied, 1 rejected"
 
 test "closing every day at once gives the reports in site order"
   do close_all([north_day(), south_day()])

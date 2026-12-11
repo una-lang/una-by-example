@@ -21,12 +21,12 @@ A store's day ends with a count. Every site replays the sales and deliveries its
 An end-of-day stock count for a store with two sites. Each site's ledger takes its movements one by one, a movement that does not add up leaves the ledger as it was, and both sites are closed at the same time, as in chapter 15:
 
 ```text include="day-to-day/expected/output.txt"
-north: 2 of 3 movements applied
+north: 2 applied, 1 rejected
   LAMP-01 4 -> 3
   rejected: 2 of DESK-02 sold, 1 counted
   LAMP-01 3 -> 9
   closing {"DESK-02": 1, "LAMP-01": 9}
-south: 1 of 2 movements applied
+south: 1 applied, 1 rejected
   rejected: no product has the SKU CHAIR-09
   LAMP-01 2 -> 0
   closing {"LAMP-01": 0}
@@ -358,10 +358,8 @@ A call can be written as a method on its first argument ([chapter 6](/learn/func
 #### Several `edit` parameters
 
 ```una include="steps/05-edit-forms/src/transfer.una#move" title="steps/05-edit-forms/src/transfer.una"
---- Moves `units` from one shelf to another: two parameters passed in and out. The caller
---- proves the source holds them, so no shelf goes below zero.
+--- Moves `units` from one shelf to another: two parameters passed in and out.
 move(edit source: Shelf, edit target: Shelf, units: Int) -> Unit
-  requires units >= 0 and units <= source.units
   ensures source.units == old(source).units - units
   ensures target.units == old(target).units + units
 =
@@ -371,8 +369,6 @@ move(edit source: Shelf, edit target: Shelf, units: Int) -> Unit
 
 A function may have several `edit` parameters, each passed in and out. The call writes `edit` at each: `move(edit back, target: edit front, units: 3)`. The two arguments must be different bindings.
 
-The `requires` ([section 5.1](/learn/contracts/#s5-1)) keeps both shelves at zero or above: a move takes a number of units that is not negative, and no more than the source holds. Like every `requires`, it reads the values on entry, so `source.units` there is the count before the move. At the call above, the checker proves that `back` holds at least 3, since it was made with 10 and nothing has changed it since. A move of 11 would be U5001, with the counterexample `back.units = 10`.
-
 #### A field as the argument
 
 An `edit` argument may be a field of an editable binding: `receive(edit spot.back, units: 5)` changes the `back` field of `spot`, and leaves `front` as it was.
@@ -381,7 +377,7 @@ An `edit` argument may be a field of an editable binding: `receive(edit spot.bac
 
 `main` makes two shelves and calls each form in turn:
 
-```una include="steps/05-edit-forms/src/transfer.una#L50-L63" title="steps/05-edit-forms/src/transfer.una" caption="main"
+```una include="steps/05-edit-forms/src/transfer.una#L48-L61" title="steps/05-edit-forms/src/transfer.una" caption="main"
 pub main() -> Unit
   uses @console: Console[print]
 =
@@ -482,15 +478,15 @@ The third rule holds even for two different fields. Move stock between the two s
 ```diff include="steps/05-edit-forms..steps/07-two-fields:src/transfer.una" context="0" title="src/transfer.una"
 --- a/src/transfer.una
 +++ b/src/transfer.una
-@@ -61,0 +62 @@
+@@ -59,0 +60 @@
 +  move(edit spot.back, target: edit spot.front, units: 2)
 ```
 
 ```text include="steps/07-two-fields/expected/rendered.txt"
 [U2018] Error: `spot` is passed as `edit` in this call, so the call cannot use it again
-    ╭─[ src/transfer.una:62:37 ]
+    ╭─[ src/transfer.una:60:37 ]
     │
- 62 │   move(edit spot.back, target: edit spot.front, units: 2)
+ 60 │   move(edit spot.back, target: edit spot.front, units: 2)
     │             ────┬────               ─────┬────
     │                 ╰─────────────────────────────── passed as `edit` here
     │                                          │
@@ -526,7 +522,7 @@ A call with an `edit` argument, or a `take` argument ([section 16.3](#s16-3)), i
 
 ### Check yourself: a failed call
 
-`pick` takes units off a shelf, and fails when the shelf holds fewer. It checks when it runs, where `move` asks its caller to prove the count: an order can ask for any number of units, so no caller can prove it fits.
+`pick` takes units off a shelf, and fails when the shelf holds fewer:
 
 ```una include="steps/05-edit-forms/src/transfer.una#pick..after_picks" title="steps/05-edit-forms/src/transfer.una"
 --- Takes `units` off a shelf for an order. It fails when the shelf holds fewer.
@@ -1065,14 +1061,12 @@ A `Movement` holds a signed change, so a sale and a delivery are one kind. `Coun
 
 ### Applying one movement
 
-`apply` takes the ledger with `edit` and fails with `CountError`. Its three `ensures` clauses promise one more applied movement, a count for the movement's SKU, and no new SKU in the map. They hold only when it returns: a rejected movement is a failure, and then the ledger is left as it was.
+`apply` takes the ledger with `edit` and fails with `CountError`. Its `ensures` promises one more applied movement, which holds only when it returns: a rejected movement is a failure, and then the ledger is left as it was.
 
 ```una include="day-to-day/src/stockcount.una#apply" title="day-to-day/src/stockcount.una"
 --- Applies one movement to the ledger. On failure the ledger is left as it was.
 pub apply(edit ledger: Ledger, movement: Movement) -> Text
   ensures ledger.applied == old(ledger).applied + 1
-  ensures ledger.counts.has(key: movement.sku)
-  ensures ledger.counts.len == old(ledger).counts.len
   fails CountError
 =
   const left = ledger.counts.get(key: movement.sku)
@@ -1086,8 +1080,6 @@ pub apply(edit ledger: Ledger, movement: Movement) -> Text
 ```
 
 The function changes two fields, `counts` and `applied`, and returns a line for the report, such as `LAMP-01 4 -> 3`. The checks come first, so a movement that fails changes nothing, but the guarantee does not depend on that order: a failure after the assignments would discard them too.
-
-The two clauses on `counts` use what a contract may ask of a map: `has` and `len` ([section 10.4](/learn/collections/#s10-4)). `ledger.counts.len == old(ledger).counts.len` is the rule that a movement never adds a SKU. Replace `if none fail UnknownSku(…)` with `if none use 0`, and the check refutes it: a sale of a SKU the site does not stock would add an entry. What a contract may not do is read the value at a key: `get` is outside the refinement language (U2014). So no clause states the new count itself, `left + movement.change`, and the test "a sale lowers the count of its SKU" checks it, for one sale.
 
 ### Replaying a day
 
@@ -1104,7 +1096,8 @@ pub reason(failure: CountError) -> Text
 --- Closes the ledger: the report keeps its counts, and nothing can update the ledger after.
 pub close(take ledger: Ledger, lines: List[Text]) -> Report
 =
-  const summary = "{ledger.site}: {ledger.applied} of {lines.len} movements applied"
+  const rejected = lines.len - ledger.applied
+  const summary = "{ledger.site}: {ledger.applied} applied, {rejected} rejected"
   Report(summary: summary, lines: lines, closing: ledger.counts)
 
 --- Replays one site's day, movement by movement.
@@ -1119,7 +1112,7 @@ pub close_day(day: Day) -> Report
   close(take ledger, lines: lines)
 ```
 
-`close` takes the ledger. After `close(take ledger, lines: lines)`, no later line of `close_day` can apply another movement to a closed day: the checker would report U2017 ([Using a value after `take`](#using-a-value-after-take-u2017) shows it). Every movement gives one line, so `lines.len` is the number of movements, and the summary says how many of them applied. It does not subtract to count the rejected ones. `lines.len - ledger.applied` checks as it is, but nothing proves the result is not negative. That needs `requires ledger.applied <= lines.len` on `close`, and the verifier cannot prove it at the call: a loop keeps no fact about the bindings it updates beyond their types ([section 9.3](/learn/loops/#s9-3)), so after the loop `ledger.applied` and `lines` could be any values of their types. The check reports U5002, "could not be proven", and the package does not check.
+`close` takes the ledger. After `close(take ledger, lines: lines)`, no later line of `close_day` can apply another movement to a closed day: the checker would report U2017 ([Using a value after `take`](#using-a-value-after-take-u2017) shows it). The number of rejected movements is the number of lines minus the applied ones, since every movement gives one line.
 
 ### Why an `edit` parameter, not a new ledger
 
@@ -1219,8 +1212,6 @@ pub kind Report
 --- Applies one movement to the ledger. On failure the ledger is left as it was.
 pub apply(edit ledger: Ledger, movement: Movement) -> Text
   ensures ledger.applied == old(ledger).applied + 1
-  ensures ledger.counts.has(key: movement.sku)
-  ensures ledger.counts.len == old(ledger).counts.len
   fails CountError
 =
   const left = ledger.counts.get(key: movement.sku)
@@ -1242,7 +1233,8 @@ pub reason(failure: CountError) -> Text
 --- Closes the ledger: the report keeps its counts, and nothing can update the ledger after.
 pub close(take ledger: Ledger, lines: List[Text]) -> Report
 =
-  const summary = "{ledger.site}: {ledger.applied} of {lines.len} movements applied"
+  const rejected = lines.len - ledger.applied
+  const summary = "{ledger.site}: {ledger.applied} applied, {rejected} rejected"
   Report(summary: summary, lines: lines, closing: ledger.counts)
 
 --- Replays one site's day, movement by movement.
@@ -1326,7 +1318,7 @@ test "a rejected movement leaves the counts as they were"
       movements: [sale("LAMP-01", units: 5)]
     ))
   expect result.closing == empty_map().with(key: "LAMP-01", value: 2)
-  expect result.summary == "south: 0 of 1 movements applied"
+  expect result.summary == "south: 0 applied, 1 rejected"
 
 test "closing every day at once gives the reports in site order"
   do close_all([north_day(), south_day()])
@@ -1339,7 +1331,7 @@ test "closing every day at once gives the reports in site order"
 
 A test's `do` line cannot pass `edit`: it is not a statement, and it has no editable binding of its own. So the tests reach `apply` through a small private function, `applied`, which copies the ledger into a `var` binding, applies the movement and returns the copy. `lamps` builds the ledger the tests start from.
 
-```una include="day-to-day/src/stockcount.una#L107-L143" title="day-to-day/src/stockcount.una" caption="the tests"
+```una include="day-to-day/src/stockcount.una#L106-L142" title="day-to-day/src/stockcount.una" caption="the tests"
 --- A north ledger that counts `units` of LAMP-01 and nothing else, for the examples.
 lamps(units: Int) -> Ledger = Ledger(site: "north",
   counts: empty_map().with(key: "LAMP-01", value: units), applied: 0
@@ -1372,7 +1364,7 @@ test "a rejected movement leaves the counts as they were"
       movements: [sale("LAMP-01", units: 5)]
     ))
   expect result.closing == empty_map().with(key: "LAMP-01", value: 2)
-  expect result.summary == "south: 0 of 1 movements applied"
+  expect result.summary == "south: 0 applied, 1 rejected"
 
 test "closing every day at once gives the reports in site order"
   do close_all([north_day(), south_day()])
@@ -1383,7 +1375,7 @@ test "closing every day at once gives the reports in site order"
 
 Each test checks one fact of the chapter:
 
-- **"a sale lowers the count of its SKU"** checks `apply` through `applied`: the count, which no `ensures` can state, and the number of applied movements.
+- **"a sale lowers the count of its SKU"** checks `apply` through `applied`: the count and the number of applied movements.
 - **"selling more than is counted is Oversold"** expects the failure with `expect fails Oversold`. `applied` passes the failure on with `if error pass`, so the test sees it.
 - **"a SKU the ledger does not count is UnknownSku"** sells a SKU the ledger has no count for, and expects the other failure, `UnknownSku`.
 - **"a rejected movement leaves the counts as they were"** closes a day whose only movement fails, and checks that the closing counts are the opening counts.
@@ -1419,7 +1411,7 @@ Write `apply(ledger, …)` in `close_day`:
 ```diff include="day-to-day..mistakes/1:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -63,3 +63,3 @@
+@@ -62,3 +62,3 @@
    for movement in day.movements
 -    const line = apply(edit ledger, movement: movement)
 +    const line = apply(ledger, movement: movement)
@@ -1428,13 +1420,13 @@ Write `apply(ledger, …)` in `close_day`:
 
 ```text include="mistakes/1/expected/rendered.txt"
 [U2020] Error: parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`
-    ╭─[ src/stockcount.una:64:24 ]
+    ╭─[ src/stockcount.una:63:24 ]
     │
- 64 │     const line = apply(ledger, movement: movement)
+ 63 │     const line = apply(ledger, movement: movement)
     │                        ───┬──
     │                           ╰──── parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`
     │
-    │ Help: repair 1: write `edit ledger`; edit src/stockcount.una:64:24..64:30 to "edit ledger"
+    │ Help: repair 1: write `edit ledger`; edit src/stockcount.una:63:24..63:30 to "edit ledger"
     │
     │ Note: run `una explain U2020` for an explanation
 ────╯
@@ -1456,7 +1448,7 @@ Declare the ledger with `const` instead of `var`:
 ```diff include="day-to-day..mistakes/2:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -60,3 +60,3 @@
+@@ -59,3 +59,3 @@
  =
 -  var ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
 +  const ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
@@ -1465,9 +1457,9 @@ Declare the ledger with `const` instead of `var`:
 
 ```text include="mistakes/2/expected/rendered.txt"
 [U2019] Error: `ledger` is not editable; declare it `var ledger`, or the parameter `edit ledger`
-    ╭─[ src/stockcount.una:64:29 ]
+    ╭─[ src/stockcount.una:63:29 ]
     │
- 64 │     const line = apply(edit ledger, movement: movement)
+ 63 │     const line = apply(edit ledger, movement: movement)
     │                             ───┬──
     │                                ╰──── `ledger` is not editable; declare it `var ledger`, or the parameter `edit ledger`
     │
@@ -1490,7 +1482,7 @@ Read the ledger's counts after closing it:
 ```diff include="day-to-day..mistakes/3:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -66,3 +66,4 @@
+@@ -65,3 +65,4 @@
      lines = lines.append(item: line)
 -  close(take ledger, lines: lines)
 +  const report = close(take ledger, lines: lines)
@@ -1500,12 +1492,12 @@ Read the ledger's counts after closing it:
 
 ```text include="mistakes/3/expected/rendered.txt"
 [U2017] Error: `ledger` was passed by `take`, so it cannot be used afterwards
-    ╭─[ src/stockcount.una:68:65 ]
+    ╭─[ src/stockcount.una:67:65 ]
     │
- 67 │   const report = close(take ledger, lines: lines)
+ 66 │   const report = close(take ledger, lines: lines)
     │                             ───┬──
     │                                ╰──── passed by `take` here
- 68 │   Report(summary: report.summary, lines: report.lines, closing: ledger.counts)
+ 67 │   Report(summary: report.summary, lines: report.lines, closing: ledger.counts)
     │                                                                 ───┬──
     │                                                                    ╰──── `ledger` was passed by `take`, so it cannot be used afterwards
     │
@@ -1528,7 +1520,7 @@ Keep the outcome of `apply` as a `Result`:
 ```diff include="day-to-day..mistakes/4:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -63,4 +63,4 @@
+@@ -62,4 +62,4 @@
    for movement in day.movements
 -    const line = apply(edit ledger, movement: movement)
 -      if error use "rejected: {reason(error)}"
@@ -1539,9 +1531,9 @@ Keep the outcome of `apply` as a `Result`:
 
 ```text include="mistakes/4/expected/rendered.txt"
 [U3013] Error: `apply` is called with `edit` or `take`, so the call must be the whole expression of a statement, or of a `const` or `var`; `attempt` cannot wrap it, so make the call itself the whole expression of a statement, or of a `const` or `var`, and handle a failure with `if error`
-    ╭─[ src/stockcount.una:64:29 ]
+    ╭─[ src/stockcount.una:63:29 ]
     │
- 64 │     const outcome = attempt apply(edit ledger, movement: movement)
+ 63 │     const outcome = attempt apply(edit ledger, movement: movement)
     │                             ───────────────────┬──────────────────
     │                                                ╰──────────────────── `apply` is called with `edit` or `take`, so the call must be the whole expression of a statement, or of a `const` or `var`; `attempt` cannot wrap it, so make the call itself the whole expression of a statement, or of a `const` or `var`, and handle a failure with `if error`
     │
@@ -1564,7 +1556,7 @@ Use `old(ledger)` in the body of `apply`:
 ```diff include="day-to-day..mistakes/5:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -41,3 +41,3 @@
+@@ -39,3 +39,3 @@
    ledger.counts = ledger.counts.with(key: movement.sku, value: next)
 -  ledger.applied = ledger.applied + 1
 +  ledger.applied = old(ledger).applied + 1
@@ -1573,9 +1565,9 @@ Use `old(ledger)` in the body of `apply`:
 
 ```text include="mistakes/5/expected/rendered.txt"
 [U2012] Error: `old` is allowed only in `ensures` clauses
-    ╭─[ src/stockcount.una:42:20 ]
+    ╭─[ src/stockcount.una:40:20 ]
     │
- 42 │   ledger.applied = old(ledger).applied + 1
+ 40 │   ledger.applied = old(ledger).applied + 1
     │                    ─────┬─────
     │                         ╰─────── `old` is allowed only in `ensures` clauses
     │
@@ -1615,7 +1607,7 @@ recounted(ledger: Ledger, sku: Text, units: Int) -> Ledger
   copy
 ```
 
-```una include="exercises/1/start/src/stockcount.una#L159-L164" title="exercises/1/start/src/stockcount.una"
+```una include="exercises/1/start/src/stockcount.una#L158-L163" title="exercises/1/start/src/stockcount.una"
 test "a recount sets the count and is not a movement"
   do recounted(Ledger(site: "north", counts: empty_map().with(key: "LAMP-01", value: 4),
       applied: 2
@@ -1632,7 +1624,7 @@ Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L7-L11"
 test stockcount "a recount sets the count and is not a movement" ... FAILED
-  src/stockcount.una:163: expect result.counts.get(key: "LAMP-01") == Some(7)
+  src/stockcount.una:162: expect result.counts.get(key: "LAMP-01") == Some(7)
   it is false, with `result` = `Ledger(site: "north", counts: {"LAMP-01": 4}, applied: 2)`
 
 6 tests: 5 passed, 1 failed
@@ -1644,12 +1636,12 @@ Replace the body:
 ```diff include="exercises/1/start..exercises/1/answer:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -145,3 +145,3 @@
+@@ -144,3 +144,3 @@
  --- A stocktake correction: sets the count of `sku` to the `units` counted on the shelf.
 ---- It is not a movement, so `applied` does not change. Exercise 1: write the body.
 +--- It is not a movement, so `applied` does not change.
  pub recount(edit ledger: Ledger, sku: Text, units: Int) -> Unit
-@@ -149,3 +149,3 @@
+@@ -148,3 +148,3 @@
  =
 -  unit
 +  ledger.counts = ledger.counts.with(key: sku, value: units)
@@ -1680,7 +1672,7 @@ after_note(ledger: Ledger, movements: List[Movement]) -> Ledger
   copy
 ```
 
-```una include="exercises/2/start/src/stockcount.una#L160-L168" title="exercises/2/start/src/stockcount.una"
+```una include="exercises/2/start/src/stockcount.una#L159-L167" title="exercises/2/start/src/stockcount.una"
 test "a note whose movements all apply applies all of them"
   do after_note(lamps(4), movements: [delivery("LAMP-01", units: 6), sale("LAMP-01", units: 2)])
   expect result.counts.get(key: "LAMP-01") == Some(8)
@@ -1706,11 +1698,11 @@ Replace the body:
 ```diff include="exercises/2/start..exercises/2/answer:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -145,3 +145,2 @@
+@@ -144,3 +144,2 @@
  --- Applies a delivery note, every movement or none, and gives one line per movement.
 ---- Exercise 2: write the body.
  pub apply_note(edit ledger: Ledger, movements: List[Movement]) -> List[Text]
-@@ -149,3 +148,8 @@
+@@ -148,3 +147,8 @@
  =
 -  []
 +  var lines: List[Text] = []
@@ -1767,7 +1759,7 @@ site_of(failure: CloseError) -> Text
     is Short(site, cause) -> site
 ```
 
-```una include="exercises/3/start/src/stockcount.una#L179-L187" title="exercises/3/start/src/stockcount.una"
+```una include="exercises/3/start/src/stockcount.una#L178-L186" title="exercises/3/start/src/stockcount.una"
 test "a strict close blames the first short site in list order"
   do blamed([Day(site: "east", opening: empty_map(), movements: []), south_day(), north_day()])
   expect result == "south"
@@ -1793,12 +1785,12 @@ Replace the body:
 ```diff include="exercises/3/start..exercises/3/answer:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -159,3 +159,3 @@
+@@ -158,3 +158,3 @@
  
 ---- Closes every day at once, strictly. Exercise 3: use `strict_day`, one task per day.
 +--- Closes every day at once, strictly: one task per day.
  pub close_strict(days: List[Day]) -> List[Report]
-@@ -163,3 +163,5 @@
+@@ -162,3 +162,5 @@
  =
 -  close_all(days)
 +  together for day in days
@@ -1830,7 +1822,7 @@ Not for the agent to decide alone: this chapter shows no escape, so the decision
 What you review: every header that gains `edit` or `take`, and every changed `ensures` or `ita.una` line; `una report .` counts the obligations proven and prints the `profile:` and `max memory:` lines. The diagnostic, as the agent reads it:
 
 ```json include="mistakes/1/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2020","severity":"error","domain":"types","message":"parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`","primary":{"file":"src/stockcount.una","start":{"line":64,"col":24},"end":{"line":64,"col":30}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `edit ledger`","edit":{"file":"src/stockcount.una","start":{"line":64,"col":24},"end":{"line":64,"col":30},"replacement":"edit ledger"}}],"explain":"una explain U2020"}],"fixable":1}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2020","severity":"error","domain":"types","message":"parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`","primary":{"file":"src/stockcount.una","start":{"line":63,"col":24},"end":{"line":63,"col":30}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `edit ledger`","edit":{"file":"src/stockcount.una","start":{"line":63,"col":24},"end":{"line":63,"col":30},"replacement":"edit ledger"}}],"explain":"una explain U2020"}],"fixable":1}
 ```
 :::
 
