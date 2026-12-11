@@ -105,7 +105,7 @@ pub line_total(unit_cents: Int, units: Int) -> Int = unit_cents * units
 --- A price with `off_cents` taken off.
 pub reduced(cents: Int, off_cents: Int) -> Int = cents - off_cents
 
---- The weekend price of an item: half its price, rounded up to a whole cent.
+--- The weekend price of an amount: half of it, rounded up to a whole cent.
 pub weekend_price(cents: Int) -> Int = (cents + 1) / 2
 
 --- Prints one line for each form of a call.
@@ -491,7 +491,7 @@ charge: 0 cents
 ships free: true
 ```
 
-The first line is the weekend price of a 2300 g parcel: half of its rate of 950, rounded up to 475.
+The first line is the weekend price of a 2300 g parcel: half of its rate of 950, 475.
 
 #### The short form: one line
 
@@ -517,7 +517,7 @@ The first two lines are **statements**: lines that do something, here naming a v
 
 #### Clauses between the header and `=`
 
-A header may have **clauses**: lines under its first line that say more about the function, such as `requires` and `ensures` from [chapter 5](/learn/contracts/#s5-1), and `uses` from [chapter 1](/learn/hello/#s1-5). They come in a fixed order, `requires`, then `ensures`, then `uses`, then the clauses of later chapters, each indented two spaces, before `=`. A function with any clause takes the long form, even when its body is one line. A header with its clauses in another order does not check (U0102). `parcel_rate` and `quote` have one clause each, `requires grams > 0`: a parcel weighs something, and without the clause the formula would charge a parcel of 0 g 200 cents.
+A header may have **clauses**: lines under its first line that say more about the function, such as `requires` and `ensures` from [chapter 5](/learn/contracts/#s5-1), and `uses` from [chapter 1](/learn/hello/#s1-5). They come in a fixed order, `requires`, then `ensures`, then `uses`, then the clauses of later chapters, each indented two spaces, before `=`. A function with any clause takes the long form, even when its body is one line. A header with its clauses in another order does not check (U0102). `parcel_rate` and `quote` have one clause each, `requires grams > 0`: a parcel weighs something, and for 0 g the formula would give `kilos` 0 and `extra` -1, a fee taken off the base rate.
 
 #### A result of a kind of your own
 

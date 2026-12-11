@@ -6,7 +6,7 @@ pub line_total(unit_cents: Int, units: Int) -> Int = unit_cents * units
 --- A price with `off_cents` taken off.
 pub reduced(cents: Int, off_cents: Int) -> Int = cents - off_cents
 
---- The weekend price of an item: half its price, rounded up to a whole cent.
+--- The weekend price of an amount: half of it, rounded up to a whole cent.
 pub weekend_price(cents: Int) -> Int = (cents + 1) / 2
 
 --- Prints one line for each form of a call.

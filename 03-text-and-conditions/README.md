@@ -422,9 +422,9 @@ pub main() -> Unit
 =
   const sku = "COFFEE-05"
   const in_family = sku.starts_with(prefix: "COFFEE-")
-  const item_05 = sku.ends_with(suffix: "-05")
+  const fifth = sku.ends_with(suffix: "-05")
   const dash = sku.contains_text(part: "-")
-  @console.print("starts with COFFEE-: {in_family}, ends with -05: {item_05}, has a dash: {dash}")
+  @console.print("starts with COFFEE-: {in_family}, ends with -05: {fifth}, has a dash: {dash}")
   const lower = sku.starts_with(prefix: "coffee-")
   @console.print("starts with coffee-: {lower}")
   const quantity = "0042"
@@ -441,7 +441,7 @@ only digits: true, false, true
 
 The search is exact: `"coffee-"` is not found at the start of `"COFFEE-05"`, since the case differs. `"42 "` is not all digits, because of its space. `is_digits` of the empty text is `true`: it has no character that is not a digit.
 
-Each answer is named with `const` before it is printed, such as `const in_family = sku.starts_with(prefix: "COFFEE-")`, which asks whether the SKU belongs to the coffee family. The call holds a text literal, `"COFFEE-"`, and a text literal cannot stand inside the braces of an interpolation; the name can.
+Each answer is named with `const` before it is printed, such as `const in_family = sku.starts_with(prefix: "COFFEE-")`, which asks whether the SKU belongs to the coffee family. `fifth` reads the number after the dash: `-05` is the family's fifth product. The call holds a text literal, `"COFFEE-"`, and a text literal cannot stand inside the braces of an interpolation; the name can.
 
 ### Replacing: `replace`
 
