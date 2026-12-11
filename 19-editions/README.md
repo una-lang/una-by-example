@@ -259,9 +259,9 @@ An edition is either **stable** or a **preview**:
 | --- | --- | --- |
 | `0.1` | Stable | A later release does not change what it accepts or rejects, except to fix a soundness or security error |
 | `0.2` | Stable | The same promise |
-| `0.3` | Preview | It may still get stricter in a later release, never looser for the programs `0.2` can express |
-| `0.4` | Preview | It may change in a later release, never in silence: a construct that changes or leaves gives a diagnostic; described in `ita.una` ([section 19.5](#s19-5)) |
-| `0.5` | Preview | The same terms as `0.4`; also described in `ita.una`, and the edition of this chapter's program |
+| `0.3` | Preview | It may still get stricter in a later release, never looser for the programs `0.2` can express. Planned to become stable with `0.4` and `0.5`, then to retire, by a plan still to be published |
+| `0.4` | Preview | It may change in a later release, never in silence: a construct that changes or leaves gives a diagnostic; described in `ita.una` ([section 19.5](#s19-5)). Planned to retire as `0.3` is |
+| `0.5` | Preview | The same terms as `0.4`; also described in `ita.una`, and the edition of this chapter's program. The edition for new code |
 
 A package on a stable edition keeps its meaning in every release that serves the edition. For `0.1` and `0.2`, that is every release before the one that retires them. After it, such a package moves to a later edition, or stays with an older release, which gets no more fixes. The way off `0.2` is the road of this chapter: name `0.3` and run `una fix .` ([section 19.4](#s19-4)), then `una migrate .` and the edition line `0.5`, with `una fix .` again ([section 19.5](#s19-5)).
 
