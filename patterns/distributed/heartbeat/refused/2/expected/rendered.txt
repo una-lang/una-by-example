@@ -1,7 +1,7 @@
 [U3029] Error: `step` of the driven module `standby` declares `fails`, but the host has no caller to give a failure to
-    ╭─[ src/standby.una:87:3 ]
+    ╭─[ src/standby.una:92:3 ]
     │
- 87 │   fails LinkDown
+ 92 │   fails LinkDown
     │   ───────┬──────
     │          ╰──────── `step` of the driven module `standby` declares `fails`, but the host has no caller to give a failure to
     │

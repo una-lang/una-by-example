@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `heard` is refuted
-    ╭─[ src/standby.una:38:5 ]
+    ╭─[ src/standby.una:41:5 ]
     │
- 32 │   ensures beat <= state.last implies result.silent == state.silent + 1
+ 35 │   ensures beat <= state.last implies result.silent == state.silent + 1
     │           ──────────────────────────────┬─────────────────────────────
     │                                         ╰─────────────────────────────── ensures clause
     │
- 38 │     Standby(last: beat, silent: 0, promoted: state.promoted, failed_reads: state.failed_reads)
+ 41 │     Standby(last: beat, silent: 0, promoted: state.promoted, failed_reads: state.failed_reads)
     │     ─────────────────────────────────────────────┬────────────────────────────────────────────
     │                                                  ╰────────────────────────────────────────────── postcondition of `heard` is refuted
     │

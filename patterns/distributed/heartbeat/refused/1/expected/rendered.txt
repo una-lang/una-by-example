@@ -5,9 +5,9 @@
     │          ───┬───
     │             ╰───── the `drive` section's module `standby` declares `requires` on `step`, which no call of the host establishes, so nothing would prove it
     │
-    ├─[ src/standby.una:86:3 ]
+    ├─[ src/standby.una:89:3 ]
     │
- 86 │   requires input.missed == 0
+ 89 │   requires input.missed == 0
     │   ─────────────┬────────────
     │                ╰────────────── the `requires` clause
     │

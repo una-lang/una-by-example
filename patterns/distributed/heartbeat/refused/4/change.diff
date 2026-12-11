@@ -1,8 +1,8 @@
 --- a/src/standby.una
 +++ b/src/standby.una
-@@ -84,6 +84,7 @@
- --- `silence_limit` ticks of silence.
- pub step(edit state: Standby, input: Tick) -> Unit
+@@ -89,6 +89,7 @@
+   ensures old(state).promoted implies state.promoted
+   ensures state.last >= old(state).last
    uses @console: Console[print]
 +  diverges
  =

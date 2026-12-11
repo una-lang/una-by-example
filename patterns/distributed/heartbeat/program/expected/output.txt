@@ -3,5 +3,5 @@
 1000 ms: nothing newer than heartbeat 41, silent 2 of 3
 1500 ms: nothing newer than heartbeat 41, silent 3 of 3
 1500 ms: primary silent too long, the standby takes over
-2000 ms: heartbeat 42: the old primary is back, fence it
+2000 ms: heartbeat 42: the old primary is back and must be fenced
 stopped as primary after heartbeat 42; reads that failed: 1

@@ -6,6 +6,9 @@ import std.time (Millisecond, millisecond)
 --- The ticks in a row without a newer heartbeat after which the standby takes over.
 const silence_limit: Nat = 3
 
+--- The period of the ticks: the same 500 ms as `ticks` in the `drive` section of ita.una.
+const period: Int of Millisecond = 500 * millisecond
+
 --- What the standby knows of its primary: the newest heartbeat it has seen, the ticks in a
 --- row since then, whether it has taken over, and the reads that failed.
 pub kind Standby
@@ -54,11 +57,11 @@ pub unheard(state: Standby) -> Standby
     failed_reads: state.failed_reads + 1
   )
 
---- A stand-in for the link: the primary's heartbeats as recorded at each tick of 500 ms, with
+--- A stand-in for the link: the primary's heartbeats as recorded at each tick of `period`, with
 --- `None` where the link did not answer. Past the end of the recording, it does not answer.
 pub handler recorded(at: Int of Millisecond, trace: List[Option[Int]]) for Heartbeats
   op latest() =
-    when trace.at(index: at / (500 * millisecond))
+    when trace.at(index: at / period)
       is Some(entry) ->
         when entry
           is Some(beat) -> beat
@@ -76,7 +79,7 @@ pub report(before: Standby, after: Standby) -> Text
   else if after.silent > 0
     "nothing newer than heartbeat {after.last}, silent {after.silent} of {silence_limit}"
   else if before.promoted
-    "heartbeat {after.last}: the old primary is back, fence it"
+    "heartbeat {after.last}: the old primary is back and must be fenced"
   else
     "heartbeat {after.last}, primary alive"
 
@@ -84,6 +87,8 @@ pub report(before: Standby, after: Standby) -> Text
 --- `silence_limit` ticks of silence.
 pub step(edit state: Standby, input: Tick) -> Unit
   requires input.missed == 0
+  ensures old(state).promoted implies state.promoted
+  ensures state.last >= old(state).last
   uses @console: Console[print]
 =
   const before = state

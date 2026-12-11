@@ -1,6 +1,6 @@
 --- a/src/standby.una
 +++ b/src/standby.una
-@@ -34,7 +34,7 @@
+@@ -37,7 +37,7 @@
    ensures state.promoted implies result.promoted
    ensures result.promoted == (state.promoted or result.silent >= silence_limit)
  =

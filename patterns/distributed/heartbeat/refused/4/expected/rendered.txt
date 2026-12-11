@@ -1,7 +1,7 @@
 [U3027] Error: `step` of the driven module `standby` says `diverges`, but the host's loop is the only one that runs forever: each call of `step` must end
-    ╭─[ src/standby.una:87:3 ]
+    ╭─[ src/standby.una:92:3 ]
     │
- 87 │   diverges
+ 92 │   diverges
     │   ────┬───
     │       ╰───── `step` of the driven module `standby` says `diverges`, but the host's loop is the only one that runs forever: each call of `step` must end
     │

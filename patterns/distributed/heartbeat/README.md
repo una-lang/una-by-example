@@ -97,6 +97,14 @@ Three rules of the host shape the module, and `una check` enforces each:
 - No call of the host establishes a precondition, so none of the three functions has a `requires`. The checks live in the body, and the facts worth proving live in functions such as `heard`, which `step` calls.
 - Each call of `step` must end. The host's loop is the only one that runs for ever.
 
+A `requires` is refused on `step`, but an `ensures` is not: it states what every tick does, whatever the host gives it. `step` promises the two facts the standby depends on most, with `old(state)` the state the tick started from:
+
+```una include="program/src/standby.una#L88-L90"
+pub step(edit state: Standby, input: Tick) -> Unit
+  ensures old(state).promoted implies state.promoted
+  ensures state.last >= old(state).last
+```
+
 What makes the form Una's own is that the loop, the clock and the stop belong to the host, so the standby's logic is a few ordinary functions: the verifier proves their contracts, and the tests call them with any state, without a clock or a running loop.
 
 ## The program
@@ -109,6 +117,9 @@ import std.time (Millisecond, millisecond)
 
 --- The ticks in a row without a newer heartbeat after which the standby takes over.
 const silence_limit: Nat = 3
+
+--- The period of the ticks: the same 500 ms as `ticks` in the `drive` section of ita.una.
+const period: Int of Millisecond = 500 * millisecond
 
 --- What the standby knows of its primary: the newest heartbeat it has seen, the ticks in a
 --- row since then, whether it has taken over, and the reads that failed.
@@ -158,11 +169,11 @@ pub unheard(state: Standby) -> Standby
     failed_reads: state.failed_reads + 1
   )
 
---- A stand-in for the link: the primary's heartbeats as recorded at each tick of 500 ms, with
+--- A stand-in for the link: the primary's heartbeats as recorded at each tick of `period`, with
 --- `None` where the link did not answer. Past the end of the recording, it does not answer.
 pub handler recorded(at: Int of Millisecond, trace: List[Option[Int]]) for Heartbeats
   op latest() =
-    when trace.at(index: at / (500 * millisecond))
+    when trace.at(index: at / period)
       is Some(entry) ->
         when entry
           is Some(beat) -> beat
@@ -180,13 +191,15 @@ pub report(before: Standby, after: Standby) -> Text
   else if after.silent > 0
     "nothing newer than heartbeat {after.last}, silent {after.silent} of {silence_limit}"
   else if before.promoted
-    "heartbeat {after.last}: the old primary is back, fence it"
+    "heartbeat {after.last}: the old primary is back and must be fenced"
   else
     "heartbeat {after.last}, primary alive"
 
 --- Reads the primary's newest heartbeat once for each tick, and takes over after
 --- `silence_limit` ticks of silence.
 pub step(edit state: Standby, input: Tick) -> Unit
+  ensures old(state).promoted implies state.promoted
+  ensures state.last >= old(state).last
   uses @console: Console[print]
 =
   const before = state
@@ -247,7 +260,7 @@ The check runs it as `una run . --virtual-time --stop-after-iterations 5`: five 
 1000 ms: nothing newer than heartbeat 41, silent 2 of 3
 1500 ms: nothing newer than heartbeat 41, silent 3 of 3
 1500 ms: primary silent too long, the standby takes over
-2000 ms: heartbeat 42: the old primary is back, fence it
+2000 ms: heartbeat 42: the old primary is back and must be fenced
 stopped as primary after heartbeat 42; reads that failed: 1
 ```
 
@@ -255,7 +268,7 @@ Three things to read in it:
 
 - At 0 ms the primary is alive. At 500 ms the link does not answer, which counts as silence. At 1000 and 1500 ms the link answers with heartbeat 41 again: the primary is up but stuck, and a repeated heartbeat is silence too. The third silent tick, at 1500 ms, makes the standby take over. At 2000 ms heartbeat 42 arrives; the silence ends, but the standby stays the primary and says the old one must be fenced.
 - `step` ignores `missed`. Ticks the host skipped are a pause of the standby, not news about the primary, so they never count as silence: a standby that was late takes over later, never sooner. Under `--virtual-time` no step is late, and `missed` is always 0.
-- The link is a capability, `Heartbeats`, and the run's link is a handler written in Una that replays a recording, installed by `step` with `with`. The `uses` of the three functions are checked against the grants of `ita.una`, as those of `main` are, so `step` installs the stand-in itself. A real standby would read its primary over a host capability the package grants, such as `Http`.
+- The link is a capability, `Heartbeats`, and the run's link is a handler written in Una that replays a recording, installed by `step` with `with`. It finds the tick in the recording from the constant `period`, which must equal `ticks` in `ita.una`: una does not connect the two. The `uses` of the three functions are checked against the grants of `ita.una`, as those of `main` are, so `step` installs the stand-in itself. A real standby would read its primary over a host capability the package grants, such as `Http`.
 
 `una test .` prints:
 
@@ -279,32 +292,34 @@ test standby "the line of a tick says what happened" ... ok
 | A heartbeat newer than the last one seen sets the silence to 0 and becomes the last one seen | proven | The first `ensures` of `heard`. |
 | A repeated or older heartbeat adds one tick of silence | proven | The second `ensures` of `heard`. |
 | A failed read adds one tick of silence and keeps the last heartbeat seen | proven | The first two `ensures` of `unheard`. |
-| The last heartbeat seen never goes back | proven | The third `ensures` of `heard`, and the second of `unheard`. |
+| `step` gives a heartbeat to `heard` and a failed read to `unheard` | by construction | The two arms of the `when` in `step`; the run's output shows both. |
+| The last heartbeat seen never goes back, in a tick | proven | The second `ensures` of `step`, which the third `ensures` of `heard` and the second of `unheard` prove. |
 | The standby has taken over exactly when it had already, or the silence has reached 3 | proven | The last `ensures` of `heard` and of `unheard`. |
-| A takeover is never undone by a later tick | proven | The fourth `ensures` of `heard` and the third of `unheard`; `step` changes the state only through them. |
+| A takeover is never undone by a later tick | proven | The first `ensures` of `step`, with `old(state)` the state the tick started from, which the fourth `ensures` of `heard` and the third of `unheard` prove. |
 | `step` declares no failure, no precondition and no divergence | proven | Rules of the checker for a driven module (`spec/26 §2`, §5); the overlays below show each. |
 | `init`, `step` and `on_stop` agree on the type of the state | tested | `una run` and `una build` refuse a module whose shapes differ, with exit code 2 (`spec/26 §2` rule 2); the check's run of the program shows these shapes pass. |
 | Ticks skipped by the host never count as silence | by construction | `step` does not read `missed`. |
 | A step ends within its budget of 100 ms | not checked | una 0.5.5 reads and keeps the budget, and bounds no step with it yet (`spec/26 §2` rule 4). |
 | The counts after a stuck primary, a failed read, and a return after a takeover; the replayed link has no answer at 500 ms | tested | Seven tests, for the states they name. |
-| The primary's heartbeat number grows by one with each beat, and the link reports the newest | assumed | A fact about the primary and the link. |
-| 1.5 s of silence means the primary is down, not slow | assumed | The limit is a choice of the operator; a primary paused longer than that is taken over while alive, which is why the old primary is fenced. |
+| The primary beats at least once per tick of 500 ms, its number grows with each beat, and the link reports the newest | assumed | A fact about the primary and the link. A primary that beats every 1 s looks silent on every other tick, and one that beats every 1.5 s or slower is taken over while alive. |
+| The primary's numbers start above 0 and never start again | assumed | `init` starts from 0. A primary that restarts and counts from 1 again is silent until it passes its old number; a real detector pairs the number with an epoch that each restart raises. |
+| 1.5 s of silence means the primary is down, not slow | assumed | The limit is a choice of the operator; a primary paused longer than that is taken over while alive, which is why the old primary must be fenced. |
 
-Each proven row was checked by a mutation: each of twelve one-line changes to `heard` and `unheard` (a `>=` for a `>`, a count left unchanged, a takeover forgotten, `>` for `>=` at the limit, and the others) makes `una check` refuse the package with U5001.
+Each proven row was checked by a mutation: each of twelve one-line changes to `heard` and `unheard` (a `>=` for a `>`, a count left unchanged, a takeover forgotten, `>` for `>=` at the limit, and the others), and each of three changes to `step` (a demotion after the call, `last` set back to 0, a failed read that starts over from `init`), makes `una check` refuse the package with U5001. A `step` that keeps the state as it was on a failed read still checks: that it calls `unheard` is by construction, and the table says so.
 
 A step that assumes the host is on time is refused. Here `step` requires that no tick was skipped:
 
 ```diff include="program..refused/1:src/standby.una"
 --- a/src/standby.una
 +++ b/src/standby.una
-@@ -83,6 +83,7 @@
+@@ -86,6 +86,7 @@
  --- Reads the primary's newest heartbeat once for each tick, and takes over after
  --- `silence_limit` ticks of silence.
  pub step(edit state: Standby, input: Tick) -> Unit
 +  requires input.missed == 0
+   ensures old(state).promoted implies state.promoted
+   ensures state.last >= old(state).last
    uses @console: Console[print]
- =
-   const before = state
 ```
 
 `una check .` answers with [U7008](/docs/errors/U7008/), at the `drive` section of `ita.una`: the host calls `step` with whatever tick is due, and nothing would prove the condition.
@@ -317,9 +332,9 @@ A step that assumes the host is on time is refused. Here `step` requires that no
     │          ───┬───
     │             ╰───── the `drive` section's module `standby` declares `requires` on `step`, which no call of the host establishes, so nothing would prove it
     │
-    ├─[ src/standby.una:86:3 ]
+    ├─[ src/standby.una:89:3 ]
     │
- 86 │   requires input.missed == 0
+ 89 │   requires input.missed == 0
     │   ─────────────┬────────────
     │                ╰────────────── the `requires` clause
     │
@@ -334,9 +349,9 @@ A step that lets the link's failure escape is refused. Here `step` declares `fai
 ```diff include="program..refused/2:src/standby.una"
 --- a/src/standby.una
 +++ b/src/standby.una
-@@ -84,12 +84,12 @@
- --- `silence_limit` ticks of silence.
- pub step(edit state: Standby, input: Tick) -> Unit
+@@ -89,12 +89,12 @@
+   ensures old(state).promoted implies state.promoted
+   ensures state.last >= old(state).last
    uses @console: Console[print]
 +  fails LinkDown
  =
@@ -357,9 +372,9 @@ A step that lets the link's failure escape is refused. Here `step` declares `fai
 
 ```text include="refused/2/expected/rendered.txt"
 [U3029] Error: `step` of the driven module `standby` declares `fails`, but the host has no caller to give a failure to
-    ╭─[ src/standby.una:87:3 ]
+    ╭─[ src/standby.una:92:3 ]
     │
- 87 │   fails LinkDown
+ 92 │   fails LinkDown
     │   ───────┬──────
     │          ╰──────── `step` of the driven module `standby` declares `fails`, but the host has no caller to give a failure to
     │
@@ -374,7 +389,7 @@ A replayed heartbeat that counts as a sign of life is refused. Here `heard` take
 ```diff include="program..refused/3:src/standby.una"
 --- a/src/standby.una
 +++ b/src/standby.una
-@@ -34,7 +34,7 @@
+@@ -37,7 +37,7 @@
    ensures state.promoted implies result.promoted
    ensures result.promoted == (state.promoted or result.silent >= silence_limit)
  =
@@ -389,13 +404,13 @@ A replayed heartbeat that counts as a sign of life is refused. Here `heard` take
 
 ```text include="refused/3/expected/rendered.txt"
 [U5001] Error: postcondition of `heard` is refuted
-    ╭─[ src/standby.una:38:5 ]
+    ╭─[ src/standby.una:41:5 ]
     │
- 32 │   ensures beat <= state.last implies result.silent == state.silent + 1
+ 35 │   ensures beat <= state.last implies result.silent == state.silent + 1
     │           ──────────────────────────────┬─────────────────────────────
     │                                         ╰─────────────────────────────── ensures clause
     │
- 38 │     Standby(last: beat, silent: 0, promoted: state.promoted, failed_reads: state.failed_reads)
+ 41 │     Standby(last: beat, silent: 0, promoted: state.promoted, failed_reads: state.failed_reads)
     │     ─────────────────────────────────────────────┬────────────────────────────────────────────
     │                                                  ╰────────────────────────────────────────────── postcondition of `heard` is refuted
     │
@@ -416,9 +431,9 @@ A step that may wait for ever, for the link to answer, is refused. Here `step` s
 ```diff include="program..refused/4:src/standby.una"
 --- a/src/standby.una
 +++ b/src/standby.una
-@@ -84,6 +84,7 @@
- --- `silence_limit` ticks of silence.
- pub step(edit state: Standby, input: Tick) -> Unit
+@@ -89,6 +89,7 @@
+   ensures old(state).promoted implies state.promoted
+   ensures state.last >= old(state).last
    uses @console: Console[print]
 +  diverges
  =
@@ -430,9 +445,9 @@ A step that may wait for ever, for the link to answer, is refused. Here `step` s
 
 ```text include="refused/4/expected/rendered.txt"
 [U3027] Error: `step` of the driven module `standby` says `diverges`, but the host's loop is the only one that runs forever: each call of `step` must end
-    ╭─[ src/standby.una:87:3 ]
+    ╭─[ src/standby.una:92:3 ]
     │
- 87 │   diverges
+ 92 │   diverges
     │   ────┬───
     │       ╰───── `step` of the driven module `standby` says `diverges`, but the host's loop is the only one that runs forever: each call of `step` must end
     │
