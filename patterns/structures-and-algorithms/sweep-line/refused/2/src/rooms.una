@@ -101,7 +101,8 @@ earlier(time: Int of Minute, than: Option[Int of Minute]) -> Bool
     is None -> true
 
 --- The peak counted the slow way: at the start of each booking, how many bookings are in use.
---- Each pair of bookings is compared once: O(n²). It is the oracle the tests hold `busiest` to.
+--- It compares every booking with every booking, itself included: O(n²). It is the oracle the
+--- tests hold `busiest` to.
 pairwise(bookings: List[Booking]) -> Peak
 =
   var best: Nat = 0

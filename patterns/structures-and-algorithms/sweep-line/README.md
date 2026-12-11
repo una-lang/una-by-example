@@ -221,7 +221,8 @@ earlier(time: Int of Minute, than: Option[Int of Minute]) -> Bool
     is None -> true
 
 --- The peak counted the slow way: at the start of each booking, how many bookings are in use.
---- Each pair of bookings is compared once: O(n²). It is the oracle the tests hold `busiest` to.
+--- It compares every booking with every booking, itself included: O(n²). It is the oracle the
+--- tests hold `busiest` to.
 pairwise(bookings: List[Booking]) -> Peak
 =
   var best: Nat = 0
@@ -304,7 +305,7 @@ rooms needed: 4, first at 10:15
 
 The rooms are four, first at 10:15, not at 10:00: at 10:00 the meeting that started at 9:00 ends before the two that start then. Three things to read in it:
 
-- `pairwise` is the slow answer, kept for the tests: for each booking, it counts the bookings in use at its start. A count only rises at a start, so the peak is at one of them, and the earliest such start is the first moment. It compares every pair: O(n²).
+- `pairwise` is the slow answer, kept for the tests: for each booking, it counts the bookings in use at its start. A count only rises at a start, so the peak is at one of them, and the earliest such start is the first moment. It compares every booking with every booking: O(n²).
 - `random_day` draws bookings on the quarter hours from 8:00 with a linear congruential generator, so that equal starts, equal ends and meetings that touch are common. Its starts and lengths are proven to be a `Moment` and a `Length` where it builds them.
 - `Peak` holds `since` as an `Option`: an empty day has no first moment, and the type says so instead of a time that means "none".
 
@@ -334,7 +335,7 @@ test rooms "the sweep agrees with the pairwise count on 200 random days" ... ok
 | Times are never mixed with plain numbers | proven | `measure Minute`: a rule of the checker. The event numbers are plain `Int`, left by `magnitude()` and entered by `measured()`. |
 | At equal minutes an end comes before a start | tested | It follows from the encoding. Two tests: meetings that touch at 10:00 need one room, and meetings that overlap by one minute need two. The run shows it at 10:00. |
 | The answer is the most rooms in use at once, and its first minute | tested | Five tests: an empty day, one booking, three identical bookings, a later peak of the same size, and 200 random days against `pairwise`. Outside the package, a model in Python that counts every minute of the day checked 5,000 random days, 66,470 bookings, with no difference. |
-| The answer is at most the number of bookings | tested | The same tests and model. It follows from one count per start, but the loop keeps no fact about `most` except that it is a `Nat`, and edition 0.5 has no loop invariant. |
+| The answer is at most the number of bookings | tested | The same tests and model. It follows from one count per start, but stating it needs the number of starts among the events, which no contract can count. |
 | The sweep ends | by construction | A `for` over a range fixed before it starts. |
 | The sort costs O(n log n), the walk O(n) | not checked | The cost the standard library states for `sort`, and one turn per event. Measured, not proven: see Limits. |
 
@@ -421,14 +422,14 @@ Drop the guard and take one from the count at every end, and the package is refu
 
 ## What it replaces elsewhere
 
-The usual first answer compares every booking with every other, or counts the bookings in use at every minute of the day, which costs O(n²), or O(n) for each minute of the day. The sweep line elsewhere is the same as here: build the events, sort them with a comparator that breaks ties, and walk them. The tie rule lives in that comparator, often with a comment, and the reads are checked at run time, if at all, for the inputs that reach them.
+The usual first answers compare every booking with every booking, which costs O(n²), or count the bookings in use at every minute of the span, which costs O(n × m) for m minutes. The sweep line elsewhere is the same as here: build the events, sort them with a comparator that breaks ties, and walk them. The tie rule lives in that comparator, often with a comment, and the reads are checked at run time, if at all, for the inputs that reach them.
 
 Here the tie rule is in the encoding of one number per event, every read is proven inside the list before the program runs, and a booking of zero minutes cannot be built. What stays outside the proofs is what a contract cannot say about a list's elements: that the events are sorted, and that each end follows its start.
 
 ## Limits
 
 - Contracts speak of a list's length, not its elements. That each end in the sorted list comes after its own start, that the guard never fires, and that the answer is at most the number of bookings are by construction and tested, not proven.
-- Loops keep only the refinements of their variables. A recursion would carry `most <= taken` in a `requires`, but it makes one call per event, and `una run` stops at 10,000 calls deep by default (U6003), which is 5,000 bookings. The loop has no such limit, and so no proof of that bound.
+- The bound on the answer is not proven by any form of the walk. A loop keeps only the refinements of its variables, and a recursion that carries the count in a `requires` bounds it by the number of events, not of bookings: bounding it by the bookings needs the number of starts among the events, a fact about the list's elements, and that the events are twice as many as the bookings is lost in the loop of `events_of`.
 - The cost is stated and measured, not proven. With una 0.5.5 on one loaded machine, in user CPU time and with the making up of the bookings subtracted, `busiest` took 0.05 s for 8,000 bookings, 0.10 s for 16,000, 0.19 s for 32,000, 0.39 s for 64,000 and 0.79 s for 128,000: about twice as long for twice the bookings. `pairwise` took 0.98 s for 1,000 bookings, 3.89 s for 2,000, 15.50 s for 4,000 and 62.15 s for 8,000: four times as long for twice the bookings. Timing runs are not part of the check.
 - Times are whole minutes from midnight of one day. A meeting may run past midnight, as a minute after 1,439, but bookings over several days need a time that counts the days as well.
 - The answer is one number and one minute. Which bookings meet at the peak, or how long it lasts, needs one more walk, or a record of the events kept beside the count.
