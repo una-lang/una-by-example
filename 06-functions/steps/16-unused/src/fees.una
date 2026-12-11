@@ -5,15 +5,18 @@ kind Quote
   cents: Int
   free: Bool
 
---- Half of an amount, rounded down. A body of one line, in the short form.
-pub half(cents: Int) -> Int = cents / 2
+--- The weekend price: half the price, rounded up to a whole cent. A body of one line, in the
+--- short form.
+pub weekend_price(cents: Int) -> Int = (cents + 1) / 2
 
 --- Whether an order of `goods` cents ships free. The result is a `Bool`.
 pub ships_free(goods: Int) -> Bool = goods >= 10_000
 
 --- The rate of a parcel of `grams` grams: 450 cents for the first kilogram, and 250 more for
---- each kilogram or part of one after it. A body of several lines, in the long form.
+--- each kilogram or part of one after it. A parcel weighs something. A body of several lines, in
+--- the long form.
 pub parcel_rate(grams: Int) -> Int
+  requires grams > 0
 =
   const kilos = (grams + 999) / 1_000
   const extra = kilos - 1
@@ -21,6 +24,7 @@ pub parcel_rate(grams: Int) -> Int
 
 --- The quote for an order. The result is a value of a kind of this module.
 pub quote(goods: Int, grams: Int) -> Quote
+  requires grams > 0
 =
   const free = ships_free(goods)
   const cents = if free then 0 else parcel_rate(grams)
@@ -37,8 +41,8 @@ pub print_quote(quote: Quote) -> Unit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  half(1_990)
-  @console.print("half of 1990: {half(1_990)}")
+  weekend_price(parcel_rate(2_300))
+  @console.print("weekend rate of 2300 g: {weekend_price(parcel_rate(2_300))}")
   @console.print("500 g: {parcel_rate(500)}, 2300 g: {parcel_rate(2_300)}")
   print_quote(quote(4_500, grams: 2_300))
   print_quote(quote(12_000, grams: 2_300))

@@ -19,8 +19,8 @@ capped(units: Int) -> Int
 --- A price with the shipping fee. The result enters `Cents`: a refinement obligation.
 with_fee(price: Cents) -> Cents = price + 495
 
---- A share of a bill. The guard proves the division obligation.
-share(total: Int, people: Int) -> Int = if people == 0 then total else total / people
+--- A share of a bill, or none when no one pays. The guard proves the division obligation.
+share(total: Int, people: Int) -> Option[Int] = if people < 1 then None else Some(total / people)
 
 --- How full a bin of at most 999 units is. Its parameter has a refined type.
 fill(units: Int in 0..999) -> Text = if units == 0 then "empty" else if units < 10 then "low" else "stocked"

@@ -30,7 +30,7 @@ staff_pays(rate: StaffDiscount) -> Percent
   100 - rate
 
 --- The next slot of the shelf, back to 0 after the last one.
-next_slot(slot: Slot) -> Slot = if slot < 11 then slot + 1 else 0
+next_slot(slot: Slot) -> Slot = (slot + 1) mod 12
 
 --- The product family of a SKU: its first four characters.
 family(sku: Sku) -> Text = sku.slice(start: 0, end: 4)

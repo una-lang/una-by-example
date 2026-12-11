@@ -2,7 +2,7 @@
 +++ b/src/restock.una
 @@ -4,9 +4,8 @@
  --- does.
- pub to_order(on_hand: Int, target: Int) -> Int = if on_hand >= target then 0 else target - on_hand
+ pub to_order(on_hand: Int, target: Int) -> Int = max(target - on_hand, b: 0)
  
 --- Prints one line of the restock list. It is private and has no `uses` line: the checker
 --- infers it from the body.

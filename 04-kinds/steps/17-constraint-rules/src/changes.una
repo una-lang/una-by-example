@@ -31,6 +31,6 @@ pub main() -> Unit
   @console.print("price changed: {changed(price)}, name changed: {changed(name)}")
   @console.print("larger price {larger(price)}, farther zone {larger(zone)}")
   const label = Change(before: "desk lamp", after: "Desk lamp")
-  @console.print("{changed(label)} {larger(label)}")
+  @console.print("changed: {changed(label)}, listed last: {larger(label)}")
   const moved = Change(before: Shelf(aisle: 4, level: 1), after: Shelf(aisle: 2, level: 3))
   @console.print("{larger(moved)}")

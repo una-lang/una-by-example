@@ -1,8 +1,8 @@
 --- a/src/checkout.una
 +++ b/src/checkout.una
 @@ -46,11 +46,11 @@
-     is National -> 795 + grams / 1000 * 100
-     is Abroad -> 2500 + grams / 1000 * 300
+     is National -> 795 + (grams + 999) / 1000 * 100
+     is Abroad -> 2500 + (grams + 999) / 1000 * 300
  
 ---- The price on a product page after the weekly coupon of 5.00. A price below 5.00 becomes 0.
 +--- The price on a product page after the weekly coupon of 5.00.

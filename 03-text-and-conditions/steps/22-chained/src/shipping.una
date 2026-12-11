@@ -16,14 +16,17 @@ pub fair_discount(percent: Int) -> Bool = 1 <= percent <= 90
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const home = ships_free(12_000, domestic: true)
-  const abroad = ships_free(12_000, domestic: false)
-  @console.print("12000 cents: free at home {home}, free abroad {abroad}")
-  const gift = needs_signature(30_000, gift: true)
-  const plain = needs_signature(30_000, gift: false)
-  @console.print("30000 cents: a signature as a gift {gift}, otherwise {plain}")
-  const pays = not ships_free(2_500, domestic: true)
-  @console.print("2500 cents pays for shipping: {pays}")
+  const large = 12_000
+  const home = ships_free(large, domestic: true)
+  const abroad = ships_free(large, domestic: false)
+  @console.print("{large} cents: free at home {home}, free abroad {abroad}")
+  const valuable = 30_000
+  const gift = needs_signature(valuable, gift: true)
+  const plain = needs_signature(valuable, gift: false)
+  @console.print("{valuable} cents: a signature as a gift {gift}, otherwise {plain}")
+  const small = 2_500
+  const pays = not ships_free(small, domestic: true)
+  @console.print("{small} cents pays for shipping: {pays}")
   const typed = " lamp-01"
   const word = "lamp"
   @console.print("{looks_like_sku(typed)} {looks_like_sku(word)}")

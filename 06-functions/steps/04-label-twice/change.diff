@@ -3,7 +3,7 @@
 @@ -14,7 +14,7 @@
    uses @console: Console[print]
  =
-   @console.print("one argument: {half(1_990)} and {half(cents: 1_990)}")
+   @console.print("one argument: {weekend_price(1_990)} and {weekend_price(cents: 1_990)}")
 -  @console.print("two arguments: {reduced(1_990, off_cents: 200)}")
 +  @console.print("two arguments: {reduced(1_990, cents: 200)}")
    @console.print("every argument labeled: {reduced(cents: 1_990, off_cents: 200)}")

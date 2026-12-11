@@ -1,6 +1,6 @@
 --- a/src/fees.una
 +++ b/src/fees.una
-@@ -17,7 +17,7 @@
+@@ -20,7 +20,7 @@
  =
    const kilos = (grams + 999) / 1_000
    const extra = kilos - 1

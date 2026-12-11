@@ -10,5 +10,5 @@
 -  if grams <= 2_000 then 790 else 1_290
 +pub base_rate(grams: Int) -> Int = if grams <= 2_000 then 790 else 1_290
  
- --- Half of an amount, rounded down. The amount must not be negative.
- pub half(cents: Int) -> Int
+ --- The weekend price: half the price, rounded up to a whole cent. The price must not be
+ --- negative.

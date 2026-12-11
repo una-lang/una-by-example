@@ -53,7 +53,7 @@ A **call** asks a function to do its work. You have written many since [chapter 
 
 - The **function** is the named piece of work, written once, with its header and body.
 - A **parameter** is a name in the header for a value the function needs, with its type: `cents: Int`.
-- An **argument** is the value a call passes for a parameter: in `half(1_990)`, the argument is `1990`.
+- An **argument** is the value a call passes for a parameter: in `weekend_price(1_990)`, the argument is `1990`.
 - A **label** is a parameter's name written before an argument, with a colon: `off_cents: 200`.
 - The **caller** is the code that writes the call. The call stands for the function's result in the caller's code.
 
@@ -69,7 +69,7 @@ The module `lines` has a function `reduced(cents: Int, off_cents: Int)`, which t
 --- a/src/lines.una
 +++ b/src/lines.una
 @@ -16,3 +16,3 @@
-   @console.print("one argument: {half(1_990)} and {half(cents: 1_990)}")
+   @console.print("one argument: {weekend_price(1_990)} and {weekend_price(cents: 1_990)}")
 -  @console.print("two arguments: {reduced(1_990, off_cents: 200)}")
 +  @console.print("two arguments: {reduced(1_990, 200)}")
    @console.print("every argument labeled: {reduced(cents: 1_990, off_cents: 200)}")
@@ -94,7 +94,7 @@ The first line says which argument needs a label: argument 2 of `reduced`. The m
 
 ### How to write a call
 
-The module `lines` has three functions, and its `main` calls them in every form a call can take:
+The module `lines` has three functions, and its `main` calls them in every form a call can take. `weekend_price` is the store's weekend offer, half the price rounded up to a whole cent:
 
 ```una include="steps/01-labels/src/lines.una" title="src/lines.una" verified="check, run"
 module lines
@@ -105,20 +105,20 @@ pub line_total(unit_cents: Int, units: Int) -> Int = unit_cents * units
 --- A price with `off_cents` taken off.
 pub reduced(cents: Int, off_cents: Int) -> Int = cents - off_cents
 
---- Half of an amount, rounded down.
-pub half(cents: Int) -> Int = cents / 2
+--- The weekend price of an amount: half of it, rounded up to a whole cent.
+pub weekend_price(cents: Int) -> Int = (cents + 1) / 2
 
 --- Prints one line for each form of a call.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  @console.print("one argument: {half(1_990)} and {half(cents: 1_990)}")
+  @console.print("one argument: {weekend_price(1_990)} and {weekend_price(cents: 1_990)}")
   @console.print("two arguments: {reduced(1_990, off_cents: 200)}")
   @console.print("every argument labeled: {reduced(cents: 1_990, off_cents: 200)}")
   @console.print("labels in any order: {reduced(off_cents: 200, cents: 1_990)}")
   const units = 3
   @console.print("punning: {line_total(4_500, units)}")
-  @console.print("a call inside a call: {half(line_total(1_990, units: 2))}")
+  @console.print("a call inside a call: {weekend_price(line_total(1_990, units: 2))}")
 ```
 
 `una run .` prints:
@@ -136,7 +136,7 @@ Each line of `main` shows one form. The sections below name them.
 
 #### One argument
 
-A call with one argument may leave the label out, since there is nothing to confuse the argument with: `half(1_990)`. Writing it is allowed too: `half(cents: 1_990)` is the same call.
+A call with one argument may leave the label out, since there is nothing to confuse the argument with: `weekend_price(1_990)`. Writing it is allowed too: `weekend_price(cents: 1_990)` is the same call.
 
 #### The first argument, then labels
 
@@ -156,7 +156,7 @@ When an argument is a name equal to its parameter's name, the name is its own la
 
 #### A call inside a call
 
-An argument can be any expression, such as a sum or another call. An **expression** is a piece of code that gives a value: `2`, `cents / 2` and `half(1_990)` are expressions. In `half(line_total(1_990, units: 2))`, the inner call gives 3980, and `half` receives 3980.
+An argument can be any expression, such as a sum or another call. An **expression** is a piece of code that gives a value: `2`, `(cents + 1) / 2` and `weekend_price(1_990)` are expressions. In `weekend_price(line_total(1_990, units: 2))`, the inner call gives 3980, and `weekend_price` receives 3980.
 
 ### Method calls on your own kinds
 
@@ -232,7 +232,7 @@ Method syntax changes how a call is written, not what it does: the checker treat
 To **evaluate** an expression is to work out its value. A call evaluates its arguments first, then runs the function's body. Una evaluates them in a fixed order, so that the same program always does the same thing:
 
 - **Left to right.** The arguments are evaluated in the order you wrote them.
-- **Inner calls first.** An argument that is a call is evaluated before the call that receives it: in `half(line_total(1_990, units: 2))`, `line_total` runs before `half`.
+- **Inner calls first.** An argument that is a call is evaluated before the call that receives it: in `weekend_price(line_total(1_990, units: 2))`, `line_total` runs before `weekend_price`.
 - **A record's fields in their declared order.** `Parcel(sku: "LAMP-01", grams: 1_200)` evaluates `sku`, then `grams`, the order the kind declares. Canonical form writes the fields in that order, so the order you read is the order that runs. Write them in another order, and `una check .` reports the line as U7001, with the canonical line in its `Help`:
 
 ```text include="steps/07-field-order/expected/rendered.txt#L1-L8"
@@ -317,7 +317,7 @@ Before a program runs, `una check .` matches each argument of each call with one
 - **Too many or too few arguments**, U2001. A call must give every parameter exactly one argument:
 
 ```text include="steps/05-extra-argument/expected/rendered.txt#L1"
-[U2001] Error: `half` takes 1 argument, but 2 are given
+[U2001] Error: `weekend_price` takes 1 argument, but 2 are given
 ```
 
 #### A parameter holds the argument's value
@@ -349,7 +349,7 @@ Follow the calls. `marked_down(10_000, weeks: 3)` has weeks left, so it calls `m
 
 | You want to… | Write |
 | --- | --- |
-| Call a function of one argument | `half(1_990)`: the label is optional |
+| Call a function of one argument | `weekend_price(1_990)`: the label is optional |
 | Pass several values | the first without a label, the others labeled: `reduced(1_990, off_cents: 200)` |
 | Make the first value clear too | a label on it as well: `reduced(cents: 1_990, off_cents: 200)` |
 | Pass a name that matches the parameter | the name alone, from the second argument on: `line_total(4_500, units)` |
@@ -372,9 +372,7 @@ kind Shelf
   on_hand: Int
 
 --- How many units to order so that the shelf holds `target` units again.
-pub to_order(shelf: Shelf,
-  target: Int
-) -> Int = if shelf.on_hand >= target then 0 else target - shelf.on_hand
+pub to_order(shelf: Shelf, target: Int) -> Int = max(target - shelf.on_hand, b: 0)
 
 --- Prints what to order for one shelf, for three targets.
 pub main() -> Unit
@@ -396,7 +394,7 @@ What does `una run .` print?
 9
 ```
 
-The shelf holds 6 units. `lamps.to_order(target: 4)` is `to_order(lamps, target: 4)`: the shelf already holds 4 or more, so 0. `to_order(lamps, target)` puns `target`, which holds 10: 10 - 6 is 4. `lamps.to_order(target: target + 5)` evaluates its argument first, 15, and 15 - 6 is 9.
+The shelf holds 6 units. `lamps.to_order(target: 4)` is `to_order(lamps, target: 4)`: 4 - 6 is -2, and `max` with 0 orders none, since the shelf already holds 4 or more. `to_order(lamps, target)` puns `target`, which holds 10: 10 - 6 is 4. `lamps.to_order(target: target + 5)` evaluates its argument first, 15, and 15 - 6 is 9.
 :::
 
 `reduced` is declared `reduced(cents: Int, off_cents: Int)`. Which of these calls check: `reduced(off_cents: 5, cents: 300)`, `reduced(300, 5)`, `reduced(300, off: 5)`?
@@ -409,19 +407,19 @@ Only the first. Its arguments are both labeled, so their order does not matter. 
 
 ### What a result is
 
-A function's **result** is the one value it gives back to its caller. Its type, the **result type** or **return type**, is written in the header after `->`: `half(cents: Int) -> Int` gives back an `Int`. Think of a quote from a mover: you send the rooms and the distance, and you get back one number, the price. The quote form says in advance that you will get a price, not a list of boxes.
+A function's **result** is the one value it gives back to its caller. Its type, the **result type** or **return type**, is written in the header after `->`: `weekend_price(cents: Int) -> Int` gives back an `Int`. Think of a quote from a mover: you send the rooms and the distance, and you get back one number, the price. The quote form says in advance that you will get a price, not a list of boxes.
 
 In Una, the result is the value of the body. A body of one line gives its value; a body of several lines gives the value of its last line. There is no separate step that says "give this back".
 
 ### Why the header states the result type
 
-Every caller depends on the result type. `@console.print(...)` needs a `Text`, `half(...)` needs an `Int`, and `if ships_free(...)` needs a `Bool`. If the type of the result could change with the body, a small change inside one function would break callers in places you never looked. So Una holds every body to its header: the body must give a value of the result type, and the checker says so at the line where it does not. Here `ships_free` is meant to give back a `Bool`, and its body gives back texts:
+Every caller depends on the result type. `@console.print(...)` needs a `Text`, `weekend_price(...)` needs an `Int`, and `if ships_free(...)` needs a `Bool`. If the type of the result could change with the body, a small change inside one function would break callers in places you never looked. So Una holds every body to its header: the body must give a value of the result type, and the checker says so at the line where it does not. Here `ships_free` is meant to give back a `Bool`, and its body gives back texts:
 
 ```text include="steps/13-wrong-type/expected/rendered.txt#L1-L6"
 [U2001] Error: `ships_free` returns `Bool`, found `Text`
-    ╭─[ src/fees.una:12:62 ]
+    ╭─[ src/fees.una:13:62 ]
     │
- 12 │ pub ships_free(goods: Int) -> Bool = if goods >= 10_000 then "yes" else "no"
+ 13 │ pub ships_free(goods: Int) -> Bool = if goods >= 10_000 then "yes" else "no"
     │                                                              ──┬──
     │                                                                ╰──── `ships_free` returns `Bool`, found `Text`
 ```
@@ -440,15 +438,18 @@ kind Quote
   cents: Int
   free: Bool
 
---- Half of an amount, rounded down. A body of one line, in the short form.
-pub half(cents: Int) -> Int = cents / 2
+--- The weekend price: half the price, rounded up to a whole cent. A body of one line, in the
+--- short form.
+pub weekend_price(cents: Int) -> Int = (cents + 1) / 2
 
 --- Whether an order of `goods` cents ships free. The result is a `Bool`.
 pub ships_free(goods: Int) -> Bool = goods >= 10_000
 
 --- The rate of a parcel of `grams` grams: 450 cents for the first kilogram, and 250 more for
---- each kilogram or part of one after it. A body of several lines, in the long form.
+--- each kilogram or part of one after it. A parcel weighs something. A body of several lines, in
+--- the long form.
 pub parcel_rate(grams: Int) -> Int
+  requires grams > 0
 =
   const kilos = (grams + 999) / 1_000
   const extra = kilos - 1
@@ -456,6 +457,7 @@ pub parcel_rate(grams: Int) -> Int
 
 --- The quote for an order. The result is a value of a kind of this module.
 pub quote(goods: Int, grams: Int) -> Quote
+  requires grams > 0
 =
   const free = ships_free(goods)
   const cents = if free then 0 else parcel_rate(grams)
@@ -472,7 +474,7 @@ pub print_quote(quote: Quote) -> Unit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  @console.print("half of 1990: {half(1_990)}")
+  @console.print("weekend rate of 2300 g: {weekend_price(parcel_rate(2_300))}")
   @console.print("500 g: {parcel_rate(500)}, 2300 g: {parcel_rate(2_300)}")
   print_quote(quote(4_500, grams: 2_300))
   print_quote(quote(12_000, grams: 2_300))
@@ -481,7 +483,7 @@ pub main() -> Unit
 `una run .` prints:
 
 ```text include="steps/12-results/expected/output.txt"
-half of 1990: 995
+weekend rate of 2300 g: 475
 500 g: 450, 2300 g: 950
 charge: 950 cents
 ships free: false
@@ -489,18 +491,22 @@ charge: 0 cents
 ships free: true
 ```
 
+The first line is the weekend price of a 2300 g parcel: half of its rate of 950, 475.
+
 #### The short form: one line
 
-`half` and `ships_free` have a body of one line, written after `=` on the header's line. This is the **short form**, as in [section 1.4](/learn/hello/#s1-4). The expression after `=` is the result: `cents / 2` is an `Int`, and `goods >= 10_000` is a `Bool`. A long header and body stay one line too, as long as they fit in 100 characters. A wider line is wrapped by canonical form after a comma inside parentheses or brackets, such as the comma between two parameters or two arguments, as `marked_down` above is: the rest of the line moves down, indented two spaces, and the closing `)` starts the last line. A line with no such comma stays whole, however wide.
+`weekend_price` and `ships_free` have a body of one line, written after `=` on the header's line. This is the **short form**, as in [section 1.4](/learn/hello/#s1-4). The expression after `=` is the result: `(cents + 1) / 2` is an `Int`, and `goods >= 10_000` is a `Bool`. A long header and body stay one line too, as long as they fit in 100 characters. A wider line is wrapped by canonical form after a comma inside parentheses or brackets, such as the comma between two parameters or two arguments, as `marked_down` above is: the rest of the line moves down, indented two spaces, and the closing `)` starts the last line. A line with no such comma stays whole, however wide.
 
 #### The long form: a block, whose last line is the result
 
-`parcel_rate` needs two names on the way to its result, so it is written in the **long form**: the header, `=` alone on its line, then the body, indented two spaces. A body of several lines is a **block**. Its lines run in order, from the top, and the value of its last line is the value of the block, and so the function's result:
+`parcel_rate` has a clause and needs two names on the way to its result, so it is written in the **long form**: the header, `=` alone on its line, then the body, indented two spaces. A body of several lines is a **block**. Its lines run in order, from the top, and the value of its last line is the value of the block, and so the function's result:
 
 ```una include="steps/12-results/src/fees.una#parcel_rate" title="src/fees.una"
 --- The rate of a parcel of `grams` grams: 450 cents for the first kilogram, and 250 more for
---- each kilogram or part of one after it. A body of several lines, in the long form.
+--- each kilogram or part of one after it. A parcel weighs something. A body of several lines, in
+--- the long form.
 pub parcel_rate(grams: Int) -> Int
+  requires grams > 0
 =
   const kilos = (grams + 999) / 1_000
   const extra = kilos - 1
@@ -511,7 +517,7 @@ The first two lines are **statements**: lines that do something, here naming a v
 
 #### Clauses between the header and `=`
 
-A header may have **clauses**: lines under its first line that say more about the function, such as `requires` and `ensures` from [chapter 5](/learn/contracts/#s5-1), and `uses` from [chapter 1](/learn/hello/#s1-5). They come in a fixed order, `requires`, then `ensures`, then `uses`, then the clauses of later chapters, each indented two spaces, before `=`. A function with any clause takes the long form, even when its body is one line. A header with its clauses in another order does not check (U0102).
+A header may have **clauses**: lines under its first line that say more about the function, such as `requires` and `ensures` from [chapter 5](/learn/contracts/#s5-1), and `uses` from [chapter 1](/learn/hello/#s1-5). They come in a fixed order, `requires`, then `ensures`, then `uses`, then the clauses of later chapters, each indented two spaces, before `=`. A function with any clause takes the long form, even when its body is one line. A header with its clauses in another order does not check (U0102). `parcel_rate` and `quote` have one clause each, `requires grams > 0`: a parcel weighs something, and for 0 g the formula would give `kilos` 0 and `extra` -1, a fee taken off the base rate.
 
 #### A result of a kind of your own
 
@@ -529,9 +535,9 @@ A block's value is its last line, so the last line cannot be a `const` or a `var
 
 ```text include="steps/14-const-last/expected/rendered.txt#L1-L6"
 [U0101] Error: a block cannot end with a `const` or `var`; its last line is its value
-    ╭─[ src/fees.una:20:3 ]
+    ╭─[ src/fees.una:23:3 ]
     │
- 20 │   const rate = 450 + extra * 250
+ 23 │   const rate = 450 + extra * 250
     │   ──┬──
     │     ╰──── a block cannot end with a `const` or `var`; its last line is its value
 ```
@@ -544,40 +550,40 @@ Many languages end a function with `return` and a value. Una has no `return`: th
 
 ```text include="steps/15-return/expected/rendered.txt#L1-L6"
 [U0103] Error: `return` is not a keyword in Una; the last expression is the result
-    ╭─[ src/fees.una:20:3 ]
+    ╭─[ src/fees.una:23:3 ]
     │
- 20 │   return 450 + extra * 250
+ 23 │   return 450 + extra * 250
     │   ───┬──
     │      ╰──── `return` is not a keyword in Una; the last expression is the result
 ```
 
 #### A value nobody uses
 
-A statement must not give a value that is then thrown away. A call of `half` on a line of its own, whose result nobody names, is a mistake the checker catches:
+A statement must not give a value that is then thrown away. A call of `weekend_price` on a line of its own, whose result nobody names, is a mistake the checker catches:
 
 ```diff include="steps/12-results..steps/16-unused:src/fees.una" context="1"
 --- a/src/fees.una
 +++ b/src/fees.una
-@@ -39,2 +39,3 @@
+@@ -43,2 +43,3 @@
  =
-+  half(1_990)
-   @console.print("half of 1990: {half(1_990)}")
++  weekend_price(parcel_rate(2_300))
+   @console.print("weekend rate of 2300 g: {weekend_price(parcel_rate(2_300))}")
 ```
 
 ```text include="steps/16-unused/expected/rendered.txt#L1-L6"
 [U2011] Error: this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `const`
-    ╭─[ src/fees.una:40:3 ]
+    ╭─[ src/fees.una:44:3 ]
     │
- 40 │   half(1_990)
-    │   ─────┬─────
-    │        ╰─────── this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `const`
+ 44 │   weekend_price(parcel_rate(2_300))
+    │   ────────────────┬────────────────
+    │                   ╰────────────────── this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `const`
 ```
 
 The message says what to do: bind the value with `const`, or remove the line. Only a statement of type `Unit`, such as a `print` or a call of `print_quote`, may stand alone, since it has no value to lose. A call whose result is dropped is almost always a slip: the work was done, and its answer went nowhere.
 
 #### A caller knows the result only from the header
 
-When the verifier ([chapter 5](/learn/contracts/#s5-4)) proves something about a caller, it knows a call's result only from the callee's header: its type, and what its `ensures` clauses promise. It never reads the body. In the module `rates`, `half` requires an amount that is not negative, and `main` passes it the result of `base_rate`:
+When the verifier ([chapter 5](/learn/contracts/#s5-4)) proves something about a caller, it knows a call's result only from the callee's header: its type, and what its `ensures` clauses promise. It never reads the body. In the module `rates`, `weekend_price` requires a price that is not negative, and `main` passes it the result of `base_rate`:
 
 ```una include="steps/18-promise/src/rates.una" title="src/rates.una" verified="check, run"
 module rates
@@ -588,24 +594,25 @@ pub base_rate(grams: Int) -> Int
 =
   if grams <= 2_000 then 790 else 1_290
 
---- Half of an amount, rounded down. The amount must not be negative.
-pub half(cents: Int) -> Int
+--- The weekend price: half the price, rounded up to a whole cent. The price must not be
+--- negative.
+pub weekend_price(cents: Int) -> Int
   requires cents >= 0
 =
-  cents / 2
+  (cents + 1) / 2
 
 --- Prints the weekend rate of a light parcel: half the rate.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  @console.print("weekend rate: {half(base_rate(300))}")
+  @console.print("weekend rate: {weekend_price(base_rate(300))}")
 ```
 
 ```text include="steps/18-promise/expected/output.txt"
 weekend rate: 395
 ```
 
-`base_rate` promises `result >= 790`, so the verifier proves that its result is not negative, and the call of `half` checks. Now take the promise away, and keep the same body, on one line, since the function now has no clause:
+`base_rate` promises `result >= 790`, so the verifier proves that its result is not negative, and the call of `weekend_price` checks. Now take the promise away, and keep the same body, on one line, since the function now has no clause:
 
 ```diff include="steps/18-promise..steps/19-no-promise:src/rates.una" context="1"
 --- a/src/rates.una
@@ -622,18 +629,18 @@ weekend rate: 395
 
 ```text include="steps/19-no-promise/expected/rendered.txt#L1-L10"
 [U5001] Error: precondition `base_rate(300) >= 0` of this call is refuted
-    ╭─[ src/rates.una:16:34 ]
+    ╭─[ src/rates.una:17:34 ]
     │
-  8 │   requires cents >= 0
+  9 │   requires cents >= 0
     │            ─────┬────
     │                 ╰────── requires clause
     │
- 16 │   @console.print("weekend rate: {half(base_rate(300))}")
-    │                                  ──────────┬─────────
-    │                                            ╰─────────── precondition `base_rate(300) >= 0` of this call is refuted
+ 17 │   @console.print("weekend rate: {weekend_price(base_rate(300))}")
+    │                                  ──────────────┬──────────────
+    │                                                ╰──────────────── precondition `base_rate(300) >= 0` of this call is refuted
 ```
 
-The body still gives back 790 for 300 grams, and still never gives back a negative number. But the header now says only `-> Int`, and an `Int` may be negative, so the verifier cannot prove `base_rate(300) >= 0`, the precondition of `half` with the call in place. This is the rule that keeps a large program checkable: each function is proved once, against its own header, and its callers rely on that header alone. A change inside a body cannot break a proof elsewhere, as long as the header holds. When callers need a fact about a result, the function's header promises it with `ensures`.
+The body still gives back 790 for 300 grams, and still never gives back a negative number. But the header now says only `-> Int`, and an `Int` may be negative, so the verifier cannot prove `base_rate(300) >= 0`, the precondition of `weekend_price` with the call in place. This is the rule that keeps a large program checkable: each function is proved once, against its own header, and its callers rely on that header alone. A change inside a body cannot break a proof elsewhere, as long as the header holds. When callers need a fact about a result, the function's header promises it with `ensures`.
 
 ### Short or long, and when to promise more
 
@@ -642,7 +649,7 @@ The body still gives back 790 for 300 grams, and still never gives back a negati
 
 | The function… | Write |
 | --- | --- |
-| Has no clauses, and its result is one expression | the short form: `half(cents: Int) -> Int = cents / 2` |
+| Has no clauses, and its result is one expression | the short form: `weekend_price(cents: Int) -> Int = (cents + 1) / 2` |
 | Needs a few named steps to reach its result | the long form, with a block whose last line is the result |
 | Gives back several values that belong together | a record kind as its result, such as `Quote` |
 | Is called for what it does, not for a value | the result type `Unit` |
@@ -672,9 +679,9 @@ No:
 
 ```text include="steps/17-unit-last/expected/rendered.txt#L1-L6"
 [U2001] Error: `print_quote` returns `Unit`, found `Int`
-    ╭─[ src/fees.una:35:3 ]
+    ╭─[ src/fees.una:39:3 ]
     │
- 35 │   quote.cents
+ 39 │   quote.cents
     │   ─────┬─────
     │        ╰─────── `print_quote` returns `Unit`, found `Int`
 ```
@@ -719,7 +726,7 @@ module restock
 
 --- How many units to order so that the shelf holds `target` again, and none when it already
 --- does.
-pub to_order(on_hand: Int, target: Int) -> Int = if on_hand >= target then 0 else target - on_hand
+pub to_order(on_hand: Int, target: Int) -> Int = max(target - on_hand, b: 0)
 
 -- Prints one line of the restock list. It is private and has no `uses` line: the checker
 -- infers it from the body.
@@ -733,7 +740,7 @@ pub main() -> Unit
   show("RUG-07", units: to_order(12, target: 10))
 ```
 
-1. **`to_order`.** A public function with no `uses` line: it is **pure**, as [section 1.5](/learn/hello/#s1-5) says, so it may only compute. It never orders fewer than none.
+1. **`to_order`.** A public function with no `uses` line: it is **pure**, as [section 1.5](/learn/hello/#s1-5) says, so it may only compute. `max(target - on_hand, b: 0)` never orders fewer than none.
 2. **`show(sku: Text, units: Int) -> Unit = @console.print(…)`.** A private function that prints, with no `uses` line in its header, written in the short form.
 3. **`main` calls `show`.** `main` declares the console, so `show`, called from it, can be given the console too.
 :::
@@ -875,7 +882,7 @@ module restock
 
 -- How many units to order so that the shelf holds `target` again, and none when it already
 -- does.
-to_order(on_hand: Int, target: Int) -> Int = if on_hand >= target then 0 else target - on_hand
+to_order(on_hand: Int, target: Int) -> Int = max(target - on_hand, b: 0)
 
 -- Prints the heading of the list.
 heading() -> Unit = @console.print("Restock list")

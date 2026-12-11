@@ -8,9 +8,9 @@
     │ Note: run `una explain U1001` for an explanation
 ────╯
 [U1001] Error: cannot find name `NoCarrier` in this module, its imports or the prelude
-    ╭─[ src/carriers.una:23:20 ]
+    ╭─[ src/carriers.una:24:20 ]
     │
- 23 │   @console.print("{NoCarrier}")
+ 24 │   @console.print("{NoCarrier}")
     │                    ────┬────
     │                        ╰────── cannot find name `NoCarrier` in this module, its imports or the prelude
     │

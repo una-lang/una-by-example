@@ -12,18 +12,18 @@
     │ Note: run `una explain U1002` for an explanation
 ────╯
 [U2009] Error: variant `AtLocker` needs its fields: `locker`
-    ╭─[ src/carriers.una:27:19 ]
+    ╭─[ src/carriers.una:28:19 ]
     │
- 27 │   const pending = AtLocker
+ 28 │   const pending = AtLocker
     │                   ────┬───
     │                       ╰───── variant `AtLocker` needs its fields: `locker`
     │
     │ Note: run `una explain U2009` for an explanation
 ────╯
 [U2001] Error: `<` orders `Int`, `Text` and variants without fields, not `Delivery`
-    ╭─[ src/carriers.una:28:17 ]
+    ╭─[ src/carriers.una:29:17 ]
     │
- 28 │   const first = locker < store
+ 29 │   const first = locker < store
     │                 ───────┬──────
     │                        ╰──────── `<` orders `Int`, `Text` and variants without fields, not `Delivery`
     │

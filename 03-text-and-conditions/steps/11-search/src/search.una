@@ -5,13 +5,13 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const sku = "COFFEE-05"
-  const food = sku.starts_with(prefix: "COFFEE-")
-  const small = sku.ends_with(suffix: "-05")
+  const in_family = sku.starts_with(prefix: "COFFEE-")
+  const fifth = sku.ends_with(suffix: "-05")
   const dash = sku.contains_text(part: "-")
-  @console.print("starts with COFFEE-: {food}, ends with -05: {small}, has a dash: {dash}")
+  @console.print("starts with COFFEE-: {in_family}, ends with -05: {fifth}, has a dash: {dash}")
   const lower = sku.starts_with(prefix: "coffee-")
   @console.print("starts with coffee-: {lower}")
-  const count = "0042"
+  const quantity = "0042"
   const typed = "42 "
   const empty = ""
-  @console.print("only digits: {count.is_digits}, {typed.is_digits}, {empty.is_digits}")
+  @console.print("only digits: {quantity.is_digits}, {typed.is_digits}, {empty.is_digits}")
