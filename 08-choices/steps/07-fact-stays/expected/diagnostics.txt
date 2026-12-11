@@ -1,2 +1,2 @@
-error U5001 at src/guards.una:23:3: division obligation `units != 0` is refuted
-  counterexample: count = 1, units = 0
+error U5001 at src/guards.una:29:3: division obligation `days_open != 0` is refuted
+  counterexample: days_open = 0, weeks = 1

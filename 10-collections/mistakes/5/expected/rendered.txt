@@ -1,9 +1,9 @@
 [U2020] Error: `set` updates the map, so the call is written `edit units.set(...)`
-    ╭─[ src/report.una:89:5 ]
-    │
- 89 │     units.set(key: line.sku, value: before + line.quantity)
-    │     ──┬──
-    │       ╰──── `set` updates the map, so the call is written `edit units.set(...)`
-    │
-    │ Note: run `una explain U2020` for an explanation
-────╯
+     ╭─[ src/report.una:100:5 ]
+     │
+ 100 │     units.set(key: line.sku, value: before + line.quantity)
+     │     ──┬──
+     │       ╰──── `set` updates the map, so the call is written `edit units.set(...)`
+     │
+     │ Note: run `una explain U2020` for an explanation
+─────╯

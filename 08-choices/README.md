@@ -137,10 +137,10 @@ quantity(units: Int) -> Int
 ```
 
 ```text include="steps/01-if-forms/expected/output.txt#L10"
-12, 0
+Ok(12), Err(TooMany(140))
 ```
 
-12 passes both checks, so `quantity(12)` gives 12. 140 is above 99, so the second `if` fails with `TooMany`, and `main` recovers with 0. Written this way, each rule is one line, and the value stays at the left margin, not inside nested `else` blocks. [Section 8.3](#s8-3) shows what the verifier knows after such a check.
+12 passes both checks, so `quantity(12)` gives 12. 140 is above 99, so the second `if` fails with `TooMany`. `main` keeps each outcome with `attempt` ([section 7.4](/learn/failure/#s7-4)), so the failure prints as `Err(TooMany(140))`, not as a quantity. Written this way, each rule is one line, and the value stays at the left margin, not inside nested `else` blocks. [Section 8.3](#s8-3) shows what the verifier knows after such a check.
 
 ### How the form behaves
 
@@ -759,18 +759,23 @@ A **guard** is a condition you write so that a branch has the fact a step needs.
 ```diff include="steps/04-guard-forms..steps/05-no-guard:src/guards.una" title="src/guards.una" context="0"
 --- a/src/guards.una
 +++ b/src/guards.una
-@@ -8 +8 @@
--per_unit(pack_cents: Int, units: Int) -> Int = if units > 0 then pack_cents / units else 0
-+per_unit(pack_cents: Int, units: Int) -> Int = pack_cents / units
+@@ -8,6 +8 @@
+-per_unit(pack_cents: Int, units: Int) -> Option[Int]
+-=
+-  if units > 0
+-    Some(pack_cents / units)
+-  else
+-    None
++per_unit(pack_cents: Int, units: Int) -> Option[Int] = Some(pack_cents / units)
 ```
 
 ```text include="steps/05-no-guard/expected/rendered.txt#L1-L6,L8,L12"
 [U5001] Error: division obligation `units != 0` is refuted
-   ╭─[ src/guards.una:8:48 ]
+   ╭─[ src/guards.una:8:61 ]
    │
- 8 │ per_unit(pack_cents: Int, units: Int) -> Int = pack_cents / units
-   │                                                ─────────┬────────
-   │                                                         ╰────────── division obligation `units != 0` is refuted
+ 8 │ per_unit(pack_cents: Int, units: Int) -> Option[Int] = Some(pack_cents / units)
+   │                                                             ─────────┬────────
+   │                                                                      ╰────────── division obligation `units != 0` is refuted
    │ Help: repair 1: guard the division with `if units != 0`
    │ Note 2: counterexample: units = 0
 ```
@@ -779,7 +784,7 @@ The verifier knows nothing about `units`, so it finds a value that breaks the di
 
 ### How to write a guard
 
-The step of this section prices one unit of a pack in four ways, each with its own guard, and its `main` prints each price for a pack of 4 units, then for an empty pack:
+The step of this section prices one unit of a pack in three ways, each with its own guard, and adds a weekly sales figure whose guard picks the divisor. Its `main` prints each price for a pack of 4 units, then for an empty pack, and the weekly sales of two stores:
 
 ```una include="steps/04-guard-forms/src/guards.una" title="src/guards.una" verified="check, run"
 module guards
@@ -787,9 +792,14 @@ module guards
 --- Why a pack has no price per unit.
 kind PackError = | NoUnits
 
---- The price of one unit of a pack, or 0 for an empty pack. The division is in the branch
---- where `units > 0` holds.
-per_unit(pack_cents: Int, units: Int) -> Int = if units > 0 then pack_cents / units else 0
+--- The price of one unit of a pack, or `None` for an empty pack, which has no such price. The
+--- division is in the branch where `units > 0` holds.
+per_unit(pack_cents: Int, units: Int) -> Option[Int]
+=
+  if units > 0
+    Some(pack_cents / units)
+  else
+    None
 
 --- The same price, failing for an empty pack. The branch that fails never reaches the
 --- division, so after the `if`, `units == 0` is false.
@@ -800,55 +810,56 @@ per_unit_or_fail(pack_cents: Int, units: Int) -> Int
     fail NoUnits
   pack_cents / units
 
---- The same price, dividing by a count that a guard keeps from being 0.
-per_unit_counted(pack_cents: Int, units: Int) -> Int
+--- The units sold per week. A store open less than a week has not finished its first week, so it
+--- counts as one: the guard picks a number of weeks that is never 0.
+weekly_sales(sold: Int, days_open: Int) -> Int
 =
-  const count = if units > 0 then units else 1
-  pack_cents / count
+  const weeks = if days_open >= 7 then days_open / 7 else 1
+  sold / weeks
 
---- The same price for a pack of 1 to 12 units. Inside the range arm, `units` is never 0.
-per_unit_boxed(pack_cents: Int, units: Int) -> Int
+--- The same price for a pack the store sells, of 1 to 12 units. Inside the range arm, `units` is
+--- never 0; any other count is not a pack the store sells.
+per_unit_boxed(pack_cents: Int, units: Int) -> Option[Int]
 =
   when units
-    in 1..12 -> pack_cents / units
-    else -> 0
+    in 1..12 -> Some(pack_cents / units)
+    else -> None
 
---- Prints each guarded price for a pack of 4 units, then for an empty pack.
+--- Prints each guarded price for a pack of 4 units, then for an empty pack, and the weekly sales
+--- of a store open 4 weeks, then of one open 3 days.
 pub main() -> Unit
   uses @console: Console[print]
 =
   @console.print("{per_unit(1_000, units: 4)}, {per_unit(1_000, units: 0)}")
-  const full = per_unit_or_fail(1_000, units: 4)
-    if error use -1
-  const empty = per_unit_or_fail(1_000, units: 0)
-    if error use -1
+  const full = attempt per_unit_or_fail(1_000, units: 4)
+  const empty = attempt per_unit_or_fail(1_000, units: 0)
   @console.print("{full}, {empty}")
-  @console.print("{per_unit_counted(1_000, units: 4)}, {per_unit_counted(1_000, units: 0)}")
+  @console.print("{weekly_sales(120, days_open: 28)}, {weekly_sales(12, days_open: 3)}")
   @console.print("{per_unit_boxed(1_000, units: 4)}, {per_unit_boxed(1_000, units: 0)}")
 ```
 
 ```text include="steps/04-guard-forms/expected/output.txt"
-250, 0
-250, -1
-250, 1000
-250, 0
+Some(250), None
+Ok(250), Err(NoUnits)
+30, 12
+Some(250), None
 ```
 
-#### A guard with a fallback value
+#### A guard that gives `None`
 
-`per_unit` divides only in the `then` branch, where `units > 0` holds, and gives 0 in the `else` branch. This is the guard of section 3.4: the condition is the fact the division needs, or a stronger one.
+`per_unit` divides only in the `then` branch, where `units > 0` holds, and gives `None` in the `else` branch: an empty pack has no price per unit, and the result type says so ([section 7.1](/learn/failure/#s7-1)). A 0 there would read as a free item. This is the guard of section 3.4: the condition is the fact the division needs, or a stronger one.
 
 #### A guard that fails
 
-`per_unit_or_fail` has an `if` without `else` whose branch fails, as in [section 8.1](#s8-1). The branch that fails never reaches the lines after the `if`. So on the line after it, the verifier knows that `units == 0` was `false`, and the division is proven, outside any branch. The empty pack fails with `NoUnits`, and `main` recovers with -1.
+`per_unit_or_fail` has an `if` without `else` whose branch fails, as in [section 8.1](#s8-1). The branch that fails never reaches the lines after the `if`. So on the line after it, the verifier knows that `units == 0` was `false`, and the division is proven, outside any branch. The empty pack fails with `NoUnits`, and `main` keeps each outcome with `attempt` ([section 7.4](/learn/failure/#s7-4)), so it prints `Ok(250)` and `Err(NoUnits)`.
 
 #### A guard that picks a safe value
 
-`per_unit_counted` uses the guard to choose the divisor: `const count = if units > 0 then units else 1`. The verifier knows the value of each branch under its condition, so it knows that `count` is `units` when `units > 0` and 1 otherwise, and never 0. The empty pack is priced as a pack of one, 1000.
+`weekly_sales` uses the guard to choose the divisor: `const weeks = if days_open >= 7 then days_open / 7 else 1`. A store open less than a week has not finished its first week, so its sales count as one week's. The verifier knows the value of each branch under its condition, so it knows that `weeks` is at least 1 when `days_open >= 7`, is 1 otherwise, and is never 0. A store that sold 12 units in 3 days sold 12 in its first week.
 
 #### A range arm
 
-`per_unit_boxed` divides inside an arm `in 1..12`. The arm gives the fact `units` is between 1 and 12, which rules out 0 as well as any condition would.
+`per_unit_boxed` divides inside an arm `in 1..12`, the pack sizes the store sells. The arm gives the fact `units` is between 1 and 12, which rules out 0 as well as any condition would, and the `else` arm gives `None` for any other count.
 
 ### Proving a product with a guard
 
@@ -907,30 +918,30 @@ The `then` branch never runs, since the quantity is at least 1. The verifier doe
 
 #### The fact holds only on its path
 
-A fact holds inside its branch, and after an `if` only when the other branch can never get there, as with `fail`. Once both branches of an `if` have joined, the condition is no longer known. Keep the guarded `count` of `per_unit_counted`, but divide by `units`:
+A fact holds inside its branch, and after an `if` only when the other branch can never get there, as with `fail`. Once both branches of an `if` have joined, the condition is no longer known. Keep the guarded `weeks` of `weekly_sales`, but divide by `days_open`:
 
 ```diff include="steps/04-guard-forms..steps/07-fact-stays:src/guards.una" title="src/guards.una" context="1"
 --- a/src/guards.una
 +++ b/src/guards.una
-@@ -22,3 +22,3 @@
-   const count = if units > 0 then units else 1
--  pack_cents / count
-+  pack_cents / units
+@@ -28,3 +28,3 @@
+   const weeks = if days_open >= 7 then days_open / 7 else 1
+-  sold / weeks
++  sold / days_open
  
 ```
 
 ```text include="steps/07-fact-stays/expected/rendered.txt#L1-L6,L8,L12"
-[U5001] Error: division obligation `units != 0` is refuted
-    ╭─[ src/guards.una:23:3 ]
+[U5001] Error: division obligation `days_open != 0` is refuted
+    ╭─[ src/guards.una:29:3 ]
     │
- 23 │   pack_cents / units
-    │   ─────────┬────────
-    │            ╰────────── division obligation `units != 0` is refuted
-    │ Help: repair 1: guard the division with `if units != 0`
-    │ Note 2: counterexample: count = 1, units = 0
+ 29 │   sold / days_open
+    │   ────────┬───────
+    │           ╰───────── division obligation `days_open != 0` is refuted
+    │ Help: repair 1: guard the division with `if days_open != 0`
+    │ Note 2: counterexample: days_open = 0, weeks = 1
 ```
 
-The counterexample, `count = 1, units = 0`, is a run that took the `else` branch: `count` is 1, and `units` is still 0. The guard protected `count`, not `units`. This is what makes guards safe to edit: a division moved out of the branch that guards it fails its proof at once.
+The counterexample, `days_open = 0, weeks = 1`, is a run that took the `else` branch: `weeks` is 1, and `days_open` is still 0. The guard protected `weeks`, not `days_open`. This is what makes guards safe to edit: a division moved out of the branch that guards it fails its proof at once.
 
 #### A weak condition proves nothing
 
@@ -939,20 +950,20 @@ The condition must rule out every bad value. Weaken the guard of `per_unit` to `
 ```diff include="steps/04-guard-forms..steps/06-weak-guard:src/guards.una" title="src/guards.una" context="0"
 --- a/src/guards.una
 +++ b/src/guards.una
-@@ -8 +8 @@
--per_unit(pack_cents: Int, units: Int) -> Int = if units > 0 then pack_cents / units else 0
-+per_unit(pack_cents: Int, units: Int) -> Int = if units >= 0 then pack_cents / units else 0
+@@ -10 +10 @@
+-  if units > 0
++  if units >= 0
 ```
 
 ```text include="steps/06-weak-guard/expected/rendered.txt#L1-L6,L8,L12"
 [U5001] Error: division obligation `units != 0` is refuted
-   ╭─[ src/guards.una:8:67 ]
-   │
- 8 │ per_unit(pack_cents: Int, units: Int) -> Int = if units >= 0 then pack_cents / units else 0
-   │                                                                   ─────────┬────────
-   │                                                                            ╰────────── division obligation `units != 0` is refuted
-   │ Help: repair 1: guard the division with `if units != 0`
-   │ Note 2: counterexample: units = 0
+    ╭─[ src/guards.una:11:10 ]
+    │
+ 11 │     Some(pack_cents / units)
+    │          ─────────┬────────
+    │                   ╰────────── division obligation `units != 0` is refuted
+    │ Help: repair 1: guard the division with `if units != 0`
+    │ Note 2: counterexample: units = 0
 ```
 
 The counterexample, `units = 0`, passes the new condition and still divides by zero. The `Help` line proposes a guard, `if units != 0`, which is exactly what a correct condition must imply.
@@ -976,7 +987,7 @@ All three state a rule about a value. Choose by who can keep the rule:
 | --- | --- |
 | Is a mistake of the caller, which can always avoid it, such as 0 months of installments | `requires`: every caller proves it ([section 5.1](/learn/contracts/#s5-1)) |
 | Can come from a person or another system | A guard in the function that receives it, or a failure ([section 7.6](/learn/failure/#s7-6)) |
-| Is a normal case with a sensible answer, such as an empty pack | A guard with a fallback value |
+| Is a normal case with no answer, such as an empty pack | A guard that gives `None` |
 | Is impossible by the type already | Nothing: a refined kind ([section 5.3](/learn/contracts/#s5-3)) carries the fact |
 | Holds of every value of a kind, everywhere | A refined kind, instead of the same guard in many functions |
 | Is ruled out by the factors, but the solver cannot see it, as for a product | A guard that the program never takes, as in `line_total` |
@@ -990,9 +1001,14 @@ A precondition moves the work to the callers: each one must show the condition. 
 Here is `per_unit` with another guard:
 
 ```una include="steps/08-guard-below/src/guards.una#per_unit" title="src/guards.una"
---- The price of one unit of a pack, or 0 for an empty pack. The division is in the branch
---- where `units > 0` holds.
-per_unit(pack_cents: Int, units: Int) -> Int = if units < 0 then 0 else pack_cents / units
+--- The price of one unit of a pack, or `None` for an empty pack, which has no such price. The
+--- division is in the branch where `units > 0` holds.
+per_unit(pack_cents: Int, units: Int) -> Option[Int]
+=
+  if units < 0
+    None
+  else
+    Some(pack_cents / units)
 ```
 
 Does it check? If not, what is the counterexample?
@@ -1001,11 +1017,11 @@ Does it check? If not, what is the counterexample?
 No:
 
 ```text include="steps/08-guard-below/expected/diagnostics.txt"
-error U5001 at src/guards.una:8:73: division obligation `units != 0` is refuted
+error U5001 at src/guards.una:13:10: division obligation `units != 0` is refuted
   counterexample: units = 0
 ```
 
-The guard rules out negative units, which is not the fact the division needs. `units = 0` is not below 0, so it takes the `else` branch, which divides by it. The guard must rule out 0: `if units <= 0 then 0 else pack_cents / units` checks.
+The guard rules out negative units, which is not the fact the division needs. `units = 0` is not below 0, so it takes the `else` branch, which divides by it. The guard must rule out 0: with `if units <= 0` and the same two branches, it checks.
 :::
 
 ## 8.4 Kinds that contain themselves

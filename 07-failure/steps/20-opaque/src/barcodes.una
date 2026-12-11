@@ -1,8 +1,26 @@
 module barcodes
 
---- A barcode as the store prints it: 13 digits. Only a run can tell, so the verifier sees only
---- the predicate's name.
-predicate opaque is_barcode(t: Text) -> Bool = t.len == 13 and is_digits(t)
+--- The digits of `number` weighted from its last digit: the last counts once, the one before it
+--- three times, and so on, alternating. A barcode's last digit is chosen to make this sum a
+--- multiple of 10, so a single misread digit always shows.
+weighted_sum(number: Int, weight: Int) -> Int
+=
+  if number <= 0
+    0
+  else
+    const next = if weight == 1 then 3 else 1
+    number mod 10 * weight + weighted_sum(number / 10, weight: next)
+
+--- Whether the digits of `t` add up, weighted, to a multiple of 10.
+check_digit_fits(t: Text) -> Bool
+=
+  when t.to_int()
+    is Some(number) -> weighted_sum(number, weight: 1) mod 10 == 0
+    is None -> false
+
+--- A barcode as the store prints it: 13 digits, the last one a check digit. Only a run can tell,
+--- so the verifier sees only the predicate's name.
+predicate opaque is_barcode(t: Text) -> Bool = t.len == 13 and is_digits(t) and check_digit_fits(t)
 
 --- A text that passed the barcode check.
 kind Barcode = Text where is_barcode(it)
@@ -27,9 +45,10 @@ describe(raw: Text) -> Text
     is Ok(code) -> price_tag(code, cents: 1990)
     is Err -> "not a barcode: {raw}"
 
---- Shows two scans.
+--- Shows three scans: a good one, one with a misread digit, and one that is not a barcode.
 pub main() -> Unit
   uses @console: Console[print]
 =
   @console.print(describe("4006381333931"))
+  @console.print(describe("4006381833931"))
   @console.print(describe("12-34"))

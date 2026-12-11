@@ -8,7 +8,7 @@ test report "on a tie, the first SKU in order is the best seller" ... ok
 test report "a day without sales has no best seller" ... ok
 test report "amounts keep two digits of cents" ... ok
 test report "each SKU of a category appears once" ... FAILED
-  src/report.una:189: expect result == ["LAMP-01", "SHADE-05"]
+  src/report.una:200: expect result == ["LAMP-01", "SHADE-05"]
   it is false, with `result` = `[]`
 test report "a category that sold nothing has no SKUs" ... ok
 

@@ -1,11 +1,11 @@
 --- a/src/guards.una
 +++ b/src/guards.una
-@@ -20,7 +20,7 @@
- per_unit_counted(pack_cents: Int, units: Int) -> Int
+@@ -26,7 +26,7 @@
+ weekly_sales(sold: Int, days_open: Int) -> Int
  =
-   const count = if units > 0 then units else 1
--  pack_cents / count
-+  pack_cents / units
+   const weeks = if days_open >= 7 then days_open / 7 else 1
+-  sold / weeks
++  sold / days_open
  
- --- The same price for a pack of 1 to 12 units. Inside the range arm, `units` is never 0.
- per_unit_boxed(pack_cents: Int, units: Int) -> Int
+ --- The same price for a pack the store sells, of 1 to 12 units. Inside the range arm, `units` is
+ --- never 0; any other count is not a pack the store sells.

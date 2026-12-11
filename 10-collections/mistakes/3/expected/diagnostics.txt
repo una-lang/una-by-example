@@ -1,1 +1,1 @@
-error U2007 at src/report.una:101:3: `when` does not match variant `None` of `Option`
+error U2007 at src/report.una:112:3: `when` does not match variant `None` of `Option`

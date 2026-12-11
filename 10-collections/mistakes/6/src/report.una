@@ -29,13 +29,25 @@ int_field(fields: Map[Text, Json], name: Text) -> Option[Int]
     is Number(value) -> Some(value)
     else -> None
 
+--- The fields of the JSON object in `text`, or `None` when the text is not JSON, or is JSON
+--- but not an object. A broken line is never read as JSON `null`.
+fields_of(text: Text) -> Option[Map[Text, Json]]
+=
+  const parsed = text.parse_json()
+  when parsed
+    is Err -> None
+    is Ok(json) ->
+      when json
+        is Object(fields) -> Some(fields)
+        else -> None
+
 --- An order line from one line of the export, or `None` when the line cannot be read.
 --- A line without a category counts under "other".
 pub read_line(text: Text) -> Option[Line]
 =
-  const json = text.parse_json()
-  when json
-    is Object(fields) ->
+  const object = fields_of(text)
+  when object
+    is Some(fields) ->
       const category = text_field(fields, name: "category").or_else(default: "other")
       const sku = text_field(fields, name: "sku")
       const quantity = int_field(fields, name: "quantity")
@@ -51,7 +63,7 @@ pub read_line(text: Text) -> Option[Line]
                 is Some(price) -> Some(Line(sku: code, category: category, quantity: units,
                     cents: price
                   ))
-    else -> None
+    is None -> None
 
 --- The lines that could be read, in the order of the export.
 pub read_all(export: List[Text]) -> List[Line]
@@ -91,7 +103,7 @@ pub units_by_sku(lines: List[Line]) -> Map[Text, Int]
 --- The SKU that sold the most units, the first in SKU order on a tie; `None` for no sales.
 pub best_seller(units: Map[Text, Int]) -> Option[Entry[Text, Int]]
 =
-  const most = units.values().fold(initial: 0, step: fn(top, n) -> max(top, b: n))
+  const most = units.values().fold(initial: 0, step: fn(best, sold) -> max(best, b: sold))
   units.entries().first_where(keep: fn(entry) -> entry.value == most)
 
 --- The report's line about the best seller.

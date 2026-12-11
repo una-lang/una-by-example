@@ -60,10 +60,8 @@ pub main() -> Unit
   packing_notes(24, fragile: true)
   stock_note("LAMP-01", on_hand: 12)
   stock_note("RUG-07", on_hand: 0)
-  const typed = quantity(12)
-    if error use 0
-  const too_many = quantity(140)
-    if error use 0
+  const typed = attempt quantity(12)
+  const too_many = attempt quantity(140)
   @console.print("{typed}, {too_many}")
   @console.print("carton of 3")
   carton_labels(3)
