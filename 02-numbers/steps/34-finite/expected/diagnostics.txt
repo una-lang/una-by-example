@@ -1,0 +1,2 @@
+error U5001 at src/floats.una:7:45: refinement `result.is_finite()` is refuted
+  counterexample: result = "inf", weight = "2.1345912e38"

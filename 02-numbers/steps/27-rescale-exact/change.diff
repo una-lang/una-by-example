@@ -1,0 +1,13 @@
+--- a/src/invoice.una
++++ b/src/invoice.una
+@@ -4,9 +4,7 @@
+ pub line(price: Decimal[2], quantity: Int) -> Decimal[2] = price * quantity.to_decimal()
+ 
+ --- The sales tax on a net amount: the exact product, rounded once to the cent, half away from zero.
+-pub tax(net: Decimal[2], rate: Decimal[4]) -> Decimal[2] = (net * rate).rescale(scale: 2,
+-  rounding: HalfAwayFromZero
+-)
++pub tax(net: Decimal[2], rate: Decimal[4]) -> Decimal[2] = (net * rate).rescale_exact(scale: 2)
+ 
+ --- One of `parts` equal payments of `total`, rounded down to the cent.
+ pub installment(total: Decimal[2], parts: Int) -> Decimal[2]
