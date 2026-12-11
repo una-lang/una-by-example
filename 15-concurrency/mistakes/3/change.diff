@@ -1,6 +1,6 @@
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -38,7 +38,7 @@
+@@ -42,7 +42,7 @@
    uses @east: Warehouse[on_hand]
    fails StockError
  =

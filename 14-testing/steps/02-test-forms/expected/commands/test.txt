@@ -1,6 +1,6 @@
 $ una test .
 test shelf "three lamps cost 59.70" ... ok
-test shelf "a price is never below the price of one unit" ... ok
+test shelf "three lamps cost at least one lamp" ... ok
 test shelf "a lamp with units left is in stock" ... ok
 test shelf "a mug with no units left is not" ... ok
 test shelf "only the mug has run out" ... ok

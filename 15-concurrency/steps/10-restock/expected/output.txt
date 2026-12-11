@@ -1,1 +1,1 @@
-["order RUG-07", "LAMP-01 ok", "order DESK-02"]
+["RUG-07 not stocked", "LAMP-01 ok", "order DESK-02"]

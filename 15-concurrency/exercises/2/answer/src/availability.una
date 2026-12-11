@@ -5,10 +5,14 @@ module availability
 --- Why a warehouse gave no count.
 pub kind StockError = | Offline(site: Text)
 
+--- How many units of a SKU an order line asks for: at least one, so a line can never ask for
+--- none, or for a negative number that would always ship.
+pub kind Quantity = Int where it >= 1
+
 --- One line of an order: a SKU and how many units the customer wants.
 pub kind OrderLine
   sku: Text
-  quantity: Int
+  quantity: Quantity
 
 --- What each warehouse holds of one line's SKU.
 pub kind Availability

@@ -10,7 +10,7 @@ test availability "an order ships whole only when every line can ship" ... ok
 test availability "an empty order ships whole" ... ok
 test availability "the reason names the warehouse" ... ok
 test availability "each line's shortfall comes in the order of the lines" ... FAILED
-  src/availability.una:202: expect result == [0, 3]
+  src/availability.una:206: expect result == [0, 3]
   it is false, with `result` = `[]`
 
 11 tests: 10 passed, 1 failed

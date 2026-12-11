@@ -1,6 +1,6 @@
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -102,7 +102,7 @@
+@@ -106,7 +106,7 @@
    @console.print("Order {order}")
    when outcome
      is Ok(found) ->

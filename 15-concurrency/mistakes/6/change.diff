@@ -1,6 +1,6 @@
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -39,7 +39,7 @@
+@@ -43,7 +43,7 @@
    fails StockError
  =
    together

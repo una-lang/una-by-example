@@ -33,7 +33,7 @@ test "three lamps cost 59.70"
   do price_of(Product(sku: "LAMP-01", cents: 1990, units: 4), quantity: 3)
   expect result == 5970
 
-test "a price is never below the price of one unit"
+test "three lamps cost at least one lamp"
   do price_of(Product(sku: "LAMP-01", cents: 1990, units: 4), quantity: 3)
   expect result >= 1990
   expect result != 0

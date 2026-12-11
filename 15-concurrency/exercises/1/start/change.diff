@@ -1,6 +1,6 @@
 --- a/src/availability.una
 +++ b/src/availability.una
-@@ -63,6 +63,16 @@
+@@ -67,6 +67,16 @@
  
  --- Whether the three warehouses together hold enough units for the line.
  pub can_ship(found: Availability) -> Bool = held(found) >= found.wanted
@@ -17,7 +17,7 @@
  
  --- Whether every line of the order can ship.
  pub ships_whole(found: List[Availability]) -> Bool = found.filter(keep: fn(line) -> not can_ship(line)).is_empty
-@@ -183,3 +193,10 @@
+@@ -187,3 +197,10 @@
  test "the reason names the warehouse"
    do reason(Offline("east"))
    expect result == "the east warehouse did not answer; check again later"

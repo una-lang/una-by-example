@@ -1,7 +1,7 @@
 [U0101] Error: `together` with branches is a statement; write `together for` to build a list
-    ╭─[ src/availability.una:41:18 ]
+    ╭─[ src/availability.una:45:18 ]
     │
- 41 │   const counts = together
+ 45 │   const counts = together
     │                  ────┬───
     │                      ╰───── `together` with branches is a statement; write `together for` to build a list
     │
