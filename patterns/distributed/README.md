@@ -21,3 +21,4 @@ The problems of programs that talk to other programs over a network: calls that 
 - [Hedged requests](/patterns/distributed/hedged-requests/): a second request after a percentile delay, the first answer taken, and a budget on hedges.
 - [Heartbeat](/patterns/distributed/heartbeat/): a standby the host calls every 500 ms, a count of silent ticks with proven rules, and a takeover that is never undone.
 - [Write-ahead log](/patterns/distributed/write-ahead-log/): each change durable in a log before it is applied, a commit that makes it count, and a replay a precondition holds to the committed and the not yet applied.
+- [Anti-entropy with a Merkle tree](/patterns/distributed/merkle-anti-entropy/): two replicas compare trees of hashes from the root down, and exchange only the buckets that differ.

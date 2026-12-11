@@ -1,0 +1,352 @@
+module catalogue
+
+import std.collections (BitSet, empty_bit_set)
+
+--- The number of buckets a replica splits its catalogue into, a power of two: the leaves of
+--- the tree.
+pub const leaves: Int = 16
+
+--- The number of nodes of the tree: the leaves and the `leaves - 1` nodes above them.
+pub const size: Int = 2 * leaves - 1
+
+--- The offset basis of 64-bit FNV-1a: the hash of no bytes.
+pub const basis: U64 = 14695981039346656037
+
+--- The 64-bit FNV prime.
+pub const prime: U64 = 1099511628211
+
+--- A hash: 64 bits.
+pub kind Digest = U64
+
+--- The place of a node in the tree. The root is 0, and the children of node `i` are `2i + 1`
+--- and `2i + 2`.
+pub kind NodeIndex = Int where it >= 0 and it < size
+
+--- The number of a bucket. Bucket `b` is the leaf at node `leaves - 1 + b`.
+pub kind Bucket = Int where it >= 0 and it < leaves
+
+--- The hashes of a replica's tree, in heap order, every node present.
+pub kind Tree = List[Digest] where it.len == size
+
+--- A set of buckets, one bit each.
+pub kind Wanted = BitSet where it.size == leaves
+
+--- The number of nodes on one level of the tree: 1 at the root, doubling down to `leaves`.
+pub kind Width = Int where it >= 1
+
+--- A price in cents, below 1,000,000,000, so that it fits in 64 bits.
+pub kind Cents = Int where it >= 0 and it < 1000000000
+
+--- A product of the catalogue, and its price in cents.
+pub kind Product
+  sku: Text
+  cents: Cents
+
+--- One step of FNV-1a: fold `next` into the hash, then multiply by the prime, modulo 2^64.
+pub absorb(hash: Digest, next: Digest) -> Digest = hash.bit_xor(mask: next).wrapping_mul(by: prime)
+
+--- The finalizer of SplitMix64. Its shifts and multiplications make each bit of the input
+--- change about half the bits of the result, so that small changes do not cancel in a sum.
+pub mixed(value: Digest) -> Digest
+=
+  const first = value.bit_xor(mask: value.shift_right(by: 30)).wrapping_mul(by: 13787848793156543929)
+  const second = first.bit_xor(mask: first.shift_right(by: 27)).wrapping_mul(by: 10723151780598845931)
+  second.bit_xor(mask: second.shift_right(by: 31))
+
+--- The FNV-1a hash of a text, over its bytes.
+pub text_hash(text: Text) -> Digest
+=
+  var hash: Digest = basis
+  for byte in text.bytes()
+    hash = absorb(hash, next: byte.to_u64())
+  hash
+
+--- The bucket of a SKU, from its mixed hash. Both replicas compute it from the SKU alone, so they
+--- agree on it.
+pub bucket_of(sku: Text) -> Bucket = mixed(text_hash(sku)).to_int() mod leaves
+
+--- The hash of one product: its SKU, then its price, then mixed.
+pub product_hash(product: Product) -> Digest
+=
+  const named = text_hash(product.sku)
+  mixed(absorb(named, next: product.cents.to_u64()))
+
+--- The hash of an inner node: the left child folded in and mixed, then the right one.
+pub joined(left: Digest, right: Digest) -> Digest
+=
+  const half = mixed(absorb(basis, next: left))
+  mixed(absorb(half, next: right))
+
+--- A tree that is still being built: never more nodes than a whole tree.
+pub kind Partial = List[Digest] where it.len <= size
+
+--- A tree whose every node holds the hash 0.
+blank() -> Tree
+=
+  var tree: Partial = []
+  for until tree.len == size decreases size - tree.len
+    tree = tree.append(item: 0)
+  tree
+
+--- The hash at node `node` of the tree.
+pub part(tree: Tree, node: NodeIndex) -> Digest
+=
+  when tree.at(index: node)
+    is Some(found) -> found
+    is None -> outside(node)
+
+--- A read outside the tree. `requires false` makes every call an obligation that must be
+--- unreachable, so the verifier proves that no read of `part` lands outside the list.
+outside(node: Int) -> Digest
+  requires false
+=
+  0
+
+--- The tree of a catalogue. A leaf is the sum, modulo 2^64, of the hashes of its bucket's
+--- products, so the order of the products does not matter. The inner nodes are filled from the last one up to
+--- the root, each from its two children. O(n + leaves) for n products.
+pub tree_of(products: List[Product]) -> Tree
+=
+  var tree: Tree = blank()
+  for product in products
+    const node: NodeIndex = leaves - 1 + bucket_of(product.sku)
+    const sum = part(tree, node: node).wrapping_add(by: product_hash(product))
+    edit tree.set(index: node, item: sum)
+  for place in 1..<leaves
+    const node: NodeIndex = leaves - 1 - place
+    const left = part(tree, node: 2 * node + 1)
+    const right = part(tree, node: 2 * node + 2)
+    const both: Digest = joined(left, right: right)
+    edit tree.set(index: node, item: both)
+  tree
+
+--- The other replica, reached over the network: the hash at one node of its tree, and the
+--- products of one bucket.
+pub capability Peer
+  op hash_at(node: NodeIndex) -> Digest
+  op bucket(index: Bucket) -> List[Product]
+
+--- What a descent found: the buckets whose hashes differ, and how many node hashes it compared.
+pub kind Descent
+  wanted: Wanted
+  compared: Nat
+
+--- Go below `node`, whose two hashes differ: its children join the next level.
+expand(edit next: List[NodeIndex], node: NodeIndex, mine: Digest, theirs: Digest) -> Unit
+  requires mine != theirs and node < leaves - 1
+  ensures next.len == old(next).len + 2
+=
+  const left: NodeIndex = 2 * node + 1
+  const right: NodeIndex = 2 * node + 2
+  next = next.append(item: left)
+  next = next.append(item: right)
+
+--- Want the bucket of leaf `node`, whose two hashes differ.
+mark(edit wanted: Wanted, node: NodeIndex, mine: Digest, theirs: Digest) -> Unit
+  requires mine != theirs and node >= leaves - 1
+=
+  edit wanted.add(item: node - (leaves - 1))
+
+--- Compare `tree` with the peer's from the root down, one level at a time, and go below a node
+--- only where the two hashes differ. For d buckets that differ: at most 1 + 2d log2(leaves)
+--- comparisons.
+pub differing(tree: Tree) -> Descent
+  ensures result.wanted.len <= leaves
+  uses @peer: Peer[hash_at]
+=
+  var wanted: Wanted = empty_bit_set(size: leaves)
+  var compared: Nat = 0
+  var frontier: List[NodeIndex] = [0]
+  var width: Width = 1
+  for until width > leaves decreases leaves - width
+    var next: List[NodeIndex] = []
+    for node in frontier
+      const mine = part(tree, node: node)
+      const theirs = @peer.hash_at(node)
+      compared = compared + 1
+      if mine != theirs
+        if node < leaves
+          expand(edit next, node: node, mine: mine, theirs: theirs)
+        else
+          mark(edit wanted, node: node, mine: mine, theirs: theirs)
+    frontier = next
+    width = width * 2
+  Descent(wanted: wanted, compared: compared)
+
+--- The local catalogue with each wanted bucket replaced by the peer's copy of it.
+pub repaired(local: List[Product], wanted: Wanted) -> List[Product]
+  uses @peer: Peer[bucket]
+=
+  var kept = local.filter(keep: fn(product: Product) -> not wanted.has(item: bucket_of(product.sku)))
+  for index in 0..<leaves
+    if wanted.has(item: index)
+      const fetched = @peer.bucket(index)
+      for product in fetched
+        kept = kept.append(item: product)
+  kept
+
+--- The products of `products` in bucket `index`.
+pub in_bucket(products: List[Product],
+  index: Bucket
+) -> List[Product] = products.filter(keep: fn(product: Product) -> bucket_of(product.sku) == index)
+
+--- A stand-in for the peer, written in Una: its catalogue and its tree, held in memory.
+pub handler replica(products: List[Product], tree: Tree) for Peer
+  op hash_at(node) = part(tree, node: node)
+  op bucket(index) = in_bucket(products, index: index)
+
+--- The same stand-in, which also prints each bucket it sends.
+pub handler logged(products: List[Product], tree: Tree) for Peer
+  uses @console: Console[print]
+  op hash_at(node) = part(tree, node: node)
+  op bucket(index) =
+    const sent = in_bucket(products, index: index)
+    for product in sent
+      @console.print("bucket {index} sends {product.sku} at {product.cents} cents")
+    sent
+
+--- The head office's catalogue.
+pub office() -> List[Product] = [Product(sku: "TEA-01", cents: 450),
+  Product(sku: "TEA-02", cents: 520), Product(sku: "TEA-03", cents: 610),
+  Product(sku: "TEA-04", cents: 385), Product(sku: "TEA-05", cents: 720),
+  Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899),
+  Product(sku: "COF-02", cents: 1150), Product(sku: "COF-03", cents: 765),
+  Product(sku: "COF-04", cents: 1290), Product(sku: "COF-05", cents: 940),
+  Product(sku: "COF-06", cents: 1045), Product(sku: "RIC-01", cents: 315),
+  Product(sku: "RIC-02", cents: 289), Product(sku: "RIC-03", cents: 410),
+  Product(sku: "RIC-04", cents: 365), Product(sku: "RIC-05", cents: 530),
+  Product(sku: "RIC-06", cents: 275), Product(sku: "OIL-01", cents: 1199),
+  Product(sku: "OIL-02", cents: 845), Product(sku: "OIL-03", cents: 990),
+  Product(sku: "OIL-04", cents: 1375), Product(sku: "OIL-05", cents: 760),
+  Product(sku: "OIL-06", cents: 1420), Product(sku: "PAS-01", cents: 189),
+  Product(sku: "PAS-02", cents: 215), Product(sku: "PAS-03", cents: 249),
+  Product(sku: "PAS-04", cents: 199), Product(sku: "PAS-05", cents: 305),
+  Product(sku: "PAS-06", cents: 229), Product(sku: "SUG-01", cents: 149),
+  Product(sku: "SUG-02", cents: 175), Product(sku: "SUG-03", cents: 230),
+  Product(sku: "SUG-04", cents: 199), Product(sku: "SUG-05", cents: 265),
+  Product(sku: "RIC-07", cents: 345)
+]
+
+--- The store's copy, as it was when it came back online.
+pub store() -> List[Product] = [Product(sku: "TEA-01", cents: 450),
+  Product(sku: "TEA-02", cents: 520), Product(sku: "TEA-03", cents: 610),
+  Product(sku: "TEA-04", cents: 385), Product(sku: "TEA-05", cents: 720),
+  Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899),
+  Product(sku: "COF-02", cents: 1090), Product(sku: "COF-03", cents: 765),
+  Product(sku: "COF-04", cents: 1290), Product(sku: "COF-05", cents: 940),
+  Product(sku: "COF-06", cents: 1045), Product(sku: "RIC-01", cents: 315),
+  Product(sku: "RIC-02", cents: 289), Product(sku: "RIC-03", cents: 410),
+  Product(sku: "RIC-04", cents: 365), Product(sku: "RIC-05", cents: 530),
+  Product(sku: "RIC-06", cents: 275), Product(sku: "OIL-01", cents: 1199),
+  Product(sku: "OIL-02", cents: 845), Product(sku: "OIL-03", cents: 990),
+  Product(sku: "OIL-04", cents: 1290), Product(sku: "OIL-05", cents: 760),
+  Product(sku: "OIL-06", cents: 1420), Product(sku: "PAS-01", cents: 189),
+  Product(sku: "PAS-02", cents: 215), Product(sku: "PAS-03", cents: 249),
+  Product(sku: "PAS-04", cents: 199), Product(sku: "PAS-05", cents: 289),
+  Product(sku: "PAS-06", cents: 229), Product(sku: "SUG-01", cents: 149),
+  Product(sku: "SUG-02", cents: 175), Product(sku: "SUG-03", cents: 230),
+  Product(sku: "SUG-04", cents: 199), Product(sku: "SUG-05", cents: 265),
+  Product(sku: "SUG-06", cents: 310)
+]
+
+--- The store, back online, finds where its catalogue differs from the office's and repairs it.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const theirs = tree_of(office())
+  const mine = tree_of(store())
+  @console.print("office root {part(theirs, node: 0)}, store root {part(mine, node: 0)}")
+  const found = differing(mine) with @peer = replica(office(), tree: theirs)
+  @console.print("compared {found.compared} of {size} node hashes")
+  const fixed = repaired(store(), wanted: found.wanted) with @peer = logged(office(), tree: theirs)
+  @console.print("pulled {found.wanted.len} of {leaves} buckets")
+  @console.print("store root after the repair {part(tree_of(fixed), node: 0)}")
+
+--- The local catalogue after a whole exchange with `remote`: the descent, then the repair.
+synced(local: List[Product], remote: List[Product]) -> List[Product]
+=
+  const theirs = tree_of(remote)
+  const found = differing(tree_of(local)) with @peer = replica(remote, tree: theirs)
+  const fixed = repaired(local, wanted: found.wanted) with @peer = replica(remote, tree: theirs)
+  fixed
+
+test "replicas that agree compare only their roots"
+  given @peer = replica(office(), tree: tree_of(office()))
+  do differing(tree_of(office()))
+  expect result.compared == 1
+  expect result.wanted.len == 0
+
+test "one changed price costs the root and two hashes on each level below it"
+  given @peer = replica([Product(sku: "COF-02", cents: 1150)],
+    tree: tree_of([Product(sku: "COF-02", cents: 1150)])
+  )
+  do differing(tree_of([Product(sku: "COF-02", cents: 1090)]))
+  expect result.compared == 9
+  expect result.wanted.len == 1
+  expect result.wanted.has(item: 4)
+
+test "the store's five changes fall in four buckets"
+  given @peer = replica(office(), tree: tree_of(office()))
+  do differing(tree_of(store()))
+  expect result.compared == 21
+  expect result.wanted.len == 4
+  expect result.wanted.has(item: 3) and result.wanted.has(item: 4)
+  expect result.wanted.has(item: 6) and result.wanted.has(item: 10)
+
+test "after the repair the store's root is the office's"
+  do synced(store(), remote: office())
+  expect part(tree_of(result), node: 0) == part(tree_of(office()), node: 0)
+  expect result.len == office().len
+
+test "a product the office dropped leaves the store with its bucket"
+  do synced([Product(sku: "SUG-06", cents: 310), Product(sku: "COF-05", cents: 940)],
+    remote: [Product(sku: "COF-05", cents: 940)]
+  )
+  expect result == [Product(sku: "COF-05", cents: 940)]
+
+test "an empty store pulls every bucket that holds a product"
+  given @peer = replica(office(), tree: tree_of(office()))
+  do differing(tree_of([]))
+  expect result.wanted.len == 15
+
+test "the order of the products does not change the tree"
+  do tree_of([Product(sku: "TEA-01", cents: 450), Product(sku: "TEA-02", cents: 520)])
+  expect result == tree_of([Product(sku: "TEA-02", cents: 520), Product(sku: "TEA-01", cents: 450)])
+
+test "two prices swapped inside one bucket are found and repaired"
+  do synced([Product(sku: "TEA-06", cents: 940), Product(sku: "COF-05", cents: 495)],
+    remote: [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-05", cents: 940)]
+  )
+  expect result == [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-05", cents: 940)]
+
+test "a rise and an equal cut inside one bucket are found and repaired"
+  do synced([Product(sku: "TEA-06", cents: 545), Product(sku: "COF-05", cents: 890)],
+    remote: [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-05", cents: 940)]
+  )
+  expect result == [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-05", cents: 940)]
+
+test "changes in two sibling buckets do not cancel at their parent"
+  given @peer = replica([Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)],
+    tree: tree_of([Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)])
+  )
+  do differing(tree_of([Product(sku: "TEA-06", cents: 496), Product(sku: "COF-01", cents: 868)]))
+  expect result.wanted.has(item: 0) and result.wanted.has(item: 1)
+
+test "after changes in two sibling buckets the store holds the office's prices"
+  do synced([Product(sku: "TEA-06", cents: 496), Product(sku: "COF-01", cents: 868)],
+    remote: [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)]
+  )
+  expect result == [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)]
+
+test "one cent up and one cent down in one bucket are found"
+  do synced([Product(sku: "COF-02", cents: 1151), Product(sku: "OIL-02", cents: 844)],
+    remote: [Product(sku: "COF-02", cents: 1150), Product(sku: "OIL-02", cents: 845)]
+  )
+  expect result == [Product(sku: "COF-02", cents: 1150), Product(sku: "OIL-02", cents: 845)]
+
+test "the parent hash is neither additive nor xor-linear in its children"
+  do joined(1, right: 0).wrapping_add(by: joined(0, right: 1))
+  expect result != joined(1, right: 1).wrapping_add(by: joined(0, right: 0))
+  expect joined(1, right: 0).bit_xor(mask: joined(0, right: 1)) != joined(1,
+    right: 1
+  ).bit_xor(mask: joined(0, right: 0))

@@ -1,0 +1,14 @@
+office root 13016155048629437269, store root 3435772147128529952
+compared 21 of 31 node hashes
+bucket 3 sends OIL-04 at 1375 cents
+bucket 4 sends TEA-01 at 450 cents
+bucket 4 sends COF-02 at 1150 cents
+bucket 4 sends OIL-02 at 845 cents
+bucket 6 sends PAS-01 at 189 cents
+bucket 6 sends RIC-07 at 345 cents
+bucket 10 sends OIL-01 at 1199 cents
+bucket 10 sends OIL-03 at 990 cents
+bucket 10 sends PAS-05 at 305 cents
+bucket 10 sends SUG-03 at 230 cents
+pulled 4 of 16 buckets
+store root after the repair 13016155048629437269
