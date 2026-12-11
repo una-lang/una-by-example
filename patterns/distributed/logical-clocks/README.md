@@ -51,20 +51,22 @@ pub receive(local: Time, remote: Time) -> Time
   max(local, b: remote) + 1
 ```
 
-A vector clock has one count per replica, a kind with one field each, and the replicas are a choice ([Choices](/learn/choices/)). Two `reflect` predicates define the order the clocks keep: `seen(x, by: y)` holds when `y` has seen every event that `x` has seen, and an event happened before another when the second has seen all of the first and not the reverse. A merge takes the larger count of each entry, and its contracts say it has seen all that both sides had:
+A vector clock has one count per replica, a kind with one field each, and the replicas are a choice ([Choices](/learn/choices/)). Two `reflect` predicates define the order the clocks keep: `seen(stamp, by: other)` holds when `other` has seen every event that `stamp` has seen, and an event happened before another when the second has seen all of the first and not the reverse. A merge takes the larger count of each entry, and its contracts say it has seen all that both sides had:
 
 ```una include="program/src/clocks.una#seen..merge"
---- Whether every event that `x` has seen, `by` has seen too.
-pub predicate reflect seen(x: Vector,
+--- Whether every event that `stamp` has seen, `by` has seen too.
+pub predicate reflect seen(stamp: Vector,
   by: Vector
-) -> Bool = x.north <= by.north and x.south <= by.south and x.east <= by.east
+) -> Bool = stamp.north <= by.north and stamp.south <= by.south and stamp.east <= by.east
 
---- Whether the event stamped `a` happened before the event stamped `b`.
-pub predicate reflect precedes(a: Vector, b: Vector) -> Bool = seen(a, by: b) and not seen(b, by: a)
+--- Whether the event stamped `earlier` happened before the event stamped `later`.
+pub predicate reflect precedes(earlier: Vector, later: Vector) -> Bool = seen(earlier,
+  by: later
+) and not seen(later, by: earlier)
 
 --- The vector clock of the next event at `at`: its own entry counts one more.
 pub step(clock: Vector, at: Replica) -> Vector
-  ensures precedes(clock, b: result)
+  ensures precedes(clock, later: result)
 =
   when at
     is North -> Vector(north: clock.north + 1, south: clock.south, east: clock.east)
@@ -87,14 +89,14 @@ pub merge(local: Vector, remote: Vector) -> Vector
 --- How two events stand in the happened-before order.
 pub kind Order = Before | After | Same | Concurrent
 
---- How the event stamped `x` stands to the event stamped `y`.
-pub compare(x: Vector, y: Vector) -> Order
-  ensures (result is Before) == precedes(x, b: y)
-  ensures (result is After) == precedes(y, b: x)
-  ensures (result is Concurrent) == (not seen(y, by: x) and not seen(x, by: y))
+--- How the event stamped `first` stands to the event stamped `second`.
+pub compare(first: Vector, second: Vector) -> Order
+  ensures (result is Before) == precedes(first, later: second)
+  ensures (result is After) == precedes(second, later: first)
+  ensures (result is Concurrent) == (not seen(second, by: first) and not seen(first, by: second))
 =
-  const forward = seen(x, by: y)
-  const backward = seen(y, by: x)
+  const forward = seen(first, by: second)
+  const backward = seen(second, by: first)
   if forward and backward
     Same
   else if forward
@@ -137,17 +139,19 @@ pub kind Vector
   south: Time
   east: Time
 
---- Whether every event that `x` has seen, `by` has seen too.
-pub predicate reflect seen(x: Vector,
+--- Whether every event that `stamp` has seen, `by` has seen too.
+pub predicate reflect seen(stamp: Vector,
   by: Vector
-) -> Bool = x.north <= by.north and x.south <= by.south and x.east <= by.east
+) -> Bool = stamp.north <= by.north and stamp.south <= by.south and stamp.east <= by.east
 
---- Whether the event stamped `a` happened before the event stamped `b`.
-pub predicate reflect precedes(a: Vector, b: Vector) -> Bool = seen(a, by: b) and not seen(b, by: a)
+--- Whether the event stamped `earlier` happened before the event stamped `later`.
+pub predicate reflect precedes(earlier: Vector, later: Vector) -> Bool = seen(earlier,
+  by: later
+) and not seen(later, by: earlier)
 
 --- The vector clock of the next event at `at`: its own entry counts one more.
 pub step(clock: Vector, at: Replica) -> Vector
-  ensures precedes(clock, b: result)
+  ensures precedes(clock, later: result)
 =
   when at
     is North -> Vector(north: clock.north + 1, south: clock.south, east: clock.east)
@@ -166,14 +170,14 @@ pub merge(local: Vector, remote: Vector) -> Vector
 --- How two events stand in the happened-before order.
 pub kind Order = Before | After | Same | Concurrent
 
---- How the event stamped `x` stands to the event stamped `y`.
-pub compare(x: Vector, y: Vector) -> Order
-  ensures (result is Before) == precedes(x, b: y)
-  ensures (result is After) == precedes(y, b: x)
-  ensures (result is Concurrent) == (not seen(y, by: x) and not seen(x, by: y))
+--- How the event stamped `first` stands to the event stamped `second`.
+pub compare(first: Vector, second: Vector) -> Order
+  ensures (result is Before) == precedes(first, later: second)
+  ensures (result is After) == precedes(second, later: first)
+  ensures (result is Concurrent) == (not seen(second, by: first) and not seen(first, by: second))
 =
-  const forward = seen(x, by: y)
-  const backward = seen(y, by: x)
+  const forward = seen(first, by: second)
+  const backward = seen(second, by: first)
   if forward and backward
     Same
   else if forward
@@ -194,7 +198,7 @@ pub const start: Stamp = Stamp(time: 0, clock: Vector(north: 0, south: 0, east: 
 --- The stamp of the next event at `at`, after the one stamped `last`.
 pub event(last: Stamp, at: Replica) -> Stamp
   ensures result.time > last.time
-  ensures precedes(last.clock, b: result.clock)
+  ensures precedes(last.clock, later: result.clock)
 =
   Stamp(time: tick(last.time), clock: step(last.clock, at: at))
 
@@ -202,8 +206,8 @@ pub event(last: Stamp, at: Replica) -> Stamp
 pub deliver(last: Stamp, message: Stamp, at: Replica) -> Stamp
   ensures result.time > last.time
   ensures result.time > message.time
-  ensures precedes(last.clock, b: result.clock)
-  ensures precedes(message.clock, b: result.clock)
+  ensures precedes(last.clock, later: result.clock)
+  ensures precedes(message.clock, later: result.clock)
 =
   Stamp(time: receive(last.time, remote: message.time),
     clock: step(merge(last.clock, remote: message.clock), at: at)
@@ -230,23 +234,23 @@ pub main() -> Unit
   @console.print(show("eggs", stamp: eggs))
   @console.print(show("received", stamp: received))
   @console.print(show("bread", stamp: bread))
-  @console.print("milk, received: {compare(milk.clock, y: received.clock)}")
-  @console.print("eggs, bread: {compare(eggs.clock, y: bread.clock)}")
-  @console.print("bread, received: {compare(bread.clock, y: received.clock)}")
+  @console.print("milk, received: {compare(milk.clock, second: received.clock)}")
+  @console.print("eggs, bread: {compare(eggs.clock, second: bread.clock)}")
+  @console.print("bread, received: {compare(bread.clock, second: received.clock)}")
 
 test "a message's receipt comes after its send"
   do compare(event(start, at: North).clock,
-    y: deliver(start, message: event(start, at: North), at: South).clock
+    second: deliver(start, message: event(start, at: North), at: South).clock
   )
   expect result == Before
 
 test "events at two replicas that never talked are concurrent"
-  do compare(event(start, at: South).clock, y: event(start, at: East).clock)
+  do compare(event(start, at: South).clock, second: event(start, at: East).clock)
   expect result == Concurrent
 
 test "a smaller Lamport time does not mean the event came first"
   do compare(event(start, at: East).clock,
-    y: deliver(event(start, at: South), message: event(start, at: North), at: South).clock
+    second: deliver(event(start, at: South), message: event(start, at: North), at: South).clock
   )
   expect result == Concurrent
 
@@ -370,7 +374,7 @@ A merge that takes the other side's clock whole is refused too, the mistake of a
 ```diff include="program..refused/2:src/clocks.una"
 --- a/src/clocks.una
 +++ b/src/clocks.una
-@@ -47,9 +47,7 @@
+@@ -49,9 +49,7 @@
    ensures seen(local, by: result)
    ensures seen(remote, by: result)
  =
@@ -387,13 +391,13 @@ A merge that takes the other side's clock whole is refused too, the mistake of a
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: postcondition of `merge` is refuted
-    ╭─[ src/clocks.una:50:3 ]
+    ╭─[ src/clocks.una:52:3 ]
     │
- 47 │   ensures seen(local, by: result)
+ 49 │   ensures seen(local, by: result)
     │           ───────────┬───────────
     │                      ╰───────────── ensures clause
     │
- 50 │   remote
+ 52 │   remote
     │   ───┬──
     │      ╰──── postcondition of `merge` is refuted
     │

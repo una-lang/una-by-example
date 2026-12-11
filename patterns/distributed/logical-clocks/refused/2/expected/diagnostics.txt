@@ -1,2 +1,2 @@
-error U5001 at src/clocks.una:50:3: postcondition of `merge` is refuted
+error U5001 at src/clocks.una:52:3: postcondition of `merge` is refuted
   counterexample: local = "Vector#0", remote = "Vector#1", result = "Vector#1"
