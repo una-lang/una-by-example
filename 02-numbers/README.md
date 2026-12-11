@@ -535,13 +535,14 @@ pub main() -> Unit
   const on_shelf = 14
   const reserved = 17
   const counted = 11
+  const per_customer = 10
   @console.print("free to sell: {max(on_shelf - reserved, b: 0)}")
-  @console.print("one customer may buy: {min(on_shelf, b: 10)}")
+  @console.print("one customer may buy: {min(on_shelf, b: per_customer)}")
   @console.print("the count is off by {abs(counted - on_shelf)}")
 ```
 
 1. **`max(on_shelf - reserved, b: 0)`.** 14 − 17 is −3: more units are promised to orders than the shelf holds. `max` with 0 makes the answer 0, never below.
-2. **`min(on_shelf, b: 10)`.** A limit of 10 units per customer, or fewer when the shelf holds fewer.
+2. **`min(on_shelf, b: per_customer)`.** The store's limit, `per_customer`, of 10 units for one customer, or fewer when the shelf holds fewer.
 3. **`abs(counted - on_shelf)`.** How far a count is off, whichever way: 11 − 14 is −3, and its distance from zero is 3.
 :::
 
