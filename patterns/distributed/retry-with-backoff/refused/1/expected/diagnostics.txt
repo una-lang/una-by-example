@@ -1,2 +1,2 @@
-error U5001 at src/stock.una:31:5: postcondition of `backoff` is refuted
+error U5001 at src/stock.una:40:5: postcondition of `backoff` is refuted
   counterexample: result = 802, round = 2

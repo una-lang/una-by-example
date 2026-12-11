@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `hedge_after` is refuted
-    ╭─[ src/prices.una:60:22 ]
+    ╭─[ src/prices.una:57:22 ]
     │
- 54 │   ensures result <= latest_hedge
+ 51 │   ensures result <= latest_hedge
     │           ───────────┬──────────
     │                      ╰──────────── ensures clause
     │
- 60 │     is Some(slow) -> max(slow * millisecond, b: 1 * millisecond)
+ 57 │     is Some(slow) -> max(slow * millisecond, b: 1 * millisecond)
     │                      ─────────────────────┬─────────────────────
     │                                           ╰─────────────────────── postcondition of `hedge_after` is refuted
     │

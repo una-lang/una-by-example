@@ -19,14 +19,23 @@ pub capability Inventory
 pub capability Pause
   op wait(delay: Delay) -> Unit
 
---- The wait after try `round` failed: 100 ms, doubled each time, never above 800 ms.
+--- The wait after the first failed try.
+pub const first_wait: Delay = 100 * millisecond
+
+--- The longest wait between two tries.
+pub const longest_wait: Delay = 800 * millisecond
+
+--- The tries `stock_of` makes before it gives up.
+pub const max_tries: Int = 4
+
+--- The wait after try `round` failed: `first_wait`, doubled each time, never above `longest_wait`.
 pub backoff(round: Int) -> Delay
   requires round >= 1
-  ensures result >= 100 * millisecond
-  ensures result <= 800 * millisecond
+  ensures result >= first_wait
+  ensures result <= longest_wait
 =
   if round == 1
-    100 * millisecond
+    first_wait
   else
     2 * backoff(round - 1)
 
@@ -54,14 +63,14 @@ try_from(sku: Text, round: Int, last: Int) -> Int
               if error pass
             units
 
---- The units of `sku` on the shelf, in at most four tries.
+--- The units of `sku` on the shelf, in at most `max_tries` tries.
 pub stock_of(sku: Text) -> Int
   ensures result >= 0
   uses @inventory: Inventory[units]
   uses @pause: Pause[wait]
   fails FetchError
 =
-  const units = try_from(sku, round: 1, last: 4)
+  const units = try_from(sku, round: 1, last: max_tries)
     if error pass
   units
 
@@ -96,15 +105,16 @@ pub report(sku: Text) -> Text
     is Ok(units) -> "{sku}: {units} units"
     is Err(failure) -> "{sku}: gave up, {failure}"
 
---- The units of `sku`, or -1 when the tries take `budget` or longer.
-pub stock_within(sku: Text, budget: Delay) -> Int
+--- The units of `sku`, or none when the tries give up or take `budget` or longer.
+pub stock_within(sku: Text, budget: Delay) -> Option[Int]
   requires budget >= 1 * millisecond
   uses @inventory: Inventory[units]
   uses @pause: Pause[wait]
 =
-  const units = stock_of(sku) within budget
-    if error use -1
-  units
+  const found = attempt stock_of(sku) within budget
+  when found
+    is Ok(units) -> Some(units)
+    is Err(failure) -> None
 
 --- Four days of the stock report, each against another state of the service.
 pub main() -> Unit
@@ -129,10 +139,10 @@ test "three failures wait 700 ms, so a budget of 701 ms is enough"
   given @inventory = down_for(tries: 3)
   given @pause = virtual()
   do stock_within("DESK-02", budget: 701 * millisecond)
-  expect result == 12
+  expect result == Some(12)
 
 test "a budget of 700 ms is not"
   given @inventory = down_for(tries: 3)
   given @pause = virtual()
   do stock_within("DESK-02", budget: 700 * millisecond)
-  expect result == -1
+  expect result == None

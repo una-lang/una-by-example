@@ -92,7 +92,7 @@ pub tolerated(q: Quorum) -> Int
   q.n - max(q.r, b: q.w)
 ```
 
-The network is a capability, and a stand-in for it is a handler written in Una that leaves some replicas out ([Capabilities](/learn/capabilities/)). A write or a read that does not reach its quorum fails, and the caller handles it as any failure ([Failure](/learn/failure/)). What makes the form Una's own is that the sizes cannot be chosen wrong: the arithmetic every quorum system relies on is a type, checked where the sizes are written.
+The network is a capability, and a stand-in for it is a handler written in Una that leaves some replicas out ([Capabilities](/learn/capabilities/)). A read requires a copy for each of the N replicas, as a write does, so a replica missing from the list cannot be counted as an answer: the `None` arm of the read calls `outside`, whose `requires false` the verifier must show is never reached. A write or a read that does not reach its quorum fails, and the caller handles it as any failure ([Failure](/learn/failure/)). What makes the form Una's own is that the sizes cannot be chosen wrong: the arithmetic every quorum system relies on is a type, checked where the sizes are written.
 
 ## The program
 
@@ -125,7 +125,10 @@ pub tolerated(q: Quorum) -> Int
   q.n - max(q.r, b: q.w)
 
 --- The cluster of this page: five replicas, three for a write and three for a read.
-pub five() -> Quorum = Sizes(n: 5, w: 3, r: 3)
+pub five() -> Quorum
+  ensures result.n == 5
+=
+  Sizes(n: 5, w: 3, r: 3)
 
 --- A value as a replica keeps it, with the version its writer gave it.
 pub kind Versioned
@@ -184,23 +187,38 @@ pub write(entry: Versioned, q: Quorum, edit replicas: List[Versioned]) -> Int
     fail TooFew
   acked
 
+--- A replica outside the list. No call reaches it: `read` requires a copy for each of the `n`
+--- replicas and asks only those, so the verifier refutes any index past the end.
+outside(replica: Int) -> Versioned
+  requires false
+=
+  unwritten()
+
 --- Asks the replicas the network reaches, in order, until `r` have answered, and keeps the
 --- newest copy among their answers. It fails when fewer than `r` answer.
 pub read(q: Quorum, replicas: List[Versioned]) -> Versioned
+  requires replicas.len == q.n
   uses @links: Links[reach]
   fails QuorumError
 =
   var answered = 0
-  var kept = unwritten()
+  var kept: Option[Versioned] = None
   for replica in 0..<q.n
     if answered < q.r
       const reached = attempt @links.reach(replica)
       if reached is Ok
-        kept = newest(kept, b: replicas.at(index: replica).or_else(default: unwritten()))
+        const copy = when replicas.at(index: replica)
+          is Some(held) -> held
+          is None -> outside(replica)
+        kept = when kept
+          is Some(earlier) -> Some(newest(earlier, b: copy))
+          is None -> Some(copy)
         answered = answered + 1
   if answered < q.r
     fail TooFew
-  kept
+  when kept
+    is Some(newer) -> newer
+    is None -> fail TooFew
 
 --- A stand-in for the network: the replicas of `down` do not answer, the others do.
 pub handler cut(down: List[Int]) for Links
@@ -226,33 +244,36 @@ pub first_write(entry: Versioned) -> Int
 pub outages(n: Int) -> List[List[Int]]
 =
   var sets: List[List[Int]] = [[]]
-  for a in 0..<n
-    for b in a..<n
-      sets = sets.append(item: if a == b then [a] else [a, b])
+  for low in 0..<n
+    for high in low..<n
+      sets = sets.append(item: if low == high then [low] else [low, high])
   sets
 
 --- One round: a first version written with every replica up, a second with `on_write` down,
---- then a read with `on_read` down. True when the read gives the second version.
+--- then a read with `on_read` down. True when the read gives the second version; a write that
+--- misses its quorum fails the round.
 round(q: Quorum, on_write: List[Int], on_read: List[Int]) -> Bool
+  fails QuorumError
 =
   const first = Versioned(value: "first", version: 1)
   const second = Versioned(value: "second", version: 2)
   var replicas = blank(q)
   const one = write(first, q: q, edit replicas) with @links = cut(down: [])
-    if error use 0
+    if error pass
   const two = write(second, q: q, edit replicas) with @links = cut(down: on_write)
-    if error use 0
+    if error pass
   const seen = attempt read(q, replicas: replicas) with @links = cut(down: on_read)
   one >= q.w and two >= q.w and seen == Ok(second)
 
 --- How many rounds read the second version, over every outage on write and every outage on
---- read of at most two replicas.
+--- read of at most two replicas. A round that fails does not count.
 pub rounds_seen(q: Quorum) -> Int
 =
   var seen = 0
   for on_write in outages(q.n)
     for on_read in outages(q.n)
-      if round(q, on_write: on_write, on_read: on_read)
+      const outcome = attempt round(q, on_write: on_write, on_read: on_read)
+      if outcome == Ok(true)
         seen = seen + 1
   seen
 
@@ -313,12 +334,12 @@ test "a write with two of five replicas down passes on the other three"
 test "a read keeps the newest copy among those that answer"
   given @links = cut(down: [0])
   do read(five(),
-    replicas: [Versioned(value: "x", version: 9), Versioned(value: "a", version: 1),
-      Versioned(value: "b", version: 3), Versioned(value: "c", version: 2),
-      Versioned(value: "d", version: 1)
+    replicas: [Versioned(value: "price=15", version: 4), Versioned(value: "price=10", version: 1),
+      Versioned(value: "price=12", version: 3), Versioned(value: "price=11", version: 2),
+      Versioned(value: "price=10", version: 1)
     ]
   )
-  expect result == Versioned(value: "b", version: 3)
+  expect result == Versioned(value: "price=12", version: 3)
 ```
 
 `una run .` prints:
@@ -361,8 +382,9 @@ test replicas "a read keeps the newest copy among those that answer" ... ok
 | Two sets of R and W replicas out of N share at least R + W - N of them | not checked | Counting over sets, which the program relies on and no tool states. The rounds below test it for five replicas. |
 | Up to N - max(R, W) replicas may be down, and both quorums are still reached | proven | The `ensures` of `tolerated`. |
 | A write that passes reached at least W replicas, and keeps their number | proven | The `ensures` of `write`. |
+| A read takes every answer from a replica in the list, never a default for one the list lacks | proven | The `requires` of `read`, a copy for each of the N replicas, which the length `ensures` of `write` carries to every read after a write. The `None` arm calls `outside`, whose `requires false` is refuted for any index past the end, as `refused/3` shows. |
 | Of two copies, `newest` keeps the one with the higher version | proven | The `ensures` of `newest`. |
-| A read keeps the newest copy among the answers | by construction | The loop of `read` passes each answer through `newest`. |
+| A read keeps the newest copy among the answers | by construction | The loop of `read` passes each answer through `newest`. A read with no answer would fail on its last `None` arm, which R of at least 1 keeps from running; that is not proven, since the loop's count is not tied to `kept`. |
 | With at most two of five replicas down on write and on read, every read gives the newest write | tested | All 256 rounds of `rounds_seen`, and four more tests. |
 | Versions grow with each write | assumed | One writer gives them here. Several writers need versions that are ordered: each reads the highest version from a read quorum, which R + W > N lets it find, and writes the next one, with ties broken by the writer. 2W > N keeps two conflicting writes from both reaching a quorum, but only when the replica they share refuses the second. |
 | A replica that acknowledged a write keeps it | assumed | A fact about the replicas' disks. |
@@ -372,12 +394,12 @@ Sizes that break the rule are refused where they are written. Here a write waits
 ```diff include="program..refused/1:src/replicas.una"
 --- a/src/replicas.una
 +++ b/src/replicas.una
-@@ -26,7 +26,7 @@
-   q.n - max(q.r, b: q.w)
- 
- --- The cluster of this page: five replicas, three for a write and three for a read.
--pub five() -> Quorum = Sizes(n: 5, w: 3, r: 3)
-+pub five() -> Quorum = Sizes(n: 5, w: 2, r: 3)
+@@ -29,7 +29,7 @@
+ pub five() -> Quorum
+   ensures result.n == 5
+ =
+-  Sizes(n: 5, w: 3, r: 3)
++  Sizes(n: 5, w: 2, r: 3)
  
  --- A value as a replica keeps it, with the version its writer gave it.
  pub kind Versioned
@@ -387,15 +409,15 @@ Sizes that break the rule are refused where they are written. Here a write waits
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: refinement `result.w <= result.n and result.r <= result.n and result.r + result.w > result.n and 2 * result.w > result.n` is refuted
-    ╭─[ src/replicas.una:29:24 ]
+    ╭─[ src/replicas.una:32:3 ]
     │
  12 │ pub kind Quorum = Sizes where it.w <= it.n and it.r <= it.n and it.r + it.w > it.n and 2 * it.w > it.n
     │                               ────────────────────────────────────┬───────────────────────────────────
     │                                                                   ╰───────────────────────────────────── where clause
     │
- 29 │ pub five() -> Quorum = Sizes(n: 5, w: 2, r: 3)
-    │                        ───────────┬───────────
-    │                                   ╰───────────── refinement `result.w <= result.n and result.r <= result.n and result.r + result.w > result.n and 2 * result.w > result.n` is refuted
+ 32 │   Sizes(n: 5, w: 2, r: 3)
+    │   ───────────┬───────────
+    │              ╰───────────── refinement `result.w <= result.n and result.r <= result.n and result.r + result.w > result.n and 2 * result.w > result.n` is refuted
     │
     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `result.w <= result.n and result.r <= result.n and result.r + result.w > result.n and 2 * result.w > result.n` does not hold
     │
@@ -422,7 +444,7 @@ A count of the failures tolerated that takes the smaller quorum is refused too:
 +  q.n - min(q.r, b: q.w)
  
  --- The cluster of this page: five replicas, three for a write and three for a read.
- pub five() -> Quorum = Sizes(n: 5, w: 3, r: 3)
+ pub five() -> Quorum
 ```
 
 `una check .` answers with [U5001](/docs/errors/U5001/): with three replicas, a read of three and a write of two, it would allow one replica down, and then no read could reach three.
@@ -449,6 +471,42 @@ A count of the failures tolerated that takes the smaller quorum is refused too:
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
+```
+
+A read that takes its copies one place too far along the list is refused too:
+
+```diff include="program..refused/3:src/replicas.una"
+--- a/src/replicas.una
++++ b/src/replicas.una
+@@ -108,7 +108,7 @@
+     if answered < q.r
+       const reached = attempt @links.reach(replica)
+       if reached is Ok
+-        const copy = when replicas.at(index: replica)
++        const copy = when replicas.at(index: replica + 1)
+           is Some(held) -> held
+           is None -> outside(replica)
+         kept = when kept
+```
+
+`una check .` answers with [U5001](/docs/errors/U5001/): the last replica a read asks has no copy after it, so the `None` arm, and the call to `outside`, can be reached.
+
+```text include="refused/3/expected/rendered.txt"
+[U5001] Error: precondition `false` of this call is refuted
+     ╭─[ src/replicas.una:113:22 ]
+     │
+  94 │   requires false
+     │            ──┬──
+     │              ╰──── requires clause
+     │
+ 113 │           is None -> outside(replica)
+     │                      ────────┬───────
+     │                              ╰───────── precondition `false` of this call is refuted
+     │
+     │ Note 1: obligation ob-eee4ddd31560 (precondition) is refuted: false
+     │
+     │ Note 2: run `una explain U5001` for an explanation
+─────╯
 ```
 
 ## What it replaces elsewhere

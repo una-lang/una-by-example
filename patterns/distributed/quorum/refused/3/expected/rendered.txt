@@ -1,0 +1,15 @@
+[U5001] Error: precondition `false` of this call is refuted
+     ╭─[ src/replicas.una:113:22 ]
+     │
+  94 │   requires false
+     │            ──┬──
+     │              ╰──── requires clause
+     │
+ 113 │           is None -> outside(replica)
+     │                      ────────┬───────
+     │                              ╰───────── precondition `false` of this call is refuted
+     │
+     │ Note 1: obligation ob-eee4ddd31560 (precondition) is refuted: false
+     │
+     │ Note 2: run `una explain U5001` for an explanation
+─────╯

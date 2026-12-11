@@ -36,11 +36,17 @@ Many breakers add a third state, half-open, that lets one trial call through bef
 
 ## Una's form
 
-A handler in Una keeps no state between calls, so a breaker cannot be a hidden object that wraps the client ([Capabilities](/learn/capabilities/)). Its state is a value of a kind of its own, and the count of failures has a refinement type that states its limit ([Kinds](/learn/kinds/), [Contracts](/learn/contracts/)):
+A handler in Una keeps no state between calls, so a breaker cannot be a hidden object that wraps the client ([Capabilities](/learn/capabilities/)). Its state is a value of a kind of its own, and the count of failures has a refinement type that states its limit. The limit and the pause are named once, and the type, the body and the contracts read those names ([Kinds](/learn/kinds/), [Contracts](/learn/contracts/)):
 
-```una include="program/src/breaker.una#Count..Breaker"
---- The failures in a row since the last answer, below the 3 that open the breaker.
-pub kind Count = Int where it >= 0 and it < 3
+```una include="program/src/breaker.una#trip_after..Breaker"
+--- The failures in a row that open the breaker.
+pub const trip_after: Nat = 3
+
+--- How long an open breaker refuses every call, in ms.
+pub const cool_down: Int = 1000
+
+--- The failures in a row since the last answer, below the `trip_after` that open the breaker.
+pub kind Count = Int where it >= 0 and it < trip_after
 
 --- The breaker's state: failures in a row, and the time before which it refuses every call.
 pub kind Breaker
@@ -52,7 +58,7 @@ One call through the breaker is a function that takes the state as an `edit` par
 
 ```una include="program/src/breaker.una#call"
 --- One call at time `now`, through the breaker. While it is open, the service is not called.
---- The third failure in a row opens it for 1000 ms.
+--- When the failures in a row reach `trip_after`, it opens for `cool_down` ms.
 pub call(sku: Text, now: Int, edit breaker: Breaker) -> Outcome
   ensures now < old(breaker).open_until implies result is Refused
   ensures now < old(breaker).open_until implies breaker == old(breaker)
@@ -67,8 +73,8 @@ pub call(sku: Text, now: Int, edit breaker: Breaker) -> Outcome
         breaker = Breaker(failures: 0, open_until: breaker.open_until)
         Answered(units)
       is Err(failure) ->
-        breaker = if breaker.failures == 2
-          Breaker(failures: 0, open_until: now + 1000)
+        breaker = if breaker.failures + 1 == trip_after
+          Breaker(failures: 0, open_until: now + cool_down)
         else
           Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
         Failed
@@ -89,8 +95,14 @@ pub capability Inventory
   op units(sku: Text, sent: Int) -> Int
     fails FetchError
 
---- The failures in a row since the last answer, below the 3 that open the breaker.
-pub kind Count = Int where it >= 0 and it < 3
+--- The failures in a row that open the breaker.
+pub const trip_after: Nat = 3
+
+--- How long an open breaker refuses every call, in ms.
+pub const cool_down: Int = 1000
+
+--- The failures in a row since the last answer, below the `trip_after` that open the breaker.
+pub kind Count = Int where it >= 0 and it < trip_after
 
 --- The breaker's state: failures in a row, and the time before which it refuses every call.
 pub kind Breaker
@@ -104,7 +116,7 @@ pub kind Outcome = Answered(units: Int) | Failed | Refused
 pub closed() -> Breaker = Breaker(failures: 0, open_until: 0)
 
 --- One call at time `now`, through the breaker. While it is open, the service is not called.
---- The third failure in a row opens it for 1000 ms.
+--- When the failures in a row reach `trip_after`, it opens for `cool_down` ms.
 pub call(sku: Text, now: Int, edit breaker: Breaker) -> Outcome
   ensures now < old(breaker).open_until implies result is Refused
   ensures now < old(breaker).open_until implies breaker == old(breaker)
@@ -119,8 +131,8 @@ pub call(sku: Text, now: Int, edit breaker: Breaker) -> Outcome
         breaker = Breaker(failures: 0, open_until: breaker.open_until)
         Answered(units)
       is Err(failure) ->
-        breaker = if breaker.failures == 2
-          Breaker(failures: 0, open_until: now + 1000)
+        breaker = if breaker.failures + 1 == trip_after
+          Breaker(failures: 0, open_until: now + cool_down)
         else
           Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
         Failed
@@ -217,8 +229,8 @@ test breaker "a service that never fails never trips it" ... ok
 | --- | --- | --- |
 | While the breaker is open, a call is refused and the state does not change | proven | The two `ensures` of `call`, on every path of its body. |
 | While the breaker is open, the service is not called | by construction | The only operation on `@inventory` is in the branch where `now` is past `open_until`; together with the first `ensures`, a refused call is the other branch. |
-| The count of failures in a row stays from 0 to 2 | proven | The refinement of `Count`, an obligation at each `Breaker(...)` built in `call`. |
-| The third failure in a row opens the breaker for 1000 ms | by construction | The arm for a failure; the tests show it. |
+| The count of failures in a row stays below `trip_after`, from 0 to 2 | proven | The refinement of `Count`, an obligation at each `Breaker(...)` built in `call`. |
+| The third failure in a row, `trip_after`, opens the breaker for `cool_down`, 1000 ms | by construction | The arm for a failure; the tests show it. |
 | A day against a service down from 200 to 1500 ms gives `AFFFRRRRAAA`; a service that never fails never trips the breaker | tested | Two tests, for the schedules they name. |
 | The real service fails in a way a short pause helps | assumed | A fact about the service. The page has no real client. |
 
@@ -227,7 +239,7 @@ A breaker that forgets to look at its own state is refused. Here `call` calls th
 ```diff include="program..refused/1:src/breaker.una"
 --- a/src/breaker.una
 +++ b/src/breaker.una
-@@ -29,20 +29,17 @@
+@@ -35,20 +35,17 @@
    ensures now < old(breaker).open_until implies breaker == old(breaker)
    uses @inventory: Inventory[units]
  =
@@ -240,8 +252,8 @@ A breaker that forgets to look at its own state is refused. Here `call` calls th
 -        breaker = Breaker(failures: 0, open_until: breaker.open_until)
 -        Answered(units)
 -      is Err(failure) ->
--        breaker = if breaker.failures == 2
--          Breaker(failures: 0, open_until: now + 1000)
+-        breaker = if breaker.failures + 1 == trip_after
+-          Breaker(failures: 0, open_until: now + cool_down)
 -        else
 -          Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
 -        Failed
@@ -251,8 +263,8 @@ A breaker that forgets to look at its own state is refused. Here `call` calls th
 +      breaker = Breaker(failures: 0, open_until: breaker.open_until)
 +      Answered(units)
 +    is Err(failure) ->
-+      breaker = if breaker.failures == 2
-+        Breaker(failures: 0, open_until: now + 1000)
++      breaker = if breaker.failures + 1 == trip_after
++        Breaker(failures: 0, open_until: now + cool_down)
 +      else
 +        Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
 +      Failed
@@ -265,13 +277,13 @@ A breaker that forgets to look at its own state is refused. Here `call` calls th
 
 ```text include="refused/1/expected/rendered.txt#L1-L19"
 [U5001] Error: postcondition of `call` is refuted
-    ╭─[ src/breaker.una:42:7 ]
+    ╭─[ src/breaker.una:48:7 ]
     │
- 28 │   ensures now < old(breaker).open_until implies result is Refused
+ 34 │   ensures now < old(breaker).open_until implies result is Refused
     │           ───────────────────────────┬───────────────────────────
     │                                      ╰───────────────────────────── ensures clause
     │
- 42 │       Failed
+ 48 │       Failed
     │       ───┬──
     │          ╰──── postcondition of `call` is refuted
     │
@@ -285,18 +297,18 @@ A breaker that forgets to look at its own state is refused. Here `call` calls th
     │
 ```
 
-A breaker whose count runs past its limit is refused too. Here it opens on the fourth failure instead of the third, so the count would reach 3:
+A breaker whose count runs past its limit is refused too. Here it opens one failure after `trip_after` instead of on it, so the count would reach 3:
 
 ```diff include="program..refused/2:src/breaker.una"
 --- a/src/breaker.una
 +++ b/src/breaker.una
-@@ -38,7 +38,7 @@
+@@ -44,7 +44,7 @@
          breaker = Breaker(failures: 0, open_until: breaker.open_until)
          Answered(units)
        is Err(failure) ->
--        breaker = if breaker.failures == 2
-+        breaker = if breaker.failures == 3
-           Breaker(failures: 0, open_until: now + 1000)
+-        breaker = if breaker.failures + 1 == trip_after
++        breaker = if breaker.failures == trip_after
+           Breaker(failures: 0, open_until: now + cool_down)
          else
            Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
 ```
@@ -305,13 +317,13 @@ A breaker whose count runs past its limit is refused too. Here it opens on the f
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: refinement `(breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3` is refuted
-    ╭─[ src/breaker.una:44:29 ]
+    ╭─[ src/breaker.una:50:29 ]
     │
- 12 │ pub kind Count = Int where it >= 0 and it < 3
-    │                            ─────────┬────────
-    │                                     ╰────────── where clause
+ 18 │ pub kind Count = Int where it >= 0 and it < trip_after
+    │                            ─────────────┬─────────────
+    │                                         ╰─────────────── where clause
     │
- 44 │           Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
+ 50 │           Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
     │                             ──────────┬─────────
     │                                       ╰─────────── refinement `(breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3` is refuted
     │

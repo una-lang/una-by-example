@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `merge` is refuted
-    ╭─[ src/clocks.una:50:3 ]
+    ╭─[ src/clocks.una:52:3 ]
     │
- 47 │   ensures seen(local, by: result)
+ 49 │   ensures seen(local, by: result)
     │           ───────────┬───────────
     │                      ╰───────────── ensures clause
     │
- 50 │   remote
+ 52 │   remote
     │   ───┬──
     │      ╰──── postcondition of `merge` is refuted
     │

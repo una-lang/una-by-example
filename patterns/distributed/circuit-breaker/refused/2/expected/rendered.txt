@@ -1,11 +1,11 @@
 [U5001] Error: refinement `(breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3` is refuted
-    ╭─[ src/breaker.una:44:29 ]
+    ╭─[ src/breaker.una:50:29 ]
     │
- 12 │ pub kind Count = Int where it >= 0 and it < 3
-    │                            ─────────┬────────
-    │                                     ╰────────── where clause
+ 18 │ pub kind Count = Int where it >= 0 and it < trip_after
+    │                            ─────────────┬─────────────
+    │                                         ╰─────────────── where clause
     │
- 44 │           Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
+ 50 │           Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
     │                             ──────────┬─────────
     │                                       ╰─────────── refinement `(breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3` is refuted
     │

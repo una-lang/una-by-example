@@ -1,6 +1,6 @@
 --- a/src/clocks.una
 +++ b/src/clocks.una
-@@ -47,9 +47,7 @@
+@@ -49,9 +49,7 @@
    ensures seen(local, by: result)
    ensures seen(remote, by: result)
  =

@@ -8,8 +8,14 @@ pub capability Inventory
   op units(sku: Text, sent: Int) -> Int
     fails FetchError
 
---- The failures in a row since the last answer, below the 3 that open the breaker.
-pub kind Count = Int where it >= 0 and it < 3
+--- The failures in a row that open the breaker.
+pub const trip_after: Nat = 3
+
+--- How long an open breaker refuses every call, in ms.
+pub const cool_down: Int = 1000
+
+--- The failures in a row since the last answer, below the `trip_after` that open the breaker.
+pub kind Count = Int where it >= 0 and it < trip_after
 
 --- The breaker's state: failures in a row, and the time before which it refuses every call.
 pub kind Breaker
@@ -23,7 +29,7 @@ pub kind Outcome = Answered(units: Int) | Failed | Refused
 pub closed() -> Breaker = Breaker(failures: 0, open_until: 0)
 
 --- One call at time `now`, through the breaker. While it is open, the service is not called.
---- The third failure in a row opens it for 1000 ms.
+--- When the failures in a row reach `trip_after`, it opens for `cool_down` ms.
 pub call(sku: Text, now: Int, edit breaker: Breaker) -> Outcome
   ensures now < old(breaker).open_until implies result is Refused
   ensures now < old(breaker).open_until implies breaker == old(breaker)
@@ -38,8 +44,8 @@ pub call(sku: Text, now: Int, edit breaker: Breaker) -> Outcome
         breaker = Breaker(failures: 0, open_until: breaker.open_until)
         Answered(units)
       is Err(failure) ->
-        breaker = if breaker.failures == 3
-          Breaker(failures: 0, open_until: now + 1000)
+        breaker = if breaker.failures == trip_after
+          Breaker(failures: 0, open_until: now + cool_down)
         else
           Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
         Failed

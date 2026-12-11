@@ -26,7 +26,10 @@ pub tolerated(q: Quorum) -> Int
   q.n - min(q.r, b: q.w)
 
 --- The cluster of this page: five replicas, three for a write and three for a read.
-pub five() -> Quorum = Sizes(n: 5, w: 3, r: 3)
+pub five() -> Quorum
+  ensures result.n == 5
+=
+  Sizes(n: 5, w: 3, r: 3)
 
 --- A value as a replica keeps it, with the version its writer gave it.
 pub kind Versioned
@@ -85,23 +88,38 @@ pub write(entry: Versioned, q: Quorum, edit replicas: List[Versioned]) -> Int
     fail TooFew
   acked
 
+--- A replica outside the list. No call reaches it: `read` requires a copy for each of the `n`
+--- replicas and asks only those, so the verifier refutes any index past the end.
+outside(replica: Int) -> Versioned
+  requires false
+=
+  unwritten()
+
 --- Asks the replicas the network reaches, in order, until `r` have answered, and keeps the
 --- newest copy among their answers. It fails when fewer than `r` answer.
 pub read(q: Quorum, replicas: List[Versioned]) -> Versioned
+  requires replicas.len == q.n
   uses @links: Links[reach]
   fails QuorumError
 =
   var answered = 0
-  var kept = unwritten()
+  var kept: Option[Versioned] = None
   for replica in 0..<q.n
     if answered < q.r
       const reached = attempt @links.reach(replica)
       if reached is Ok
-        kept = newest(kept, b: replicas.at(index: replica).or_else(default: unwritten()))
+        const copy = when replicas.at(index: replica)
+          is Some(held) -> held
+          is None -> outside(replica)
+        kept = when kept
+          is Some(earlier) -> Some(newest(earlier, b: copy))
+          is None -> Some(copy)
         answered = answered + 1
   if answered < q.r
     fail TooFew
-  kept
+  when kept
+    is Some(newer) -> newer
+    is None -> fail TooFew
 
 --- A stand-in for the network: the replicas of `down` do not answer, the others do.
 pub handler cut(down: List[Int]) for Links
@@ -127,33 +145,36 @@ pub first_write(entry: Versioned) -> Int
 pub outages(n: Int) -> List[List[Int]]
 =
   var sets: List[List[Int]] = [[]]
-  for a in 0..<n
-    for b in a..<n
-      sets = sets.append(item: if a == b then [a] else [a, b])
+  for low in 0..<n
+    for high in low..<n
+      sets = sets.append(item: if low == high then [low] else [low, high])
   sets
 
 --- One round: a first version written with every replica up, a second with `on_write` down,
---- then a read with `on_read` down. True when the read gives the second version.
+--- then a read with `on_read` down. True when the read gives the second version; a write that
+--- misses its quorum fails the round.
 round(q: Quorum, on_write: List[Int], on_read: List[Int]) -> Bool
+  fails QuorumError
 =
   const first = Versioned(value: "first", version: 1)
   const second = Versioned(value: "second", version: 2)
   var replicas = blank(q)
   const one = write(first, q: q, edit replicas) with @links = cut(down: [])
-    if error use 0
+    if error pass
   const two = write(second, q: q, edit replicas) with @links = cut(down: on_write)
-    if error use 0
+    if error pass
   const seen = attempt read(q, replicas: replicas) with @links = cut(down: on_read)
   one >= q.w and two >= q.w and seen == Ok(second)
 
 --- How many rounds read the second version, over every outage on write and every outage on
---- read of at most two replicas.
+--- read of at most two replicas. A round that fails does not count.
 pub rounds_seen(q: Quorum) -> Int
 =
   var seen = 0
   for on_write in outages(q.n)
     for on_read in outages(q.n)
-      if round(q, on_write: on_write, on_read: on_read)
+      const outcome = attempt round(q, on_write: on_write, on_read: on_read)
+      if outcome == Ok(true)
         seen = seen + 1
   seen
 
@@ -214,9 +235,9 @@ test "a write with two of five replicas down passes on the other three"
 test "a read keeps the newest copy among those that answer"
   given @links = cut(down: [0])
   do read(five(),
-    replicas: [Versioned(value: "x", version: 9), Versioned(value: "a", version: 1),
-      Versioned(value: "b", version: 3), Versioned(value: "c", version: 2),
-      Versioned(value: "d", version: 1)
+    replicas: [Versioned(value: "price=15", version: 4), Versioned(value: "price=10", version: 1),
+      Versioned(value: "price=12", version: 3), Versioned(value: "price=11", version: 2),
+      Versioned(value: "price=10", version: 1)
     ]
   )
-  expect result == Versioned(value: "b", version: 3)
+  expect result == Versioned(value: "price=12", version: 3)
