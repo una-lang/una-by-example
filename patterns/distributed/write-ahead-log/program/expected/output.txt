@@ -1,0 +1,25 @@
+limits in cents
+crash at write 0: 0 records, 0 committed; recovered north 0, south 0, west 0
+crash at write 1: 1 records, 0 committed; recovered north 0, south 0, west 0
+crash at write 2: 2 records, 0 committed; recovered north 0, south 0, west 0
+crash at write 3: 3 records, 0 committed; recovered north 0, south 0, west 0
+crash at write 4: 4 records, 1 committed; recovered north 500000, south 300000, west 200000
+crash at write 5: 5 records, 1 committed; recovered north 500000, south 300000, west 200000
+crash at write 6: 6 records, 1 committed; recovered north 500000, south 300000, west 200000
+crash at write 7: 7 records, 2 committed; recovered north 450000, south 350000, west 200000
+crash at write 8: 8 records, 2 committed; recovered north 450000, south 350000, west 200000
+crash at write 9: 9 records, 2 committed; recovered north 450000, south 350000, west 200000
+no crash: 10 records, 3 committed; recovered north 450000, south 230000, west 320000
+crash at write 5, then a restart that serves the two moves again:
+  0: change of 1: north 500000
+  1: change of 1: south 300000
+  2: change of 1: west 200000
+  3: commit of 1
+  4: change of 2: north -50000
+  5: change of 3: north -50000
+  6: change of 3: south 50000
+  7: commit of 3
+  8: change of 4: south -120000
+  9: change of 4: west 120000
+  10: commit of 4
+recovered north 450000, south 230000, west 320000

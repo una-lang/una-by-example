@@ -1,0 +1,20 @@
+--- a/src/limits.una
++++ b/src/limits.una
+@@ -78,6 +78,8 @@
+   uses @disk: Disk[write]
+ =
+   const txn = next_txn(applied, edit last)
++  for leg in legs
++    apply(txn, leg, commits, applied, edit limits)
+   var written = true
+   for leg in legs
+     stop when not written
+@@ -97,8 +99,6 @@
+       is Ok(nothing) ->
+         log = log.append(item: Commit(txn))
+         commits = commits.with(item: txn)
+-        for leg in legs
+-          apply(txn, leg, commits, applied, edit limits)
+         mark(txn, edit applied)
+         true
+ 

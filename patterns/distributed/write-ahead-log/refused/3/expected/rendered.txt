@@ -1,0 +1,21 @@
+[U5001] Error: precondition `txn > applied` of this call is refuted
+     ╭─[ src/limits.una:138:11 ]
+     │
+  57 │   requires txn > applied
+     │            ──────┬──────
+     │                  ╰──────── requires clause
+     │
+ 138 │           apply(txn, leg: Leg(account, cents), commits, applied, edit limits)
+     │           ─────────────────────────────────┬─────────────────────────────────
+     │                                            ╰─────────────────────────────────── precondition `txn > applied` of this call is refuted
+     │
+     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `txn > applied` does not hold
+     │
+     │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, txn > applied) else fail <Variant>`
+     │
+     │ Note 1: obligation ob-96ff60aea7d2 (precondition) is refuted: txn > applied
+     │
+     │ Note 2: counterexample: account = Text#0, applied = 1, cents = 2, commits = Set#0, commits.len = 1, log = List#0, log.len = 1, record = Change, record.account = Text#0, record.cents = 2, record.txn = 1, txn = 1
+     │
+     │ Note 3: run `una explain U5001` for an explanation
+─────╯
