@@ -1,9 +1,42 @@
-[U2019] Error: `seen` is not editable; declare it `var seen`, or the parameter `edit seen`
-    ╭─[ src/payments.una:54:5 ]
+[U5001] Error: postcondition of `receive` is refuted
+    ╭─[ src/payments.una:28:5 ]
     │
- 54 │     seen = seen.append(item: key)
+ 19 │   ensures seen.has(item: charge.key)
+    │           ─────────────┬────────────
+    │                        ╰────────────── ensures clause
+    │
+ 28 │     true
     │     ──┬─
-    │       ╰─── `seen` is not editable; declare it `var seen`, or the parameter `edit seen`
+    │       ╰─── postcondition of `receive` is refuted
     │
-    │ Note: run `una explain U2019` for an explanation
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `seen.has(item: charge.key)` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-e3beeca73cdb (postcondition) is refuted: seen.has(item: charge.key)
+    │
+    │ Note 2: counterexample: charge = Charge#0, charge.cents = 0, charge.key = Text#0, seen = HashSet#0, seen.len = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
+[U5001] Error: postcondition of `receive` is refuted
+    ╭─[ src/payments.una:28:5 ]
+    │
+ 20 │   ensures result implies seen.len == old(seen).len + 1
+    │           ──────────────────────┬─────────────────────
+    │                                 ╰─────────────────────── ensures clause
+    │
+ 28 │     true
+    │     ──┬─
+    │       ╰─── postcondition of `receive` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result implies seen.len == old(seen).len + 1` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-fd370b5227b5 (postcondition) is refuted: result implies seen.len == old(seen).len + 1
+    │
+    │ Note 2: counterexample: charge = Charge#0, charge.cents = 0, charge.key = Text#0, seen = HashSet#0, seen.len = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
 ────╯

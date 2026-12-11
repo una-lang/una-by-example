@@ -1,2 +1,2 @@
-error U5001 at src/billing.una:99:18: precondition `asked <= paid` of this call is refuted
-  counterexample: asked = 1, paid = 0
+error U5001 at src/billing.una:105:18: precondition `asked <= payment.credit + payment.card` of this call is refuted
+  counterexample: asked = 1, paid = 0, payment = "Payment#0", payment.card = 0, payment.credit = 0

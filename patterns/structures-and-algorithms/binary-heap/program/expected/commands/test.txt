@@ -1,0 +1,8 @@
+$ una test .
+test dispatch "three hundred random deadlines, pushed one by one, come out in order" ... ok
+test dispatch "three hundred random deadlines, arranged at once, come out in order" ... ok
+test dispatch "equal deadlines go out in ticket order" ... ok
+test dispatch "a freed slot is used again, and its old call never comes back" ... ok
+test dispatch "an empty heap has no call due" ... ok
+
+5 tests: 5 passed, 0 failed

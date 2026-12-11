@@ -10,9 +10,9 @@
    op print_label(sku: Text, units: Int) -> Unit
 +  op print_summary(labels: Int) -> Unit
  
- --- Reads `"SKU, units"`.
- pub parse_line(text: Text) -> Line
-@@ -37,6 +38,7 @@
+ --- Reads `"SKU, units"`: exactly two fields, a SKU that is not empty, and units that are not
+ --- negative.
+@@ -47,6 +48,7 @@
    lines
  
  --- Prints a label for every line with stock, and gives how many. A dry run prints nothing.
@@ -20,7 +20,7 @@
  pub print_labels(lines: List[Line], dry_run: Bool) -> Int
    uses @printer: Printer[print_label where not dry_run]
  =
-@@ -52,10 +54,12 @@
+@@ -62,10 +64,12 @@
  handler on_console() for Printer
    uses @console: Console[print]
    op print_label(sku, units) = @console.print("[{sku} | {units} on hand]")
@@ -33,7 +33,7 @@
  
  --- The stock export of this run: one line has no stock, and one does not parse.
  export() -> List[Text] = ["LAMP-01, 4", "DESK-02, 0", "CHAIR-09, two", "SHELF-03, 12"]
-@@ -84,3 +88,9 @@
+@@ -114,3 +118,9 @@
    do print_labels(read_lines(export()), dry_run: false)
    expect result == 2
    expect performed @printer.print_label

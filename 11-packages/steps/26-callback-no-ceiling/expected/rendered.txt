@@ -1,0 +1,11 @@
+[U3021] Error: the call of `each_label` grants `Console[print]` to `parcels`, whose ceiling in `ita.una` allows no operation of `Console`
+   ╭─[ src/store/app.una:9:3 ]
+   │
+ 9 │   each_label(["A-1001", "A-1002"], emit: fn(line) -> @console.print(line))
+   │   ────────────────────────────────────┬───────────────────────────────────
+   │                                       ╰───────────────────────────────────── the call of `each_label` grants `Console[print]` to `parcels`, whose ceiling in `ita.una` allows no operation of `Console`
+   │
+   │ Help: repair 1: narrow what this gives `parcels` to its ceiling, which allows no operation of `Console`: a handler or a function value whose own `uses` lie within it
+   │
+   │ Note: run `una explain U3021` for an explanation
+───╯

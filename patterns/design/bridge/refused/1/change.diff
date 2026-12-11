@@ -1,6 +1,6 @@
 --- a/src/metrics.una
 +++ b/src/metrics.una
-@@ -37,6 +37,7 @@
+@@ -42,6 +42,7 @@
        failed = failed + 1
    @sink.count("{system}.requests", events: statuses.len)
    @sink.count("{system}.errors", events: failed)

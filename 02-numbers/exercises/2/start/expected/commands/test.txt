@@ -1,20 +1,18 @@
 $ una test .
-test slip "the title names the order" ... ok
-test slip "the address line holds the customer number and the email" ... ok
+test slip "the largest order number a U32 holds is printed in full" ... ok
 test slip "an item line is indented and starts with the quantity" ... ok
 test slip "a line costs its quantity times the unit price" ... ok
 test slip "a line of zero units costs nothing" ... ok
 test slip "an odd number of units needs one box more than half of them" ... ok
 test slip "an even number of units fills every box" ... ok
+test slip "a single unit needs a box of its own" ... ok
 test slip "no units need no box" ... ok
-test slip "the count line gives units and lines" ... ok
-test slip "the box line gives the number of boxes" ... ok
 test slip "the total is in cents" ... ok
 test slip "shipping is added to the goods" ... FAILED
-  src/slip.una:105: expect result == 8930
+  src/slip.una:100: expect result == 8930
   it is false, with `result` = `0`
 test slip "the pay line is in cents" ... FAILED
-  src/slip.una:109: expect result == "To pay: 8930 cents"
+  src/slip.una:104: expect result == "To pay: 8930 cents"
   it is false, with `result` = `""`
 
-13 tests: 11 passed, 2 failed
+11 tests: 9 passed, 2 failed

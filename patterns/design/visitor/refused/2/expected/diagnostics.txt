@@ -1,3 +1,3 @@
-error U2007 at src/quotes.una:13:3: `when` does not match variant `Free` of `Quote`
-error U2007 at src/quotes.una:24:3: `when` does not match variant `Free` of `Quote`
-error U2007 at src/quotes.una:32:3: `when` does not match variant `Free` of `Quote`
+error U2007 at src/quotes.una:18:3: `when` does not match variant `Free` of `Quote`
+error U2007 at src/quotes.una:29:3: `when` does not match variant `Free` of `Quote`
+error U2007 at src/quotes.una:37:3: `when` does not match variant `Free` of `Quote`

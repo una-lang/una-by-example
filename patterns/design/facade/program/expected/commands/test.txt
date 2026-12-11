@@ -3,5 +3,6 @@ test shop.app "an order in stock with a good card is placed" ... ok
 test shop.app "a mail that is not sent does not undo the order" ... ok
 test shop.app "more units than the shelves hold is OutOfStock" ... ok
 test shop.app "a refused card is CardRefused" ... ok
+test shop.app "a refused card calls release" ... ok
 
-4 tests: 4 passed, 0 failed
+5 tests: 5 passed, 0 failed

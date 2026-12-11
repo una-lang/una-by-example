@@ -1,0 +1,4 @@
+$ una ita lock
+change parcels 1.2.0 (path deps/parcels): digest sha256:d60f6fe6b553cae89e00253346455e35554155ba67a665e39969ad2714539f85; may nothing -> Console[print]; uses Console[print]
+to accept, after reviewing: una ita lock --accept-authority parcels
+nothing written

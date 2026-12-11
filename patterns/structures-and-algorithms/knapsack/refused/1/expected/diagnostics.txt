@@ -1,0 +1,2 @@
+error U5001 at src/van.una:72:22: precondition `(room - parcel.weight) >= 0` of this call is refuted
+  counterexample: index = 1, parcel = "Parcel#0", parcel.weight = 1, parcels = "List#0", parcels.len = 2, room = 0, rooms.len = 1, taken = "List#0", taken.len = 2, took = true

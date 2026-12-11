@@ -3,17 +3,20 @@ module shelf
 --- A number of units. It is never negative.
 kind Units = Int where it >= 0
 
---- The units left on a shelf after `weeks` weeks of sales, at `per_week` units a week.
-pub left_after(start: Units, weeks: Int, per_week: Units) -> Units
+--- The units left on a shelf after `weeks` weeks of sales: `first_week` units in the first
+--- week, and a tenth more each week after it, rounded down.
+pub left_after(start: Units, weeks: Int, first_week: Units) -> Units
 =
   var stock: Units = start
+  var sales: Units = first_week
   for week in 1..weeks
-    stock = stock - per_week
+    stock = stock - sales
+    sales = sales + sales / 10
   stock
 
 --- Prints what is left of two shelves after three weeks.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  @console.print("{left_after(20, weeks: 3, per_week: 4)} units left")
-  @console.print("{left_after(5, weeks: 3, per_week: 4)} units left")
+  @console.print("{left_after(100, weeks: 3, first_week: 20)} units left")
+  @console.print("{left_after(30, weeks: 3, first_week: 20)} units left")

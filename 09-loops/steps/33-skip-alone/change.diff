@@ -1,0 +1,12 @@
+--- a/src/coverage.una
++++ b/src/coverage.una
+@@ -17,8 +17,7 @@
+ =
+   var digits = ""
+   for character in sku.chars()
+-    if not character.is_digits()
+-      skip
++    skip
+     digits = "{digits}{character}"
+   digits
+ 

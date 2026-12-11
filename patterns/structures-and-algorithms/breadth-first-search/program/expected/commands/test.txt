@@ -1,6 +1,7 @@
 $ una test .
 test routes "a stop next to the start is one hop away" ... ok
-test routes "a stop off the network stays at -1" ... ok
+test routes "a stop two hops away is reached through the stop between" ... ok
+test routes "a stop off the network is not reached" ... ok
 test routes "an edge to a stop that does not exist is ignored" ... ok
 
-3 tests: 3 passed, 0 failed
+4 tests: 4 passed, 0 failed

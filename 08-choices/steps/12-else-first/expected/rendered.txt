@@ -1,10 +1,10 @@
 [U2008] Error: this arm follows the `else` arm, so no value reaches it; `else` must be the last arm
     ╭─[ src/aisles.una:14:5 ]
     │
- 13 │     else -> "aisle {aisle}"
+ 13 │     else -> "{units} left"
     │     ──┬─
     │       ╰─── the `else` arm
- 14 │     is 1 -> "lighting"
+ 14 │     is 0 -> "sold out"
     │     ──┬─
     │       ╰─── this arm follows the `else` arm, so no value reaches it; `else` must be the last arm
     │
@@ -13,11 +13,11 @@
 [U2008] Error: this arm follows the `else` arm, so no value reaches it; `else` must be the last arm
     ╭─[ src/aisles.una:15:5 ]
     │
- 13 │     else -> "aisle {aisle}"
+ 13 │     else -> "{units} left"
     │     ──┬─
     │       ╰─── the `else` arm
     │
- 15 │     is 2 -> "rugs"
+ 15 │     is 1 -> "last one"
     │     ──┬─
     │       ╰─── this arm follows the `else` arm, so no value reaches it; `else` must be the last arm
     │

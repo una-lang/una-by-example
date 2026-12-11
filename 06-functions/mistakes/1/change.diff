@@ -1,6 +1,6 @@
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -77,7 +77,7 @@
+@@ -81,7 +81,7 @@
    uses @console: Console[print]
  =
    const lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))

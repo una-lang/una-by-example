@@ -1,0 +1,3 @@
+net 129.70, tax 10.70, total 140.40
+first payment 20.10, then 6 of 20.05
+the lamp abroad: 18.38

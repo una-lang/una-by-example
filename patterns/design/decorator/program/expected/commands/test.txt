@@ -1,6 +1,6 @@
 $ una test .
 test storage "a log in front changes nothing that is kept" ... ok
 test storage "a cap in front keeps a long report out" ... ok
-test storage "a cap lets a short report through" ... ok
+test storage "a cap lets a report of exactly its size through" ... ok
 
 3 tests: 3 passed, 0 failed

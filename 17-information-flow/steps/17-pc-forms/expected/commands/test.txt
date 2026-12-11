@@ -1,9 +1,9 @@
 $ una test .
 test loyalty "a customer who spent 720.00 gets the gold badge" ... ok
 test loyalty "a gold customer earns double points" ... ok
-test loyalty "a silver customer gets 5 percent off" ... ok
+test loyalty "a customer who spent 300.00 is silver, and gets 5 percent off" ... ok
 test loyalty "a new customer has spent nothing" ... ok
 test loyalty "three purchases add up" ... ok
-test loyalty "a customer with 3 visits has 30 stamps" ... ok
+test loyalty "a customer with 5 visits has 90 stamps, the fifth worth 50" ... ok
 
 6 tests: 6 passed, 0 failed

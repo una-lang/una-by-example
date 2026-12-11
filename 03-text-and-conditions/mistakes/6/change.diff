@@ -1,6 +1,6 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -39,7 +39,7 @@
+@@ -47,7 +47,7 @@
    if on_sale(percent) then sale else if grams > 0 then weighed else regular
  
  --- A note on the stock left, for a shelf with fewer than five units.

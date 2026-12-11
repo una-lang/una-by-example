@@ -3,8 +3,8 @@ package store 0.1.0
 profile: app
 edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 9 sites)
 lock: z3 5.1.0, sha256 fbf750751d1fa2967b75854dcf3da72c280f95c7e272993a3da9d94d244d2db4
-proven: 14 semantic obligations; security and authority by typing
-obligations: 14 proven, 0 refuted, 0 unknown; 0 cached
+proven: 26 semantic obligations; security and authority by typing
+obligations: 26 proven, 0 refuted, 0 unknown; 0 cached
 authority:
   store.app.main (pub): @console: Console[print]
   store.sale.apply_sale (pub): @prices: PriceList[set_price where not dry_run]
@@ -32,7 +32,7 @@ tcb:
   proof cache: .una/cache/
   proof cache key: ~/.una/proof-cache.key
 requirements:
-coverage: 6 pub functions, 0 with ensures, 0 with derived from, 0 trivial ensures
+coverage: 6 pub functions, 1 with ensures, 0 with derived from, 0 trivial ensures
 native: aarch64-apple-darwin
   arbitrary precision: store.sale.sale_price.cents, store.sale.sale_price.result, store.sale.apply_sale.result, store.sale.planned_line.sale, store.sale.run_sale.result, vendor.tags.print_tag.cents
   kernels: baseline

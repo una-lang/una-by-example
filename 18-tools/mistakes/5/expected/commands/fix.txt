@@ -1,2 +1,2 @@
 $ una fix --dry-run .
-skipped src/pricetags.una:61:32 U3001 declare `uses @catalog: Catalog[product]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold: widens authority
+skipped src/pricetags.una:68:32 U3001 declare `uses @catalog: Catalog[product]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold: widens authority

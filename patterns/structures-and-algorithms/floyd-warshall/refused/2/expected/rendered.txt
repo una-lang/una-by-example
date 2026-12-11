@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `through` is refuted
+    ╭─[ src/depots.una:17:20 ]
+    │
+ 11 │   ensures (result is Some) == (first is Some and second is Some)
+    │           ───────────────────────────┬──────────────────────────
+    │                                      ╰──────────────────────────── ensures clause
+    │
+ 17 │         is None -> Some(head)
+    │                    ─────┬────
+    │                         ╰────── postcondition of `through` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `(result is Some) == (first is Some and second is Some)` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-9f37e11b89ee (postcondition) is refuted: (result is Some) == (first is Some and second is Some)
+    │
+    │ Note 2: counterexample: first = Some, first.value = 0, result = Some, second = None
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

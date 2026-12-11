@@ -1,4 +1,5 @@
 $ una contract pricetags.tag
---- The tag printed on the shelf for `sku` during a sale of `off` percent.
+--- The tag printed on the shelf for `sku` during a sale of `off` percent. A product priced
+--- below its cost keeps its price.
 pub tag(sku: Text, off: Percent) -> Text
   uses @catalog: Catalog[product]

@@ -47,6 +47,5 @@ pub main() -> Unit
   const north = empty_map().with(key: "LAMP-01", value: 4)
   const rough = estimate("LAMP-01") with @north = shelves(north), @south = offline("south")
   @console.print("estimate: {rough}")
-  const exact = total("LAMP-01") with @north = shelves(north), @south = offline("south")
-    if error use -1
+  const exact = attempt total("LAMP-01") with @north = shelves(north), @south = offline("south")
   @console.print("total: {exact}")

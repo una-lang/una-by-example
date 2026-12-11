@@ -1,7 +1,7 @@
 [U2010] Error: cannot infer the type of lambda parameter `cents`; annotate it, as in `cents: Int`
-    ╭─[ src/shipping.una:77:27 ]
+    ╭─[ src/shipping.una:75:27 ]
     │
- 77 │   const members_rule = fn(cents) -> cents * 80 / 100
+ 75 │   const members_rule = fn(cents) -> cents * 80 / 100
     │                           ──┬──
     │                             ╰──── cannot infer the type of lambda parameter `cents`; annotate it, as in `cents: Int`
     │

@@ -452,10 +452,8 @@ parse_quantity(raw: Text) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const typed = parse_quantity(" 3 ")
-    if error use 0
-  const spelled = parse_quantity("three")
-    if error use 0
+  const typed = attempt parse_quantity(" 3 ")
+  const spelled = attempt parse_quantity("three")
   @console.print("{typed} and {spelled}")
 ```
 
@@ -463,16 +461,16 @@ pub main() -> Unit
 2. **`fails QuantityError`.** This header line says that `parse_quantity` can fail, and with which kind. A function declares at most one error kind.
 3. **`raw.trim.to_int()` then `if none fail NotANumber(raw)`.** `to_int` returns an `Option[Int]` ([section 7.1](#s7-1)): `None` when the text is not a number. The clause on the next line turns `None` into a failure of this function. After it, `n` is a plain `Int`.
 4. **`fail TooSmall(value: n)`.** This ends the function with that variant. `fail` can stand in any branch of an `if`, and the other branches give the value.
-5. **`if error use 0`.** In `main`, each call is followed by a handling clause, on its own line, indented under the call. Here it carries on with `0`. [Section 7.3](#s7-3) shows the others.
+5. **`attempt parse_quantity(" 3 ")`.** In `main`, each call is handled: a call that can fail must be. `attempt` keeps the outcome as a value, `Ok` with the result or `Err` with the failure, so `main` can print either. [Section 7.4](#s7-4) explains `attempt`, and [section 7.3](#s7-3) the other ways to handle a failure.
 :::
 
 `una run .` prints:
 
 ```text include="steps/06-quantity/expected/output.txt"
-3 and 0
+Ok(3) and Err(NotANumber("three"))
 ```
 
-The first call returns `3`. The second fails with `NotANumber`, and its clause carries on with `0`. Here `main` chose 0 on purpose, at the call, where a reader sees it: the function itself no longer hides the failure.
+The first call returns `3`, which prints as `Ok(3)`. The second fails with `NotANumber`, and `attempt` keeps that failure, with the text that caused it. No 0 or -1 stands in for the quantity, so nothing can mistake the failure for an answer: the function itself no longer hides it, and neither does its caller.
 
 ### How to write an error kind and `fail`
 
@@ -563,32 +561,28 @@ always_down(cents: Int) -> Int
 
 #### The forms, run
 
-`main` calls each function once with a value that works and once with one that fails, and carries on with `0` after every failure:
+`main` calls each function once with a value that works and once with one that fails, and keeps each outcome with `attempt`, so that a failure prints with its variant:
 
-```una include="steps/07-fail-forms/src/payment.una#L40-L55" title="steps/07-fail-forms/src/payment.una"
+```una include="steps/07-fail-forms/src/payment.una#L40-L50" title="steps/07-fail-forms/src/payment.una"
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const paid = charge(4500, limit: 10000)
-    if error use 0
-  const refused = charge(24000, limit: 10000)
-    if error use 0
-  const until = valid_until(11, today: 10)
-    if error use 0
-  const expired = valid_until(3, today: 10)
-    if error use 0
-  const offline = always_down(4500)
-    if error use 0
-  const declined = refuse(4500)
-    if error use 0
-  @console.print("{paid} {refused} {until} {expired} {offline} {declined}")
+  const paid = attempt charge(4500, limit: 10000)
+  const refused = attempt charge(24000, limit: 10000)
+  const until = attempt valid_until(11, today: 10)
+  const expired = attempt valid_until(3, today: 10)
+  const offline = attempt always_down(4500)
+  const declined = attempt refuse(4500)
+  @console.print("{paid} {refused} {until}")
+  @console.print("{expired} {offline} {declined}")
 ```
 
-```text include="steps/07-fail-forms/expected/output.txt#L1"
-4500 0 11 0 0 0
+```text include="steps/07-fail-forms/expected/output.txt#L1-L2"
+Ok(4500) Err(OverLimit(limit: 10000, asked: 24000)) Ok(11)
+Err(Expired(3)) Err(Timeout) Err(Declined)
 ```
 
-`charge` gives 4500 under the limit and fails over it; `valid_until` gives 11 for a card that expires next month and fails for one that expired in March; the last two always fail.
+`charge` gives 4500 under the limit and fails over it, with the limit and the amount asked in `OverLimit`; `valid_until` gives 11 for a card that expires next month and fails with `Expired(3)` for one that expired in March; the last two always fail, with variants that carry no data.
 
 ### How a failure behaves
 
@@ -680,11 +674,11 @@ A parameter of the type `fn(Text) -> Int` holds a function that gives an `Int` a
 
 ```text include="steps/10-no-fails-of/expected/rendered.txt#L1-L8"
 [U3009] Error: this function can fail with `PriceError`, which the expected function type does not allow
-    ╭─[ src/pricing.una:34:67 ]
+    ╭─[ src/pricing.una:34:75 ]
     │
- 34 │   const known = total_of_two("LAMP-01", second: "DESK-02", price: listed)
-    │                                                                   ───┬──
-    │                                                                      ╰──── this function can fail with `PriceError`, which the expected function type does not allow
+ 34 │   const known = attempt total_of_two("LAMP-01", second: "DESK-02", price: listed)
+    │                                                                           ───┬──
+    │                                                                              ╰──── this function can fail with `PriceError`, which the expected function type does not allow
     │
     │ Note: run `una explain U3009` for an explanation
 ```
@@ -708,17 +702,16 @@ pub total_of_two(first: Text, second: Text, price: fn(Text) -> Int) -> Int
   first_cents + second_cents
 ```
 
-At each call of `total_of_two`, the failure is that of the argument. `listed` fails with `PriceError`, so a call with `listed` needs a clause; `flat` cannot fail, so a call with it needs none:
+At each call of `total_of_two`, the failure is that of the argument. `listed` fails with `PriceError`, so a call with `listed` must be handled, here with `attempt`; `flat` cannot fail, so a call with it needs nothing:
 
-```una include="steps/09-fails-of/src/pricing.una#L35-L38" title="steps/09-fails-of/src/pricing.una"
-  const known = total_of_two("LAMP-01", second: "DESK-02", price: listed)
-    if error use -1
+```una include="steps/09-fails-of/src/pricing.una#L35-L37" title="steps/09-fails-of/src/pricing.una"
+  const known = attempt total_of_two("LAMP-01", second: "DESK-02", price: listed)
   const flat_total = total_of_two("LAMP-01", second: "VASE-03", price: flat)
   @console.print("{known} {flat_total}")
 ```
 
 ```text include="steps/09-fails-of/expected/output.txt#L1"
-17890 1000
+Ok(17890) 1000
 ```
 
 #### How `fails of` behaves
@@ -746,27 +739,24 @@ A price lookup for a SKU the store does not sell gives `None`: that is a normal 
 
 Both calls fail. Predict the line:
 
-```una include="steps/07-fail-forms/src/payment.una#L56-L60" title="steps/07-fail-forms/src/payment.una"
-  const over = charge(30000, limit: 10000)
-    if error use -1
-  const lapsed = valid_until(3, today: 10)
-    if error use 99
+```una include="steps/07-fail-forms/src/payment.una#L51-L53" title="steps/07-fail-forms/src/payment.una"
+  const over = attempt charge(30000, limit: 10000)
+  const lapsed = attempt valid_until(3, today: 10)
   @console.print("{over} {lapsed}")
 ```
 
 :::answer Show the answer
-```text include="steps/07-fail-forms/expected/output.txt#L2"
--1 99
+```text include="steps/07-fail-forms/expected/output.txt#L3"
+Err(OverLimit(limit: 10000, asked: 30000)) Err(Expired(3))
 ```
 
-30000 is over the limit, so `charge` runs `fail OverLimit(…)`: the function ends there and gives no value, and the clause under the call gives `-1` instead. The card expired in month 3, before month 10, so `valid_until` fails with `Expired`, and its own clause gives `99`. Each call's clause decides what a failure becomes at that call.
+30000 is over the limit, so `charge` runs `fail OverLimit(limit: limit, asked: cents)`: the function ends there and gives no value, and `attempt` keeps the failure with the data it carries, the limit and the 30000 asked. The card expired in month 3, before month 10, so `valid_until` fails with `Expired(3)`. Each variant carries what the caller needs to act on it.
 :::
 
 And one about `fails of`. `VASE-03` is not in the price list:
 
-```una include="steps/09-fails-of/src/pricing.una#L39-L41" title="steps/09-fails-of/src/pricing.una"
-  const unknown = total_of_two("LAMP-01", second: "VASE-03", price: listed)
-    if error use -1
+```una include="steps/09-fails-of/src/pricing.una#L38-L39" title="steps/09-fails-of/src/pricing.una"
+  const unknown = attempt total_of_two("LAMP-01", second: "VASE-03", price: listed)
   @console.print("{unknown}")
 ```
 
@@ -774,10 +764,10 @@ What does it print?
 
 :::answer Show the answer
 ```text include="steps/09-fails-of/expected/output.txt#L2"
--1
+Err(NoPrice("VASE-03"))
 ```
 
-`total_of_two` declares `fails of price`, so with `listed` it fails as `listed` does: `listed` fails with `NoPrice` for `VASE-03`, and `if error pass` hands that failure on. So the call fails, and the clause under it gives `-1`. The price of `LAMP-01` alone is never returned.
+`total_of_two` declares `fails of price`, so with `listed` it fails as `listed` does: `listed` fails with `NoPrice` for `VASE-03`, and `if error pass` hands that failure on. So the call fails, and `attempt` keeps the failure of `listed`, `NoPrice("VASE-03")`, which names the SKU that has no price. The price of `LAMP-01` alone is never returned.
 :::
 
 ## 7.3 Handling a failure: the clauses
@@ -939,9 +929,9 @@ A clerk may not have entered a count yet, so `entered` is an `Option[Int]`. An `
 
 #### The clauses, run
 
-`main` calls each function. To print what `audit` failed with, it uses `attempt`, which keeps a failure as a value that can be printed, `Err(…)`; [section 7.4](#s7-4) explains it.
+`main` calls each function. To print what `audit` and `required` failed with, it uses `attempt`, which keeps a failure as a value that can be printed, `Err(…)`; [section 7.4](#s7-4) explains it.
 
-```una include="steps/11-clauses/src/shelves.una#L72-L83" title="steps/11-clauses/src/shelves.una"
+```una include="steps/11-clauses/src/shelves.una#L72-L82" title="steps/11-clauses/src/shelves.una"
   const typed = count_or_zero(" 7 ")
   const spelled = count_or_zero("seven")
   const three = shown("3")
@@ -949,8 +939,7 @@ A clerk may not have entered a count yet, so `entered` is an `Option[Int]`. An `
   @console.print("{typed} {spelled} / {three} / {cross}")
   const audited = attempt audit("A-12", raw: "seven")
   @console.print("{audited}")
-  const missing = required("B-03", entered: None)
-    if error use -1
+  const missing = attempt required("B-03", entered: None)
   const found = counted("A-12", entered: Some(7))
   const absent = counted("B-03", entered: None)
   @console.print("{found} {absent} {missing}")
@@ -959,10 +948,10 @@ A clerk may not have entered a count yet, so `entered` is an `Option[Int]`. An `
 ```text include="steps/11-clauses/expected/output.txt#L1-L3"
 7 0 / 3 units / 'x' is not a count
 Err(BadShelf(shelf: "A-12", cause: Unreadable("seven")))
-7 0 -1
+7 0 Err(NotCounted("B-03"))
 ```
 
-The second line shows translation at work: the `AuditError` names the shelf, and its `cause` keeps the `CountError` that started it.
+The second line shows translation at work: the `AuditError` names the shelf, and its `cause` keeps the `CountError` that started it. The third shows `required` failing with `NotCounted`, where `counted` gave 0 for the same missing count.
 
 ### Translating between layers with `error`
 
@@ -1083,7 +1072,7 @@ Prefer `fail` with your own variant over `use` with a value that only looks like
 
 `shown` passes through `count_label`, and `count_or_zero` carries on with 0. Predict the line:
 
-```una include="steps/11-clauses/src/shelves.una#L84-L86" title="steps/11-clauses/src/shelves.una"
+```una include="steps/11-clauses/src/shelves.una#L83-L85" title="steps/11-clauses/src/shelves.una"
   const padded = shown(" 12 ")
   const blank = count_or_zero("")
   @console.print("{padded} / {blank}")
@@ -1136,20 +1125,18 @@ total_units(first: Text, second: Text, third: Text) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const good = total_units("12", second: "3", third: "5")
-    if error use -1
-  const mixed = total_units("12", second: "", third: "3x")
-    if error use -1
+  const good = attempt total_units("12", second: "3", third: "5")
+  const mixed = attempt total_units("12", second: "", third: "3x")
   @console.print("{good} and {mixed}")
 ```
 
 `una run .` prints:
 
 ```text include="steps/14-batch-stops/expected/output.txt"
-20 and -1
+Ok(20) and Err(Empty)
 ```
 
-The first form adds up to 20. The second holds one good quantity and two bad ones, and the whole form comes out as -1: the function stopped at the empty text, the second box, and the caller cannot tell which box failed, or why, or how many were good. `if error use 0` on each box would hide the failures instead. To report every box, the program must keep each outcome, good or bad, and carry on.
+The first form adds up to 20. The second holds one good quantity and two bad ones, and the whole form comes out as one failure, `Empty`: the function stopped at the empty text, the second box. The caller learns why that box failed, but not which box it was, nor that the third, `3x`, is wrong too, nor how many were good. `if error use 0` on each box would hide the failures instead. To report every box, the program must keep each outcome, good or bad, and carry on.
 
 ### How to write `attempt`
 
@@ -1340,7 +1327,7 @@ Think of a ticket check at the door of a hall. Inside, nobody asks again: being 
 
 #### Rules the verifier cannot read
 
-A `reflect` predicate ([section 5.3](/learn/contracts/#s5-3)) has a body in the refinement language, which the verifier reads. Some rules cannot be written in it: "seven characters, a dash, then two digits" needs a test of each character of a text, which the solver does not decide. Such a rule goes in an **opaque predicate**, written `predicate opaque` in place of `predicate reflect`. The verifier sees only its name. Its body may be any pure expression that cannot fail, such as a call of `is_digits`, the prelude's test that every character of a text is a digit, and it runs when the program runs.
+A `reflect` predicate ([section 5.3](/learn/contracts/#s5-3)) has a body in the refinement language, which the verifier reads. Some rules cannot be written in it: "capitals, a dash, then two digits" needs a test of each character of a text, which the solver does not decide. Such a rule goes in an **opaque predicate**, written `predicate opaque` in place of `predicate reflect`. The verifier sees only its name. Its body may be any pure expression that cannot fail, such as a call of `is_digits`, the prelude's test that every character of a text is a digit, and it runs when the program runs.
 
 #### Where an opaque predicate may stand
 
@@ -1353,7 +1340,7 @@ An opaque predicate may be named in a kind's `where` clause, as `kind Sku = Text
 ```diff include="steps/17-checked..steps/18-unchecked:src/sku.una" context="1" title="src/sku.una"
 --- a/src/sku.una
 +++ b/src/sku.una
-@@ -21,8 +21,3 @@
+@@ -22,8 +22,3 @@
  
 -show(raw: Text) -> Text
 -=
@@ -1369,13 +1356,13 @@ An opaque predicate may be named in a kind's `where` clause, as `kind Sku = Text
 
 ```text include="steps/18-unchecked/expected/rendered.txt"
 [U5001] Error: refinement `well_formed(raw)` is refuted
-    ╭─[ src/sku.una:22:39 ]
+    ╭─[ src/sku.una:23:39 ]
     │
-  9 │ kind Sku = Text where well_formed(it)
+ 10 │ kind Sku = Text where well_formed(it)
     │                       ───────┬───────
     │                              ╰───────── where clause
     │
- 22 │ show(raw: Text) -> Text = shelf_label(raw)
+ 23 │ show(raw: Text) -> Text = shelf_label(raw)
     │                                       ─┬─
     │                                        ╰─── refinement `well_formed(raw)` is refuted
     │
@@ -1413,11 +1400,12 @@ The step's module turns outside text into a `Sku` with `checked`, then prints a 
 ```una include="steps/17-checked/src/sku.una" title="steps/17-checked/src/sku.una" verified="check, run"
 module sku
 
---- A SKU as the warehouse prints it: seven characters, ending in a dash and two digits, as in `LAMP-01`.
---- The rule is checked when the program runs, so the predicate is opaque to proofs.
-predicate opaque well_formed(t: Text) -> Bool = t.len == 7 and t.slice(start: 4,
-  end: 5
-) == "-" and is_digits(t.slice(start: 5, end: 7))
+--- A SKU as the warehouse prints it: four characters or more, in capitals, ending in a dash and
+--- two digits, as in `LAMP-01` or `RUG-07`. The rule is checked when the program runs, so the
+--- predicate is opaque to proofs.
+predicate opaque well_formed(t: Text) -> Bool = t.len >= 4 and t == t.to_upper and t.slice(start: t.len - 3,
+  end: t.len - 2
+) == "-" and is_digits(t.slice(start: t.len - 2, end: t.len))
 
 kind Sku = Text where well_formed(it)
 
@@ -1439,13 +1427,14 @@ show(raw: Text) -> Text
     is Ok(value) -> shelf_label(value)
     is Err -> "not a sku: {raw}"
 
---- Shows four typed SKUs.
+--- Shows five typed SKUs.
 pub main() -> Unit
   uses @console: Console[print]
 =
   @console.print(show("LAMP-01"))
   @console.print(show("lamp 1"))
   @console.print(show(" LAMP-02 "))
+  @console.print(show("RUG-7"))
   @console.print(show("RUG-07"))
 ```
 
@@ -1621,20 +1610,20 @@ Prefer a guard to `checked` whenever the condition is in the refinement language
 
 ### Check yourself: `checked`
 
-`well_formed` wants seven characters, a dash at position 4, and two digits. What do these two lines print?
+`well_formed` wants four characters or more, in capitals, with a dash third from the end and two digits after it. What do these two lines print?
 
-```una include="steps/17-checked/src/sku.una#L35-L36" title="steps/17-checked/src/sku.una"
+```una include="steps/17-checked/src/sku.una#L36-L37" title="steps/17-checked/src/sku.una"
   @console.print(show(" LAMP-02 "))
-  @console.print(show("RUG-07"))
+  @console.print(show("RUG-7"))
 ```
 
 :::answer Show the answer
 ```text include="steps/17-checked/expected/output.txt#L3-L4"
 sku LAMP-02
-not a sku: RUG-07
+not a sku: RUG-7
 ```
 
-`parse_sku` tests the trimmed text, so the spaces around `LAMP-02` do not matter, and the label shows the trimmed SKU, the value `checked` gave back. `RUG-07` has six characters, so the test fails, `parse_sku` fails with `NotASku`, and `show` prints its `Err` arm.
+`parse_sku` tests the trimmed text, so the spaces around `LAMP-02` do not matter, and the label shows the trimmed SKU, the value `checked` gave back. `RUG-7` has one digit after its dash, so its third character from the end is `G`, not a dash: the test fails, `parse_sku` fails with `NotASku`, and `show` prints its `Err` arm. The next line of `main`, `RUG-07`, passes: a SKU's name may have any length.
 :::
 
 ## 7.6 Data from outside: checking it once
@@ -1904,7 +1893,7 @@ pub on_hand(sku: Text) -> Option[Int]
 
 `OutOfStock` carries the SKU, the units wanted and the units left, which is everything the report line needs. `Unavailable` carries the SKU whose shelf is being counted, since the operator's action is to retry that line later.
 
-`on_hand` is the store's stock list, written as a function. Its result says two things at once. `Some(4)` is a count, and `None` means that the store does not sell the SKU: a normal answer. A failure, `BeingCounted`, means that the stock list cannot answer for now: the shelf of `RUG-07` is being counted. In a larger program the counts would come from a file or a service, [chapter 12](/learn/capabilities/) shows how; the rest of the program would not change.
+`on_hand` is the store's stock list, written as a function. Its result says two things at once. `Some(4)` is a count, and `None` means that the store does not sell the SKU: a normal answer. A failure, `BeingCounted`, means that the stock list cannot answer for now: the shelf of `RUG-07` is being counted. In a larger program the counts would come from a file or a service, [chapter 12](/learn/capabilities/) shows how; the rest of the program would not change. Here the list is a chain of `if` on the SKU only because this chapter has no table yet: [section 10.4](/learn/collections/#s10-4) keeps such a list in a `Map`, which finds a SKU in one lookup, and adding a SKU adds an entry, not a branch.
 
 ### Parsing, a step on the text alone
 
@@ -2622,7 +2611,7 @@ escapes:
 U7003, as the agent reads it in `una --json check .`:
 
 ```json include="steps/19-no-budget/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U7003","severity":"error","domain":"project","message":"module `sku` uses `checked` 1 time, and `checked per module` in the `escapes` section allows 0","primary":{"file":"src/sku.una","start":{"line":17,"col":3},"end":{"line":17,"col":55}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"state the fact in a refined type or a `requires` clause, so that the solver proves it, and remove the `checked`","edit":null},{"rank":2,"escape_cost":0,"description":"handle the values where the fact does not hold with a guard (`if` or a `when` arm), and remove the `checked`","edit":null},{"rank":3,"escape_cost":1,"escape":{"kind":"escape_budget","cost":"the module may use more runtime tests in place of proofs; each one is listed in the build report and needs review"},"description":"raise `checked per module` in the `escapes` section of `ita.una`","edit":null}],"explain":"una explain U7003"}],"fixable":0}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U7003","severity":"error","domain":"project","message":"module `sku` uses `checked` 1 time, and `checked per module` in the `escapes` section allows 0","primary":{"file":"src/sku.una","start":{"line":18,"col":3},"end":{"line":18,"col":55}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"state the fact in a refined type or a `requires` clause, so that the solver proves it, and remove the `checked`","edit":null},{"rank":2,"escape_cost":0,"description":"handle the values where the fact does not hold with a guard (`if` or a `when` arm), and remove the `checked`","edit":null},{"rank":3,"escape_cost":1,"escape":{"kind":"escape_budget","cost":"the module may use more runtime tests in place of proofs; each one is listed in the build report and needs review"},"description":"raise `checked per module` in the `escapes` section of `ita.una`","edit":null}],"explain":"una explain U7003"}],"fixable":0}
 ```
 :::
 

@@ -2,18 +2,32 @@ module payments
 
 import logging (Log)
 
+--- Why a payment was not taken.
+pub kind PaymentError = | Declined
+
+--- What a provider gives back for a payment it took: its reference, and the amount taken.
+pub kind Receipt
+  reference: Text
+  cents: Nat
+
 --- What the shop needs from a payment provider.
 pub capability Gateway
-  op pay(cents: Nat) -> Nat
-    ensures result == cents
+  op pay(cents: Nat) -> Receipt
+    ensures result.cents == cents
+    fails PaymentError
 
---- A provider for trying the shop out: it takes the payment and moves no money.
-pub handler sandbox() for Gateway
+--- A provider for trying the shop out: it moves no money, and declines a payment above `limit`
+--- cents, as a card with that much credit left would.
+pub handler sandbox(limit: Nat) for Gateway
   uses @log: Log[info]
   op pay(cents) =
-    @log.info("sandbox: paid {cents}")
-    cents
+    if cents > limit
+      @log.info("sandbox: declined {cents} cents, above the limit of {limit}")
+      fail Declined
+    else
+      @log.info("sandbox: paid {cents} cents")
+      Receipt(reference: "SBX-{cents}", cents: cents)
 
 --- A provider that adds its fee to the price.
 pub handler with_fee(fee: Nat) for Gateway
-  op pay(cents) = cents + fee
+  op pay(cents) = Receipt(reference: "FEE-{cents}", cents: cents + fee)

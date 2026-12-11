@@ -1,0 +1,7 @@
+washing machine: 75 kg, 12500 cents
+sofa: 95 kg, 21000 cents
+fridge: 80 kg, 15500 cents
+boxes of books: 310 kg, 26000 cents
+piano: 280 kg, 52000 cents
+boiler: 140 kg, 24500 cents
+load: 980 of 1000 kg, 151500 of 198500 cents

@@ -1,6 +1,6 @@
 --- a/src/booking.una
 +++ b/src/booking.una
-@@ -99,7 +99,7 @@
+@@ -96,7 +96,7 @@
    uses @console: Console[print]
  =
    const ready = planning()

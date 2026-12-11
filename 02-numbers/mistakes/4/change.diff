@@ -1,6 +1,6 @@
 --- a/src/slip.una
 +++ b/src/slip.una
-@@ -35,7 +35,7 @@
+@@ -38,7 +38,7 @@
  pub main() -> Unit
    uses @console: Console[print]
  =

@@ -1,0 +1,4 @@
+error U5001 at src/van.una:43:29: refinement `(best.get(index: room - weight) + parcel.value) >= 0` is refuted
+  counterexample: best = "Array#0", best.len = 2, capacity = 1, last = 1, loaded = -1, nothing = 0, parcel = "Parcel#0", parcel.value = -1, parcel.weight = 1, parcels = "List#0", parcels.len = 1, room = 1, rooms = "Array#0", rooms.len = 2, step = 0, taken = "List#0", taken.len = 0, weight = 1
+error U5001 at src/van.una:81:9: postcondition of `recover` is refuted
+  counterexample: chosen = "List#3", chosen.len = 2, index = 0, parcel.value = -3, parcel.weight = 3, parcels = "List#2", parcels.len = 1, rest.offered = 4, rest.value = 4, rest.weight = 1, room = 1, rooms.len = 0, taken = "List#0", taken.len = 0

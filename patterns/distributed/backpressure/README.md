@@ -39,7 +39,7 @@ Here one loop runs the sensor and the uplink in turn, and the signal is the answ
 
 ## Una's form
 
-The buffer is a `Queue` from `std.collections` with a refinement on its length ([Collections](/learn/collections/), [Contracts](/learn/contracts/)). Every place that changes a buffer is an obligation that it still holds at most `capacity` readings:
+The buffer is a `Queue` from `std.collections` with a refinement on its length ([Collections](/learn/collections/#s10-6), [Contracts](/learn/contracts/)). Every place that changes a buffer is an obligation that it still holds at most `capacity` readings:
 
 ```una include="program/src/telemetry.una#capacity..Buffer"
 --- The readings the buffer holds at most.

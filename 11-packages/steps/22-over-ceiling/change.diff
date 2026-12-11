@@ -1,0 +1,17 @@
+--- a/ita.lock
++++ b/ita.lock
+@@ -12,4 +12,3 @@
+ package parcels 1.2.0
+   from path "deps/parcels"
+   digest "sha256:d60f6fe6b553cae89e00253346455e35554155ba67a665e39969ad2714539f85"
+-  granted by store may Console[print]
+--- a/ita.una
++++ b/ita.una
+@@ -4,7 +4,6 @@
+ 
+ needs
+   parcels from path "deps/parcels"
+-    may Console[print]
+     accept name
+ 
+ run

@@ -7,21 +7,21 @@ kind Zone = Local | National | Abroad
 kind Delivery = AtDoor | AtStore(store: Text)
 
 --- Literal arms: whole numbers, then `else` for every other value.
-aisle_name(aisle: Int) -> Text
+stock_note(units: Int) -> Text
 =
-  when aisle
-    is 1 -> "lighting"
-    is 2 -> "rugs"
-    else -> "aisle {aisle}"
+  when units
+    is 0 -> "sold out"
+    is 1 -> "last one"
+    else -> "{units} left"
 
---- Literal arms over a text.
-family(sku: Text) -> Text
+--- Literal arms over a text: the commands a handheld scanner sends.
+action(command: Text) -> Text
 =
-  when sku
-    is "LAMP-01" -> "lamps"
-    is "RUG-07" -> "rugs"
-    is "LAMP-01" -> "lighting"
-    else -> "other"
+  when command
+    is "count" -> "start a stock count"
+    is "move" -> "move units to another shelf"
+    is "count" -> "count again"
+    else -> "unknown command: {command}"
 
 --- Literal arms over a `Bool`: `true` and `false` are all its values, so no `else` is needed.
 gift_note(gift: Bool) -> Text
@@ -88,10 +88,10 @@ shelf(units: Int) -> Text
 pub main() -> Unit
   uses @console: Console[print]
 =
-  @console.print("{aisle_name(2)}; {aisle_name(7)}")
-  const rug = family("RUG-07")
-  const mug = family("MUG-03")
-  @console.print("{rug}; {mug}")
+  @console.print("{stock_note(1)}; {stock_note(7)}")
+  const count = action("count")
+  const sell = action("sell")
+  @console.print("{count}; {sell}")
   @console.print("{gift_note(true)}; {gift_note(false)}")
   @console.print("{box_size(9)}; {box_size(10)}; {box_size(50)}")
   @console.print("{fill(0)}; {fill(7)}; {fill(450)}")

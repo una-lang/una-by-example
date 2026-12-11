@@ -1,7 +1,7 @@
 --- a/src/loyalty.una
 +++ b/src/loyalty.una
-@@ -46,6 +46,13 @@
-     earned = earned + 10
+@@ -47,6 +47,13 @@
+     earned = earned + (if visit mod 5 == 0 then 50 else 10)
    earned
  
 +--- Prints a line for each purchase on the receipt.

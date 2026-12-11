@@ -1,0 +1,17 @@
+module tax
+
+--- Prints the sales tax on a kettle at 29.90 and on its refund, at a rate of 8.25%.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const kettle_cents = 2_990
+  const sale_cents = kettle_cents * 825 / 10_000
+  const refund_cents = -kettle_cents * 825 / 10_000
+  @console.print("in Int cents: {sale_cents} and {refund_cents}")
+  const kettle: Decimal[2] = 29.90
+  const rate: Decimal[4] = 0.0825
+  const tax = kettle * rate
+  @console.print("exact: {tax} and {-tax}")
+  const sale = tax.rescale(scale: 2, rounding: HalfAwayFromZero)
+  const refund = (-tax).rescale(scale: 2, rounding: HalfAwayFromZero)
+  @console.print("to the cent: {sale} and {refund}")

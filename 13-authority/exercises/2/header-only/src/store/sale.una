@@ -9,14 +9,18 @@ pub kind Percent = Int in 0..100
 pub kind Item
   sku: Text
   name: Text
-  cents: Int
+  cents: Nat
 
 --- The store's price list, where the tills read each price.
 pub capability PriceList
   op set_price(sku: Text, cents: Int) -> Unit
 
---- The price `cents` with `percent` taken off. The discount is rounded down to whole cents.
-pub sale_price(cents: Int, percent: Percent) -> Int = cents - cents * percent / 100
+--- The price `cents` with `percent` taken off. The discount is rounded down to whole cents, so
+--- the sale price is never above the price.
+pub sale_price(cents: Nat, percent: Percent) -> Int
+  ensures result <= cents
+=
+  cents - cents * percent / 100
 
 --- Takes `percent` off the price of one item, and gives back its sale price. A dry run changes
 --- no price.

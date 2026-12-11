@@ -5,6 +5,7 @@ test restock "a week sells its sales from the stock" ... ok
 test restock "a shelf cannot sell more than it holds" ... ok
 test restock "a stock below the reorder point orders a batch" ... ok
 test restock "a stock at the reorder point orders nothing" ... ok
+test restock "a week that runs short sells what the shelf holds, then orders" ... ok
 test restock "a plan of no weeks leaves the stock as it is" ... ok
 test restock "the lamp ends four weeks with 14 units" ... ok
 test restock "the lamp orders two batches in four weeks" ... ok
@@ -12,11 +13,11 @@ test restock "the lamp is never short" ... ok
 test restock "the desk is short every week" ... ok
 test restock "a week with an order says how many units" ... ok
 test restock "the lamp's shelf gets down to 4 units" ... FAILED
-  src/restock.una:176: expect result == 4
+  src/restock.una:202: expect result == 4
   it is false, with `result` = `14`
 test restock "the desk's shelf runs empty" ... FAILED
-  src/restock.una:180: expect result == 0
+  src/restock.una:206: expect result == 0
   it is false, with `result` = `2`
 test restock "with no weeks, the lowest stock is the stock today" ... ok
 
-15 tests: 13 passed, 2 failed
+16 tests: 14 passed, 2 failed

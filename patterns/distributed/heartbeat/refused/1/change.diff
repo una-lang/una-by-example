@@ -1,0 +1,10 @@
+--- a/src/standby.una
++++ b/src/standby.una
+@@ -86,6 +86,7 @@
+ --- Reads the primary's newest heartbeat once for each tick, and takes over after
+ --- `silence_limit` ticks of silence.
+ pub step(edit state: Standby, input: Tick) -> Unit
++  requires input.missed == 0
+   ensures old(state).promoted implies state.promoted
+   ensures state.last >= old(state).last
+   uses @console: Console[print]
