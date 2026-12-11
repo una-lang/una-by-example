@@ -45,19 +45,28 @@ pub capability Pause
   op wait(delay: Delay) -> Unit
 ```
 
-The schedule of waits is the usual formula, written as its recurrence: the first wait is 100 ms, and each later one is twice the one before, capped at 800 ms. Its contract states the floor and the ceiling that elsewhere live in a comment or a setting ([Contracts](/learn/contracts/)). The verifier proves both for every `round`, with the recursive call assumed to keep them: doubling a value of at least 100 ms keeps it at least 100 ms, and `min` keeps it under the cap. That the recursion ends is not checked; it does, since `round` goes down by one to 1.
+The schedule of waits is the usual formula, written as its recurrence: the first wait, `first_wait`, is 100 ms, and each later one is twice the one before, capped at `longest_wait`, 800 ms. Each number is named once, and its contract states the floor and the ceiling with those names, where elsewhere they live in a comment or a setting ([Contracts](/learn/contracts/)). The verifier proves both for every `round`, with the recursive call assumed to keep them: doubling a value of at least 100 ms keeps it at least 100 ms, and `min` keeps it under the cap. That the recursion ends is not checked; it does, since `round` goes down by one to 1.
 
-```una include="program/src/stock.una#backoff"
---- The wait after try `round` failed: 100 ms, doubled each time, never above 800 ms.
+```una include="program/src/stock.una#first_wait..backoff"
+--- The wait after the first failed try.
+pub const first_wait: Delay = 100 * millisecond
+
+--- The longest wait between two tries.
+pub const longest_wait: Delay = 800 * millisecond
+
+--- The tries `stock_of` makes before it gives up.
+pub const max_tries: Int = 4
+
+--- The wait after try `round` failed: `first_wait`, doubled each time, never above `longest_wait`.
 pub backoff(round: Int) -> Delay
   requires round >= 1
-  ensures result >= 100 * millisecond
-  ensures result <= 800 * millisecond
+  ensures result >= first_wait
+  ensures result <= longest_wait
 =
   if round == 1
-    100 * millisecond
+    first_wait
   else
-    min(2 * backoff(round - 1), b: 800 * millisecond)
+    min(2 * backoff(round - 1), b: longest_wait)
 ```
 
 The loop is a recursive function that owns the number of its try. A handler in Una keeps no state between calls, so the count cannot live in the service's client: it is a parameter, and each try passes the next one on. Its `requires` clauses bound it: the first try is 1 and no try is past `last`. A failure is a value of the kind `FetchError`. `attempt` keeps it, and a `when` with one arm per variant chooses: `Rejected` stops at once, `Unavailable` waits and tries again, until the last try. A `when` must cover every variant, so a new variant of `FetchError` is refused until the loop says whether it retries.
@@ -88,16 +97,25 @@ pub capability Inventory
 pub capability Pause
   op wait(delay: Delay) -> Unit
 
---- The wait after try `round` failed: 100 ms, doubled each time, never above 800 ms.
+--- The wait after the first failed try.
+pub const first_wait: Delay = 100 * millisecond
+
+--- The longest wait between two tries.
+pub const longest_wait: Delay = 800 * millisecond
+
+--- The tries `stock_of` makes before it gives up.
+pub const max_tries: Int = 4
+
+--- The wait after try `round` failed: `first_wait`, doubled each time, never above `longest_wait`.
 pub backoff(round: Int) -> Delay
   requires round >= 1
-  ensures result >= 100 * millisecond
-  ensures result <= 800 * millisecond
+  ensures result >= first_wait
+  ensures result <= longest_wait
 =
   if round == 1
-    100 * millisecond
+    first_wait
   else
-    min(2 * backoff(round - 1), b: 800 * millisecond)
+    min(2 * backoff(round - 1), b: longest_wait)
 
 --- The units of `sku`, from try `round` to try `last`, waiting after each failure that may pass.
 try_from(sku: Text, round: Int, last: Int) -> Int
@@ -123,14 +141,14 @@ try_from(sku: Text, round: Int, last: Int) -> Int
               if error pass
             units
 
---- The units of `sku` on the shelf, in at most four tries.
+--- The units of `sku` on the shelf, in at most `max_tries` tries.
 pub stock_of(sku: Text) -> Int
   ensures result >= 0
   uses @inventory: Inventory[units]
   uses @pause: Pause[wait]
   fails FetchError
 =
-  const units = try_from(sku, round: 1, last: 4)
+  const units = try_from(sku, round: 1, last: max_tries)
     if error pass
   units
 
@@ -165,15 +183,16 @@ pub report(sku: Text) -> Text
     is Ok(units) -> "{sku}: {units} units"
     is Err(failure) -> "{sku}: gave up, {failure}"
 
---- The units of `sku`, or -1 when the tries take `budget` or longer.
-pub stock_within(sku: Text, budget: Delay) -> Int
+--- The units of `sku`, or none when the tries give up or take `budget` or longer.
+pub stock_within(sku: Text, budget: Delay) -> Option[Int]
   requires budget >= 1 * millisecond
   uses @inventory: Inventory[units]
   uses @pause: Pause[wait]
 =
-  const units = stock_of(sku) within budget
-    if error use -1
-  units
+  const found = attempt stock_of(sku) within budget
+  when found
+    is Ok(units) -> Some(units)
+    is Err(failure) -> None
 
 --- Four days of the stock report, each against another state of the service.
 pub main() -> Unit
@@ -198,13 +217,13 @@ test "three failures wait 700 ms, so a budget of 701 ms is enough"
   given @inventory = down_for(tries: 3)
   given @pause = virtual()
   do stock_within("DESK-02", budget: 701 * millisecond)
-  expect result == 12
+  expect result == Some(12)
 
 test "a budget of 700 ms is not"
   given @inventory = down_for(tries: 3)
   given @pause = virtual()
   do stock_within("DESK-02", budget: 700 * millisecond)
-  expect result == -1
+  expect result == None
 ```
 
 `una run .` prints:
@@ -225,7 +244,7 @@ Three things to read in it:
 
 - The stand-ins for the service are handlers written in Una: `down_for(tries: 2)` fails the first two tries and then answers. A handler keeps no state, so it learns which try it serves from the request, which carries the number of its try. A real client over the host's `Http` would change more than the handler; see Limits.
 - `main` installs `told()`, a pause that prints the wait it stands for and takes no time, so the output is the same on every run. The tests install `virtual()`, which moves the test's virtual clock with `elapse` of `std.testing`, so a test of a 700 ms schedule takes no real time.
-- `stock_within` puts a deadline on the whole retry with `within`. Three failures wait 100, 200 and 400 ms: with a budget of 701 ms the fourth try answers in time; with 700 ms the retry has used its whole budget, and an answer at the deadline is late.
+- `stock_within` puts a deadline on the whole retry with `attempt ... within`, and gives an `Option`: the units, or none when the retry gives up or runs out of time. Three failures wait 100, 200 and 400 ms: with a budget of 701 ms the fourth try answers in time; with 700 ms the retry has used its whole budget, and an answer at the deadline is late.
 
 `una test .` prints:
 
@@ -244,7 +263,7 @@ test stock "a budget of 700 ms is not" ... ok
 | --- | --- | --- |
 | No wait is shorter than 100 ms or longer than 800 ms | proven | The two `ensures` of `backoff`, for every `round` from 1, with the recursive call assumed to keep them: the first wait is 100 ms, and each later one is twice the one before, capped by `min`. |
 | `backoff` returns for every `round` from 1 | by construction | `round` goes down by one on each call and stops at 1. Una does not check that a recursion ends. |
-| No try is made before the first or after the fourth | proven | The `requires` of `try_from`, checked at each call: `stock_of` starts at 1 of 4, and the loop calls itself only while `round < last`. |
+| No try is made before the first or after the fourth, `max_tries` | proven | The `requires` of `try_from`, checked at each call: `stock_of` starts at 1 of `max_tries`, and the loop calls itself only while `round < last`. |
 | The units reported are never negative | proven | The `ensures` of the operation `units`, which binds every handler, and of `try_from` and `stock_of`. |
 | A public function that may wait, or call the service, says so in its header | proven | The `uses` clauses, checked against each body and each call. A private function's `uses` are inferred and count against its public callers. |
 | Every variant of `FetchError` is either retried or not, by a decision in the loop | proven | The `when` over the failure must cover every variant; a new variant is refused until it has an arm. |
@@ -259,11 +278,11 @@ A schedule with no ceiling is refused. Here `backoff` keeps doubling and drops t
 ```diff include="program..refused/1:src/stock.una"
 --- a/src/stock.una
 +++ b/src/stock.una
-@@ -28,7 +28,7 @@
+@@ -37,7 +37,7 @@
    if round == 1
-     100 * millisecond
+     first_wait
    else
--    min(2 * backoff(round - 1), b: 800 * millisecond)
+-    min(2 * backoff(round - 1), b: longest_wait)
 +    2 * backoff(round - 1)
  
  --- The units of `sku`, from try `round` to try `last`, waiting after each failure that may pass.
@@ -274,21 +293,21 @@ A schedule with no ceiling is refused. Here `backoff` keeps doubling and drops t
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: postcondition of `backoff` is refuted
-    ╭─[ src/stock.una:31:5 ]
+    ╭─[ src/stock.una:40:5 ]
     │
- 26 │   ensures result <= 800 * millisecond
-    │           ─────────────┬─────────────
-    │                        ╰─────────────── ensures clause
+ 35 │   ensures result <= longest_wait
+    │           ───────────┬──────────
+    │                      ╰──────────── ensures clause
     │
- 31 │     2 * backoff(round - 1)
+ 40 │     2 * backoff(round - 1)
     │     ───────────┬──────────
     │                ╰──────────── postcondition of `backoff` is refuted
     │
-    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result <= 800 * millisecond` holds
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result <= longest_wait` holds
     │
     │ Help 2: repair 2: adjust the `ensures` clause
     │
-    │ Note 1: obligation ob-f4a97c3878d2 (postcondition) is refuted: result <= 800 * millisecond
+    │ Note 1: obligation ob-16df14cbd7aa (postcondition) is refuted: result <= longest_wait
     │
     │ Note 2: counterexample: result = 802, round = 2
     │
@@ -296,34 +315,34 @@ A schedule with no ceiling is refused. Here `backoff` keeps doubling and drops t
 ────╯
 ```
 
-No run of this change gives 802 ms at round 2: it waits 200 ms there, and passes the cap first at round 5, with 1600 ms. The verifier does not run the recursion. It knows only the contract of the recursive call, `backoff(1) <= 800 * millisecond`, so `2 * 401` is a value it must allow, and the promise is refuted.
+No run of this change gives 802 ms at round 2: it waits 200 ms there, and passes the cap first at round 5, with 1600 ms. The verifier does not run the recursion. It knows only the contract of the recursive call, `backoff(1) <= longest_wait`, so `2 * 401` is a value it must allow, and the promise is refuted.
 
 A function that waits without saying so is refused too. Here `stock_of` loses the line that names the pause, while the loop it calls still waits:
 
 ```diff include="program..refused/2:src/stock.una"
 --- a/src/stock.una
 +++ b/src/stock.una
-@@ -58,7 +58,6 @@
+@@ -67,7 +67,6 @@
  pub stock_of(sku: Text) -> Int
    ensures result >= 0
    uses @inventory: Inventory[units]
 -  uses @pause: Pause[wait]
    fails FetchError
  =
-   const units = try_from(sku, round: 1, last: 4)
+   const units = try_from(sku, round: 1, last: max_tries)
 ```
 
 `una check .` answers with [U3001](/docs/errors/U3001/), at the call that needs the pause:
 
 ```text include="refused/2/expected/rendered.txt"
 [U3001] Error: `try_from` needs `@pause: Pause[wait]`, which is not in scope here
-    ╭─[ src/stock.una:63:17 ]
+    ╭─[ src/stock.una:72:17 ]
     │
- 63 │   const units = try_from(sku, round: 1, last: 4)
-    │                 ────────────────┬───────────────
-    │                                 ╰───────────────── `try_from` needs `@pause: Pause[wait]`, which is not in scope here
+ 72 │   const units = try_from(sku, round: 1, last: max_tries)
+    │                 ────────────────────┬───────────────────
+    │                                     ╰───────────────────── `try_from` needs `@pause: Pause[wait]`, which is not in scope here
     │
-    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @pause: Pause[wait]` in the header; this is an authority change of the public header of `stock_of`, which every caller in every module must then hold; edit src/stock.una:61:3..61:3 to "uses @pause: Pause[wait]\n  "
+    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @pause: Pause[wait]` in the header; this is an authority change of the public header of `stock_of`, which every caller in every module must then hold; edit src/stock.una:70:3..70:3 to "uses @pause: Pause[wait]\n  "
     │
     │ Note: run `una explain U3001` for an explanation
 ────╯

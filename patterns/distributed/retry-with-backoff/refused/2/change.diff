@@ -1,10 +1,10 @@
 --- a/src/stock.una
 +++ b/src/stock.una
-@@ -58,7 +58,6 @@
+@@ -67,7 +67,6 @@
  pub stock_of(sku: Text) -> Int
    ensures result >= 0
    uses @inventory: Inventory[units]
 -  uses @pause: Pause[wait]
    fails FetchError
  =
-   const units = try_from(sku, round: 1, last: 4)
+   const units = try_from(sku, round: 1, last: max_tries)
