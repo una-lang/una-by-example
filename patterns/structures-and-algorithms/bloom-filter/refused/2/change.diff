@@ -1,0 +1,11 @@
+--- a/src/crawler.una
++++ b/src/crawler.una
+@@ -26,7 +26,7 @@
+ pub stride(h2: Int) -> Int
+   ensures 1 <= result and result < filter_bits
+ =
+-  1 + h2 mod strides
++  h2 mod strides
+ 
+ --- The `i`-th bit of an address: h1 + i * stride, modulo m.
+ pub position(h1: Int, step: Int, i: Int) -> Int

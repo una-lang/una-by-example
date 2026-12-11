@@ -15,3 +15,4 @@ The classic algorithms and data structures, and the form each takes in Una. The 
 - [Topological sort](/patterns/structures-and-algorithms/topological-sort/): steps in an order that respects what each waits for, and a cycle as a declared failure.
 - [Longest common subsequence](/patterns/structures-and-algorithms/longest-common-subsequence/): dynamic programming over two rows, with every write proven inside its row.
 - [0/1 knapsack](/patterns/structures-and-algorithms/knapsack/): parcels for one van, from one row filled from the largest room down, with the weight of the load proven within the van.
+- [Bloom filter](/patterns/structures-and-algorithms/bloom-filter/): "certainly not seen" or "maybe seen" from a fixed array of bits, with every bit position proven inside it and the false-positive rate measured.
