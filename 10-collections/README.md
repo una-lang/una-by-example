@@ -589,16 +589,23 @@ pub main() -> Unit
 --- Why a price list has no price for a SKU.
 kind PriceError = | NoPrice(sku: Text)
 
---- The store's price list. It knows two SKUs, and fails for any other.
+--- A line of the store's price list: a SKU and its price in cents.
+kind Price
+  sku: Text
+  cents: Int
+
+--- The store's price list, as data: one `Price` for each SKU it knows. It fails for any other.
 listed(sku: Text) -> Int
   fails PriceError
 =
-  if sku == "LAMP-01"
-    1990
-  else if sku == "DESK-02"
-    15900
-  else
-    fail NoPrice(sku)
+  const prices = [Price(sku: "LAMP-01", cents: 1990), Price(sku: "DESK-02", cents: 15900)]
+  var found: Option[Int] = None
+  for line in prices
+    if line.sku == sku
+      found = Some(line.cents)
+  const cents = found
+    if none fail NoPrice(sku)
+  cents
 
 --- The total of a cart, each SKU priced by `price`. It fails when, and only when, `price`
 --- fails, and with the same error kind.
@@ -624,7 +631,9 @@ pub strict_total(skus: List[Text], price: fn(Text) -> Int fails PriceError) -> I
   total
 ```
 
-```una include="steps/10-fails-of/src/prices.una#L44-L55" title="steps/10-fails-of/src/prices.una"
+`listed` keeps the price list as data: a list of `Price` records, which a `for` loop walks until a line has the SKU. Adding a SKU adds one record, and no code. [Section 10.4](#s10-4) keeps such a table in a map, which finds a SKU without walking the whole list.
+
+```una include="steps/10-fails-of/src/prices.una#L51-L62" title="steps/10-fails-of/src/prices.una"
   const cart = ["LAMP-01", "GIFT-50"]
   const flat = total_with(cart, price: fn(sku) -> 500)
   const no_gifts = total_with(cart,
@@ -661,7 +670,7 @@ A lambda that can fail exists only as an argument: it can be passed, but not nam
 ```diff include="steps/10-fails-of..steps/11-failing-lambda-const:src/prices.una" context="1" title="src/prices.una"
 --- a/src/prices.una
 +++ b/src/prices.una
-@@ -45,5 +45,4 @@
+@@ -52,5 +52,4 @@
    const flat = total_with(cart, price: fn(sku) -> 500)
 -  const no_gifts = total_with(cart,
 -    price: fn(sku) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
@@ -673,9 +682,9 @@ A lambda that can fail exists only as an argument: it can be passed, but not nam
 
 ```text include="steps/11-failing-lambda-const/expected/rendered.txt#L1-L6"
 [U3009] Error: this code declares no error kind, so it cannot fail with `NoPrice`; declare `fails` in its header
-    ╭─[ src/prices.una:46:88 ]
+    ╭─[ src/prices.una:53:88 ]
     │
- 46 │   const no_gifts_rule = fn(sku: Text) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
+ 53 │   const no_gifts_rule = fn(sku: Text) -> if sku.starts_with(prefix: "GIFT-") then fail NoPrice(sku) else 500
     │                                                                                        ───┬───
     │                                                                                           ╰───── this code declares no error kind, so it cannot fail with `NoPrice`; declare `fails` in its header
 ```
@@ -699,8 +708,8 @@ pub promoted(charge: Int, promotion: fn(Int) -> Int) -> Int
   max(0, b: min(promotion(charge), b: charge))
 ```
 
-```una include="steps/12-shipping-quotes/src/shipping.una#L73-L78" title="steps/12-shipping-quotes/src/shipping.una"
-  const charge = quote(4_500, grams: 3_200, zone: 3)
+```una include="steps/12-shipping-quotes/src/shipping.una#L71-L76" title="steps/12-shipping-quotes/src/shipping.una"
+  const charge = quote(4_500, grams: 3_200, zone: World)
   show(1044, charge)
   const weekend = promoted(charge, promotion: half_off)
   show(1045, charge: weekend)
@@ -1080,7 +1089,7 @@ The message says what `keep` must give, a `Bool`, and what the lambda gives, an 
 
 `map`, `filter`, `fold` and `first_where` declare `fails of` their function, as `total_with` of [section 10.2](#s10-2) does. So you may pass them a function that can fail, such as `listed`, and the call then takes a clause:
 
-```una include="steps/10-fails-of/src/prices.una#L56-L60" title="steps/10-fails-of/src/prices.una"
+```una include="steps/10-fails-of/src/prices.una#L63-L67" title="steps/10-fails-of/src/prices.una"
   const found = ["LAMP-01", "DESK-02"].map(each: listed)
     if error use []
   const unknown = ["LAMP-01", "VASE-03"].map(each: listed)
@@ -3040,7 +3049,7 @@ Name the members' rule of the shipping report before passing it:
 ```diff include="steps/12-shipping-quotes..mistakes/8:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -76,3 +76,4 @@
+@@ -74,3 +74,4 @@
    show(1045, charge: weekend)
 -  const members = promoted(lamps, promotion: fn(cents) -> cents * 80 / 100)
 +  const members_rule = fn(cents) -> cents * 80 / 100
@@ -3227,7 +3236,7 @@ Give `ranked` its body, and print its result in `main`:
 ::::exercise
 Members pay 300 cents less for shipping. Write `member_discount(charge)`, and print a sixth line of the shipping report, for order 1047, with the charge of order 1044 at the members' price. The start package ends with:
 
-```una include="exercises/4/start/src/shipping.una#L116-L125" title="exercises/4/start/src/shipping.una"
+```una include="exercises/4/start/src/shipping.una#L114-L123" title="exercises/4/start/src/shipping.una"
 --- A promotion for members: 300 cents off the charge.
 pub member_discount(charge: Int) -> Int = charge
 
@@ -3252,12 +3261,12 @@ Give `member_discount` its body, and print order 1047 in `main`:
 ```diff include="exercises/4/start..exercises/4/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -78,2 +78,4 @@
+@@ -76,2 +76,4 @@
    show(1046, charge: members)
 +  const member = promoted(charge, promotion: member_discount)
 +  show(1047, charge: member)
  
-@@ -116,3 +118,3 @@
+@@ -114,3 +116,3 @@
  --- A promotion for members: 300 cents off the charge.
 -pub member_discount(charge: Int) -> Int = charge
 +pub member_discount(charge: Int) -> Int = charge - 300
@@ -3273,7 +3282,7 @@ Give `member_discount` its body, and print order 1047 in `main`:
 ::::exercise
 Write `both(first, second)`, which gives back a new promotion: `first`, then `second` on what `first` gives. The start package ends with:
 
-```una include="exercises/5/start/src/shipping.una#L116-L125" title="exercises/5/start/src/shipping.una"
+```una include="exercises/5/start/src/shipping.una#L114-L123" title="exercises/5/start/src/shipping.una"
 --- A promotion made of two: `first`, then `second` on what `first` gives.
 pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
 
@@ -3298,7 +3307,7 @@ Give back a lambda that applies both:
 ```diff include="exercises/5/start..exercises/5/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -116,3 +116,5 @@
+@@ -114,3 +114,5 @@
  --- A promotion made of two: `first`, then `second` on what `first` gives.
 -pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
 +pub both(first: fn(Int) -> Int,

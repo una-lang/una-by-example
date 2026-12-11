@@ -16,26 +16,24 @@ pub base_rate(grams: Int) -> Int
   else
     790 + (grams - 2_000 + 999) / 1_000 * 250
 
---- What a zone adds to the rate, in cents. Zone 1 is the home country, zone 2 its
---- neighbors, and zone 3 the rest of the world.
-pub zone_surcharge(zone: Int) -> Int
-  requires zone >= 1 and zone <= 3
+--- Where a parcel goes: the home country, its neighbors, or the rest of the world.
+pub kind Zone = Home | Neighbors | World
+
+--- What a zone adds to the rate, in cents.
+pub zone_surcharge(zone: Zone) -> Int
   ensures result >= 0
 =
-  if zone == 1
-    0
-  else if zone == 2
-    600
-  else
-    1_800
+  when zone
+    is Home -> 0
+    is Neighbors -> 600
+    is World -> 1_800
 
 --- Whether an order ships for free: 10000 cents of goods or more, within the home country.
-pub ships_free(goods: Int, zone: Int) -> Bool = zone == 1 and goods >= 10_000
+pub ships_free(goods: Int, zone: Zone) -> Bool = zone == Home and goods >= 10_000
 
 --- What shipping costs for an order, before any promotion.
-pub quote(goods: Int, grams: Int, zone: Int) -> Int
+pub quote(goods: Int, grams: Int, zone: Zone) -> Int
   requires grams > 0
-  requires zone >= 1 and zone <= 3
   ensures result >= 0
 =
   if ships_free(goods, zone) then 0 else base_rate(grams) + zone_surcharge(zone)
@@ -66,11 +64,11 @@ show(order: Int, charge: Int) -> Unit = @console.print(report_line(order, charge
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const lamps = quote(3_980, grams: 1_200, zone: 1)
+  const lamps = quote(3_980, grams: 1_200, zone: Home)
   show(1042, charge: lamps)
-  const desk = quote(15_900, grams: 24_000, zone: 1)
+  const desk = quote(15_900, grams: 24_000, zone: Home)
   show(1043, charge: desk)
-  const charge = quote(4_500, grams: 3_200, zone: 3)
+  const charge = quote(4_500, grams: 3_200, zone: World)
   show(1044, charge)
   const weekend = promoted(charge, promotion: half_off)
   show(1045, charge: weekend)
@@ -87,15 +85,15 @@ test "each started kilogram above 2 kg adds 250 cents"
   expect result == 1_290
 
 test "the rest of the world adds 1800 cents"
-  do zone_surcharge(3)
+  do zone_surcharge(World)
   expect result == 1_800
 
 test "a large order within the country ships free"
-  do quote(15_900, grams: 24_000, zone: 1)
+  do quote(15_900, grams: 24_000, zone: Home)
   expect result == 0
 
 test "a large order abroad pays shipping"
-  do quote(15_900, grams: 24_000, zone: 2)
+  do quote(15_900, grams: 24_000, zone: Neighbors)
   expect result == 6_890
 
 test "half off rounds up to a whole cent"

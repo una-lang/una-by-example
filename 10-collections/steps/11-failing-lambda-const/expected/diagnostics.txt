@@ -1,1 +1,1 @@
-error U3009 at src/prices.una:46:88: this code declares no error kind, so it cannot fail with `NoPrice`; declare `fails` in its header
+error U3009 at src/prices.una:53:88: this code declares no error kind, so it cannot fail with `NoPrice`; declare `fails` in its header

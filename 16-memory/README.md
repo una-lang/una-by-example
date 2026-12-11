@@ -611,14 +611,14 @@ redeem_text(take voucher: Voucher) -> Text
   const cents = redeem(take voucher)
   "{code}: {cents} off"
 
---- Redeems one voucher for each code: each turn makes its own voucher and takes it.
-redeem_codes(codes: List[Text]) -> Int
+--- Redeems one gift voucher for each amount: each turn makes its own voucher and takes it.
+redeem_amounts(amounts: List[Int]) -> Int
 =
   var total = 0
-  for code in codes
-    const voucher = Voucher(code: code, cents: 200)
-    const cents = redeem(take voucher)
-    total = total + cents
+  for cents in amounts
+    const voucher = Voucher(code: "GIFT-{cents / 100}", cents: cents)
+    const taken = redeem(take voucher)
+    total = total + taken
   total
 
 pub main() -> Unit
@@ -632,14 +632,14 @@ pub main() -> Unit
   spare = Voucher(code: "SUMMER-5", cents: 500)
   const third = redeem_text(take spare)
   @console.print("second: {second} off, then {third}")
-  const codes = ["A-1", "A-2", "A-3"]
-  @console.print("three codes: {redeem_codes(codes)} off")
+  const amounts = [1_000, 2_500, 500]
+  @console.print("three vouchers: {redeem_amounts(amounts)} off")
 ```
 
 ```text include="steps/09-take-forms/expected/output.txt"
 first: 1000 off
 second: 500 off, then SUMMER-5: 500 off
-three codes: 600 off
+three vouchers: 4000 off
 ```
 
 #### The `take` parameter and the call
@@ -656,7 +656,7 @@ A `const` (`gift`), a `var` (`spare`) and a parameter can each be taken. `redeem
 
 #### A binding declared inside a loop
 
-`redeem_codes` makes a new voucher at each turn of its loop, and takes it in the same turn. Each turn has its own `voucher`, so nothing is taken twice.
+`redeem_amounts` makes a new voucher at each turn of its loop, from that turn's amount, and takes it in the same turn. Each turn has its own `voucher`, so nothing is taken twice.
 
 ### Checking out a cart
 
@@ -756,7 +756,7 @@ The first mark is where the binding was taken, and the second where it is used. 
 
 #### In a loop
 
-A binding taken in a loop body is taken in every turn after the first. So a binding taken in a loop body must get a new value before the body ends, which only a `var` declared before the loop can, or be declared inside it, as in `redeem_codes`.
+A binding taken in a loop body is taken in every turn after the first. So a binding taken in a loop body must get a new value before the body ends, which only a `var` declared before the loop can, or be declared inside it, as in `redeem_amounts`.
 
 #### What `take` means at run time
 
@@ -779,22 +779,22 @@ Three ways compete for a function that turns one value into another:
 
 ### Check yourself: taking in a loop
 
-This version of `redeem_codes` makes one voucher before the loop:
+This version of `redeem_amounts` makes one voucher before the loop:
 
 ```diff include="steps/09-take-forms..steps/12-taken-loop:src/vouchers.una" context="1" title="src/vouchers.una"
 --- a/src/vouchers.una
 +++ b/src/vouchers.una
 @@ -17,8 +17,8 @@
  
----- Redeems one voucher for each code: each turn makes its own voucher and takes it.
-+--- Redeems a voucher for each code.
- redeem_codes(codes: List[Text]) -> Int
+---- Redeems one gift voucher for each amount: each turn makes its own voucher and takes it.
++--- Redeems a voucher for each amount.
+ redeem_amounts(amounts: List[Int]) -> Int
  =
-+  const voucher = Voucher(code: "A-1", cents: 200)
++  const voucher = Voucher(code: "GIFT-10", cents: 1000)
    var total = 0
-   for code in codes
--    const voucher = Voucher(code: code, cents: 200)
-     const cents = redeem(take voucher)
+   for cents in amounts
+-    const voucher = Voucher(code: "GIFT-{cents / 100}", cents: cents)
+     const taken = redeem(take voucher)
 ```
 
 Does it check? If not, which line does `una check .` point at?
@@ -806,7 +806,7 @@ It does not:
 [U2017] Error: `voucher` is taken in every iteration of this loop; give it a new value before the end of the body, or declare it inside the loop
     ╭─[ src/vouchers.una:24:31 ]
     │
- 24 │     const cents = redeem(take voucher)
+ 24 │     const taken = redeem(take voucher)
     │                               ───┬───
     │                                  ╰───── `voucher` is taken in every iteration of this loop; give it a new value before the end of the body, or declare it inside the loop
     │
