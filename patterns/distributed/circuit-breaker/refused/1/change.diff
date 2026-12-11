@@ -1,6 +1,6 @@
 --- a/src/breaker.una
 +++ b/src/breaker.una
-@@ -29,20 +29,17 @@
+@@ -35,20 +35,17 @@
    ensures now < old(breaker).open_until implies breaker == old(breaker)
    uses @inventory: Inventory[units]
  =
@@ -13,8 +13,8 @@
 -        breaker = Breaker(failures: 0, open_until: breaker.open_until)
 -        Answered(units)
 -      is Err(failure) ->
--        breaker = if breaker.failures == 2
--          Breaker(failures: 0, open_until: now + 1000)
+-        breaker = if breaker.failures + 1 == trip_after
+-          Breaker(failures: 0, open_until: now + cool_down)
 -        else
 -          Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
 -        Failed
@@ -24,8 +24,8 @@
 +      breaker = Breaker(failures: 0, open_until: breaker.open_until)
 +      Answered(units)
 +    is Err(failure) ->
-+      breaker = if breaker.failures == 2
-+        Breaker(failures: 0, open_until: now + 1000)
++      breaker = if breaker.failures + 1 == trip_after
++        Breaker(failures: 0, open_until: now + cool_down)
 +      else
 +        Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
 +      Failed

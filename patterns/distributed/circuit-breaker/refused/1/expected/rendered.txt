@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `call` is refuted
-    ╭─[ src/breaker.una:42:7 ]
+    ╭─[ src/breaker.una:48:7 ]
     │
- 28 │   ensures now < old(breaker).open_until implies result is Refused
+ 34 │   ensures now < old(breaker).open_until implies result is Refused
     │           ───────────────────────────┬───────────────────────────
     │                                      ╰───────────────────────────── ensures clause
     │
- 42 │       Failed
+ 48 │       Failed
     │       ───┬──
     │          ╰──── postcondition of `call` is refuted
     │
@@ -20,13 +20,13 @@
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
 [U5001] Error: postcondition of `call` is refuted
-    ╭─[ src/breaker.una:42:7 ]
+    ╭─[ src/breaker.una:48:7 ]
     │
- 29 │   ensures now < old(breaker).open_until implies breaker == old(breaker)
+ 35 │   ensures now < old(breaker).open_until implies breaker == old(breaker)
     │           ──────────────────────────────┬──────────────────────────────
     │                                         ╰──────────────────────────────── ensures clause
     │
- 42 │       Failed
+ 48 │       Failed
     │       ───┬──
     │          ╰──── postcondition of `call` is refuted
     │

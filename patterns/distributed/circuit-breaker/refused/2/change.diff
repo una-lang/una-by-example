@@ -1,11 +1,11 @@
 --- a/src/breaker.una
 +++ b/src/breaker.una
-@@ -38,7 +38,7 @@
+@@ -44,7 +44,7 @@
          breaker = Breaker(failures: 0, open_until: breaker.open_until)
          Answered(units)
        is Err(failure) ->
--        breaker = if breaker.failures == 2
-+        breaker = if breaker.failures == 3
-           Breaker(failures: 0, open_until: now + 1000)
+-        breaker = if breaker.failures + 1 == trip_after
++        breaker = if breaker.failures == trip_after
+           Breaker(failures: 0, open_until: now + cool_down)
          else
            Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
