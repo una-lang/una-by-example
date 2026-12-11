@@ -1,0 +1,176 @@
+module rooms
+
+--- Times and lengths here are whole numbers of minutes.
+measure Minute
+
+--- A moment of the day, in minutes after midnight.
+pub kind Moment = Int of Minute where it >= 0
+
+--- How long a booking lasts: at least one minute, so every booking ends after it starts.
+pub kind Length = Int of Minute where it >= 1
+
+--- One meeting: a room is taken at `start`, for `length` minutes, and is free again at the end.
+pub kind Booking
+  start: Moment
+  length: Length
+
+--- The most rooms in use at once, and the first minute that many are in use.
+pub kind Peak
+  rooms: Nat
+  since: Option[Int of Minute]
+
+--- The minute `booking` frees its room.
+finish(booking: Booking) -> Int of Minute = booking.start + booking.length
+
+--- The events of the sweep, two per booking, each one number: twice its minute, plus 1 for a
+--- start. At equal minutes an end (even) sorts before a start (odd).
+events_of(bookings: List[Booking]) -> List[Int]
+=
+  var events: List[Int] = []
+  for booking in bookings
+    events = events.append(item: 2 * booking.start.magnitude() + 1)
+    events = events.append(item: 2 * finish(booking).magnitude())
+  events
+
+--- The minute of an event: the number halved, rounded down.
+minute_of(event: Int) -> Int of Minute = (event / 2).measured()
+
+--- Event `index` of `events`, which the caller has proven inside the list.
+event_at(events: List[Int], index: Int) -> Int
+  requires 0 <= index and index < events.len
+=
+  when events.at(index)
+    is Some(event) -> event
+    is None -> beyond(index)
+
+--- A read past the events. `requires false` makes every call an obligation that must be
+--- unreachable, so the verifier proves that no read of `event_at` lands outside the list.
+beyond(index: Int) -> Int
+  requires false
+=
+  0
+
+--- The peak of `bookings`: the events sorted once, in O(n log n), then walked once, in O(n).
+pub busiest(bookings: List[Booking]) -> Peak
+=
+  const events = sort(events_of(bookings))
+  var in_use: Nat = 0
+  var most: Nat = 0
+  var since: Option[Int of Minute] = None
+  for index in 0..<events.len
+    const event = event_at(events, index)
+    if event mod 2 == 1
+      in_use = in_use + 1
+      if in_use > most
+        most = in_use
+        since = Some(minute_of(event))
+    else
+      -- Each booking starts before it ends, so an end always finds a room in use.
+      in_use = in_use - 1
+  Peak(rooms: most, since)
+
+--- A minute of the day as `hh:mm`.
+clock(time: Int of Minute) -> Text
+=
+  const hours = time.magnitude() / 60
+  const minutes = time.magnitude() mod 60
+  if minutes < 10 then "{hours}:0{minutes}" else "{hours}:{minutes}"
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const day: List[Booking] = [Booking(start: 9 * 60, length: 60),
+    Booking(start: 9 * 60 + 30, length: 90), Booking(start: 10 * 60, length: 30),
+    Booking(start: 10 * 60, length: 120), Booking(start: 10 * 60 + 15, length: 45),
+    Booking(start: 11 * 60, length: 60), Booking(start: 13 * 60, length: 30)
+  ]
+  const peak = busiest(day)
+  @console.print("bookings: {day.len}")
+  when peak.since
+    is Some(time) -> @console.print("rooms needed: {peak.rooms}, first at {clock(time)}")
+    is None -> @console.print("rooms needed: 0")
+
+--- The minute of the day at `hour`:`minute`.
+time_of_day(hour: Int, minute: Int) -> Int of Minute = (60 * hour + minute).measured()
+
+--- Whether `time` comes before `than`; any time comes before no time at all.
+earlier(time: Int of Minute, than: Option[Int of Minute]) -> Bool
+=
+  when than
+    is Some(other) -> time < other
+    is None -> true
+
+--- The peak counted the slow way: at the start of each booking, how many bookings are in use.
+--- It compares every booking with every booking, itself included: O(n²). It is the oracle the
+--- tests hold `busiest` to.
+pairwise(bookings: List[Booking]) -> Peak
+=
+  var best: Nat = 0
+  var since: Option[Int of Minute] = None
+  for booking in bookings
+    var in_use: Nat = 0
+    for other in bookings
+      if other.start <= booking.start and booking.start < finish(other)
+        in_use = in_use + 1
+    if in_use > best or in_use == best and earlier(booking.start, than: since)
+      best = in_use
+      since = Some(booking.start)
+  Peak(rooms: best, since)
+
+--- A day of `count` bookings on the quarter hours from 8:00, each one to eight quarters long,
+--- drawn from `seed` by a linear congruential generator.
+random_day(seed: Int, count: Int) -> List[Booking]
+=
+  var state = seed
+  var day: List[Booking] = []
+  for turn in 0..<count
+    state = (state * 1103515245 + 12345) mod 2147483648
+    const slot = state / 65536 mod 40
+    state = (state * 1103515245 + 12345) mod 2147483648
+    const quarters = state / 65536 mod 8 + 1
+    const start: Int of Minute = (8 * 60 + 15 * slot).measured()
+    const length: Int of Minute = (15 * quarters).measured()
+    day = day.append(item: Booking(start, length))
+  day
+
+--- Whether `busiest` and `pairwise` agree on `days` random days of 1 to 24 bookings.
+agrees_on_random_days(seed: Int, days: Int) -> Bool
+=
+  var agrees = true
+  for day in 0..<days
+    const bookings = random_day(seed: seed + day, count: 1 + day mod 24)
+    if busiest(bookings) != pairwise(bookings)
+      agrees = false
+  agrees
+
+test "a meeting that ends at 10:00 frees its room for one that starts at 10:00"
+  do busiest([Booking(start: 9 * 60, length: 60), Booking(start: 10 * 60, length: 60)])
+  expect result == Peak(rooms: 1, since: Some(time_of_day(hour: 9, minute: 0)))
+
+test "meetings that overlap by one minute need two rooms"
+  do busiest([Booking(start: 9 * 60, length: 61), Booking(start: 10 * 60, length: 60)])
+  expect result == Peak(rooms: 2, since: Some(time_of_day(hour: 10, minute: 0)))
+
+test "an empty day needs no room"
+  do busiest([])
+  expect result == Peak(rooms: 0, since: None)
+
+test "one booking needs one room, from its start"
+  do busiest([Booking(start: 14 * 60 + 30, length: 25)])
+  expect result == Peak(rooms: 1, since: Some(time_of_day(hour: 14, minute: 30)))
+
+test "identical bookings each need a room"
+  do busiest([Booking(start: 11 * 60, length: 30), Booking(start: 11 * 60, length: 30),
+      Booking(start: 11 * 60, length: 30)
+    ])
+  expect result == Peak(rooms: 3, since: Some(time_of_day(hour: 11, minute: 0)))
+
+test "the peak is the first moment it is reached, not a later one"
+  do busiest([Booking(start: 9 * 60, length: 30), Booking(start: 9 * 60, length: 30),
+      Booking(start: 15 * 60, length: 30), Booking(start: 15 * 60, length: 30)
+    ])
+  expect result == Peak(rooms: 2, since: Some(time_of_day(hour: 9, minute: 0)))
+
+test "the sweep agrees with the pairwise count on 200 random days"
+  do agrees_on_random_days(seed: 2026, days: 200)
+  expect result

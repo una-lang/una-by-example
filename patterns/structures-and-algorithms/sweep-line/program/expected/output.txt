@@ -1,0 +1,2 @@
+bookings: 7
+rooms needed: 4, first at 10:15

@@ -20,3 +20,4 @@ The classic algorithms and data structures, and the form each takes in Una. The 
 - [Fenwick tree](/patterns/structures-and-algorithms/fenwick-tree/): takings to any day and refunds on past days, both in O(log n), with every place the loops touch proven inside the list.
 - [Portfolio covariance](/patterns/structures-and-algorithms/portfolio-covariance/): the risk of a mix of assets from matrix kernels, with the shape of every product proven and the order of every sum fixed.
 - [LRU cache](/patterns/structures-and-algorithms/lru-cache/): a map from name to slot and a ring of slots in four lists, with O(1) list steps per get and put, and a proof that the cache never exceeds its capacity.
+- [Sweep line over intervals](/patterns/structures-and-algorithms/sweep-line/): the most meeting rooms in use at once, from events sorted once and walked once, with every read proven inside the list.

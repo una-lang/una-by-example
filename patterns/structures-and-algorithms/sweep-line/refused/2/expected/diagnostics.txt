@@ -1,0 +1,2 @@
+error U5001 at src/rooms.una:69:16: refinement `(in_use - 1) >= 0` is refuted
+  counterexample: event = 0, events = "List#1", events.len = 1, in_use = 0, in_use (assigned) = -1, index = 0, most = 0, since = "None"

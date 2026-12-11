@@ -1,0 +1,12 @@
+--- a/src/rooms.una
++++ b/src/rooms.una
+@@ -66,8 +66,7 @@
+         since = Some(minute_of(event))
+     else
+       -- Each booking starts before it ends, so an end always finds a room in use.
+-      if in_use > 0
+-        in_use = in_use - 1
++      in_use = in_use - 1
+   Peak(rooms: most, since)
+ 
+ --- A minute of the day as `hh:mm`.
