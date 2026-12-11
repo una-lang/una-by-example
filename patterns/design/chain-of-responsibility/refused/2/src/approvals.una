@@ -56,6 +56,9 @@ pub staff() -> List[Approver]
 --- The shop's chain: a clerk, then a manager, then the director.
 pub shop() -> Chain = chain_of(staff())
 
+--- The chain of a day when the clerk is away: the manager, then the director.
+pub away() -> Chain = chain_of(staff().filter(keep: fn(approver) -> approver.title != "clerk"))
+
 --- What happens to a purchase, in one line.
 pub decide(chain: Chain, amount: Nat) -> Text
 =
@@ -75,8 +78,7 @@ pub main() -> Unit
   for amount in amounts
     @console.print(decide(chain, amount))
   @console.print("-- the clerk is away --")
-  const away = chain_of(staff().filter(keep: fn(approver) -> approver.title != "clerk"))
-  @console.print(decide(away, amount: 2500))
+  @console.print(decide(away(), amount: 2500))
 
 test "a small purchase stops at the clerk"
   do decide(shop(), amount: 2500)
@@ -94,9 +96,17 @@ test "an amount at a limit is approved there"
   do decide(shop(), amount: 100000)
   expect result == "100000: approved by the manager"
 
-test "a chain built without the clerk starts at the manager"
-  do decide(chain_of(staff().filter(keep: fn(approver) -> approver.title != "clerk")), amount: 2500)
+test "a purchase above the manager's limit reaches the director"
+  do decide(shop(), amount: 300000)
+  expect result == "300000: approved by the director"
+
+test "without the clerk the chain starts at the manager"
+  do decide(away(), amount: 2500)
   expect result == "2500: approved by the manager"
+
+test "without the clerk the chain still ends at the director"
+  do decide(away(), amount: 300000)
+  expect result == "300000: approved by the director"
 
 test "a chain built from no approvers is empty"
   do decide(chain_of([]), amount: 1)

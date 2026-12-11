@@ -3,7 +3,9 @@ test approvals "a small purchase stops at the clerk" ... ok
 test approvals "a purchase above every limit is not approved" ... ok
 test approvals "an empty chain approves nothing" ... ok
 test approvals "an amount at a limit is approved there" ... ok
-test approvals "a chain built without the clerk starts at the manager" ... ok
+test approvals "a purchase above the manager's limit reaches the director" ... ok
+test approvals "without the clerk the chain starts at the manager" ... ok
+test approvals "without the clerk the chain still ends at the director" ... ok
 test approvals "a chain built from no approvers is empty" ... ok
 
-6 tests: 6 passed, 0 failed
+8 tests: 8 passed, 0 failed
