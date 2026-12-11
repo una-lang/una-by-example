@@ -35,16 +35,16 @@ family(sku: Text) -> Text
 =
   sku.slice(start: 0, end: 4)
 
---- What shipping costs, in cents, for a parcel of `grams` grams. Abroad, a parcel weighs at
---- most 20 kilograms.
+--- What shipping costs, in cents, for a parcel of `grams` grams: a base fee, and a fee for each
+--- started kilogram. Abroad, a parcel weighs at most 20 kilograms.
 shipping_cents(zone: Zone, grams: Int) -> Int
   requires grams >= 1
   requires zone is Abroad implies grams <= 20000
 =
   when zone
     is Local -> 495
-    is National -> 795 + grams / 1000 * 100
-    is Abroad -> 2500 + grams / 1000 * 300
+    is National -> 795 + (grams + 999) / 1000 * 100
+    is Abroad -> 2500 + (grams + 999) / 1000 * 300
 
 --- The price on a product page after the weekly coupon of 5.00. A price below 5.00 becomes 0.
 weekly_price(price: Int) -> Int

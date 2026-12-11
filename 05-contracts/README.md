@@ -200,19 +200,19 @@ family(sku: Text) -> Text
 `a implies b` reads "if `a`, then `b`". It holds whenever `a` is false, so it states a rule for one case only. `zone is Abroad` tests the variant of a sum, as in [section 4.2](/learn/kinds/#s4-2):
 
 ```una include="steps/02-clauses/src/checkout.una#shipping_cents" title="steps/02-clauses/src/checkout.una"
---- What shipping costs, in cents, for a parcel of `grams` grams. Abroad, a parcel weighs at
---- most 20 kilograms.
+--- What shipping costs, in cents, for a parcel of `grams` grams: a base fee, and a fee for each
+--- started kilogram. Abroad, a parcel weighs at most 20 kilograms.
 shipping_cents(zone: Zone, grams: Int) -> Int
   requires grams >= 1
   requires zone is Abroad implies grams <= 20000
 =
   when zone
     is Local -> 495
-    is National -> 795 + grams / 1000 * 100
-    is Abroad -> 2500 + grams / 1000 * 300
+    is National -> 795 + (grams + 999) / 1000 * 100
+    is Abroad -> 2500 + (grams + 999) / 1000 * 300
 ```
 
-A local or national parcel may weigh anything from 1 gram up. Only a parcel abroad must weigh at most 20,000 grams.
+A local or national parcel may weigh anything from 1 gram up. Only a parcel abroad must weigh at most 20,000 grams. `(grams + 999) / 1000` counts the started kilograms: adding 999 grams before dividing turns 1 to 1000 grams into one kilogram, and 2300 grams into three.
 
 #### A named condition
 
@@ -243,7 +243,7 @@ one unit of a pack of 4: 497
 after a coupon: 1490
 one line: 3980
 family of LAMP-01: LAMP
-shipping: 995 and 2800
+shipping: 1095 and 3100
 weekly price: 1490 and 0
 ```
 
@@ -926,10 +926,10 @@ kind BulkLine = Line where it.quantity >= 10
 
 ```una include="steps/14-refined-forms/src/catalog.una#next_slot" title="steps/14-refined-forms/src/catalog.una"
 --- The next slot of the shelf, back to 0 after the last one.
-next_slot(slot: Slot) -> Slot = if slot < 11 then slot + 1 else 0
+next_slot(slot: Slot) -> Slot = (slot + 1) mod 12
 ```
 
-The result is a `Slot`, so the verifier proves both branches: `slot + 1` is below 12 when `slot < 11`, and 0 is in range.
+The result is a `Slot`, so the verifier proves that `(slot + 1) mod 12`, the remainder of a division by the 12 slots, is in 0 to 11: after slot 11 comes slot 0.
 
 #### Refinements of refinements, and type arguments
 
@@ -1280,7 +1280,7 @@ $ una obligations .
 proven   ob-b852e63daefa division      src/stockroom.una:11:3 units != 0
 proven   ob-2a3920108dd8 postcondition src/stockroom.una:15:11 result <= 99
 proven   ob-0d6cd810c278 refinement    src/stockroom.una:20:1 result >= 0
-proven   ob-011bffbfed9b division      src/stockroom.una:23:72 people != 0
+proven   ob-011bffbfed9b division      src/stockroom.una:23:83 people != 0
 proven   ob-7ed451ea7768 overflow      src/stockroom.una:29:51 shelf + 1 in 0..255
 proven   ob-20fdd4197f66 precondition  src/stockroom.una:34:31 4 >= 1
 proven   ob-82707e2c71ad refinement    src/stockroom.una:34:101 1000 >= 0
@@ -1328,15 +1328,15 @@ proven   ob-b852e63daefa division      src/stockroom.una:11:3 units != 0
 The precondition proves it: inside the body, `units >= 1` is a fact, so `units` is never 0. `share` proves its division with a guard instead:
 
 ```una include="steps/18-obligation-kinds/src/stockroom.una#share" title="steps/18-obligation-kinds/src/stockroom.una"
---- A share of a bill. The guard proves the division obligation.
-share(total: Int, people: Int) -> Int = if people == 0 then total else total / people
+--- A share of a bill, or none when no one pays. The guard proves the division obligation.
+share(total: Int, people: Int) -> Option[Int] = if people < 1 then None else Some(total / people)
 ```
 
 ```text include="steps/18-obligation-kinds/expected/commands/obligations.txt#L5"
-proven   ob-011bffbfed9b division      src/stockroom.una:23:72 people != 0
+proven   ob-011bffbfed9b division      src/stockroom.una:23:83 people != 0
 ```
 
-In the `else` branch, `people == 0` is false. A division by a literal, such as `total / 100`, raises no obligation: the divisor is visibly not 0.
+In the `else` branch, `people < 1` is false, so `people` is at least 1. With no one to pay, `share` gives back `None`, an `Option` with no value ([section 4.4](/learn/kinds/#s4-4)), rather than a made-up share such as the whole bill. A division by a literal, such as `total / 100`, raises no obligation: the divisor is visibly not 0.
 
 #### `postcondition`: at every return of a function with `ensures`
 
@@ -1390,8 +1390,10 @@ The other four kinds come from constructs that no step of this chapter uses. `ef
 
 ```text include="steps/18-obligation-kinds/expected/output.txt"
 unit price 497, capped 99, with fee 1495
-share 333, bin stocked, next shelf 8
+share Some(333), bin stocked, next shelf 8
 ```
+
+A bill of 1000 cents shared by three gives `Some(333)`: the share is there, and a caller that reads it must say what to do when it is not.
 
 ### The obligations of a cart
 
