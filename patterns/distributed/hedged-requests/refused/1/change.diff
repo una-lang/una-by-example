@@ -1,6 +1,6 @@
 --- a/src/prices.una
 +++ b/src/prices.una
-@@ -104,7 +104,7 @@
+@@ -101,7 +101,7 @@
    uses @catalog: Catalog[price]
    uses @pause: Pause[wait]
  =

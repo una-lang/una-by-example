@@ -48,7 +48,7 @@ The budget counts a hedge when it is armed, even when the primary answers before
 
 ## Una's form
 
-The race is `first of`: two branches run as tasks, the first to return wins, and the other is canceled ([Concurrency](/learn/concurrency/)). A branch that fails leaves the race to the other one, so a replica that is down costs nothing but its own try. The second branch waits before it asks:
+The race is `first of`: two branches run as tasks, the first to return wins, and the other is canceled ([Concurrency](/learn/concurrency/)). The two replicas are the variants of a kind, `Primary` and `Backup`, so a request cannot name a third. A branch that fails leaves the race to the other one, so a replica that is down costs nothing but its own try. The second branch waits before it asks:
 
 ```una include="program/src/prices.una#hedged"
 --- The price of `sku` from the replica that answers first: the primary, asked at once, or
@@ -60,7 +60,7 @@ pub hedged(sku: Text, delay: Delay) -> Int
   fails LookupError
 =
   first of
-    ask(primary, sku: sku, limit: deadline)
+    ask(Primary, sku: sku, limit: deadline)
       if error pass
     hedge(sku, delay: delay)
       if error pass
@@ -108,7 +108,7 @@ pub lookup(sku: Text, delay: Delay, edit spend: Spend) -> Option[Int]
   const found = if room
     attempt hedged(sku, delay: delay)
   else
-    attempt ask(primary, sku: sku, limit: deadline)
+    attempt ask(Primary, sku: sku, limit: deadline)
   spend = Tally(requests: spend.requests + 1,
     hedges: if room then spend.hedges + 1 else spend.hedges
   )
@@ -146,15 +146,12 @@ const hedge_percentile: Nat = 95
 --- At most one hedge for this many requests: the extra load on the replicas stays a tenth.
 const requests_per_hedge: Nat = 10
 
---- The replica asked first.
-const primary: Int = 1
-
---- The replica a hedge asks.
-const backup: Int = 2
+--- The two replicas: the one asked first, and the one a hedge asks.
+pub kind Replica = Primary | Backup
 
 --- The catalog service, on two replicas that hold the same prices.
 pub capability Catalog
-  op price(replica: Int, sku: Text) -> Int
+  op price(replica: Replica, sku: Text) -> Int
     ensures result >= 1
     fails LookupError
 
@@ -184,7 +181,7 @@ pub hedge_after(recent: List[Int]) -> Delay
     is Some(slow) -> min(max(slow * millisecond, b: 1 * millisecond), b: latest_hedge)
 
 --- Asks one replica, and waits for it at most `limit`.
-ask(replica: Int, sku: Text, limit: Delay) -> Int
+ask(replica: Replica, sku: Text, limit: Delay) -> Int
   requires limit >= 1 * millisecond
   uses @catalog: Catalog[price]
   fails LookupError
@@ -201,7 +198,7 @@ hedge(sku: Text, delay: Delay) -> Int
   fails LookupError
 =
   @pause.wait(delay)
-  const cents = ask(backup, sku: sku, limit: deadline - delay)
+  const cents = ask(Backup, sku: sku, limit: deadline - delay)
     if error pass
   cents
 
@@ -214,7 +211,7 @@ pub hedged(sku: Text, delay: Delay) -> Int
   fails LookupError
 =
   first of
-    ask(primary, sku: sku, limit: deadline)
+    ask(Primary, sku: sku, limit: deadline)
       if error pass
     hedge(sku, delay: delay)
       if error pass
@@ -232,7 +229,7 @@ pub lookup(sku: Text, delay: Delay, edit spend: Spend) -> Option[Int]
   const found = if room
     attempt hedged(sku, delay: delay)
   else
-    attempt ask(primary, sku: sku, limit: deadline)
+    attempt ask(Primary, sku: sku, limit: deadline)
   spend = Tally(requests: spend.requests + 1,
     hedges: if room then spend.hedges + 1 else spend.hedges
   )
@@ -267,11 +264,11 @@ pub page() -> List[Text] = ["LAMP-01", "DESK-02", "CUP-03", "RUG-04", "MAT-05", 
 pub handler replicas(cents: Int, down: List[Text]) for Catalog
   uses @console: Console[print]
   op price(replica, sku) =
-    if replica == primary and down.contains(item: sku)
-      @console.print("  replica {replica} is down")
+    if replica == Primary and down.contains(item: sku)
+      @console.print("  {replica} is down")
       fail Unavailable
     else if cents >= 1
-      @console.print("  replica {replica} answers")
+      @console.print("  {replica} answers")
       cents
     else
       fail Unavailable
@@ -285,7 +282,7 @@ pub handler told() for Pause
 --- answer, the backup `fast`.
 pub handler timed(slow: Delay, fast: Delay) for Catalog
   op price(replica, sku) =
-    elapse(if replica == primary then slow else fast)
+    elapse(if replica == Primary then slow else fast)
     1200
 
 --- A pause on the test's virtual clock.
@@ -348,27 +345,27 @@ test "twenty requests arm two hedges"
 
 ```text include="program/expected/output.txt"
 hedge after 44 ms
-  replica 1 answers
+  Primary answers
 LAMP-01: 1200 cents
-  replica 1 answers
+  Primary answers
 DESK-02: 1200 cents
-  replica 1 is down
+  Primary is down
 CUP-03: no price
-  replica 1 answers
+  Primary answers
 RUG-04: 1200 cents
-  replica 1 answers
+  Primary answers
 MAT-05: 1200 cents
-  replica 1 answers
+  Primary answers
 VASE-06: 1200 cents
-  replica 1 answers
+  Primary answers
 BOWL-07: 1200 cents
-  replica 1 answers
+  Primary answers
 SOFA-08: 1200 cents
-  replica 1 answers
+  Primary answers
 SHELF-09: 1200 cents
-  replica 1 is down
+  Primary is down
   hedge sent after 44 ms
-  replica 2 answers
+  Backup answers
 CLOCK-10: 1200 cents
 10 requests, 1 hedge armed
 ```
@@ -377,7 +374,7 @@ Three things to read in it:
 
 - The delay is 44 ms. Of the 20 latencies, 19 are at most 44 ms; the one of 610 ms is the tail the hedge is for, and the percentile does not move with it.
 - The primary is down for `CUP-03` and for `CLOCK-10`. The third request has no hedge, since the budget has room for one in ten requests and none is earned yet, so the page shows no price. The tenth request earns one: the hedge is sent, the backup answers, and the page has its price.
-- The stand-ins for the replicas and for the pause are handlers written in Una, which print what the page does not see. `una run .` runs the branches of `first of` one after another, in order, so the output is the same on every run. The tests install `timed` and `virtual()`, which move the test's virtual clock with `elapse` ([Testing](/learn/testing/)).
+- The stand-ins for the replicas and for the pause are handlers written in Una, which print what the page does not see: which replica answers, by the name of its variant. `una run .` runs the branches of `first of` one after another, in order, so the output is the same on every run. The tests install `timed` and `virtual()`, which move the test's virtual clock with `elapse` ([Testing](/learn/testing/)).
 
 `una test .` prints:
 
@@ -413,7 +410,7 @@ A client that hedges every request is refused. Here the room in the budget is no
 ```diff include="program..refused/1:src/prices.una"
 --- a/src/prices.una
 +++ b/src/prices.una
-@@ -104,7 +104,7 @@
+@@ -101,7 +101,7 @@
    uses @catalog: Catalog[price]
    uses @pause: Pause[wait]
  =
@@ -428,15 +425,15 @@ A client that hedges every request is refused. Here the room in the budget is no
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: refinement `10 * Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).hedges <= Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).requests` is refuted
-     ╭─[ src/prices.una:112:11 ]
+     ╭─[ src/prices.una:109:11 ]
      │
-  48 │     pub kind Spend = Tally where 10 * it.hedges <= it.requests
+  45 │     pub kind Spend = Tally where 10 * it.hedges <= it.requests
      │                                  ──────────────┬──────────────
      │                                                ╰──────────────── where clause
      │
- 112 │ ╭─▶   spend = Tally(requests: spend.requests + 1,
+ 109 │ ╭─▶   spend = Tally(requests: spend.requests + 1,
      ┆ ┆
- 114 │ ├─▶   )
+ 111 │ ├─▶   )
      │ │
      │ ╰───────── refinement `10 * Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).hedges <= Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).requests` is refuted
      │
@@ -457,7 +454,7 @@ A delay without its ceiling is refused too. Here `hedge_after` keeps the floor a
 ```diff include="program..refused/2:src/prices.una"
 --- a/src/prices.una
 +++ b/src/prices.una
-@@ -57,7 +57,7 @@
+@@ -54,7 +54,7 @@
    const rank = (hedge_percentile * sorted.len + 99) / 100
    when sorted.at(index: rank - 1)
      is None -> latest_hedge
@@ -465,20 +462,20 @@ A delay without its ceiling is refused too. Here `hedge_after` keeps the floor a
 +    is Some(slow) -> max(slow * millisecond, b: 1 * millisecond)
  
  --- Asks one replica, and waits for it at most `limit`.
- ask(replica: Int, sku: Text, limit: Delay) -> Int
+ ask(replica: Replica, sku: Text, limit: Delay) -> Int
 ```
 
 `una check .` answers with [U5001](/docs/errors/U5001/): a recent latency above 150 ms gives a delay past half the deadline, and the backup would have less time than the contract promises.
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: postcondition of `hedge_after` is refuted
-    ╭─[ src/prices.una:60:22 ]
+    ╭─[ src/prices.una:57:22 ]
     │
- 54 │   ensures result <= latest_hedge
+ 51 │   ensures result <= latest_hedge
     │           ───────────┬──────────
     │                      ╰──────────── ensures clause
     │
- 60 │     is Some(slow) -> max(slow * millisecond, b: 1 * millisecond)
+ 57 │     is Some(slow) -> max(slow * millisecond, b: 1 * millisecond)
     │                      ─────────────────────┬─────────────────────
     │                                           ╰─────────────────────── postcondition of `hedge_after` is refuted
     │

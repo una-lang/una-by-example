@@ -1,13 +1,13 @@
 [U5001] Error: refinement `10 * Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).hedges <= Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).requests` is refuted
-     ╭─[ src/prices.una:112:11 ]
+     ╭─[ src/prices.una:109:11 ]
      │
-  48 │     pub kind Spend = Tally where 10 * it.hedges <= it.requests
+  45 │     pub kind Spend = Tally where 10 * it.hedges <= it.requests
      │                                  ──────────────┬──────────────
      │                                                ╰──────────────── where clause
      │
- 112 │ ╭─▶   spend = Tally(requests: spend.requests + 1,
+ 109 │ ╭─▶   spend = Tally(requests: spend.requests + 1,
      ┆ ┆
- 114 │ ├─▶   )
+ 111 │ ├─▶   )
      │ │
      │ ╰───────── refinement `10 * Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).hedges <= Tally(requests: spend.requests + 1, hedges: if room then spend.hedges + 1 else spend.hedges).requests` is refuted
      │

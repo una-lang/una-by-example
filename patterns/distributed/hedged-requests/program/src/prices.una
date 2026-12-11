@@ -22,15 +22,12 @@ const hedge_percentile: Nat = 95
 --- At most one hedge for this many requests: the extra load on the replicas stays a tenth.
 const requests_per_hedge: Nat = 10
 
---- The replica asked first.
-const primary: Int = 1
-
---- The replica a hedge asks.
-const backup: Int = 2
+--- The two replicas: the one asked first, and the one a hedge asks.
+pub kind Replica = Primary | Backup
 
 --- The catalog service, on two replicas that hold the same prices.
 pub capability Catalog
-  op price(replica: Int, sku: Text) -> Int
+  op price(replica: Replica, sku: Text) -> Int
     ensures result >= 1
     fails LookupError
 
@@ -60,7 +57,7 @@ pub hedge_after(recent: List[Int]) -> Delay
     is Some(slow) -> min(max(slow * millisecond, b: 1 * millisecond), b: latest_hedge)
 
 --- Asks one replica, and waits for it at most `limit`.
-ask(replica: Int, sku: Text, limit: Delay) -> Int
+ask(replica: Replica, sku: Text, limit: Delay) -> Int
   requires limit >= 1 * millisecond
   uses @catalog: Catalog[price]
   fails LookupError
@@ -77,7 +74,7 @@ hedge(sku: Text, delay: Delay) -> Int
   fails LookupError
 =
   @pause.wait(delay)
-  const cents = ask(backup, sku: sku, limit: deadline - delay)
+  const cents = ask(Backup, sku: sku, limit: deadline - delay)
     if error pass
   cents
 
@@ -90,7 +87,7 @@ pub hedged(sku: Text, delay: Delay) -> Int
   fails LookupError
 =
   first of
-    ask(primary, sku: sku, limit: deadline)
+    ask(Primary, sku: sku, limit: deadline)
       if error pass
     hedge(sku, delay: delay)
       if error pass
@@ -108,7 +105,7 @@ pub lookup(sku: Text, delay: Delay, edit spend: Spend) -> Option[Int]
   const found = if room
     attempt hedged(sku, delay: delay)
   else
-    attempt ask(primary, sku: sku, limit: deadline)
+    attempt ask(Primary, sku: sku, limit: deadline)
   spend = Tally(requests: spend.requests + 1,
     hedges: if room then spend.hedges + 1 else spend.hedges
   )
@@ -143,11 +140,11 @@ pub page() -> List[Text] = ["LAMP-01", "DESK-02", "CUP-03", "RUG-04", "MAT-05", 
 pub handler replicas(cents: Int, down: List[Text]) for Catalog
   uses @console: Console[print]
   op price(replica, sku) =
-    if replica == primary and down.contains(item: sku)
-      @console.print("  replica {replica} is down")
+    if replica == Primary and down.contains(item: sku)
+      @console.print("  {replica} is down")
       fail Unavailable
     else if cents >= 1
-      @console.print("  replica {replica} answers")
+      @console.print("  {replica} answers")
       cents
     else
       fail Unavailable
@@ -161,7 +158,7 @@ pub handler told() for Pause
 --- answer, the backup `fast`.
 pub handler timed(slow: Delay, fast: Delay) for Catalog
   op price(replica, sku) =
-    elapse(if replica == primary then slow else fast)
+    elapse(if replica == Primary then slow else fast)
     1200
 
 --- A pause on the test's virtual clock.
