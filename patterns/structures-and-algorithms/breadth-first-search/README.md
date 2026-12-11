@@ -42,7 +42,7 @@ For V stops and E edges, the search takes O(V + E) time and O(V) space. Each sto
 
 ## Una's form
 
-The waves are a `Queue` from `std.collections`, and the table of hops is a list with one entry per stop. Each entry is an `Option[Int]`: `Some(hops)` for a stop the search has reached, and `None` for one it has not, the value every entry starts with. "Not reached" is in the type, not in a number such as -1 that a caller could add to a count by mistake: a caller must take the `None` apart from the hops with a `when` before it can use them. The verifier proves the same facts as with plain numbers, since its contracts speak of the table's length, not of its entries. The header promises the table's size, and asks for a start that is a stop:
+The waves are a `Queue` from `std.collections`, and the table of hops is a list with one entry per stop. Each entry is an `Option[Int]`: `Some(hops)` for a stop the search has reached, and `None` for one it has not, the value every entry starts with. "Not reached" is in the type, not in a number such as -1 that a caller could add to a count by mistake: a caller must take the `None` apart from the hops, with a `when`, `or_else` or `if none use`, before it can use them. The verifier proves the same facts as with plain numbers, since its contracts speak of the table's length, not of its entries. The header promises the table's size, and asks for a start that is a stop:
 
 ```una include="program/src/routes.una#hops"
 --- The number of hops from `start` to each stop of `graph`, or `None` for a stop it cannot reach.
@@ -146,7 +146,7 @@ Three things to read in it:
 
 - A stop is pushed onto the queue only when its entry is still `None`, and its entry is set in the same step. So each stop enters the queue at most once, and `graph.len` turns are enough to empty it.
 - An edge to a stop that does not exist, such as `9` in the last test, finds no entry with `at`, and is skipped. It does not crash the search.
-- `waiting.pop()` changes the queue, so it is written with `edit`, and its result, an `Option`, is bound with `const` before the `when` reads it. The hops of the stop it gives are read with `dist.at(index: stop)`, an `Option[Option[Int]]` whose outer `None` means an index outside the table, and `or_else(default: None)` folds the two absences into one. A stop in the queue always has its hops, so that arm is never expected to run, but this is tested, not proven: the verifier knows nothing of what the queue holds, so a read at a wrong index would fall into the arm and skip the stop without an error.
+- `waiting.pop()` changes the queue, so it is written with `edit`, and its result, an `Option`, is bound with `const` before the `when` reads it. The hops of the stop it gives are read with `dist.at(index: stop)`, an `Option[Option[Int]]` whose outer `None` means an index outside the table, and `or_else(default: None)` folds the two absences into one. A stop in the queue always has its hops, so the inner `is None` arm is never expected to run, but this is tested, not proven: the verifier knows nothing of what the queue holds, nor, inside the loop, of the table's entries, so a read at a wrong index could fall into the arm and skip the stop, or take another stop's hops, without an error.
 
 `una test .` prints:
 
@@ -167,9 +167,9 @@ test routes "an edge to a stop that does not exist is ignored" ... ok
 | Every write to the table of hops is inside the table | proven | The precondition of `set`, at both calls. |
 | The table has one entry per stop | proven | The `ensures` of `hops`, through the length frame of the loops. |
 | The search ends, on any network | by construction | Both loops walk a range or a list fixed before they start. |
-| A stop taken from the queue always has its hops, so the inner `is None` arm never runs | tested | The run and four tests: a read of `dist` one index off fails all four. `una check` accepts that read, since the verifier knows nothing of what the queue holds. |
+| A stop taken from the queue always has its hops, so the inner `is None` arm never runs | tested | The run and four tests: a read of `dist` one index off fails all four. `una check` accepts that read, since the verifier knows nothing of what the queue holds, nor, inside the loop, of the table's entries. |
 | Each stop enters the queue at most once | by construction | A stop is pushed only as its entry leaves `None`, and no entry returns to `None`. No contract states it. |
-| The hops are the fewest rides | tested | The run and three tests, for the networks they name. |
+| The hops are the fewest rides | tested | The run and four tests, for the networks they name. |
 | An edge to a missing stop is ignored | tested | The last test. |
 | The search takes O(V + E) time and O(V) space | by construction | Each stop enters the queue once, as the row above says, and `at`, `set` and `push` cost O(1) as the standard library states. No test measures time. |
 
