@@ -1,6 +1,6 @@
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -48,7 +48,7 @@
+@@ -53,7 +53,7 @@
    for change in changes
      when change
        is Raise(sku, cents) ->

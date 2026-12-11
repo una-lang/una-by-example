@@ -1,7 +1,7 @@
 [U0101] Error: unexpected keyword `where`, expected `,` or `]`
-    ╭─[ src/pricing.una:55:95 ]
+    ╭─[ src/pricing.una:60:95 ]
     │
- 55 │         const sale = mark_down(sku, percent, dry_run) with @prices = @prices[price, set_price where not dry_run]
+ 60 │         const sale = mark_down(sku, percent, dry_run) with @prices = @prices[price, set_price where not dry_run]
     │                                                                                               ──┬──
     │                                                                                                 ╰──── unexpected keyword `where`, expected `,` or `]`
     │

@@ -1681,9 +1681,7 @@ test "a skipped shipment says why in the log"
 
 A test cannot write `with`, since its `do` line is a single call. The direct way for it to install each handler its `do` line needs is a `given` line, such as `given @mailer = outbox()`, which [section 14.3](/learn/testing/#s14-3) covers in full. With the handlers of this chapter, every path of `notify` can be tested on demand: a customer who wants notices, an unknown customer, a customer who opted out, a directory that does not answer, and a mail service that does not answer.
 
-```una include="day-to-day/src/notices.una#L126-L154" title="day-to-day/src/notices.una" caption="the tests of notify"
-  dispatch(late) with @customers = directory(customers), @mailer = mail_down(), @log = @console
-
+```una include="day-to-day/src/notices.una#L128-L156" title="day-to-day/src/notices.una" caption="the tests of notify"
 test "a customer who wants notices gets one"
   given @customers = directory(sample_customers())
   given @mailer = outbox()
@@ -1711,6 +1709,8 @@ test "a directory that does not answer is DirectoryDown, before any mail is sent
 test "a mail service that does not answer is MailDown"
   given @customers = directory(sample_customers())
   given @mailer = mail_down()
+  do notify(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
+  expect fails MailDown
 ```
 
 The happy path expects the address with `expect result`, and each failure path names its variant with `expect fails`, as in [section 7.8](/learn/failure/#the-failure-paths-expect-fails).
@@ -1723,9 +1723,7 @@ Three tests install `mail_down()` on purpose. Had `notify` sent any mail before 
 
 `notice` and `log_line` hold no binding, so their tests need no handler at all: values in, a text out.
 
-```una include="day-to-day/src/notices.una#L156-L166" title="day-to-day/src/notices.una" caption="the tests of the pure functions"
-  expect fails MailDown
-
+```una include="day-to-day/src/notices.una#L158-L168" title="day-to-day/src/notices.una" caption="the tests of the pure functions"
 test "the notice names the customer, the order and the carrier"
   do notice(Customer(id: "C-17", name: "customer C-17", email: "customer17@example.invalid",
       wants_notices: true
@@ -1735,6 +1733,8 @@ test "the notice names the customer, the order and the carrier"
 test "a skipped shipment says why in the log"
   do log_line(Shipment(order: "A-1005", customer: "C-17", carrier: "Rapida"),
     outcome: Err(MailDown)
+  )
+  expect result == "skipped  A-1005: the mail service did not answer; retry later"
 ```
 
 `dispatch` prints through `@log`, and it is not tested here: a test cannot use the host's console, and checking which operations a call performed is a tool of [chapter 14](/learn/testing/).
@@ -1920,9 +1920,7 @@ The exercises come with the chapter's download, `12-capabilities.tar.gz`. Each o
 ::::exercise
 Small tests often need a directory with exactly one customer. Write a handler `only(customer: Customer)` for `Customers` whose `find` gives that customer for their id and `None` for any other. The start package ends with these tests, and `una check .` reports U1001 until the handler exists:
 
-```una include="exercises/1/start/src/notices.una#L168-L182" title="exercises/1/start/src/notices.una"
-  expect result == "skipped  A-1005: the mail service did not answer; retry later"
-
+```una include="exercises/1/start/src/notices.una#L170-L184" title="exercises/1/start/src/notices.una"
 test "a directory of one customer finds that customer"
   given @customers = only(Customer(id: "C-17", name: "customer C-17",
       email: "customer17@example.invalid", wants_notices: true
@@ -1936,6 +1934,8 @@ test "a directory of one customer knows no one else"
       email: "customer17@example.invalid", wants_notices: true
     ))
   given @mailer = outbox()
+  do notify(Shipment(order: "A-1002", customer: "C-20", carrier: "Parcelo"))
+  expect fails UnknownCustomer
 ```
 
 :::hint
@@ -1983,9 +1983,7 @@ pub notify_and_archive(shipment: Shipment) -> Text
 
 and two tests: a notice that is sent and archived gives the address, and one whose copy cannot be archived fails with `MailDown`.
 
-```una include="exercises/2/start/src/notices.una#L179-L191" title="exercises/2/start/src/notices.una"
-  expect result == "skipped  A-1005: the mail service did not answer; retry later"
-
+```una include="exercises/2/start/src/notices.una#L181-L193" title="exercises/2/start/src/notices.una"
 test "a notice that is sent and archived gives the address"
   given @customers = directory(sample_customers())
   given @mailer = outbox()
@@ -1997,6 +1995,8 @@ test "a notice whose copy cannot be archived is MailDown"
   given @customers = directory(sample_customers())
   given @mailer = outbox()
   given @archive = mail_down()
+  do notify_and_archive(Shipment(order: "A-1001", customer: "C-17", carrier: "Parcelo"))
+  expect fails MailDown
 ```
 
 :::hint
@@ -2054,9 +2054,7 @@ pub contact(id: Text) -> Text
   ""
 ```
 
-```una include="exercises/3/start/src/notices.una#L175-L188" title="exercises/3/start/src/notices.una"
-  expect result == "skipped  A-1005: the mail service did not answer; retry later"
-
+```una include="exercises/3/start/src/notices.una#L177-L190" title="exercises/3/start/src/notices.una"
 test "a known customer gives a name and an address"
   given @customers = directory(sample_customers())
   do contact("C-17")
@@ -2069,6 +2067,8 @@ test "an unknown customer gives a note"
 
 test "a directory that does not answer gives a note, and no failure"
   given @customers = directory_down()
+  do contact("C-17")
+  expect result == "C-17: no address on file"
 ```
 
 :::hint

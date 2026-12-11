@@ -1,7 +1,7 @@
 [U3002] Error: `show_price` needs `@prices` to permit `price`, which it does not here
-    ╭─[ src/pricing.una:51:9 ]
+    ╭─[ src/pricing.una:56:9 ]
     │
- 51 │         show_price(sku) with @prices = @prices[set_price]
+ 56 │         show_price(sku) with @prices = @prices[set_price]
     │         ───────┬───────
     │                ╰───────── `show_price` needs `@prices` to permit `price`, which it does not here
     │

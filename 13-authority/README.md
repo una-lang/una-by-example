@@ -663,9 +663,14 @@ raise_price(sku: Text, cents: Int) -> Unit
 --- A share of a price, from 0 to 100 percent.
 kind Percent = Int in 0..100
 
+--- A raise in cents: at least one cent, so a raise never lowers a price.
+kind Increase = Int where it >= 1
+
 --- One change of a price review: raise a SKU's price by `cents`, mark it down by `percent`, or
 --- drop it from the list.
-kind Change = Raise(sku: Text, cents: Int) | MarkDown(sku: Text, percent: Percent) | Drop(sku: Text)
+kind Change = Raise(sku: Text, cents: Increase) | MarkDown(sku: Text,
+  percent: Percent
+) | Drop(sku: Text)
 
 --- Takes `percent` off a SKU, rounding the discount down, and gives back the new price. A dry run
 --- sets no price.
@@ -716,7 +721,7 @@ pub main() -> Unit
   review(changes, dry_run: false) with @prices = flat(1990)
 ```
 
-1. **`kind Change = Raise(…) | MarkDown(…) | Drop(…)`.** A review is a list of changes, one per SKU, and `review` loops over it with `when`, as [chapter 8](/learn/choices/) and [chapter 9](/learn/loops/) teach. A markdown takes `percent` off, `cents * percent / 100` rounded down; that product of two unknowns is fine in the body, though the verifier could not prove a contract written with it.
+1. **`kind Change = Raise(…) | MarkDown(…) | Drop(…)`.** A review is a list of changes, applied in order, so two changes of one SKU both apply, the second to the price the first left. `review` walks the list with `for` ([chapter 10](/learn/collections/#s10-1)) and takes each change apart with `when` ([chapter 8](/learn/choices/#s8-2)). A raise is an `Increase`, at least one cent, so a raise can never lower a price. A markdown takes `percent` off, `cents * percent / 100` rounded down; that product of two unknowns is fine in the body, though the verifier could not prove a contract written with it.
 2. **`show_price(sku) with @prices = @prices[price]`.** One operation in the brackets: `show_price` receives a binding that may only read.
 3. **`if not dry_run`.** `review` may set a price only where `not dry_run` holds, and a binding narrowed from it keeps that condition. `raise_price` has no condition, so its call on the next line needs the guard.
 4. **`raise_price(…) with @prices = @prices[price, set_price]`.** Several operations, separated by commas, as in the brackets of `uses`. `raise_price` never receives `remove`.
@@ -812,7 +817,7 @@ In the step of [Several operations, and calls outside a boundary](#several-opera
 ```diff include="steps/18-narrow-forms..steps/19-narrow-too-few:src/pricing.una" context="0" title="src/pricing.una"
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -51 +51 @@
+@@ -56 +56 @@
 -        show_price(sku) with @prices = @prices[price]
 +        show_price(sku) with @prices = @prices[set_price]
 ```
@@ -823,7 +828,7 @@ In the step of [Several operations, and calls outside a boundary](#several-opera
 No:
 
 ```text include="steps/19-narrow-too-few/expected/diagnostics.txt"
-error U3002 at src/pricing.una:51:9: `show_price` needs `@prices` to permit `price`, which it does not here
+error U3002 at src/pricing.una:56:9: `show_price` needs `@prices` to permit `price`, which it does not here
 ```
 
 `show_price` reads a price, so its header needs `@prices` to permit `price`. The narrowed binding permits only `set_price`, so the call gives `show_price` too few operations, which is U3002 at the call. Narrow to what the callee's header lists: `@prices[price]`.
@@ -1694,16 +1699,16 @@ In the step of [Several operations, and calls outside a boundary](#several-opera
 ```diff include="steps/18-narrow-forms..mistakes/5:src/pricing.una" context="0" title="src/pricing.una"
 --- a/src/pricing.una
 +++ b/src/pricing.una
-@@ -55 +55 @@
+@@ -60 +60 @@
 -        const sale = mark_down(sku, percent, dry_run) with @prices = @prices[price, set_price]
 +        const sale = mark_down(sku, percent, dry_run) with @prices = @prices[price, set_price where not dry_run]
 ```
 
 ```text include="mistakes/5/expected/rendered.txt"
 [U0101] Error: unexpected keyword `where`, expected `,` or `]`
-    ╭─[ src/pricing.una:55:95 ]
+    ╭─[ src/pricing.una:60:95 ]
     │
- 55 │         const sale = mark_down(sku, percent, dry_run) with @prices = @prices[price, set_price where not dry_run]
+ 60 │         const sale = mark_down(sku, percent, dry_run) with @prices = @prices[price, set_price where not dry_run]
     │                                                                                               ──┬──
     │                                                                                                 ╰──── unexpected keyword `where`, expected `,` or `]`
     │

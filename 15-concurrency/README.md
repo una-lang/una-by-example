@@ -301,7 +301,7 @@ a clause per branch: 6
 
 #### A branch that handles its own failure
 
-`estimate` handles each failure in its branch, with `if error use 0`: a warehouse that does not answer counts as none. A branch takes any clause of [chapter 7](/learn/failure/#s7-3), and the clause applies to that branch alone. Since every failure is handled, `estimate` itself cannot fail, and its header has no `fails`.
+`estimate` handles each failure in its branch, with `if error use 0`: a warehouse that does not answer counts as none. A branch takes any clause of [chapter 7](/learn/failure/#s7-3), and the clause applies to that branch alone. Since every failure is handled, `estimate` itself cannot fail, and its header has no `fails`. A branch may also keep its outcome with `attempt` in place of a clause, as in `const in_north = attempt @north.on_hand(sku)`: the name is then a `Result` ([chapter 7](/learn/failure/#s7-4)), and the branch never fails.
 
 #### What a branch may hold
 

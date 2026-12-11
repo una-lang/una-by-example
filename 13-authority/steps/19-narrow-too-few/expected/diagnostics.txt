@@ -1,1 +1,1 @@
-error U3002 at src/pricing.una:51:9: `show_price` needs `@prices` to permit `price`, which it does not here
+error U3002 at src/pricing.una:56:9: `show_price` needs `@prices` to permit `price`, which it does not here

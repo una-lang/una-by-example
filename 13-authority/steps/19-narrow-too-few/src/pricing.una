@@ -24,9 +24,14 @@ raise_price(sku: Text, cents: Int) -> Unit
 --- A share of a price, from 0 to 100 percent.
 kind Percent = Int in 0..100
 
+--- A raise in cents: at least one cent, so a raise never lowers a price.
+kind Increase = Int where it >= 1
+
 --- One change of a price review: raise a SKU's price by `cents`, mark it down by `percent`, or
 --- drop it from the list.
-kind Change = Raise(sku: Text, cents: Int) | MarkDown(sku: Text, percent: Percent) | Drop(sku: Text)
+kind Change = Raise(sku: Text, cents: Increase) | MarkDown(sku: Text,
+  percent: Percent
+) | Drop(sku: Text)
 
 --- Takes `percent` off a SKU, rounding the discount down, and gives back the new price. A dry run
 --- sets no price.
