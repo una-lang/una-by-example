@@ -211,20 +211,16 @@ Take a discount away without the floor at zero, and the promise of `amount` is b
 ────╯
 ```
 
-Add a kind of node, a quote given away, and every operation that does not know it is reported:
+Add a kind of node, a quote given away, and every operation that does not know it is reported. The new variant is the one change; `una fmt` wraps the longer line:
 
 ```diff include="program..refused/2:src/quotes.una"
 --- a/src/quotes.una
 +++ b/src/quotes.una
-@@ -5,9 +5,11 @@
-   name: Text
-   cents: Nat
+@@ -7,7 +7,9 @@
  
----- A price quote, as a tree: a line, two quotes added up, or a quote with an amount, in cents,
----- taken off.
+ --- A price quote, as a tree: a line, two quotes added up, or a quote with an amount, in cents,
+ --- taken off.
 -pub kind Quote = Item(line: Line) | Both(left: Quote, right: Quote) | Off(by: Nat, of: Quote)
-+--- A price quote, as a tree: a line, two quotes added up, a quote with an amount, in cents,
-+--- taken off, or a quote given away.
 +pub kind Quote = Item(line: Line) | Both(left: Quote, right: Quote) | Off(by: Nat,
 +  of: Quote
 +) | Free(of: Quote)

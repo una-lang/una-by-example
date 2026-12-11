@@ -5,8 +5,8 @@ pub kind Line
   name: Text
   cents: Nat
 
---- A price quote, as a tree: a line, two quotes added up, a quote with an amount, in cents,
---- taken off, or a quote given away.
+--- A price quote, as a tree: a line, two quotes added up, or a quote with an amount, in cents,
+--- taken off.
 pub kind Quote = Item(line: Line) | Both(left: Quote, right: Quote) | Off(by: Nat,
   of: Quote
 ) | Free(of: Quote)
