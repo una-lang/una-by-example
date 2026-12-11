@@ -1,1 +1,1 @@
-error U3011 at src/calendar.una:51:9: handler `australia` does not implement the operation `date` of `Locale`
+error U3011 at src/calendar.una:67:9: handler `australia` does not implement the operation `date` of `Locale`

@@ -1,14 +1,14 @@
 --- a/src/calendar.una
 +++ b/src/calendar.una
-@@ -46,6 +46,11 @@
+@@ -62,6 +62,11 @@
    op first_weekday() = 1
-   op weekday_name(weekday) = english_days.at(index: weekday).or_else(default: "??")
+   op weekday_name(weekday) = english_name(weekday)
    op date(year, month, day) = "{year}-{two_digits(month)}-{two_digits(day)}"
 +
 +--- Weeks from Monday. The way of writing a date is not written yet.
 +handler australia() for Locale
 +  op first_weekday() = 1
-+  op weekday_name(weekday) = english_days.at(index: weekday).or_else(default: "??")
++  op weekday_name(weekday) = english_name(weekday)
  
  --- The days since 1970-01-01 of a date of the Gregorian calendar, counted in eras of 400 years
  --- of years that start in March (the method known as `days_from_civil`).

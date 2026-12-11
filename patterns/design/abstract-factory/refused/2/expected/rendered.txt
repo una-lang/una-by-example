@@ -1,7 +1,7 @@
 [U3011] Error: handler `australia` does not implement the operation `date` of `Locale`
-    ╭─[ src/calendar.una:51:9 ]
+    ╭─[ src/calendar.una:67:9 ]
     │
- 51 │ handler australia() for Locale
+ 67 │ handler australia() for Locale
     │         ────┬────
     │             ╰────── handler `australia` does not implement the operation `date` of `Locale`
     │

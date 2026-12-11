@@ -1,2 +1,2 @@
-error U5001 at src/calendar.una:34:24: postcondition of `first_weekday` is refuted
+error U5001 at src/calendar.una:50:24: postcondition of `first_weekday` is refuted
   counterexample: result = 7

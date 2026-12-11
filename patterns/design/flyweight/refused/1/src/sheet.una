@@ -101,3 +101,7 @@ test "each distinct text gets the next index, in the order first seen"
 test "a shared column costs each text once and an index per cell"
   do shared_bytes(store(["Europe", "Europe", "Europe"]))
   expect result == 18
+
+test "every sampled row is one of the regions, never the default of a read that missed"
+  do sample(["North", "South", "East"], rows: 300).contains(item: "")
+  expect result == false

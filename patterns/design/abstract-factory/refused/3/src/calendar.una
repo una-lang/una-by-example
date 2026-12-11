@@ -1,0 +1,178 @@
+module calendar
+
+--- The days from 0000-03-01 to 1970-01-01, in the count of eras that starts in March.
+const epoch_shift: Int = 719468
+
+--- The days of one era of 400 years of the Gregorian calendar.
+const days_per_era: Int = 146097
+
+--- 1970-01-01 was a Thursday. Weekdays count from Sunday, 0, to Saturday, 6.
+const thursday: Int = 4
+
+--- The conventions of one place for writing dates: one handler of it gives all of them, so
+--- the parts of a calendar always come from the same place.
+pub capability Locale
+  --- The weekday a week starts on: 0 for Sunday to 6 for Saturday.
+  op first_weekday() -> Int
+    ensures 0 <= result and result < 7
+  --- The short name of a weekday, two letters wide.
+  op weekday_name(weekday: Int) -> Text
+    requires 0 <= weekday and weekday < 7
+  --- A date written out in full.
+  op date(year: Int, month: Int, day: Int) -> Text
+
+--- Weekday names from Sunday on, two letters wide.
+const english_days: List[Text] = ["Su", "Mo", "Tu", "We", "Th", "Fr"]
+
+--- The name of a weekday the list does not hold. No call reaches it: the verifier must show
+--- that every read of `english_days` is in range.
+no_name(weekday: Int) -> Text
+  requires false
+=
+  "??"
+
+--- The short name of a weekday from the list.
+english_name(weekday: Int) -> Text
+  requires 0 <= weekday and weekday < 7
+=
+  when english_days.at(index: weekday)
+    is Some(name) -> name
+    is None -> no_name(weekday)
+
+--- A number written with two digits.
+two_digits(n: Int) -> Text = if n < 10 then "0{n}" else "{n}"
+
+--- A day of the month right-aligned in two characters.
+cell(day: Int) -> Text = if day < 10 then " {day}" else "{day}"
+
+--- Weeks from Sunday, and dates as month/day/year.
+handler united_states() for Locale
+  op first_weekday() = 0
+  op weekday_name(weekday) = english_name(weekday)
+  op date(year, month, day) = "{month}/{day}/{year}"
+
+--- Weeks from Monday, and dates as day/month/year.
+handler united_kingdom() for Locale
+  op first_weekday() = 1
+  op weekday_name(weekday) = english_name(weekday)
+  op date(year, month, day) = "{two_digits(day)}/{two_digits(month)}/{year}"
+
+--- ISO 8601: weeks from Monday, and dates as year-month-day.
+handler iso_8601() for Locale
+  op first_weekday() = 1
+  op weekday_name(weekday) = english_name(weekday)
+  op date(year, month, day) = "{year}-{two_digits(month)}-{two_digits(day)}"
+
+--- The days since 1970-01-01 of a date of the Gregorian calendar, counted in eras of 400 years
+--- of years that start in March (the method known as `days_from_civil`).
+pub days_from_civil(year: Int in 1..9999, month: Int in 1..12, day: Int in 1..31) -> Int
+=
+  const y = if month <= 2 then year - 1 else year
+  const era = y / 400
+  const year_of_era = y - era * 400
+  const month_from_march = (month + 9) mod 12
+  const day_of_year = (153 * month_from_march + 2) / 5 + day - 1
+  const day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year
+  era * days_per_era + day_of_era - epoch_shift
+
+--- The weekday of a day counted from 1970-01-01.
+pub weekday(days: Int) -> Int
+  ensures 0 <= result and result < 7
+=
+  (days + thursday) mod 7
+
+--- The days of a month: 28 or 29 in February, and otherwise 31 and 30 by turns, with July and
+--- August both 31.
+pub days_in_month(year: Int, month: Int in 1..12) -> Int
+  ensures 28 <= result and result <= 31
+=
+  if month == 2
+    const leap = year mod 4 == 0 and (year mod 100 != 0 or year mod 400 == 0)
+    if leap then 29 else 28
+  else
+    30 + (month + month / 8) mod 2
+
+--- The column of a weekday, in a week that starts on `first`.
+pub column(weekday: Int, first: Int) -> Int
+  requires 0 <= weekday and weekday < 7 and 0 <= first and first < 7
+  ensures 0 <= result and result < 7
+=
+  (weekday - first + 7) mod 7
+
+--- A month as a grid of weeks, in the conventions of whichever locale is in force.
+pub month_view(year: Int in 1..9999, month: Int in 1..12) -> List[Text]
+  uses @locale: Locale[first_weekday, weekday_name]
+=
+  const first = @locale.first_weekday()
+  var header: List[Text] = []
+  for k in 0..<7
+    const name = @locale.weekday_name((first + k) mod 7)
+    header = header.append(item: name)
+  var lines = [header.join(separator: " ")]
+  const start = column(weekday(days_from_civil(year, month, day: 1)), first)
+  var row: List[Text] = []
+  for blank in 0..<start
+    row = row.append(item: "  ")
+  for day in 1..days_in_month(year, month)
+    row = row.append(item: cell(day))
+    if (start + day) mod 7 == 0
+      lines = lines.append(item: row.join(separator: " "))
+      row = []
+  if row.len > 0
+    lines = lines.append(item: row.join(separator: " "))
+  lines
+
+--- A page for one month: when an invoice is due, and the month around it, all in the
+--- conventions of one locale.
+pub page(year: Int in 1..9999, month: Int in 1..12, due: Int in 1..31) -> List[Text]
+  uses @locale: Locale[first_weekday, weekday_name, date]
+=
+  const written = @locale.date(year, month, day: due)
+  var lines = ["invoice due {written}"]
+  const grid = month_view(year, month)
+  for line in grid
+    lines = lines.append(item: line)
+  lines
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const us = page(2026, month: 12, due: 24) with @locale = united_states()
+  const uk = page(2026, month: 12, due: 24) with @locale = united_kingdom()
+  const international = page(2026, month: 12, due: 24) with @locale = iso_8601()
+  for lines in [us, uk, international]
+    for line in lines
+      @console.print(line)
+    @console.print("")
+
+test "1970-01-01 is day zero"
+  do days_from_civil(1970, month: 1, day: 1)
+  expect result == 0
+
+test "2000-01-01 was a Saturday"
+  do weekday(days_from_civil(2000, month: 1, day: 1))
+  expect result == 6
+
+test "February has 29 days in a leap year, and 1900 was not one"
+  do [days_in_month(2024, month: 2), days_in_month(1900, month: 2), days_in_month(2000, month: 2)]
+  expect result == [29, 28, 29]
+
+test "the months alternate, with July and August both long"
+  do [days_in_month(2026, month: 6), days_in_month(2026, month: 7), days_in_month(2026, month: 8),
+    days_in_month(2026, month: 9)
+  ]
+  expect result == [30, 31, 31, 30]
+
+test "a week from Monday puts Sunday in the last column"
+  do column(0, first: 1)
+  expect result == 6
+
+test "a date in the United States is month first"
+  given @locale = united_states()
+  do page(2026, month: 1, due: 5).first()
+  expect result == Some("invoice due 1/5/2026")
+
+test "a date in ISO 8601 is year first, with two digits for month and day"
+  given @locale = iso_8601()
+  do page(2026, month: 1, due: 5).first()
+  expect result == Some("invoice due 2026-01-05")

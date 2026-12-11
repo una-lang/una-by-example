@@ -17,11 +17,27 @@ pub capability Locale
     ensures 0 <= result and result < 7
   --- The short name of a weekday, two letters wide.
   op weekday_name(weekday: Int) -> Text
+    requires 0 <= weekday and weekday < 7
   --- A date written out in full.
   op date(year: Int, month: Int, day: Int) -> Text
 
 --- Weekday names from Sunday on, two letters wide.
 const english_days: List[Text] = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+
+--- The name of a weekday the list does not hold. No call reaches it: the verifier must show
+--- that every read of `english_days` is in range.
+no_name(weekday: Int) -> Text
+  requires false
+=
+  "??"
+
+--- The short name of a weekday from the list.
+english_name(weekday: Int) -> Text
+  requires 0 <= weekday and weekday < 7
+=
+  when english_days.at(index: weekday)
+    is Some(name) -> name
+    is None -> no_name(weekday)
 
 --- A number written with two digits.
 two_digits(n: Int) -> Text = if n < 10 then "0{n}" else "{n}"
@@ -32,19 +48,19 @@ cell(day: Int) -> Text = if day < 10 then " {day}" else "{day}"
 --- Weeks from Sunday, and dates as month/day/year.
 handler united_states() for Locale
   op first_weekday() = 7
-  op weekday_name(weekday) = english_days.at(index: weekday).or_else(default: "??")
+  op weekday_name(weekday) = english_name(weekday)
   op date(year, month, day) = "{month}/{day}/{year}"
 
 --- Weeks from Monday, and dates as day/month/year.
 handler united_kingdom() for Locale
   op first_weekday() = 1
-  op weekday_name(weekday) = english_days.at(index: weekday).or_else(default: "??")
+  op weekday_name(weekday) = english_name(weekday)
   op date(year, month, day) = "{two_digits(day)}/{two_digits(month)}/{year}"
 
 --- ISO 8601: weeks from Monday, and dates as year-month-day.
 handler iso_8601() for Locale
   op first_weekday() = 1
-  op weekday_name(weekday) = english_days.at(index: weekday).or_else(default: "??")
+  op weekday_name(weekday) = english_name(weekday)
   op date(year, month, day) = "{year}-{two_digits(month)}-{two_digits(day)}"
 
 --- The days since 1970-01-01 of a date of the Gregorian calendar, counted in eras of 400 years

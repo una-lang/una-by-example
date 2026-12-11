@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `first_weekday` is refuted
-    ╭─[ src/calendar.una:34:24 ]
+    ╭─[ src/calendar.una:50:24 ]
     │
  17 │     ensures 0 <= result and result < 7
     │             ─────────────┬────────────
     │                          ╰────────────── ensures clause
     │
- 34 │   op first_weekday() = 7
+ 50 │   op first_weekday() = 7
     │                        ┬
     │                        ╰── postcondition of `first_weekday` is refuted
     │
