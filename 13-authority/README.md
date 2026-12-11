@@ -51,10 +51,10 @@ A second risk is the edit itself. The verifier proves that a body keeps its head
 
 A third risk is code the store did not write. A label printer's module, copied into the package, declares its own `uses`. A new version of it can ask for more, the clock today and the files tomorrow, and the store's code passes it what it asks for by name.
 
-Una gives each risk a rule that the checker enforces. A condition puts "never in a dry run" into the header, where the verifier proves it on every path. A lock in `ita.una` keeps a copy of a header, so that widening it needs a change to the manifest, which a reviewer sees. A boundary gives a module a ceiling, and every call into it must grant each capability by hand, within that ceiling.
+Una gives each risk a rule that the checker enforces. A condition puts "never in a dry run" into the header, where the verifier proves it on every path. A lock in `ita.una` keeps a copy of a header, so that widening it needs a change to the manifest, which a reviewer sees. A boundary gives a module a ceiling, and every call into it must grant each capability by hand, with no more authority than that ceiling allows.
 
 > [!KEY]
-> A header can say when a function may act, `ita.una` can lock what a header allows, and a module from outside can receive no more than its ceiling.
+> A header can say when a function may act, `ita.una` can lock what a header allows, and a module from outside can receive no more authority than its ceiling allows.
 
 ## 13.1 Conditions on operations
 
@@ -352,7 +352,7 @@ The verifier checks a call against the callee's header, not its body. The header
 
 When a store lets a contractor in to service the label printer, it gives them a badge that opens the stockroom and nothing else. Whatever the contractor brings, the badge decides which doors open.
 
-A **boundary** is such a badge for a module, written in `ita.una`. It marks a module, usually **vendored** code, a supplier's code copied into the package's `src/` ([chapter 11](/learn/packages/#s11-3)), and gives it a **ceiling**: the most the rest of the package may ever grant it, as a list of capabilities and operations. A call into the module that would grant more fails the check, and every call into it must grant each capability by hand, with `with`.
+A **boundary** is such a badge for a module, written in `ita.una`. It marks a module, usually **vendored** code, a supplier's code copied into the package's `src/` ([chapter 11](/learn/packages/#s11-3)), and gives it a **ceiling**, a list of capabilities and operations. The ceiling bounds the authority each call into the module grants it: the bindings the module asks for, with every operation they permit, and each handler installed for the call, with its own `uses` and what it is given when it is installed. A call into the module that would grant more fails the check, and every call into it must grant each capability by hand, with `with`. The ceiling does not bound the operations that a handler implements, as [What counts against the ceiling](#what-counts-against-the-ceiling) shows.
 
 ### Why give a module a ceiling
 
@@ -534,7 +534,11 @@ The call grants `Clock[now]`, and the ceiling allows no operation of `Clock`. Th
 
 #### What counts against the ceiling
 
-Each binding that the callee's `uses` name counts, with every operation it permits. A handler installed for the call counts with its own `uses` too. A binding of the `with` that the callee does not ask for counts for nothing, since the callee can never use it. A boundary module can never be one of the package's trusted modules, so it can never release labeled data ([chapter 17](/learn/information-flow/)).
+Each binding that the callee's `uses` name counts, with every operation it permits. A binding of the `with` that the callee does not ask for counts for nothing, since the callee can never use it. A handler installed for the call counts with its own `uses`, and with what it is given when it is installed, such as a function value that runs on a capability. A handler installed by an earlier caller and passed along by name counts the same way. A handler does not count with the operations it implements.
+
+So a handler for `Payments` with no `uses` of its own can be granted to a module whose ceiling allows only `Console[print]`, and the module calls `refund` through it: the check passes, since the handler reaches nothing outside the program. The same holds for a handler that code inside the boundary installs for itself. A ceiling bounds the authority that reaches a module: the bindings it asks for, and each handler's own `uses` and what the handler is given when it is installed. It is not a list of the only operations the module may call. To know what a handler's operations do, read the handler.
+
+A boundary module can never be one of the package's trusted modules, so it can never release labeled data ([chapter 17](/learn/information-flow/)).
 
 #### What a boundary may say (U7008)
 
