@@ -57,8 +57,12 @@ pub weekend_price(charge: Int) -> Int
 =
   (charge + 1) / 2
 
---- Cents as an amount with two decimals, for an amount that is not negative.
-pub money(cents: Int) -> Text = "{cents / 100}.{cents mod 100 / 10}{cents mod 10}"
+--- Cents as an amount with two decimals: 1990 is "19.90", and a refund of -150 is "-1.50".
+pub money(cents: Int) -> Text
+=
+  const size = if cents < 0 then -cents else cents
+  const digits = "{size / 100}.{size mod 100 / 10}{size mod 10}"
+  if cents < 0 then "-{digits}" else digits
 
 --- The line of the report for one order.
 pub report_line(order: Order,

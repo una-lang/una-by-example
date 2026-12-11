@@ -1,10 +1,14 @@
 --- a/src/payments.una
 +++ b/src/payments.una
-@@ -20,7 +20,6 @@
+@@ -21,10 +21,10 @@
+   ensures not result implies seen.len == old(seen).len
+   uses @bank: Bank[debit where not seen.has(item: charge.key)]
+ =
++  @bank.debit(charge.key, cents: charge.cents)
+   if seen.has(item: charge.key)
      false
    else
-     @bank.debit(charge.key, cents: charge.cents)
--    seen = seen.append(item: charge.key)
+-    @bank.debit(charge.key, cents: charge.cents)
+     edit seen.add(item: charge.key)
      true
  
- --- Handles every request of `inbox` in order, and gives the cents debited.

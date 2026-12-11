@@ -1,6 +1,6 @@
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -80,3 +80,15 @@
+@@ -94,3 +94,15 @@
    given @catalog = listed(sample())
    do tag("CHAIR-09", off: 30)
    expect result == "CHAIR-09  not in the catalog"

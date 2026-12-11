@@ -1,0 +1,11 @@
+[U2001] Error: `/` is not defined on `Decimal`; a quotient names its scale and its rounding
+    ╭─[ src/invoice.una:15:3 ]
+    │
+ 15 │   total / parts.to_decimal()
+    │   ─────────────┬────────────
+    │                ╰────────────── `/` is not defined on `Decimal`; a quotient names its scale and its rounding
+    │
+    │ Help: repair 1: write `x.divide(by: y, scale: 2, rounding: r)`, with the scale the quotient needs and, as `r`, the `Rounding` mode it needs: `HalfEven`, `HalfAwayFromZero`, `HalfTowardZero`, `TowardZero`, `AwayFromZero`, `TowardPositive` or `TowardNegative`
+    │
+    │ Note: run `una explain U2001` for an explanation
+────╯

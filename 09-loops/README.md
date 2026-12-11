@@ -2,17 +2,17 @@
 learn: "9"
 title: Repeating: for
 editions: ["0.5"]
-codes: [U0101, U0103, U1002, U2001, U2019, U5001, U5002]
-time: 50
+codes: [U0101, U0103, U1002, U2001, U2019, U2028, U2034, U2040, U3027, U5001, U5002]
+time: 70
 builds: A weekly restock plan that follows each product's stock week by week and says when to order
 prerequisites: ["2", "3", "4", "5", "6", "7", "8"]
 template: 2
-nav: ["for over ranges and texts", "var", "What a loop keeps", "Day-to-day: restock plan", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
+nav: ["for over ranges and texts", "var", "What a loop keeps", "Loops with no fixed end", "Day-to-day: restock plan", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
 ---
 
 # 9 Repeating: for
 
-Until now, a step that runs four times was written four times, or put in a function that calls itself. A plan for four weeks had four lines, and a plan for five weeks needed a fifth. Real work repeats: the same check for every week of a plan, every character of a SKU, every aisle of a store. This chapter teaches the `for` loop, which runs the same steps once for each number of a range or each character of a text, and `var`, the name that a loop changes from one turn to the next. It ends with what the verifier knows about a loop, and a restock plan built from both.
+Until now, a step that runs four times was written four times, or put in a function that calls itself. A plan for four weeks had four lines, and a plan for five weeks needed a fifth. Real work repeats: the same check for every week of a plan, every character of a SKU, every aisle of a store. This chapter teaches the `for` loop, which runs the same steps once for each number of a range or each character of a text, and `var`, the name that a loop changes from one turn to the next. It then shows what the verifier knows about a loop, loops with no fixed end, and a restock plan.
 
 ## What you'll build
 
@@ -43,11 +43,11 @@ DESK-02, DESK
 
 You will learn to:
 
-- repeat steps with `for`, over a range of whole numbers or the characters of a text;
+- repeat steps with `for` over a range or a text's characters, and leave early with `stop` and `skip`;
 - choose between `..`, which includes the end of a range, and `..<`, which leaves it out;
 - keep a total, a count or a growing text in an editable name, `var`;
 - give an editable name a refined type, so that the verifier keeps its fact through the loop;
-- read U2019, U5002 and the other diagnostics a loop can give.
+- end a loop on a condition with `for until`, or run it until stopped with `for ever`.
 :::
 
 ## Why it works this way
@@ -210,7 +210,27 @@ after aisle 4:
   aisle 6
 ```
 
-A range may also start below zero: `through(-1, last: 1)` visits -1, 0 and 1.
+A range may also start below zero, for numbers that can be negative. `around` numbers the weeks from this one, so last week is -1:
+
+```una include="steps/03-range-forms/src/aisles.una#around" title="steps/03-range-forms/src/aisles.una"
+--- Prints the weeks around this one, each numbered from it: -1 is last week, 0 this week and 1
+--- next week. A range may start below zero.
+pub around(weeks: Int) -> Unit
+  uses @console: Console[print]
+=
+  @console.print("{-weeks}..{weeks}:")
+  for offset in -weeks..weeks
+    @console.print("  week {offset}")
+```
+
+`around(1)` prints:
+
+```text include="steps/03-range-forms/expected/output.txt#L12-L15"
+-1..1:
+  week -1
+  week 0
+  week 1
+```
 
 #### A range of a fixed-width type
 
@@ -307,14 +327,19 @@ A text of 3 characters has the positions 0, 1 and 2. With `..` in place of `..<`
 
 ### What a loop body can hold
 
-The body of a loop is a block like the body of a function: it may hold a `const`, an `if`, a `when`, and another loop. The step for this part plans a store's week:
+The body of a loop is a block like the body of a function: it may hold a `const`, an `if`, a `when`, and another loop. The step for this part plans a store's week. `day_kind` turns the number of a day into its kind with literal arms ([section 8.2](/learn/choices/#s8-2)):
 
 ```una include="steps/05-bodies/src/week.una#Day..day_kind" title="steps/05-bodies/src/week.una" caption="the days"
 --- The kind of a day of the week, for the store's hours.
 kind Day = Weekday | Saturday | Sunday
 
 --- The kind of day `day` is, counting Monday as day 1.
-pub day_kind(day: Int) -> Day = if day == 6 then Saturday else if day == 7 then Sunday else Weekday
+pub day_kind(day: Int) -> Day
+=
+  when day
+    is 6 -> Saturday
+    is 7 -> Sunday
+    else -> Weekday
 ```
 
 #### A `when` in the body
@@ -465,7 +490,7 @@ The line after `for` must be indented two spaces deeper than the `for` line.
 
 #### No `break` and no `continue`
 
-Una has no `break`, which other languages use to leave a loop early, and no `continue`, which skips the rest of a turn. Edition `0.5` has a statement for each job: `stop` ends the loop, and `skip` ends the turn. This chapter does not use them: every loop in it runs every turn of its range. To skip a value, put the steps under an `if`, as `print_deliveries` does.
+Una has no `break`, which other languages use to leave a loop early, and no `continue`, which skips the rest of a turn. Edition `0.5` has a statement for each job: `stop` ends the loop, and `skip` ends the turn. [Section 9.4](#s9-4) teaches them. Until then, every loop of this chapter runs every turn of its range, and skips a value by putting the steps under an `if`, as `print_deliveries` does.
 
 #### A loop is a step, not a value
 
@@ -482,12 +507,12 @@ Una has no `while`. Write one anyway, in a `main` that counts how long the stock
 ```diff include="steps/08-weeks-of-stock..steps/09-while:src/stock.una" context="1" title="src/stock.una"
 --- a/src/stock.una
 +++ b/src/stock.una
-@@ -13,3 +13,4 @@
+@@ -14,3 +14,4 @@
  =
--  @console.print("10 units at 3 a week last {weeks_of_stock(10, per_week: 3)} weeks")
--  @console.print("2 units at 3 a week last {weeks_of_stock(2, per_week: 3)} weeks")
-+  const stock = 10
-+  while stock >= 3
+-  @console.print("100 units, 20 sold in the first week: {weeks_of_stock(100, sales: 20)} weeks")
+-  @console.print("15 units, 20 sold in the first week: {weeks_of_stock(15, sales: 20)} weeks")
++  const stock = 100
++  while stock >= 20
 +    @console.print("one more week")
 ```
 
@@ -495,9 +520,9 @@ Una has no `while`. Write one anyway, in a `main` that counts how long the stock
 
 ```text include="steps/09-while/expected/rendered.txt"
 [U0103] Error: `while` is not a keyword in Una; use `for` or recursion
-    ╭─[ src/stock.una:15:3 ]
+    ╭─[ src/stock.una:16:3 ]
     │
- 15 │   while stock >= 3
+ 16 │   while stock >= 20
     │   ──┬──
     │     ╰──── `while` is not a keyword in Una; use `for` or recursion
     │
@@ -505,25 +530,26 @@ Una has no `while`. Write one anyway, in a `main` that counts how long the stock
 ────╯
 ```
 
-The message names the two ways Una repeats work: `for`, and **recursion**, a function that calls itself ([section 6.1](/learn/functions/#s6-1)). This `while` is the bug of the first paragraph, too: its body never lowers `stock`, so the condition never turns false. How many weeks the stock lasts is not known before the loop starts, so a range does not fit, and recursion does:
+The message names the two ways Una repeats work: `for`, and **recursion**, a function that calls itself ([section 6.1](/learn/functions/#s6-1)). This `while` is the bug of the first paragraph, too: its body never lowers `stock`, so the condition never turns false. Here the sales grow by a tenth each week, rounded down to whole units, so each week's sales depend on the week before, and no single division gives the number of weeks the stock lasts. That number is the number of turns itself, so a range, which is fixed before the first turn, cannot say where to stop. Recursion can:
 
 ```una include="steps/08-weeks-of-stock/src/stock.una#weeks_of_stock" title="steps/08-weeks-of-stock/src/stock.una"
---- How many whole weeks `stock` units last when `per_week` units sell each week: a
---- function that calls itself, with less stock each time.
-pub weeks_of_stock(stock: Int, per_week: Int) -> Int
-  requires per_week >= 1
+--- How many whole weeks `stock` units last when `sales` units sell in the first week, and each
+--- week after sells a tenth more, rounded down: a function that calls itself, with less stock
+--- and more sales each time.
+pub weeks_of_stock(stock: Int, sales: Int) -> Int
+  requires sales >= 1
 =
-  if stock < per_week then 0 else 1 + weeks_of_stock(stock - per_week, per_week: per_week)
+  if stock < sales then 0 else 1 + weeks_of_stock(stock - sales, sales: sales + sales / 10)
 ```
 
 ```text include="steps/08-weeks-of-stock/expected/output.txt"
-10 units at 3 a week last 3 weeks
-2 units at 3 a week last 0 weeks
+100 units, 20 sold in the first week: 4 weeks
+15 units, 20 sold in the first week: 0 weeks
 ```
 
-With 10 units and 3 sold a week, the function answers 1 + the weeks of 7 units, which is 1 + the weeks of 4 units, which is 1 + the weeks of 1 unit, which is 0: 3 weeks. Each call has less stock, so the calls end, and `requires per_week >= 1` keeps a caller from passing 0, which would never lower the stock ([section 5.1](/learn/contracts/#s5-1)). When you know an upper limit, such as "at most 52 weeks", a range up to that limit with an `if` in the body is the other choice.
+With 100 units and 20 sold in the first week, the function answers 1 + the weeks of 80 units at 22 a week, then 58 units at 24, then 34 units at 26, then 8 units at 28, which is 0: 4 weeks. The verifier proves that each call keeps `requires sales >= 1` ([section 5.1](/learn/contracts/#s5-1)). It does not prove that the calls end: una does not check that a recursion ends. The argument is this text's: each call lowers the stock by at least 1, and the calls stop once the stock is below the sales. Two limits apply. Below 10 units a week, a tenth rounds down to 0, so the sales stop growing and the count is a plain division again. And a recursion that goes too deep stops at run time with U6003, at the maximum call depth of 10000 ([section 16.4](/learn/memory/#s16-4)). When you know an upper limit, such as "at most 52 weeks", a range up to that limit with an `if` in the body is the other choice.
 
-Edition `0.5` also has loops that end on a condition, rather than after a number of turns fixed before they start: `for until`, which runs until a condition holds and names a measure that proves it ends, and `for ever`, which runs until it is stopped. This chapter does not teach them; their [construct page](/docs/language/control-flow/for-ever/) does.
+Edition `0.5` also has loops that end on a condition, rather than after a number of turns fixed before they start: `for until`, which runs until a condition holds and names a measure that proves it ends, and `for ever`, which runs until it is stopped. [Section 9.4](#s9-4) teaches both, with `stop` and `skip`.
 
 ### Choosing a range, the characters or recursion
 
@@ -537,7 +563,7 @@ Edition `0.5` also has loops that end on a condition, rather than after a number
 | Visit each character of a text | `for character in text.chars()` |
 | Visit the parts of a text between separators | `for part in text.split(on: separator)` |
 | Run some steps only for some turns | an `if` without `else` in the body |
-| Repeat until something happens, with no limit known in advance | recursion, with a case that stops it |
+| Repeat until something happens, with no limit known in advance | `for until` with a measure ([section 9.4](#s9-4)), or recursion with a case that stops it |
 | Visit each element of a list | `for` over the list ([section 10.1](/learn/collections/#s10-1)) |
 :::
 
@@ -609,15 +635,18 @@ after two items: 3980 cents
 after three items: 8480 cents
 ```
 
-It works for three scans, written out one by one. In a loop it cannot work at all: the body is written once, so it cannot make a new name for each turn. A loop must carry its total from one turn to the next in the same name. Try it with a `const`:
+It works for three scans, written out one by one. In a loop it cannot work at all: the body is written once, so it cannot make a new name for each turn. A loop must carry its total from one turn to the next in the same name. A forecast of demand shows it: in the first week customers buy `first_week` units, and each week after, a tenth more. Each turn adds the week's sales to the total, then computes next week's sales, so the loop carries two names. Try it with `const`:
 
 ```una include="steps/12-plain-const-loop/src/demand.una#demand" title="src/demand.una"
---- The units customers ask for over `weeks` weeks, at `per_week` units a week.
-pub demand(weeks: Int, per_week: Int) -> Int
+--- The units customers are expected to buy over `weeks` weeks: `first_week` units in the first
+--- week, and a tenth more each week after it, rounded down.
+pub demand(weeks: Int, first_week: Int) -> Int
 =
   const total = 0
+  const sales = first_week
   for week in 1..weeks
-    total = total + per_week
+    total = total + sales
+    sales = sales + sales / 10
   total
 ```
 
@@ -625,17 +654,26 @@ pub demand(weeks: Int, per_week: Int) -> Int
 
 ```text include="steps/12-plain-const-loop/expected/rendered.txt"
 [U2019] Error: `total` is not editable; declare it `var total`, or the parameter `edit total`
-   ╭─[ src/demand.una:8:5 ]
-   │
- 8 │     total = total + per_week
-   │     ──┬──
-   │       ╰──── `total` is not editable; declare it `var total`, or the parameter `edit total`
-   │
-   │ Note: run `una explain U2019` for an explanation
-───╯
+    ╭─[ src/demand.una:10:5 ]
+    │
+ 10 │     total = total + sales
+    │     ──┬──
+    │       ╰──── `total` is not editable; declare it `var total`, or the parameter `edit total`
+    │
+    │ Note: run `una explain U2019` for an explanation
+────╯
+[U2019] Error: `sales` is not editable; declare it `var sales`, or the parameter `edit sales`
+    ╭─[ src/demand.una:11:5 ]
+    │
+ 11 │     sales = sales + sales / 10
+    │     ──┬──
+    │       ╰──── `sales` is not editable; declare it `var sales`, or the parameter `edit sales`
+    │
+    │ Note: run `una explain U2019` for an explanation
+────╯
 ```
 
-The marks point at `total` on the left of the assignment. A name declared with `const` is not editable, and the message names the declaration to write instead: `var total`. (The message also names an `edit` parameter, a parameter that a function may change for its caller, which [section 16.2](/learn/memory/#s16-2) covers.)
+There is one error for each assignment, and the marks point at the name on its left: `total`, then `sales`. A name declared with `const` is not editable, and each message names the declaration to write instead: `var total`, `var sales`. (The message also names an `edit` parameter, a parameter that a function may change for its caller, which [section 16.2](/learn/memory/#s16-2) covers.)
 
 ### How to write `var` and an assignment
 
@@ -682,7 +720,7 @@ LAMP-01, LAMP-01, RUG-07
 
 Read `=` in an assignment as "becomes", not as "is equal to": `total = total + lamp` says "the total becomes the old total plus the lamp". The comparison "is equal to" is `==` ([section 3.3](/learn/text-and-conditions/#s3-3)).
 
-An assignment may also change one field of an editable record ([section 4.1](/learn/kinds/#s4-1)): `restocked.units = restocked.units + per_delivery` gives the record a new `units` and keeps its other fields. [A record that changes](#a-record-that-changes) shows it in a loop.
+An assignment may also change one field of an editable record ([section 4.1](/learn/kinds/#s4-1)): `longer.total = longer.total + longer.next_week` gives the record a new `total` and keeps its other fields. [A record that changes](#a-record-that-changes) shows it in a loop.
 
 ### Accumulators: what a loop carries from turn to turn
 
@@ -691,21 +729,25 @@ An editable name that a loop builds up turn by turn is an **accumulator**. It is
 #### A sum
 
 ```una include="steps/14-accumulators/src/counts.una#demand" title="steps/14-accumulators/src/counts.una"
---- The units customers ask for over `weeks` weeks, at `per_week` units a week: a sum.
-pub demand(weeks: Int, per_week: Int) -> Int
+--- The units customers are expected to buy over `weeks` weeks: `first_week` units in the first
+--- week, and a tenth more each week after it, rounded down. A sum, whose next term the loop
+--- also carries.
+pub demand(weeks: Int, first_week: Int) -> Int
 =
   var total = 0
+  var sales = first_week
   for week in 1..weeks
-    total = total + per_week
+    total = total + sales
+    sales = sales + sales / 10
   total
 ```
 
 ```text include="steps/14-accumulators/expected/output.txt#L1-L2"
-demand over 4 weeks: 20
+demand over 4 weeks: 92
 demand over 0 weeks: 0
 ```
 
-Before the loop, `total` is 0. Each of the 4 turns adds 5, so `total` goes 5, 10, 15, 20, and the last line of the function, `total`, gives that last value back. With 0 weeks, the range `1..0` is empty, no turn runs, and `total` keeps its first value, 0: the right answer, with no special case.
+Before the loop, `total` is 0 and `sales` is 20. Each turn adds the week's sales to `total`, then raises `sales` by a tenth, rounded down: `total` goes 20, 42, 66, 92 as `sales` goes 22, 24, 26, 28. The last line of the function, `total`, gives the last value back. The order of the two lines matters: the week's sales are added before they grow. With 0 weeks, the range `1..0` is empty, no turn runs, and `total` keeps its first value, 0: the right answer, with no special case.
 
 #### A count
 
@@ -766,21 +808,31 @@ A **flag** is a `Bool` that starts `false` and that a turn sets to `true` when i
 
 #### A record that changes
 
-```una include="steps/14-accumulators/src/counts.una#after_deliveries" title="steps/14-accumulators/src/counts.una"
---- A shelf after `weeks` deliveries of `per_delivery` units: one field of a record changes.
-pub after_deliveries(shelf: Shelf, weeks: Int, per_delivery: Int) -> Shelf
+```una include="steps/14-accumulators/src/counts.una#Forecast" title="steps/14-accumulators/src/counts.una"
+--- A sales forecast so far: the units expected in its next week, and the total of the weeks
+--- it covers.
+kind Forecast
+  next_week: Int
+  total: Int
+```
+
+```una include="steps/14-accumulators/src/counts.una#extended" title="steps/14-accumulators/src/counts.una"
+--- The forecast `weeks` weeks further on. Each week adds its units to the total, and the week
+--- after it sells a tenth more: two fields of one record change.
+pub extended(forecast: Forecast, weeks: Int) -> Forecast
 =
-  var restocked = shelf
+  var longer = forecast
   for week in 1..weeks
-    restocked.units = restocked.units + per_delivery
-  restocked
+    longer.total = longer.total + longer.next_week
+    longer.next_week = longer.next_week + longer.next_week / 10
+  longer
 ```
 
 ```text include="steps/14-accumulators/expected/output.txt#L6"
-aisle 3: 16 units
+after 4 weeks: 92 units, then 28 a week
 ```
 
-`var restocked = shelf` makes an editable copy of the parameter. Each turn changes its field `units`, and its `aisle` stays 3. The caller's shelf does not change: the function changes its own copy and gives it back.
+`Forecast` holds the two values that `demand` kept in two names. `var longer = forecast` makes an editable copy of the parameter, and each turn changes both of its fields, in the same order as `demand`. From `Forecast(next_week: 20, total: 0)`, 4 weeks give the same 92 units, and the copy also says what the week after them sells: 28. The caller's forecast does not change: the function changes its own copy and gives it back.
 
 ### How editable names behave
 
@@ -849,8 +901,8 @@ The loop variable is a plain name: each turn gives it the next value, and the bo
 ```diff include="steps/14-accumulators..steps/17-loop-variable:src/counts.una" title="src/counts.una" context="1"
 --- a/src/counts.una
 +++ b/src/counts.una
-@@ -13,2 +13,3 @@
-     total = total + per_week
+@@ -18,2 +18,3 @@
+     sales = sales + sales / 10
 +    week = week + 1
    total
 ```
@@ -941,18 +993,21 @@ Think of a rule for the clerk who counts the aisles: "after each aisle, the coun
 
 ### When a loop forgets a fact
 
-Here `demand` gives back `Units`, a number that is never negative, and its total is a plain `Int`:
+Here `demand` gives back `Units`, a number that is never negative, and its two accumulators are plain `Int` names:
 
 ```una include="steps/19-loop-forgets/src/demand.una#Units..demand" title="steps/19-loop-forgets/src/demand.una"
 --- A number of units. It is never negative.
 kind Units = Int where it >= 0
 
---- The units customers ask for over `weeks` weeks, at `per_week` units a week.
-pub demand(weeks: Int, per_week: Units) -> Units
+--- The units customers are expected to buy over `weeks` weeks: `first_week` units in the first
+--- week, and a tenth more each week after it, rounded down.
+pub demand(weeks: Int, first_week: Units) -> Units
 =
   var total = 0
+  var sales = first_week
   for week in 1..weeks
-    total = total + per_week
+    total = total + sales
+    sales = sales + sales / 10
   total
 ```
 
@@ -962,7 +1017,7 @@ pub demand(weeks: Int, per_week: Units) -> Units
 [U5002] Error: refinement `result >= 0` could not be proven (the loop forgets every fact about `total` but the refinements of its type, so the counterexample sets `total` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
 ```
 
-The total starts at 0 and only adds `per_week`, which is never negative, so it is never negative either. But the proof is missing, and the reason in parentheses says why: "the loop forgets every fact about `total` but the refinements of its type". A **refinement** is the rule a refined kind adds to its base type, such as `it >= 0` for `Units` ([section 5.3](/learn/contracts/#s5-3)). `total` is a plain `Int`, which has none. So at the start of a turn, as far as the verifier knows, `total` could be any whole number, and after the loop too: the result might be negative. The code is not wrong; the fact is not where the verifier looks for it. It is U5002, "could not be proven", not U5001, "refuted" ([section 5.4](/learn/contracts/#s5-4)), since no real run breaks the rule.
+The total starts at 0 and only adds `sales`, which starts at `first_week`, never negative, and only grows, so the total is never negative either. But the proof is missing, and the reason in parentheses says why: "the loop forgets every fact about `total` but the refinements of its type". A **refinement** is the rule a refined kind adds to its base type, such as `it >= 0` for `Units` ([section 5.3](/learn/contracts/#s5-3)). `total` and `sales` are plain `Int` names, which have none. So at the start of a turn, as far as the verifier knows, `total` could be any whole number, and after the loop too: the result might be negative. The code is not wrong; the fact is not where the verifier looks for it. It is U5002, "could not be proven", not U5001, "refuted" ([section 5.4](/learn/contracts/#s5-4)), since no real run breaks the rule.
 
 ### Keeping a fact through the loop: a refined type
 
@@ -971,20 +1026,22 @@ The fact the result needs, "not negative", can be the type of the accumulator:
 ```diff include="steps/19-loop-forgets..steps/20-loop-keeps:src/demand.una" context="1" title="src/demand.una"
 --- a/src/demand.una
 +++ b/src/demand.una
-@@ -8,3 +8,3 @@
+@@ -9,4 +9,4 @@
  =
 -  var total = 0
+-  var sales = first_week
 +  var total: Units = 0
++  var sales: Units = first_week
    for week in 1..weeks
 ```
 
-Now `total` is a `Units`, and the step checks and prints:
+Now both accumulators are `Units`, and the step checks and prints:
 
 ```text include="steps/20-loop-keeps/expected/output.txt"
-20 units
+92 units
 ```
 
-Two proofs make this work. First, each assignment to `total` must give it a `Units`, as every value of a refined type must be. `total + per_week` is a sum of two numbers that are not negative, so the verifier proves it at every turn. Second, since every assignment keeps `total` a `Units`, the verifier knows at the start of every turn, and after the loop, that `total >= 0`. A type written on an editable name is a rule that holds at every turn: in other books, a **loop invariant**.
+Two proofs make this work. First, each assignment must give its name a `Units`, as every value of a refined type must be. `sales + sales / 10` is not negative when `sales` is not, and `total + sales` is a sum of two numbers that are not negative, so the verifier proves both at every turn. Second, since every assignment keeps them `Units`, the verifier knows at the start of every turn, and after the loop, that `total >= 0` and `sales >= 0`. Typing `total` alone is not enough: the proof of `total + sales` needs the fact about `sales` too, and the loop forgets it unless its type keeps it. A type written on an editable name is a rule that holds at every turn: in other books, a **loop invariant**.
 
 ### What the body knows
 
@@ -1025,15 +1082,18 @@ This one is U5001, refuted, with a real counterexample: an empty SKU, whose leng
 Names that the loop does not change keep what the verifier knew about them before it. A `requires` on a parameter holds in every turn:
 
 ```una include="steps/21-body-facts/src/signs.una#boxes" title="steps/21-body-facts/src/signs.una"
---- The boxes needed over `weeks` weeks, when each week `units` units arrive in boxes of
+--- The boxes needed over `weeks` weeks, when `first_week` units arrive in the first week, a
+--- tenth more each week after it, rounded down, and each week's units are packed in boxes of
 --- `per_box`. The division is proved in every turn by the `requires`, a fact from before the
 --- loop.
-pub boxes(weeks: Int, units: Int, per_box: Int) -> Int
+pub boxes(weeks: Int, first_week: Int, per_box: Int) -> Int
   requires per_box >= 1
 =
   var count = 0
+  var units = first_week
   for week in 1..weeks
     count = count + (units + per_box - 1) / per_box
+    units = units + units / 10
   count
 ```
 
@@ -1041,62 +1101,67 @@ The division by `per_box`, a value that is not a literal, must be proven safe ([
 
 ```text include="steps/21-body-facts/expected/output.txt"
 [R U G - 0 7]
-9 boxes
+13 boxes
 ```
+
+Each week's boxes are rounded up, since a part of a box is still a box: 30, 33, 36 and 39 units need 3, 3, 3 and 4 boxes of 12.
 
 The rule: what the body knows is the facts of the code around the loop, the range of the loop variable, and the refined types of the names the loop changes. What it does not know is the value those names had at the end of the turn before.
 
 ### Each assignment is proved
 
-Every assignment to an editable name of a refined type must give it a value of that type, and the verifier proves it at the line of the assignment. A shelf that sells the same amount every week:
+Every assignment to an editable name of a refined type must give it a value of that type, and the verifier proves it at the line of the assignment. A shelf whose sales grow each week, as in `demand`:
 
 ```una include="steps/23-stock-below-zero/src/shelf.una#left_after" title="steps/23-stock-below-zero/src/shelf.una"
---- The units left on a shelf after `weeks` weeks of sales, at `per_week` units a week.
-pub left_after(start: Units, weeks: Int, per_week: Units) -> Units
+--- The units left on a shelf after `weeks` weeks of sales: `first_week` units in the first
+--- week, and a tenth more each week after it, rounded down.
+pub left_after(start: Units, weeks: Int, first_week: Units) -> Units
 =
   var stock: Units = start
+  var sales: Units = first_week
   for week in 1..weeks
-    stock = stock - per_week
+    stock = stock - sales
+    sales = sales + sales / 10
   stock
 ```
 
 `una check .` reports:
 
 ```text include="steps/23-stock-below-zero/expected/rendered.txt#L1-L10,L12,L18"
-[U5001] Error: refinement `(stock - per_week) >= 0` is refuted
-    ╭─[ src/shelf.una:11:13 ]
+[U5001] Error: refinement `(stock - sales) >= 0` is refuted
+    ╭─[ src/shelf.una:13:13 ]
     │
   4 │ kind Units = Int where it >= 0
     │                        ───┬───
     │                           ╰───── where clause
     │
- 11 │     stock = stock - per_week
-    │             ────────┬───────
-    │                     ╰───────── refinement `(stock - per_week) >= 0` is refuted
-    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `(stock - per_week) >= 0` does not hold
-    │ Note 2: counterexample: per_week = 1, start = 0, stock = 0, stock (assigned) = -1, week = 1, weeks = 1
+ 13 │     stock = stock - sales
+    │             ──────┬──────
+    │                   ╰──────── refinement `(stock - sales) >= 0` is refuted
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `(stock - sales) >= 0` does not hold
+    │ Note 2: counterexample: first_week = 1, sales = 1, start = 0, stock = 0, stock (assigned) = -1, week = 1, weeks = 1
 ```
 
-Here the rule really breaks, so it is U5001 with a counterexample: a shelf with `start = 0` and `per_week = 1`, for one week. The line `stock (assigned) = -1` is the value the assignment would give, below zero. The repair is the guard that the `Help` line proposes ([section 8.3](/learn/choices/#s8-3)): a shelf cannot sell more than it holds.
+Here the rule really breaks, so it is U5001 with a counterexample: a shelf with `start = 0` and sales of 1 unit, for one week. The line `stock (assigned) = -1` is the value the assignment would give, below zero. The repair is the guard that the `Help` line proposes ([section 8.3](/learn/choices/#s8-3)): a shelf cannot sell more than it holds.
 
 ```diff include="steps/23-stock-below-zero..steps/24-stock-guarded:src/shelf.una" context="1" title="src/shelf.una"
 --- a/src/shelf.una
 +++ b/src/shelf.una
-@@ -10,3 +10,3 @@
+@@ -12,3 +12,3 @@
    for week in 1..weeks
--    stock = stock - per_week
-+    stock = if stock >= per_week then stock - per_week else 0
-   stock
+-    stock = stock - sales
++    stock = if stock >= sales then stock - sales else 0
+     sales = sales + sales / 10
 ```
 
-In the branch where `stock >= per_week` holds, the difference is not negative, and the other branch gives 0. The step checks, and prints:
+In the branch where `stock >= sales` holds, the difference is not negative, and the other branch gives 0. The step checks, and prints:
 
 ```text include="steps/24-stock-guarded/expected/output.txt"
-8 units left
+34 units left
 0 units left
 ```
 
-A shelf of 5 units that sells 4 a week has 1 left after the first week, and 0 after the second and third.
+A shelf of 100 units sells 20, 22 and 24 units and keeps 34. A shelf of 30 units has 10 left after the first week. The second week asks for 22, more than it holds, so the shelf ends at 0 and stays there.
 
 ### How the loop check behaves
 
@@ -1117,10 +1182,10 @@ The reason of a U5002 from a loop names one more repair: "move the update into a
 | The fact the code after the loop needs… | Use |
 | --- | --- |
 | Holds of every value the name takes, such as "never negative" | a refined type on the name: `var total: Units = 0` |
-| Could break at one assignment, such as a stock that sells more than it holds | a guard at that assignment: `if stock >= per_week then … else 0` |
+| Could break at one assignment, such as a stock that sells more than it holds | a guard at that assignment: `if stock >= sales then … else 0` |
 | Is about the loop variable and the range | nothing: the body knows it, if the range is right (`..<` for positions) |
 | Is about a name the loop does not change | nothing: it stays |
-| Depends on the number of turns, such as "exactly 5 units per week" | a test ([section 9.5](#s9-5)): the verifier forgets how many turns ran |
+| Depends on the number of turns, such as "exactly 5 units per week" | a test ([section 9.6](#s9-6)): the verifier forgets how many turns ran |
 :::
 
 ### Check yourself: what a loop keeps
@@ -1151,7 +1216,435 @@ No, and it is U5002:
 The verifier checks the body for any turn, with `count` holding any value of its type, `Int in 0..7`. For `count = 7`, `count + 1` is 8, outside the range. No real run gets there, since the loop takes 7 turns and adds at most one per turn, but that fact depends on the number of turns, which the verifier forgets. So the proof is missing, not refuted. A guard is the repair: `count = if count < 7 then count + 1 else 7`.
 :::
 
-## 9.4 Day-to-day: a weekly restock plan
+## 9.4 Loops with no fixed end
+
+### What a loop with no fixed end is
+
+Every loop so far knew, before its first turn, how many turns it could take: one per number of its range, or one per character of its text. Some work does not fit that shape. A clerk who restocks a shelf does not decide in advance how many boxes to open; the clerk opens boxes until the shelf is full. A till does not serve a fixed number of customers; it serves the next one, and the next, until the store closes.
+
+Una has three tools for these loops:
+
+- **`stop` and `skip`** leave a `for` loop early. `stop` ends the whole loop, and `skip` ends the current turn, so the loop goes on with the next one.
+- **`for until`** runs its body until a condition holds, and names a **measure**: a number that gets smaller at every turn and never goes below zero. The measure is how the verifier proves that the loop ends.
+- **`for ever`** runs its body again and again, until something stops it: a `stop` in its body, a failure, or the **host**, the program that runs yours (`una run`, or the operating system for a program that `una build` wrote).
+
+These are the words of edition `0.5`, which this book uses. Editions `0.4` and `0.5` both have them; edition `0.3` does not.
+
+### Why a range is not always enough
+
+[Section 9.1](#s9-1) asked how many weeks a stock lasts, a number not known before the loop starts. A `while` was refused with U0103, and the answer was recursion: `weeks_of_stock` calls itself with less stock each time. That works, but the question "repeat until the stock is low" is a loop, and recursion hides it in a chain of calls. The other answer was a range up to a known limit, with an `if` in the body; then every turn after the answer is found still runs, and does nothing.
+
+A program that should run until it is stopped, such as a till, a worker that takes jobs or a watcher that reads the stock every hour, cannot be a range at all: it has no last turn. The three tools of this section cover both cases, and each one keeps a promise that a reader and the verifier can check.
+
+### Leaving a loop early: `stop` and `skip`
+
+The step for this part has three functions, each with a loop over a range or over the characters of a text.
+
+#### `stop when`: end the loop at a condition
+
+```una include="steps/26-stop-skip/src/coverage.una#weeks_covered" title="steps/26-stop-skip/src/coverage.una"
+--- How many of the next `weeks` weeks `stock` units cover, when `per_week` units sell each
+--- week. The loop stops at the first week the stock left cannot cover.
+pub weeks_covered(stock: Int, per_week: Int, weeks: Int) -> Int
+=
+  var left = stock
+  var covered = 0
+  for week in 1..weeks
+    stop when left < per_week
+    left = left - per_week
+    covered = covered + 1
+  covered
+```
+
+`stop when left < per_week` checks its condition at that line of each turn. When it holds, the loop ends at once: the rest of the body does not run, no later turn runs, and the code after the loop goes on. When it does not hold, the line does nothing. `main` asks for a plan of 4 weeks:
+
+```text include="steps/26-stop-skip/expected/output.txt#L1-L3"
+14 units at 5 a week cover 2 of 4 weeks
+40 units at 5 a week cover 4 of 4 weeks
+3 units at 5 a week cover 0 of 4 weeks
+```
+
+With 14 units and 5 sold a week, the first two turns leave 9 and then 4 units. At the third turn, 4 is less than 5, so the loop stops, and `covered` keeps the value it had: 2. With 40 units, the condition never holds, and the loop takes all 4 turns of its range. With 3 units, it holds at the first turn, and `covered` stays 0.
+
+#### `skip`: end one turn
+
+```una include="steps/26-stop-skip/src/coverage.una#digits_of" title="steps/26-stop-skip/src/coverage.una"
+--- The digits of a SKU, in order. The turn of every other character is skipped.
+pub digits_of(sku: Text) -> Text
+=
+  var digits = ""
+  for character in sku.chars()
+    if not character.is_digits()
+      skip
+    digits = "{digits}{character}"
+  digits
+```
+
+`skip` ends the current turn, and the loop goes on with the next one. Here every character that is not a digit skips the line that adds it to `digits`. `skip` takes no `when`: write it under an `if`, as here. An `if` around the line that adds the digit would do the same; `skip` reads better when the rest of the body is long, since the case it leaves out is handled at the top and the body stays at one indentation.
+
+#### `stop` on its own
+
+`stop when c` is a short way to write an `if c` whose block is `stop`. `stop` on its own line ends the loop wherever it stands, usually inside an `if`. The serial of a SKU is the part between its first dash and its second, so a loop over its characters can end at the second dash:
+
+```una include="steps/26-stop-skip/src/coverage.una#serial_of" title="steps/26-stop-skip/src/coverage.una"
+--- The serial of a SKU: the characters between its first dash and its second. The loop skips
+--- the dashes, and stops at the second one, since nothing after it is part of the serial.
+pub serial_of(sku: Text) -> Text
+=
+  var serial = ""
+  var dashes = 0
+  for character in sku.chars()
+    if character == "-"
+      dashes = dashes + 1
+      if dashes == 2
+        stop
+      skip
+    if dashes == 1
+      serial = "{serial}{character}"
+  serial
+```
+
+Each dash adds 1 to `dashes` and is skipped, since a dash is not part of the serial. At the second dash, the loop stops, and the characters after it are never read. `main` prints the digits and the serial of three SKUs:
+
+```text include="steps/26-stop-skip/expected/output.txt#L4-L6"
+LAMP-01-B2: digits [012], serial [01]
+RUG-07: digits [07], serial [07]
+GIFTCARD: digits [], serial []
+```
+
+The digits of `LAMP-01-B2` are `012`, from every part, and its serial is `01`, from the part between the dashes. `GIFTCARD` has no dash and no digit, so both are empty.
+
+`stop` and `skip` work in every `for` loop: over a range, over a text's characters or parts, and in the two loops that follow. In a loop inside a loop, `stop` ends the innermost loop around it.
+
+### Ending on a condition: `for until … decreases`
+
+A store orders more of a product when its stock falls below the **reorder point**. How many weeks pass before that happens?
+
+:::steps
+```una include="steps/27-until/src/reorder.una#weeks_until_reorder" title="steps/27-until/src/reorder.una"
+--- How many weeks pass before a shelf of `stock` units falls below its reorder point, when
+--- `per_week` units sell each week. The stock left is the measure: it gets smaller each week.
+pub weeks_until_reorder(stock: Int, per_week: Int, reorder_point: Int) -> Int
+  requires per_week >= 1
+  requires reorder_point >= 0
+=
+  var left = stock
+  var weeks = 0
+  for until left < reorder_point decreases left
+    left = left - per_week
+    weeks = weeks + 1
+  weeks
+```
+
+1. **`for until left < reorder_point`.** The loop checks the condition at the start of each turn, and ends when it holds. While it does not hold, the body runs.
+2. **`decreases left`.** The measure: a whole number that the verifier reads and the program never computes. It must get smaller at each turn, and it must not be negative at any turn that runs.
+3. **`requires per_week >= 1` and `requires reorder_point >= 0`.** The facts the verifier needs to prove those two things.
+:::
+
+```text include="steps/27-until/expected/output.txt"
+14 units at 5 a week, reorder below 6: 2 weeks
+4 units at 5 a week, reorder below 6: 0 weeks
+```
+
+14 units become 9, then 4, which is below 6: 2 weeks. With 4 units, the condition holds before the first turn, so the body never runs, and the answer is 0.
+
+The verifier proves that the loop ends, before the program runs, from two facts about the measure `left`:
+
+- **It is not negative where the loop goes on.** The loop goes on only when `left < reorder_point` is false, so `left >= reorder_point`, and `reorder_point >= 0` from the `requires`.
+- **Each turn makes it smaller.** The body sets `left` to `left - per_week`, which is smaller than `left` since `per_week >= 1`.
+
+A whole number that is never negative and always gets smaller cannot do so forever, so the loop ends. Compare this with `weeks_of_stock` in [section 9.1](#s9-1): the same question, written as the loop it is, with the reason it ends written next to it.
+
+### Running until stopped: `for ever`, `diverges` and `on stop`
+
+A till serves one customer per turn, for as long as the store is open:
+
+:::steps
+```una include="steps/28-till/src/till.una" title="steps/28-till/src/till.una" verified="check, run"
+module till
+
+--- Serves the customers at a till, one per turn, and prints the day's takings when the till
+--- closes. A real till runs until the host stops it; this one closes after its third
+--- customer, so that the run ends.
+pub main() -> Unit
+  uses @console: Console[print]
+  diverges
+=
+  var served = 0
+  var takings = 0
+  for ever
+    stop when served == 3
+    served = served + 1
+    takings = takings + 1_990
+    @console.print("customer {served}: {takings} cents taken")
+  on stop
+    @console.print("till closed: {served} customers, {takings} cents")
+  @console.print("cash counted")
+```
+
+1. **`diverges`.** A clause of the function's header, after `uses` and `fails`: this function may run forever. A function that holds a `for ever` must say it, and the clause is never inferred, so every reader and every caller sees it.
+2. **`for ever`.** The loop. It has no condition and no range: its body runs again and again.
+3. **`stop when served == 3`.** A `stop`, as in a range loop. A real till leaves it out; this one closes after its third customer, so that the run ends and the book can show its output.
+4. **`on stop`.** A block after the loop, at the loop's indentation. It runs once, when the loop has ended, with the names at the values the loop left them.
+:::
+
+`una run .` prints:
+
+```text include="steps/28-till/expected/output.txt"
+customer 1: 1990 cents taken
+customer 2: 3980 cents taken
+customer 3: 5970 cents taken
+till closed: 3 customers, 5970 cents
+cash counted
+```
+
+The fourth turn starts, `stop when served == 3` holds, the loop ends, `on stop` prints the takings, and the code after the loop runs.
+
+Without the `stop when` line, the till runs until the host asks it to stop: [[Ctrl]]+[[C]] in a terminal (the signal SIGINT), SIGTERM from a service manager, or the time given to `una run` by `--deadline <seconds>`. The loop then ends at the start of its next turn, `on stop` runs, and the program ends normally. This is how a program that runs forever still gets to clean up. `--stop-grace <seconds>` limits how long that cleanup may take, and `--stop-after-iterations <n>` gives each `for ever` a budget of `n` turns, for a quick try.
+
+Leave `diverges` out, and `una check .` reports:
+
+```text include="steps/29-no-diverges/expected/rendered.txt"
+[U3027] Error: `for ever` may run forever here: its function does not say `diverges`; add `diverges` to the header of a function that may run forever
+    ╭─[ src/till.una:11:3 ]
+    │
+ 11 │ ╭─▶   for ever
+    ┆ ┆
+ 17 │ ├─▶     @console.print("till closed: {served} customers, {takings} cents")
+    │ │
+    │ ╰──────────────────────────────────────────────────────────────────────────── `for ever` may run forever here: its function does not say `diverges`; add `diverges` to the header of a function that may run forever
+    │
+    │     Note: run `una explain U3027` for an explanation
+────╯
+```
+
+The marks cover the whole loop, from `for ever` to the end of `on stop`. The repair is the one the message names: add `diverges` to the header. A function that calls a `diverges` function must say `diverges` too, so the promise travels up to `main`.
+
+### Testing a loop that never ends: `stop after`
+
+A program that runs forever is still tested. The step for this part watches the stock of a SKU: every turn reads it from a warehouse, and counts the readings below the reorder point. The warehouse is a **capability**, a set of operations a function may use only when its header says so, and a **handler** gives its operations; [section 12.3](/learn/capabilities/#s12-3) teaches both. The package has no `main`: it is a library, used here only by its test.
+
+```una include="steps/30-watcher/src/watcher.una" title="steps/30-watcher/src/watcher.una" verified="test"
+module watcher
+
+import std.testing (elapse)
+import std.time (Millisecond, minute)
+
+--- Where the watcher reads the stock of a SKU: the warehouse's system in a real run, a
+--- stand-in in a test.
+pub capability Warehouse
+  op stock_of(sku: Text) -> Int
+
+--- A time to wait: a number of milliseconds, never negative.
+pub kind Delay = Int of Millisecond where it >= 0
+
+--- A stand-in warehouse whose shelf holds 4 units, and that takes `delay` to answer.
+pub handler slow_warehouse(delay: Delay) for Warehouse
+  op stock_of(sku) =
+    elapse(delay)
+    4
+
+--- Reads the stock of `sku` again and again until the run is stopped, and gives back how many
+--- readings were below `reorder_point`.
+pub watch(sku: Text, reorder_point: Int) -> Int
+  uses @warehouse: Warehouse[stock_of]
+  diverges
+=
+  var low = 0
+  for ever
+    const stock = @warehouse.stock_of(sku)
+    if stock < reorder_point
+      low = low + 1
+  low
+
+test "three readings an hour apart find the lamp low each time"
+  given @warehouse = slow_warehouse(delay: 60 * minute)
+  do watch("LAMP-01", reorder_point: 6)
+  expect result == 3
+  stop after 3
+```
+
+The test calls `watch` with a stand-in warehouse, as [section 14.3](/learn/testing/#s14-3) shows with `given`. Its last line, `stop after 3`, gives each `for ever` of the test a budget of 3 turns: the loop stops at the start of its fourth turn, as if by `stop`, and `watch` gives back `low`. A test may call a `diverges` function only on its `do` line, and only when it ends with `stop after`.
+
+Time in a test is **virtual**: it starts at 0 and moves only when the code waits. `elapse(delay)`, from `std.testing`, moves it at once. Each reading takes an hour of virtual time, three hours in all, and `una test .` prints, without waiting:
+
+```text include="steps/30-watcher/expected/commands/test.txt#L2-L4"
+test watcher "three readings an hour apart find the lamp low each time" ... ok
+
+1 test: 1 passed, 0 failed
+```
+
+The test pins what the verifier cannot: that three readings of a shelf of 4 units, below a reorder point of 6, are all low.
+
+### A time limit for each turn: `for ever within`
+
+A loop that reads from the network should not wait forever on one reply. `for ever within d` gives each turn a deadline, `d` after the turn starts:
+
+```diff include="steps/30-watcher..steps/31-within:src/watcher.una" title="src/watcher.una" context="1"
+--- a/src/watcher.una
++++ b/src/watcher.una
+@@ -26,3 +26,3 @@
+   var low = 0
+-  for ever
++  for ever within 2 * minute
+     const stock = @warehouse.stock_of(sku)
+```
+
+The deadline is an `Int of Millisecond`, a number of milliseconds, from `std.time`; `2 * minute` is two minutes. A network request (`Http`, the host's capability for the web) still waiting when the deadline passes fails with a timeout, the turn runs on to its end, and the next turn gets a new deadline. The stand-in warehouse makes no network request, so the deadline changes nothing here, and the test still passes:
+
+```text include="steps/31-within/expected/commands/test.txt#L2-L4"
+test watcher "three readings an hour apart find the lamp low each time" ... ok
+
+1 test: 1 passed, 0 failed
+```
+
+A plain number is refused, since it does not say its unit:
+
+```text include="steps/32-within-plain/expected/rendered.txt#L1"
+[U2028] Error: the deadline of `for ever within` is an `Int of Millisecond` from `std.time`, found `Int`
+```
+
+The `Help` line of the full diagnostic gives the repair: write the deadline with a unit, as `100 * millisecond`, and import that unit from `std.time`.
+
+### How these loops behave
+
+#### The names keep their values
+
+After `stop`, the names the loop changed keep the values they had where it stopped: `covered` was 2 in `weeks_covered`. After `skip`, the next turn starts with the values of the turn that skipped. `on stop` sees the values the loop left.
+
+#### Code after an unconditional `stop` or `skip` never runs
+
+Take the `if` away from the `skip` in `digits_of`, so that every turn skips:
+
+```diff include="steps/26-stop-skip..steps/33-skip-alone:src/coverage.una" title="src/coverage.una" context="1"
+--- a/src/coverage.una
++++ b/src/coverage.una
+@@ -19,4 +19,3 @@
+   for character in sku.chars()
+-    if not character.is_digits()
+-      skip
++    skip
+     digits = "{digits}{character}"
+```
+
+```text include="steps/33-skip-alone/expected/rendered.txt#L1"
+[U2040] Error: this statement never runs: `skip` before it in the same block always ends the iteration
+```
+
+The line after the `skip` could never run, and the checker refuses it. Code after `stop when c`, or after an `if` that holds the `stop`, is fine: it runs when the condition is false.
+
+#### `on stop` follows only a `for ever`
+
+A loop over a range always ends by itself, so the code after it already runs when it ends:
+
+```diff include="steps/26-stop-skip..steps/34-on-stop-range:src/coverage.una" title="src/coverage.una" context="1"
+--- a/src/coverage.una
++++ b/src/coverage.una
+@@ -50 +50,3 @@
+     @console.print("{sku}: digits [{digits_of(sku)}], serial [{serial_of(sku)}]")
++  on stop
++    @console.print("every SKU read")
+```
+
+```text include="steps/34-on-stop-range/expected/rendered.txt#L1"
+[U2034] Error: `on stop` follows only a `for ever` loop, which is the only one a host stop can end; run the statements after the loop instead
+```
+
+Move the line out of `on stop`, to after the loop.
+
+#### `for until` needs its measure
+
+Leave out `decreases left`, and the loop is not even parsed:
+
+```text include="steps/35-no-measure/expected/rendered.txt#L1"
+[U0101] Error: `for until` needs a `decreases` measure
+```
+
+#### The measure must decrease at every turn
+
+Remove `requires per_week >= 1` from `weeks_until_reorder`:
+
+```text include="steps/36-measure-flat/expected/rendered.txt#L1-L6,L14"
+[U5001] Error: the measure `left` may not decrease in this iteration
+    ╭─[ src/reorder.una:10:34 ]
+    │
+ 10 │   for until left < reorder_point decreases left
+    │                                  ────┬────
+    │                                      ╰────── the measure `left` may not decrease in this iteration
+    │ Note 2: counterexample: left = 0, per_week = 0, reorder_point = 0, stock = 0, weeks = 0
+```
+
+The marks point at the measure, and the counterexample says why: with `per_week = 0`, a turn sets `left` to `left - 0`, the same value, so the loop could run forever. The repair is the `requires` that keeps a caller from passing 0. A path through the body that ends at `stop` needs no decrease, since it ends the loop.
+
+#### The measure must not be negative
+
+Remove `requires reorder_point >= 0` instead:
+
+```text include="steps/37-measure-negative/expected/rendered.txt#L1-L6,L14"
+[U5001] Error: the measure `left` may be negative where the loop continues
+    ╭─[ src/reorder.una:10:34 ]
+    │
+ 10 │   for until left < reorder_point decreases left
+    │                                  ────┬────
+    │                                      ╰────── the measure `left` may be negative where the loop continues
+    │ Note 2: counterexample: left = -1, per_week = 1, reorder_point = -1, stock = -1, weeks = 0
+```
+
+With a reorder point of -1, the loop goes on while `left >= -1`, so `left` could be -1 at a turn that runs, and a number that may be negative can keep getting smaller forever. Of the two repairs the full diagnostic offers, the second fits here: the loop must end before the measure is negative, and `requires reorder_point >= 0` makes sure it does.
+
+### Choosing a loop
+
+:::decide
+**Which to use:**
+
+| You want to… | Use |
+| --- | --- |
+| Repeat for each number of a range, or each character of a text | `for x in …` |
+| Leave such a loop at the first value that answers the question | `stop when` in its body |
+| Leave out some turns of such a loop | `skip` under an `if`, or the steps under an `if` |
+| Repeat until a condition holds, when no limit is known in advance | `for until c decreases m`, with a measure that each turn lowers |
+| Run until the host stops the program: a till, a worker, a watcher | `for ever` in a `diverges` function, with `on stop` to clean up |
+| Give each turn of such a loop a time limit | `for ever within d` |
+| Test a `for ever` | a test that ends with `stop after N` |
+:::
+
+Prefer the most bounded loop that fits. A range tells a reader how far it can go; `for until` tells the verifier why it ends; `for ever` promises nothing about its end, and says so with `diverges` in every header on the way to `main`.
+
+### Check yourself: loops with no fixed end
+
+A clerk counts the aisles this morning:
+
+```una include="steps/38-aisles/src/aisles.una" title="src/aisles.una"
+module aisles
+
+--- Prints the aisles a clerk counts this morning.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  var counted = 0
+  for aisle in 1..8
+    if aisle == 2
+      skip
+    stop when aisle > 4
+    counted = counted + 1
+    @console.print("aisle {aisle}")
+  @console.print("{counted} aisles counted")
+```
+
+What does `una run .` print?
+
+:::answer Show the answer
+```text include="steps/38-aisles/expected/output.txt"
+aisle 1
+aisle 3
+aisle 4
+3 aisles counted
+```
+
+Aisle 2 skips the rest of its turn, so it is neither counted nor printed. Aisles 3 and 4 are counted. At aisle 5, `stop when aisle > 4` holds, and the loop ends before the count, so aisles 5 to 8 never run, and `counted` is 3.
+:::
+
+## 9.5 Day-to-day: a weekly restock plan
 
 ### What the program must do
 
@@ -1232,8 +1725,14 @@ Two accumulators work together. `code` is a text that grows, and `past_dash` is 
 Two small functions say what one week does:
 
 ```una include="day-to-day/src/restock.una#sell_week..order_for" title="day-to-day/src/restock.una" verified="check"
---- The stock after one week of sales. A shelf cannot sell more than it holds.
-pub sell_week(stock: Units, sales: Units) -> Units = if stock >= sales then stock - sales else 0
+--- The stock after one week of sales. A shelf cannot sell more than it holds, so the stock
+--- left is never more than the stock the week started with, and never less than that stock
+--- minus the week's sales.
+pub sell_week(stock: Units, sales: Units) -> Units
+  ensures result <= stock
+  ensures result + sales >= stock
+=
+  if stock >= sales then stock - sales else 0
 
 --- The units to order at the end of a week: a batch when the stock is below the reorder
 --- point, and nothing otherwise.
@@ -1245,7 +1744,34 @@ pub order_for(product: Product, stock: Units) -> Units
     0
 ```
 
-`sell_week` is the guard of [Each assignment is proved](#each-assignment-is-proved), made a function of its own: a shelf cannot sell more than it holds, so the result is never below 0 and is a `Units`. `order_for` gives a batch when the stock is below the reorder point, and 0 otherwise. Neither has a loop: each is one step, which the loops call and the tests check on its own.
+`sell_week` is the guard of [Each assignment is proved](#each-assignment-is-proved), made a function of its own: a shelf cannot sell more than it holds, so the result is never below 0 and is a `Units`. Its two `ensures` ([section 5.2](/learn/contracts/#s5-2)) bound what is left: never more than the stock the week started with, and never less than that stock minus the week's sales. The verifier proves both from the body, for every stock and every week's sales. `order_for` gives a batch when the stock is below the reorder point, and 0 otherwise. Neither has a loop: each is one step, which the tests check on its own.
+
+### One week, written once
+
+The plan follows the stock week by week, and several results need that walk: the stock at the end, the units ordered, the weeks short, and the lines it prints. Each is its own loop, but the rule for one week is not written in each. One function holds it, and every loop calls it:
+
+```una include="day-to-day/src/restock.una#Week..next_week" title="day-to-day/src/restock.una" caption="one week of the plan" verified="check"
+--- One week of the plan: its number, the units it sells, the units left after its sales,
+--- and the units ordered at its end.
+kind Week
+  number: Int
+  sold: Units
+  left: Units
+  order: Units
+
+--- The week numbered `number`, which starts with `stock` units: it sells, then orders. Every
+--- loop over the weeks calls it, so the rule for one week is written once.
+pub next_week(product: Product, stock: Units, number: Int) -> Week
+  ensures result.sold + result.left == stock
+  ensures result.sold <= product.weekly_sales
+=
+  const left: Units = sell_week(stock, sales: product.weekly_sales)
+  Week(number: number, sold: stock - left, left: left, order: order_for(product, stock: left))
+```
+
+`Week` is a record of one week: its number, the units it sells, the units left after its sales, and its order. `next_week` builds it from the stock the week starts with: it sells with `sell_week`, then asks `order_for` for the order. The stock the next week starts with is `left + order`.
+
+The `Units` fields are where the verifier works. `left` is a `Units`, since `sell_week` gives one. `sold: stock - left` is a subtraction, which is a `Units` only when it is not negative. The verifier proves that from the first `ensures` of `sell_week`, `result <= stock`: a call is checked against its callee's contract, not its body. Without that `ensures`, the subtraction is U5001, refuted. The `ensures` of `next_week` then promise its callers two facts, proven the same way: the units sold and the units left add up to the stock, and a week never sells more than the product's weekly sales.
 
 ### The plan: loops over the weeks
 
@@ -1256,9 +1782,9 @@ Three functions walk the weeks, each for one result:
 pub stock_after(product: Product, weeks: Int) -> Units
 =
   var stock: Units = product.on_hand
-  for week in 1..weeks
-    stock = sell_week(stock, sales: product.weekly_sales)
-    stock = stock + order_for(product, stock: stock)
+  for number in 1..weeks
+    const week = next_week(product, stock: stock, number: number)
+    stock = week.left + week.order
   stock
 
 --- The units ordered over `weeks` weeks.
@@ -1266,42 +1792,42 @@ pub units_ordered(product: Product, weeks: Int) -> Units
 =
   var stock: Units = product.on_hand
   var ordered: Units = 0
-  for week in 1..weeks
-    stock = sell_week(stock, sales: product.weekly_sales)
-    const order = order_for(product, stock: stock)
-    stock = stock + order
-    ordered = ordered + order
+  for number in 1..weeks
+    const week = next_week(product, stock: stock, number: number)
+    ordered = ordered + week.order
+    stock = week.left + week.order
   ordered
 
---- How many of the `weeks` weeks start with too few units for the week's sales.
+--- How many of the `weeks` weeks sell fewer units than the product's weekly sales: the weeks
+--- that start with too few.
 pub weeks_short(product: Product, weeks: Int) -> Int
 =
   var stock: Units = product.on_hand
   var short = 0
-  for week in 1..weeks
-    if stock < product.weekly_sales
+  for number in 1..weeks
+    const week = next_week(product, stock: stock, number: number)
+    if week.sold < product.weekly_sales
       short = short + 1
-    stock = sell_week(stock, sales: product.weekly_sales)
-    stock = stock + order_for(product, stock: stock)
+    stock = week.left + week.order
   short
 ```
 
-Each has the same accumulator: `var stock: Units = product.on_hand`, the stock today, which each turn sells from and then restocks. The type `Units` is what lets the verifier prove each function's result. In `stock_after`, the result is `stock`, a `Units` at every turn. In `units_ordered`, a second accumulator, `ordered`, adds each week's order, and it is a `Units` too: without that type, the loop would forget that it is never negative, as [An accumulator without its refined type](#an-accumulator-without-its-refined-type-u5002) shows.
+Each has the same accumulator: `var stock: Units = product.on_hand`, the stock today. Each turn names the week with a `const`, new at each turn, from `next_week`, reads what it needs from it, and moves the stock to `week.left + week.order`. The loop variable `number` gives the week its number. With 0 weeks, each loop runs no turn and gives back its first value.
 
-Each turn uses `sell_week` and `order_for` rather than writing their steps again, so the rule for one week lives in one place. `units_ordered` names the week's order with a `const` in the body, new at each turn, because it uses it twice. `weeks_short` counts with a plain `Int`, since its result is a plain `Int` and needs no fact. Its `if` looks at the stock before the week's sales.
+The type `Units` is what lets the verifier prove each function's result. In `stock_after`, the result is `stock`, a `Units` at every turn. In `units_ordered`, a second accumulator, `ordered`, adds each week's order, and it is a `Units` too: without that type, the loop would forget that it is never negative, as [An accumulator without its refined type](#an-accumulator-without-its-refined-type-u5002) shows. `weeks_short` counts the weeks that sell fewer units than the weekly sales, which are the weeks that start with too few. It counts with a plain `Int`, since its result needs no fact.
 
-None of the three uses the loop variable `week`: each turn is one week, and only the number of turns matters. With 0 weeks, each loop runs no turn and gives back its first value.
+A change to the rule for a week, such as a new rule for when to order, is one change in `next_week`, and every loop follows it.
 
 ### Printing the plan
 
 ```una include="day-to-day/src/restock.una#plan_line..main" title="day-to-day/src/restock.una" caption="the functions that print" verified="check, run"
 --- One line of the plan: the week, the units left after its sales, and its order, if any.
-pub plan_line(week: Int, left: Units, order: Units) -> Text
+pub plan_line(week: Week) -> Text
 =
-  if order > 0
-    "  week {week}: {left} left, order {order}"
+  if week.order > 0
+    "  week {week.number}: {week.left} left, order {week.order}"
   else
-    "  week {week}: {left} left"
+    "  week {week.number}: {week.left} left"
 
 --- Prints the plan of one product, week by week, then its totals.
 print_plan(product: Product, weeks: Int) -> Unit
@@ -1309,11 +1835,10 @@ print_plan(product: Product, weeks: Int) -> Unit
 =
   @console.print("{product.sku}, {department(product.sku)}")
   var stock: Units = product.on_hand
-  for week in 1..weeks
-    stock = sell_week(stock, sales: product.weekly_sales)
-    const order = order_for(product, stock: stock)
-    @console.print(plan_line(week, left: stock, order: order))
-    stock = stock + order
+  for number in 1..weeks
+    const week = next_week(product, stock: stock, number: number)
+    @console.print(plan_line(week))
+    stock = week.left + week.order
   const ordered = units_ordered(product, weeks: weeks)
   const short = weeks_short(product, weeks: weeks)
   @console.print("  {ordered} units ordered, {short} weeks short")
@@ -1329,7 +1854,7 @@ pub main() -> Unit
   print_plan(desk(), weeks: weeks)
 ```
 
-`plan_line` builds the text of one week, with the order only when there is one. `print_plan` walks the weeks once more, with the same accumulator, and prints a line at each turn: the week's number, from the loop variable, the units left and the order. After the loop, it prints the totals, which `units_ordered` and `weeks_short` compute. `main` sets the number of weeks once, in `weeks`, and plans each product.
+`plan_line` builds the text of one week, with the order only when there is one. `print_plan` walks the weeks once more, with the same accumulator and the same `next_week`, and prints a line for each week. After the loop, it prints the totals, which `units_ordered` and `weeks_short` compute. `main` sets the number of weeks once, in `weeks`, and plans each product.
 
 ### Running it
 
@@ -1412,8 +1937,14 @@ pub department(sku: Text) -> Text
       code = "{code}{character}"
   code
 
---- The stock after one week of sales. A shelf cannot sell more than it holds.
-pub sell_week(stock: Units, sales: Units) -> Units = if stock >= sales then stock - sales else 0
+--- The stock after one week of sales. A shelf cannot sell more than it holds, so the stock
+--- left is never more than the stock the week started with, and never less than that stock
+--- minus the week's sales.
+pub sell_week(stock: Units, sales: Units) -> Units
+  ensures result <= stock
+  ensures result + sales >= stock
+=
+  if stock >= sales then stock - sales else 0
 
 --- The units to order at the end of a week: a batch when the stock is below the reorder
 --- point, and nothing otherwise.
@@ -1424,13 +1955,30 @@ pub order_for(product: Product, stock: Units) -> Units
   else
     0
 
+--- One week of the plan: its number, the units it sells, the units left after its sales,
+--- and the units ordered at its end.
+kind Week
+  number: Int
+  sold: Units
+  left: Units
+  order: Units
+
+--- The week numbered `number`, which starts with `stock` units: it sells, then orders. Every
+--- loop over the weeks calls it, so the rule for one week is written once.
+pub next_week(product: Product, stock: Units, number: Int) -> Week
+  ensures result.sold + result.left == stock
+  ensures result.sold <= product.weekly_sales
+=
+  const left: Units = sell_week(stock, sales: product.weekly_sales)
+  Week(number: number, sold: stock - left, left: left, order: order_for(product, stock: left))
+
 --- The stock at the end of `weeks` weeks. Each week sells, then the week's order arrives.
 pub stock_after(product: Product, weeks: Int) -> Units
 =
   var stock: Units = product.on_hand
-  for week in 1..weeks
-    stock = sell_week(stock, sales: product.weekly_sales)
-    stock = stock + order_for(product, stock: stock)
+  for number in 1..weeks
+    const week = next_week(product, stock: stock, number: number)
+    stock = week.left + week.order
   stock
 
 --- The units ordered over `weeks` weeks.
@@ -1438,32 +1986,32 @@ pub units_ordered(product: Product, weeks: Int) -> Units
 =
   var stock: Units = product.on_hand
   var ordered: Units = 0
-  for week in 1..weeks
-    stock = sell_week(stock, sales: product.weekly_sales)
-    const order = order_for(product, stock: stock)
-    stock = stock + order
-    ordered = ordered + order
+  for number in 1..weeks
+    const week = next_week(product, stock: stock, number: number)
+    ordered = ordered + week.order
+    stock = week.left + week.order
   ordered
 
---- How many of the `weeks` weeks start with too few units for the week's sales.
+--- How many of the `weeks` weeks sell fewer units than the product's weekly sales: the weeks
+--- that start with too few.
 pub weeks_short(product: Product, weeks: Int) -> Int
 =
   var stock: Units = product.on_hand
   var short = 0
-  for week in 1..weeks
-    if stock < product.weekly_sales
+  for number in 1..weeks
+    const week = next_week(product, stock: stock, number: number)
+    if week.sold < product.weekly_sales
       short = short + 1
-    stock = sell_week(stock, sales: product.weekly_sales)
-    stock = stock + order_for(product, stock: stock)
+    stock = week.left + week.order
   short
 
 --- One line of the plan: the week, the units left after its sales, and its order, if any.
-pub plan_line(week: Int, left: Units, order: Units) -> Text
+pub plan_line(week: Week) -> Text
 =
-  if order > 0
-    "  week {week}: {left} left, order {order}"
+  if week.order > 0
+    "  week {week.number}: {week.left} left, order {week.order}"
   else
-    "  week {week}: {left} left"
+    "  week {week.number}: {week.left} left"
 
 --- Prints the plan of one product, week by week, then its totals.
 print_plan(product: Product, weeks: Int) -> Unit
@@ -1471,11 +2019,10 @@ print_plan(product: Product, weeks: Int) -> Unit
 =
   @console.print("{product.sku}, {department(product.sku)}")
   var stock: Units = product.on_hand
-  for week in 1..weeks
-    stock = sell_week(stock, sales: product.weekly_sales)
-    const order = order_for(product, stock: stock)
-    @console.print(plan_line(week, left: stock, order: order))
-    stock = stock + order
+  for number in 1..weeks
+    const week = next_week(product, stock: stock, number: number)
+    @console.print(plan_line(week))
+    stock = week.left + week.order
   const ordered = units_ordered(product, weeks: weeks)
   const short = weeks_short(product, weeks: weeks)
   @console.print("  {ordered} units ordered, {short} weeks short")
@@ -1514,6 +2061,10 @@ test "a stock at the reorder point orders nothing"
   do order_for(lamp(), stock: 6)
   expect result == 0
 
+test "a week that runs short sells what the shelf holds, then orders"
+  do next_week(rug(), stock: 1, number: 3)
+  expect result == Week(number: 3, sold: 1, left: 0, order: 4)
+
 test "a plan of no weeks leaves the stock as it is"
   do stock_after(lamp(), weeks: 0)
   expect result == 14
@@ -1535,17 +2086,17 @@ test "the desk is short every week"
   expect result == 4
 
 test "a week with an order says how many units"
-  do plan_line(2, left: 4, order: 10)
+  do plan_line(Week(number: 2, sold: 5, left: 4, order: 10))
   expect result == "  week 2: 4 left, order 10"
 ```
 
-## 9.5 Testing it
+## 9.6 Testing it
 
 ### The single steps and their edges
 
-The functions with no loop get a test for each side of their choice:
+The functions with no loop get a test for each side of their choice, and one week gets a test where it runs short:
 
-```una include="day-to-day/src/restock.una#L130-L144" title="day-to-day/src/restock.una" caption="selling and ordering"
+```una include="day-to-day/src/restock.una#L152-L170" title="day-to-day/src/restock.una" caption="selling, ordering and one week"
 test "a week sells its sales from the stock"
   do sell_week(9, sales: 5)
   expect result == 4
@@ -1561,15 +2112,19 @@ test "a stock below the reorder point orders a batch"
 test "a stock at the reorder point orders nothing"
   do order_for(lamp(), stock: 6)
   expect result == 0
+
+test "a week that runs short sells what the shelf holds, then orders"
+  do next_week(rug(), stock: 1, number: 3)
+  expect result == Week(number: 3, sold: 1, left: 0, order: 4)
 ```
 
-`sell_week` is tested where the stock is enough and where it is not. `order_for` is tested just below the reorder point and exactly at it, where nothing is ordered: the edge where a `<` written as `<=` would be caught.
+`sell_week` is tested where the stock is enough and where it is not. `order_for` is tested just below the reorder point and exactly at it, where nothing is ordered: the edge where a `<` written as `<=` would be caught. The rug's week starts with 1 unit: it sells that one, leaves 0, and orders a batch. The `ensures` need no test of their own: they are proven for every stock. They are weaker than the body, though: a `sell_week` that kept the whole stock when it is short would still meet them, and the test of a short shelf is what catches it.
 
 ### The loops, with no weeks and with many
 
 A loop gets a test where it runs no turn, and tests where it runs several:
 
-```una include="day-to-day/src/restock.una#L146-L164" title="day-to-day/src/restock.una" caption="the loops"
+```una include="day-to-day/src/restock.una#L172-L190" title="day-to-day/src/restock.una" caption="the loops"
 test "a plan of no weeks leaves the stock as it is"
   do stock_after(lamp(), weeks: 0)
   expect result == 14
@@ -1597,13 +2152,14 @@ The plan of 0 weeks checks the first value of the accumulator, which is the whol
 
 In the `day-to-day` directory, `una test .` checks the package, then runs the tests:
 
-```text include="day-to-day/expected/commands/test.txt#L2-L15"
+```text include="day-to-day/expected/commands/test.txt#L2-L16"
 test restock "a department is the part of the SKU before its dash" ... ok
 test restock "a SKU without a dash is its own department" ... ok
 test restock "a week sells its sales from the stock" ... ok
 test restock "a shelf cannot sell more than it holds" ... ok
 test restock "a stock below the reorder point orders a batch" ... ok
 test restock "a stock at the reorder point orders nothing" ... ok
+test restock "a week that runs short sells what the shelf holds, then orders" ... ok
 test restock "a plan of no weeks leaves the stock as it is" ... ok
 test restock "the lamp ends four weeks with 14 units" ... ok
 test restock "the lamp orders two batches in four weeks" ... ok
@@ -1611,12 +2167,12 @@ test restock "the lamp is never short" ... ok
 test restock "the desk is short every week" ... ok
 test restock "a week with an order says how many units" ... ok
 
-12 tests: 12 passed, 0 failed
+13 tests: 13 passed, 0 failed
 ```
 
 Each test names what it shows, so a failing line of the report says which rule broke. The tests leave out `print_plan` and `main`, which print. They check only what the tested functions give back, and a test of a function that prints needs a stand-in for the console, which [section 14.3](/learn/testing/#s14-3) shows.
 
-## 9.6 Common mistakes
+## 9.7 Common mistakes
 
 Each mistake is a small change to `day-to-day/src/restock.una`, followed by what `una check .` reports.
 
@@ -1628,18 +2184,18 @@ Declare the accumulator of `stock_after` with `const`:
 ```diff include="day-to-day..mistakes/1:src/restock.una" context="1"
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -58,3 +58,3 @@
+@@ -81,3 +81,3 @@
  =
 -  var stock: Units = product.on_hand
 +  const stock: Units = product.on_hand
-   for week in 1..weeks
+   for number in 1..weeks
 ```
 
 ```text include="mistakes/1/expected/rendered.txt#L1-L9"
 [U2019] Error: `stock` is not editable; declare it `var stock`, or the parameter `edit stock`
-    ╭─[ src/restock.una:61:5 ]
+    ╭─[ src/restock.una:85:5 ]
     │
- 61 │     stock = sell_week(stock, sales: product.weekly_sales)
+ 85 │     stock = week.left + week.order
     │     ──┬──
     │       ╰──── `stock` is not editable; declare it `var stock`, or the parameter `edit stock`
     │
@@ -1647,45 +2203,45 @@ Declare the accumulator of `stock_after` with `const`:
 ────╯
 ```
 
-*Why:* a name declared with `const` holds one value for good, and only a name declared `var` can be assigned. The loop assigns `stock` twice in its body, so there are two diagnostics, one at each assignment; the first is shown. The marks point at the name on the left of the assignment.
+*Why:* a name declared with `const` holds one value for good, and only a name declared `var` can be assigned. The loop assigns `stock` once in its body, and the diagnostic is at that assignment. The marks point at the name on the left of the assignment.
 
 *Fix:* `var stock: Units = product.on_hand`, as the message says. See [U2019](/docs/errors/U2019/).
 :::
 
-### A second `const` inside the loop (U1002, U2019)
+### A second `const` inside the loop (U1002)
 
 :::mistake
-Make the stock after the sales a new `const` inside the body:
+Make the running total of `units_ordered` a new `const` inside the body:
 
 ```diff include="day-to-day..mistakes/2:src/restock.una" context="1"
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -60,3 +60,3 @@
-   for week in 1..weeks
--    stock = sell_week(stock, sales: product.weekly_sales)
-+    const stock = sell_week(stock, sales: product.weekly_sales)
-     stock = stock + order_for(product, stock: stock)
+@@ -94,3 +94,3 @@
+     const week = next_week(product, stock: stock, number: number)
+-    ordered = ordered + week.order
++    const ordered = ordered + week.order
+     stock = week.left + week.order
 ```
 
 ```text include="mistakes/2/expected/rendered.txt#L1-L13"
-[U1002] Error: `stock` is already bound in this scope; a local cannot rebind another
-    ╭─[ src/restock.una:61:11 ]
+[U1002] Error: `ordered` is already bound in this scope; a local cannot rebind another
+    ╭─[ src/restock.una:95:11 ]
     │
- 59 │   var stock: Units = product.on_hand
-    │       ──┬──
-    │         ╰──── first defined here
+ 92 │   var ordered: Units = 0
+    │       ───┬───
+    │          ╰───── first defined here
     │
- 61 │     const stock = sell_week(stock, sales: product.weekly_sales)
-    │           ──┬──
-    │             ╰──── `stock` is already bound in this scope; a local cannot rebind another
+ 95 │     const ordered = ordered + week.order
+    │           ───┬───
+    │              ╰───── `ordered` is already bound in this scope; a local cannot rebind another
     │
     │ Note: run `una explain U1002` for an explanation
 ────╯
 ```
 
-*Why:* the body is a block nested in the function's body, where `stock` is already a name, and Una lets no name shadow another. The diagnostic marks both: where `stock` was first defined, and the new `const`. A second diagnostic, U2019, follows at the next line: `stock = stock + …` now names the new `stock`, a `const`, which cannot be assigned.
+*Why:* the body is a block nested in the function's body, where `ordered` is already a name, and Una lets no name shadow another. The diagnostic marks both: where `ordered` was first defined, and the new `const`. Had it been allowed, the new `ordered` would be gone at the end of the turn, and the function would give back 0.
 
-*Fix:* assign the name the loop carries, `stock = sell_week(…)`, without `const`. See [U1002](/docs/errors/U1002/).
+*Fix:* assign the name the loop carries, `ordered = ordered + week.order`, without `const`. See [U1002](/docs/errors/U1002/).
 :::
 
 ### Walking a text without `chars` (U2001)
@@ -1720,11 +2276,11 @@ Leave the type out of `ordered`, in `units_ordered`:
 ```diff include="day-to-day..mistakes/4:src/restock.una" context="1"
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -68,3 +68,3 @@
+@@ -91,3 +91,3 @@
    var stock: Units = product.on_hand
 -  var ordered: Units = 0
 +  var ordered = 0
-   for week in 1..weeks
+   for number in 1..weeks
 ```
 
 ```text include="mistakes/4/expected/rendered.txt#L1"
@@ -1739,34 +2295,34 @@ Leave the type out of `ordered`, in `units_ordered`:
 ### A subtraction that can go below zero (U5001)
 
 :::mistake
-Sell the week's units in `stock_after` without `sell_week`:
+Sell the week's units in `next_week` without `sell_week`:
 
 ```diff include="day-to-day..mistakes/5:src/restock.una" context="1"
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -60,3 +60,3 @@
-   for week in 1..weeks
--    stock = sell_week(stock, sales: product.weekly_sales)
-+    stock = stock - product.weekly_sales
-     stock = stock + order_for(product, stock: stock)
+@@ -75,3 +75,3 @@
+ =
+-  const left: Units = sell_week(stock, sales: product.weekly_sales)
++  const left: Units = stock - product.weekly_sales
+   Week(number: number, sold: stock - left, left: left, order: order_for(product, stock: left))
 ```
 
 ```text include="mistakes/5/expected/rendered.txt#L1-L10,L12,L18"
 [U5001] Error: refinement `(stock - product.weekly_sales) >= 0` is refuted
-    ╭─[ src/restock.una:61:13 ]
+    ╭─[ src/restock.una:76:23 ]
     │
   7 │ kind Units = Int where it >= 0
     │                        ───┬───
     │                           ╰───── where clause
     │
- 61 │     stock = stock - product.weekly_sales
-    │             ──────────────┬─────────────
-    │                           ╰─────────────── refinement `(stock - product.weekly_sales) >= 0` is refuted
+ 76 │   const left: Units = stock - product.weekly_sales
+    │                       ──────────────┬─────────────
+    │                                     ╰─────────────── refinement `(stock - product.weekly_sales) >= 0` is refuted
     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `(stock - product.weekly_sales) >= 0` does not hold
-    │ Note 2: counterexample: product = Product#0, product.on_hand = 0, product.weekly_sales = 1, stock = 0, stock (assigned) = -1, week = 1, weeks = 1
+    │ Note 2: counterexample: left = -1, product = Product#0, product.weekly_sales = 1, stock = 0
 ```
 
-*Why:* `stock` is a `Units`, so every assignment to it must give a number that is not negative. A shelf that holds fewer units than a week's sales would end the week below zero, and the counterexample is such a shelf: `product.on_hand = 0` and `product.weekly_sales = 1`, for one week. `stock (assigned) = -1` is the value the assignment would give. This rule really breaks, so it is U5001, refuted.
+*Why:* `left` is a `Units`, so the value it is given must not be negative. A shelf that holds fewer units than a week's sales would end the week below zero, and the counterexample is such a shelf: `stock = 0` and `product.weekly_sales = 1`. `left = -1` is the value the subtraction would give. This rule really breaks, so it is U5001, refuted.
 
 *Fix:* sell with `sell_week`, whose guard gives 0 when the stock is short. See [U5001](/docs/errors/U5001/).
 :::
@@ -1779,14 +2335,14 @@ Count the weeks of `stock_after` by hand, with a `while` loop:
 ```diff include="day-to-day..mistakes/6:src/restock.una" context="1"
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -59,5 +59,7 @@
+@@ -82,5 +82,7 @@
    var stock: Units = product.on_hand
--  for week in 1..weeks
-+  var week = 1
-+  while week <= weeks
-     stock = sell_week(stock, sales: product.weekly_sales)
-     stock = stock + order_for(product, stock: stock)
-+    week = week + 1
+-  for number in 1..weeks
++  var number = 1
++  while number <= weeks
+     const week = next_week(product, stock: stock, number: number)
+     stock = week.left + week.order
++    number = number + 1
    stock
 ```
 
@@ -1794,69 +2350,75 @@ Count the weeks of `stock_after` by hand, with a `while` loop:
 [U0103] Error: `while` is not a keyword in Una; use `for` or recursion
 ```
 
-*Why:* Una has no `while`. A `for` loop walks a range or a list whose length is known before the first turn, so a reader sees how far each one can go. The message names the two ways Una repeats work, `for` and recursion. Here the number of weeks is known before the loop starts, so `for` fits, and the name `week` and its assignment are not needed.
+*Why:* Una has no `while`. A `for` loop walks a range or a list whose length is known before the first turn, so a reader sees how far each one can go. The message names the two ways Una repeats work, `for` and recursion. Here the number of weeks is known before the loop starts, so `for` fits, and its loop variable numbers the weeks with no assignment.
 
-*Fix:* `for week in 1..weeks`, as in the program. See [U0103](/docs/errors/U0103/).
+*Fix:* `for number in 1..weeks`, as in the program. See [U0103](/docs/errors/U0103/).
 :::
 
-## 9.7 Exercises
+## 9.8 Exercises
 
 The exercises come with the chapter's download, `09-loops.tar.gz`, which holds every package of this chapter. Each exercise starts from `exercises/N/start`: the day-to-day program with the exercise's tests added, and a stub of the function to write, whose body gives back a placeholder. `una test .` fails there until the exercise is done. Run `una check .` as you go, and `una test .` until every test passes.
 
-### Exercise 1: the demand of the plan
+### Exercise 1: the units sold
 
 ::::exercise
-Write `demand`, the units customers ask for over the weeks of the plan, at the product's weekly sales. The start package has the stub and two tests:
+Write `units_sold`, the units the shelf really sells over the weeks of the plan. A week sells the product's weekly sales when the shelf holds that many, and only what it holds otherwise, so a shelf that runs short sells less than customers ask for. The start package has the stub and two tests:
 
-```una include="exercises/1/start/src/restock.una#demand" title="exercises/1/start/src/restock.una"
---- The units customers ask for over `weeks` weeks, at the product's weekly sales.
-pub demand(product: Product, weeks: Int) -> Units = 0
+```una include="exercises/1/start/src/restock.una#units_sold" title="exercises/1/start/src/restock.una"
+--- The units the shelf sells over `weeks` weeks: each week sells the product's weekly sales,
+--- or the whole stock when it holds fewer, and the week's order arrives after its sales.
+pub units_sold(product: Product, weeks: Int) -> Units = 0
 ```
 
-```una include="exercises/1/start/src/restock.una#L173-L179" title="exercises/1/start/src/restock.una"
-test "the lamp is asked for 20 times in four weeks"
-  do demand(lamp(), weeks: 4)
-  expect result == 20
+```una include="exercises/1/start/src/restock.una#L200-L208" title="exercises/1/start/src/restock.una"
+test "a shelf that runs short in its third week sells 9 of the 12 units asked for"
+  do units_sold(Product(sku: "VASE-03", on_hand: 7, weekly_sales: 3, reorder_at: 1, batch: 2),
+    weeks: 4
+  )
+  expect result == 9
 
-test "no weeks, no demand"
-  do demand(lamp(), weeks: 0)
+test "no weeks, no sales"
+  do units_sold(lamp(), weeks: 0)
   expect result == 0
 ```
 
 :::hint
-*Hint:* an accumulator that starts at 0 and adds `product.weekly_sales` at each turn of `1..weeks`. The result is a `Units`, so give the accumulator that type, or the loop forgets that it is never negative.
+*Hint:* walk the weeks as `units_ordered` does, with `next_week` and the same `stock` accumulator, and add each week's `sold` to a second accumulator that starts at 0. The result is a `Units`, so give that accumulator the type, or the loop forgets that it is never negative.
 :::
 
 Check your answer with `una test .`. On the start package it reports:
 
-```text include="exercises/1/start/expected/commands/test.txt#L14-L19"
-test restock "the lamp is asked for 20 times in four weeks" ... FAILED
-  src/restock.una:175: expect result == 20
+```text include="exercises/1/start/expected/commands/test.txt#L15-L20"
+test restock "a shelf that runs short in its third week sells 9 of the 12 units asked for" ... FAILED
+  src/restock.una:204: expect result == 9
   it is false, with `result` = `0`
-test restock "no weeks, no demand" ... ok
+test restock "no weeks, no sales" ... ok
 
-14 tests: 13 passed, 1 failed
+15 tests: 14 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/1/answer`).
-A sum over the weeks, with a `Units` accumulator:
+A sum over the weeks, whose term depends on the stock that the weeks before left:
 
 ```diff include="exercises/1/start..exercises/1/answer:src/restock.una" context="1" title="src/restock.una"
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -89,3 +89,8 @@
- --- The units customers ask for over `weeks` weeks, at the product's weekly sales.
--pub demand(product: Product, weeks: Int) -> Units = 0
-+pub demand(product: Product, weeks: Int) -> Units
+@@ -113,3 +113,11 @@
+ --- or the whole stock when it holds fewer, and the week's order arrives after its sales.
+-pub units_sold(product: Product, weeks: Int) -> Units = 0
++pub units_sold(product: Product, weeks: Int) -> Units
 +=
-+  var total: Units = 0
-+  for week in 1..weeks
-+    total = total + product.weekly_sales
-+  total
++  var stock: Units = product.on_hand
++  var sold: Units = 0
++  for number in 1..weeks
++    const week = next_week(product, stock: stock, number: number)
++    sold = sold + week.sold
++    stock = week.left + week.order
++  sold
  
 ```
 
-The empty range of 0 weeks runs no turn, so `total` keeps 0, and the second test passes with no special case.
+The vase of the first test starts with 7 units and sells 3 a week. It sells 3 in each of the first two weeks and keeps 1, at its reorder point, so it orders nothing. The third week sells that last unit, and the order of 2 that follows is all the fourth week can sell: 3 + 3 + 1 + 2 = 9 units, not 12. `next_week` already knows what a short week sells, so the answer adds `week.sold` and writes no rule of its own. The empty range of 0 weeks runs no turn, so `sold` keeps 0, and the second test passes with no special case.
 :::
 ::::
 
@@ -1870,7 +2432,7 @@ Write `orders_placed`, the number of weeks that end with an order, and add it to
 pub orders_placed(product: Product, weeks: Int) -> Int = 0
 ```
 
-```una include="exercises/2/start/src/restock.una#L173-L179" title="exercises/2/start/src/restock.una"
+```una include="exercises/2/start/src/restock.una#L199-L205" title="exercises/2/start/src/restock.una"
 test "the lamp orders in two of four weeks"
   do orders_placed(lamp(), weeks: 4)
   expect result == 2
@@ -1881,7 +2443,7 @@ test "the desk orders every week"
 ```
 
 :::hint
-*Hint:* walk the weeks as `units_ordered` does, with the same `stock` accumulator, and count, in a second accumulator, the turns whose order is above 0. In `print_plan`, name the count with a `const`, as `ordered` and `short` are, and put it in the text.
+*Hint:* walk the weeks as `units_ordered` does, with `next_week` and the same `stock` accumulator, and count, in a second accumulator, the weeks whose order is above 0. In `print_plan`, name the count with a `const`, as `ordered` and `short` are, and put it in the text.
 :::
 
 Check your answer with `una test .`, then `una run .` for the new totals.
@@ -1892,22 +2454,21 @@ A count inside the walk of the weeks, and one more value on the last line:
 ```diff include="exercises/2/start..exercises/2/answer:src/restock.una" context="1" title="src/restock.una"
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -89,3 +89,13 @@
+@@ -112,3 +112,12 @@
  --- How many of the `weeks` weeks end with an order.
 -pub orders_placed(product: Product, weeks: Int) -> Int = 0
 +pub orders_placed(product: Product, weeks: Int) -> Int
 +=
 +  var stock: Units = product.on_hand
 +  var orders = 0
-+  for week in 1..weeks
-+    stock = sell_week(stock, sales: product.weekly_sales)
-+    const order = order_for(product, stock: stock)
-+    if order > 0
++  for number in 1..weeks
++    const week = next_week(product, stock: stock, number: number)
++    if week.order > 0
 +      orders = orders + 1
-+    stock = stock + order
++    stock = week.left + week.order
 +  orders
  
-@@ -112,3 +122,4 @@
+@@ -134,3 +143,4 @@
    const short = weeks_short(product, weeks: weeks)
 -  @console.print("  {ordered} units ordered, {short} weeks short")
 +  const orders = orders_placed(product, weeks: weeks)
@@ -1915,7 +2476,7 @@ A count inside the walk of the weeks, and one more value on the last line:
  
 ```
 
-The stock must still be followed, since whether a week orders depends on what the weeks before left. The count is a plain `Int`, since its result needs no fact.
+The stock must still be followed, since whether a week orders depends on what the weeks before left; `next_week` decides it, as it does for the plan. The count is a plain `Int`, since its result needs no fact.
 :::
 ::::
 
@@ -1930,7 +2491,7 @@ Write `lowest_stock`, the fewest units the shelf holds after a week's sales over
 pub lowest_stock(product: Product, weeks: Int) -> Units = product.on_hand
 ```
 
-```una include="exercises/3/start/src/restock.una#L174-L184" title="exercises/3/start/src/restock.una"
+```una include="exercises/3/start/src/restock.una#L200-L210" title="exercises/3/start/src/restock.una"
 test "the lamp's shelf gets down to 4 units"
   do lowest_stock(lamp(), weeks: 4)
   expect result == 4
@@ -1945,50 +2506,50 @@ test "with no weeks, the lowest stock is the stock today"
 ```
 
 :::hint
-*Hint:* two accumulators: the stock, as in `stock_after`, and the lowest value seen so far, which starts at the stock today. Look at the stock right after the week's sales, before the order arrives. The result is a `Units`, so the lowest value needs that type, and every value you assign it must be a `Units` too.
+*Hint:* two accumulators: the stock, as in `units_ordered`, and the lowest value seen so far, which starts at the stock today. Look at each week's `left`, the stock after its sales and before its order arrives. The result is a `Units`, so the lowest value needs that type, and every value you assign it must be a `Units` too.
 :::
 
 Check your answer with `una test .`. On the start package it reports:
 
-```text include="exercises/3/start/expected/commands/test.txt#L14-L22"
+```text include="exercises/3/start/expected/commands/test.txt#L15-L23"
 test restock "the lamp's shelf gets down to 4 units" ... FAILED
-  src/restock.una:176: expect result == 4
+  src/restock.una:202: expect result == 4
   it is false, with `result` = `14`
 test restock "the desk's shelf runs empty" ... FAILED
-  src/restock.una:180: expect result == 0
+  src/restock.una:206: expect result == 0
   it is false, with `result` = `2`
 test restock "with no weeks, the lowest stock is the stock today" ... ok
 
-15 tests: 13 passed, 2 failed
+16 tests: 14 passed, 2 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/3/answer`).
-Keep the lowest value in a `Units` accumulator, and lower it when the stock after the sales is below it:
+Keep the lowest value in a `Units` accumulator, and lower it when a week's `left` is below it:
 
 ```diff include="exercises/3/start..exercises/3/answer:src/restock.una" context="1" title="src/restock.una"
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -90,3 +90,12 @@
+@@ -113,3 +113,12 @@
  --- today when there are no weeks.
 -pub lowest_stock(product: Product, weeks: Int) -> Units = product.on_hand
 +pub lowest_stock(product: Product, weeks: Int) -> Units
 +=
 +  var stock: Units = product.on_hand
 +  var lowest: Units = product.on_hand
-+  for week in 1..weeks
-+    stock = sell_week(stock, sales: product.weekly_sales)
-+    if stock < lowest
-+      lowest = stock
-+    stock = stock + order_for(product, stock: stock)
++  for number in 1..weeks
++    const week = next_week(product, stock: stock, number: number)
++    if week.left < lowest
++      lowest = week.left
++    stock = week.left + week.order
 +  lowest
  
 ```
 
-`lowest = stock` proves itself, since `stock` is a `Units`. The check of the stock comes between the sales and the order, so the lamp's lowest is 4, the stock before its order arrives, and not 14.
+`lowest = week.left` proves itself, since `left` is a `Units`. A week's `left` comes before its order arrives, so the lamp's lowest is 4, and not 14.
 :::
 ::::
 
-## 9.8 Recap and reference
+## 9.9 Recap and reference
 
 ### With your agent
 
@@ -2002,10 +2563,10 @@ Not for the agent to decide alone:
 - The value a guard gives where an update would break its type. In [A subtraction that can go below zero](#a-subtraction-that-can-go-below-zero-u5001), `sell_week` gives 0 when the stock is short: the plan's answer for an empty shelf.
 - A refinement dropped or widened so that an assignment checks, such as `where it >= 0` on `Units`: the code after the loop loses the fact.
 
-What you review: the refined type of each `var` a loop changes, each guard against its counterexample, and the tests for no weeks and for many ([section 9.5](#s9-5)). `una report .` counts the obligations proven, refuted and unknown. U2019, as the agent reads it in `una --json check .`:
+What you review: the refined type of each `var` a loop changes, each guard against its counterexample, and the tests for no weeks and for many ([section 9.6](#s9-6)). `una report .` counts the obligations proven, refuted and unknown. U2019, as the agent reads it in `una --json check .`:
 
 ```json include="mistakes/1/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2019","severity":"error","domain":"types","message":"`stock` is not editable; declare it `var stock`, or the parameter `edit stock`","primary":{"file":"src/restock.una","start":{"line":61,"col":5},"end":{"line":61,"col":10}},"related":[],"repairs":[],"explain":"una explain U2019"},{"schema":"una.diagnostic/1","code":"U2019","severity":"error","domain":"types","message":"`stock` is not editable; declare it `var stock`, or the parameter `edit stock`","primary":{"file":"src/restock.una","start":{"line":62,"col":5},"end":{"line":62,"col":10}},"related":[],"repairs":[],"explain":"una explain U2019"}],"fixable":0}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2019","severity":"error","domain":"types","message":"`stock` is not editable; declare it `var stock`, or the parameter `edit stock`","primary":{"file":"src/restock.una","start":{"line":85,"col":5},"end":{"line":85,"col":10}},"related":[],"repairs":[],"explain":"una explain U2019"}],"fixable":0}
 ```
 :::
 
@@ -2014,12 +2575,12 @@ What you review: the refined type of each `var` a loop changes, each guard again
 :::recap
 - `a..b` includes `b`, `a..<b` leaves it out, and a range whose start is above its end runs no turn.
 - Walk a text with `text.chars()` or `text.split(on: s)`, never the text itself.
-- The range is fixed before the first turn, and there is no `while`, `break` or `continue`.
+- The range is fixed before the first turn, there is no `while`, `stop` ends a loop, and `skip` ends a turn.
 - Declare an accumulator before its loop with `var`, at the value for no turn, and change it by assignment.
 - A `const` and the loop variable are never assigned, and no name shadows another.
 - The verifier checks a body once for any turn, and keeps only the refined types of the names the loop changes.
 - Give an accumulator a refined type, `var total: Units = 0`, when the code after the loop needs its fact.
-- With no limit known in advance, use recursion with a case that stops it.
+- With no limit known in advance, use `for until c decreases m`; to run until stopped, `for ever` in a `diverges` function, tested with `stop after N`.
 :::
 
 ### Reference
@@ -2027,6 +2588,6 @@ What you review: the refined type of each `var` a loop changes, each guard again
 :::reference
 - Construct pages: [`for`](/docs/language/control-flow/for/), [`stop`, `skip`, `for until` and `for ever`](/docs/language/control-flow/for-ever/), [`var`, written `let edit` before edition `0.5`](/docs/language/control-flow/let-edit/), [refined kinds and `where`](/docs/language/types/where/), [`requires`](/docs/language/functions/requires/), [what the verifier proves](/docs/language/verification/), [`test`](/docs/language/examples/test/)
 - Standard library: [the prelude](/docs/std/) (`is_digits`, `trim`), [text](/docs/std/text/) (`chars`, `split`, `slice`)
-- Diagnostics: [U0101](/docs/errors/U0101/), [U0103](/docs/errors/U0103/), [U1002](/docs/errors/U1002/), [U2001](/docs/errors/U2001/), [U2019](/docs/errors/U2019/), [U5001](/docs/errors/U5001/), [U5002](/docs/errors/U5002/)
-- Specification: [memory model: editable bindings and loops](/docs/spec/17-memory-model/), [verification](/docs/spec/12-verification/), [text](/docs/spec/22-text/), [standard library](/docs/spec/14-standard-library/)
+- Diagnostics: [U0101](/docs/errors/U0101/), [U0103](/docs/errors/U0103/), [U1002](/docs/errors/U1002/), [U2001](/docs/errors/U2001/), [U2019](/docs/errors/U2019/), [U2028](/docs/errors/U2028/), [U2034](/docs/errors/U2034/), [U2040](/docs/errors/U2040/), [U3027](/docs/errors/U3027/), [U5001](/docs/errors/U5001/), [U5002](/docs/errors/U5002/)
+- Specification: [memory model: editable bindings and loops](/docs/spec/17-memory-model/), [verification](/docs/spec/12-verification/), [text](/docs/spec/22-text/), [standard library](/docs/spec/14-standard-library/), [long-running programs](/docs/spec/26-long-running-programs/)
 :::

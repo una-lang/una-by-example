@@ -1,11 +1,11 @@
 [U0007] Error: malformed integer literal `01042`
-    ╭─[ src/slip.una:38:22 ]
+    ╭─[ src/slip.una:41:22 ]
     │
- 38 │   const order: U32 = 01042
+ 41 │   const order: U32 = 01042
     │                      ──┬──
     │                        ╰──── malformed integer literal `01042`
     │
-    │ Help: repair 1: write `1042`; edit src/slip.una:38:22..38:27 to "1042"
+    │ Help: repair 1: write `1042`; edit src/slip.una:41:22..41:27 to "1042"
     │
     │ Note: run `una explain U0007` for an explanation
 ────╯

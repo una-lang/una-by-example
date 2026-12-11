@@ -1,0 +1,11 @@
+--- a/src/reorder.una
++++ b/src/reorder.una
+@@ -8,7 +8,7 @@
+ =
+   var left = stock
+   var weeks = 0
+-  for until left < reorder_point decreases left
++  for until left < reorder_point
+     left = left - per_week
+     weeks = weeks + 1
+   weeks

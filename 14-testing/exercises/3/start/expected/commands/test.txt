@@ -6,7 +6,7 @@ test checkout "a cart the warehouse cannot hold is never charged" ... ok
 test checkout "a declined card releases the stock and mails nothing" ... ok
 test checkout "a card processor that does not answer is PaymentDown" ... ok
 test checkout "a line out of stock releases the lines reserved before it" ... FAILED
-  src/checkout.una:190: expect performed @inventory.release
+  src/checkout.una:191: expect performed @inventory.release
   the trace has no `@inventory.release`
 test checkout "a first line out of stock releases nothing" ... ok
 

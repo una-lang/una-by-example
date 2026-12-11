@@ -1,0 +1,11 @@
+--- a/src/risk.una
++++ b/src/risk.una
+@@ -18,7 +18,7 @@
+ 
+ --- The variance of a portfolio's daily return, w'Cw, for weights that add up to one.
+ pub variance(covariance: Matrix[F64], weights: Array[F64]) -> F64
+-  requires covariance.rows == weights.len and covariance.columns == weights.len
++  requires covariance.columns == weights.len
+   fails Allocation
+ =
+   const total = weights.sum()

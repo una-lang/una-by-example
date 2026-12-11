@@ -1,0 +1,11 @@
+[U2037] Error: the literal `0.0825` has a nonzero digit beyond the scale of `Decimal[2]`, and a decimal literal is never rounded
+   ╭─[ src/decimals.una:9:28 ]
+   │
+ 9 │   const rate: Decimal[2] = 0.0825
+   │                            ───┬──
+   │                               ╰──── the literal `0.0825` has a nonzero digit beyond the scale of `Decimal[2]`, and a decimal literal is never rounded
+   │
+   │ Help: repair 1: give the literal its own type, as in `const fee: Decimal[4] = 0.0825`, or write at most 2 digits after the point
+   │
+   │ Note: run `una explain U2037` for an explanation
+───╯

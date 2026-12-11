@@ -1,0 +1,2 @@
+error U5001 at src/depots.una:16:31: refinement `(head + tail - 1) >= 0` is refuted
+  counterexample: first = "Some", first.value = 0, head = 0, second = "Some", second.value = 0, tail = 0

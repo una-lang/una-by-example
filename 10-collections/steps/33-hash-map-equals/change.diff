@@ -1,0 +1,11 @@
+--- a/src/tally.una
++++ b/src/tally.una
+@@ -31,7 +31,7 @@
+   edit again.set(key: "VASE-03", value: 1)
+   edit again.set(key: "LAMP-01", value: 6)
+   edit again.set(key: "RUG-07", value: 3)
+-  @console.print("{again} {sold.same_entries(as: again)}")
++  @console.print("{again} {sold == again}")
+   const tags: HashSet[Text] = ["sale", "new", "sale", "gift"].to_hash_set()
+   const gift = tags.has(item: "gift")
+   @console.print("{tags} {gift}")

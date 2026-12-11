@@ -1,0 +1,27 @@
+module dispatch
+
+import std.collections (PriorityQueue, highest_first, lowest_first)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  var due: PriorityQueue[Text, Int] = lowest_first()
+  edit due.push(item: "order 1044", priority: 3)
+  edit due.push(item: "order 1045", priority: 1)
+  edit due.push(item: "order 1046", priority: 3)
+  @console.print("{due} {due.len} {due.peek()} {due.peek_priority()}")
+  const next = edit due.pop()
+  const ranked = edit due.pop_ranked()
+  @console.print("{next} then {ranked}, left {due.items()}")
+  var biggest: PriorityQueue[Text, Int] = highest_first()
+  edit biggest.push(item: "order 1044", priority: 4_200)
+  edit biggest.push(item: "order 1045", priority: 31_800)
+  edit biggest.push(item: "order 1046", priority: 4_200)
+  @console.print("{biggest}")
+  const question: PriorityQueue[Text, Int] = lowest_first()
+  var shelf = question
+  edit shelf.push(item: "LAMP-01", priority: 2)
+  edit shelf.push(item: "RUG-07", priority: 1)
+  edit shelf.push(item: "DESK-02", priority: 2)
+  const first = edit shelf.pop()
+  @console.print("question: {first} {shelf} {question.len}")

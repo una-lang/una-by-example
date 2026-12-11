@@ -1,6 +1,6 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -63,9 +63,7 @@
+@@ -72,9 +72,7 @@
    @console.print(shelf_label("coffee-05", name: "Coffee beans, dark roast", cents: 1250, percent: 0,
        grams: 500, units: 30
      ))

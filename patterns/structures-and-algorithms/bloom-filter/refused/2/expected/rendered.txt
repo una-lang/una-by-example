@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `stride` is refuted
+    ╭─[ src/crawler.una:29:3 ]
+    │
+ 27 │   ensures 1 <= result and result < filter_bits
+    │           ──────────────────┬─────────────────
+    │                             ╰─────────────────── ensures clause
+    │
+ 29 │   h2 mod strides
+    │   ───────┬──────
+    │          ╰──────── postcondition of `stride` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `1 <= result and result < filter_bits` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-524666cad81a (postcondition) is refuted: 1 <= result and result < filter_bits
+    │
+    │ Note 2: counterexample: h2 = 0, result = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

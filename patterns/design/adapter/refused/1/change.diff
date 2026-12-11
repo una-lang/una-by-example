@@ -1,14 +1,15 @@
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -29,10 +29,7 @@
-   uses @carrier: CarrierRates[rate]
-   op cost(grams) =
-     const pounds = (grams + 453) / 454
--    if pounds < 1
--      @carrier.rate(1)
--    else
--      @carrier.rate(pounds)
-+    @carrier.rate(pounds)
+@@ -26,11 +26,10 @@
+ --- The whole pounds a parcel of `grams` is billed for, at 454 g to the pound: enough pounds to
+ --- hold its weight and no more, and never fewer than one.
+ pub billed_pounds(grams: Nat) -> Nat
+-  ensures result >= 1
+   ensures 454 * result >= grams
+   ensures result == 1 or 454 * (result - 1) < grams
+ =
+-  max((grams + 453) / 454, b: 1)
++  (grams + 453) / 454
  
- --- The shop's prices, through the carrier.
- pub priced(value: Nat, grams: Nat) -> Int
+ --- The shop's capability, over the carrier's: grams become the pounds they are billed for.
+ handler by_carrier() for Shipping

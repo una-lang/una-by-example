@@ -1,0 +1,13 @@
+--- a/src/counter.una
++++ b/src/counter.una
+@@ -10,8 +10,8 @@
+   edit trays.push(item: "TRAY-2")
+   edit trays.push(item: "TRAY-3")
+   @console.print("{trays} {trays.len} {trays.peek()}")
+-  const taken = edit trays.pop()
+-  @console.print("took {taken}, left {trays.items()}")
++  edit trays.pop()
++  @console.print("left {trays.items()}")
+   var line: Queue[Int] = empty_queue()
+   edit line.push(item: 1041)
+   edit line.push(item: 1042)

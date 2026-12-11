@@ -3,16 +3,23 @@ module prices
 --- Why a price list has no price for a SKU.
 kind PriceError = | NoPrice(sku: Text)
 
---- The store's price list. It knows two SKUs, and fails for any other.
+--- A line of the store's price list: a SKU and its price in cents.
+kind Price
+  sku: Text
+  cents: Int
+
+--- The store's price list, as data: one `Price` for each SKU it knows. It fails for any other.
 listed(sku: Text) -> Int
   fails PriceError
 =
-  if sku == "LAMP-01"
-    1990
-  else if sku == "DESK-02"
-    15900
-  else
-    fail NoPrice(sku)
+  const prices = [Price(sku: "LAMP-01", cents: 1990), Price(sku: "DESK-02", cents: 15900)]
+  var found: Option[Int] = None
+  for line in prices
+    if line.sku == sku
+      found = Some(line.cents)
+  const cents = found
+    if none fail NoPrice(sku)
+  cents
 
 --- The total of a cart, each SKU priced by `price`. It fails when, and only when, `price`
 --- fails, and with the same error kind.

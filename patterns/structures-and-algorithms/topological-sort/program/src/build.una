@@ -2,12 +2,13 @@ module build
 
 import std.collections (Queue, empty_queue)
 
---- Why no order exists.
-pub kind Planning = | Cycle(left: Int)
+--- Why no order exists: steps that wait for each other, or a step that is not in the plan.
+pub kind Planning = Cycle(left: Int) | Missing(step: Int)
 
 --- An order of the steps in which each step comes after every step it waits for.
 --- `unlocks` lists, for each step, the steps that wait for it. It fails when some steps wait
---- for each other in a cycle, and says how many steps were left.
+--- for each other in a cycle, and says how many steps were left, and when a step unlocks a step
+--- that does not exist, and names it.
 pub order_of(unlocks: List[List[Int]]) -> List[Int]
   ensures result.len == unlocks.len
   fails Planning
@@ -18,7 +19,7 @@ pub order_of(unlocks: List[List[Int]]) -> List[Int]
       when waits.at(index: step)
         is Some(count) ->
           edit waits.set(index: step, item: count + 1)
-        is None -> unit
+        is None -> fail Missing(step)
   var ready: Queue[Int] = empty_queue()
   for step in 0..<unlocks.len
     if waits.at(index: step) == Some(0)
@@ -49,6 +50,7 @@ report(planned: Result[List[Int], Planning], steps: List[Text]) -> Text
     is Err(problem) ->
       when problem
         is Cycle(left) -> "a cycle: {left} steps left"
+        is Missing(step) -> "no step {step}"
 
 pub main() -> Unit
   uses @console: Console[print]
@@ -71,3 +73,7 @@ test "independent steps keep their numbering"
 test "two steps that wait for each other fail"
   do order_of([[1], [0]])
   expect fails Cycle
+
+test "a step that unlocks a step not in the plan fails, and is named"
+  do report(attempt order_of([[1, 7], []]), steps: ["fetch", "test"])
+  expect result == "no step 7"

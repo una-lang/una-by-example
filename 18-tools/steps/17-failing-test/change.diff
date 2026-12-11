@@ -1,6 +1,6 @@
 --- a/src/discount.una
 +++ b/src/discount.una
-@@ -44,7 +44,7 @@
+@@ -46,7 +46,7 @@
  
  test "30 percent off a lamp"
    do sale_price(1990, cost: 1200, off: 30)

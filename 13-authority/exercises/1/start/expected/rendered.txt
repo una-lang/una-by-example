@@ -1,11 +1,11 @@
 [U5001] Error: `@prices.set_price` may run where `not dry_run and item.cents > 1000` is not proven
-    ╭─[ src/store/sale.una:93:3 ]
+    ╭─[ src/store/sale.una:97:3 ]
     │
- 90 │   uses @prices: PriceList[set_price where not dry_run and item.cents > 1000]
+ 94 │   uses @prices: PriceList[set_price where not dry_run and item.cents > 1000]
     │                                           ────────────────┬────────────────
     │                                                           ╰────────────────── condition
     │
- 93 │   @prices.set_price(item.sku, cents: half)
+ 97 │   @prices.set_price(item.sku, cents: half)
     │   ────────────────────┬───────────────────
     │                       ╰───────────────────── `@prices.set_price` may run where `not dry_run and item.cents > 1000` is not proven
     │

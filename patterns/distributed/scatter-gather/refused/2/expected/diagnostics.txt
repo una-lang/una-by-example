@@ -1,2 +1,2 @@
-error U5001 at src/suppliers.una:82:7: postcondition of `price` is refuted
-  counterexample: result = 0, supplier = "\"west\""
+error U5001 at src/suppliers.una:93:18: postcondition of `price` is refuted
+  counterexample: prices = "Map#0", prices.len = 0, result = 0, supplier = "Text#0"

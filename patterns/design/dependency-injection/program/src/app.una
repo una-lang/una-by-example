@@ -2,32 +2,46 @@ module app
 
 import logging (Log, silent, to_console)
 import orders (place)
-import payments (sandbox)
+import payments (PaymentError, Receipt, sandbox)
+
+--- What one order adds to the day's takings: the amount taken, or nothing when it was declined.
+taken(outcome: Result[Receipt, PaymentError]) -> Nat
+=
+  when outcome
+    is Ok(receipt) -> receipt.cents
+    is Err -> 0
 
 --- A day of the shop. It chooses the payment provider, and the provider logs to the caller's logger.
 pub day() -> Nat
   uses @log: Log[info]
 =
-  const lamp = place("Desk lamp", cents: 1990) with @gateway = sandbox()
-  const desk = place("Oak desk", cents: 24900) with @gateway = sandbox()
-  lamp + desk
+  const lamp = attempt place("Desk lamp", cents: 1990) with @gateway = sandbox(limit: 20000)
+  const desk = attempt place("Oak desk", cents: 24900) with @gateway = sandbox(limit: 20000)
+  taken(lamp) + taken(desk)
 
 --- Where the program starts, and the one place that chooses the logger.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const total = day() with @log = to_console(prefix: "[shop]")
-  @console.print("total: {total}")
+  const takings = day() with @log = to_console(prefix: "[shop]")
+  @console.print("takings: {takings} cents")
   const quiet = day() with @log = silent()
-  @console.print("total, logged nowhere: {quiet}")
+  @console.print("takings, logged nowhere: {quiet} cents")
 
 test "an order is charged what it costs"
   given @log = silent()
-  given @gateway = sandbox()
+  given @gateway = sandbox(limit: 20000)
   do place("Desk lamp", cents: 1990)
-  expect result == 1990
+  expect result.cents == 1990
+  expect result.reference == "SBX-1990"
 
-test "a day charges both orders"
+test "a payment above the provider's limit is declined"
+  given @log = silent()
+  given @gateway = sandbox(limit: 20000)
+  do place("Oak desk", cents: 24900)
+  expect fails Declined
+
+test "a day takes the paid order and not the declined one"
   given @log = silent()
   do day()
-  expect result == 26890
+  expect result == 1990

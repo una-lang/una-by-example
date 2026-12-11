@@ -1,16 +1,14 @@
 $ una test .
-test slip "the title names the order" ... ok
-test slip "the address line holds the customer number and the email" ... ok
+test slip "the largest order number a U32 holds is printed in full" ... ok
 test slip "an item line is indented and starts with the quantity" ... ok
 test slip "a line costs its quantity times the unit price" ... ok
 test slip "a line of zero units costs nothing" ... ok
 test slip "an odd number of units needs one box more than half of them" ... ok
 test slip "an even number of units fills every box" ... ok
+test slip "a single unit needs a box of its own" ... ok
 test slip "no units need no box" ... ok
-test slip "the count line gives units and lines" ... ok
-test slip "the box line gives the number of boxes" ... ok
 test slip "the total is in cents" ... ok
 test slip "a weight shows whole kilograms and the grams left over" ... ok
 test slip "a parcel under one kilogram shows 0 kg" ... ok
 
-13 tests: 13 passed, 0 failed
+11 tests: 11 passed, 0 failed

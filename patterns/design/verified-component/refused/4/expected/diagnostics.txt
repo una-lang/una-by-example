@@ -1,0 +1,1 @@
+error U2014 at src/covenant.una:65:46: `*` of two operands that are not literals is outside the refinement language

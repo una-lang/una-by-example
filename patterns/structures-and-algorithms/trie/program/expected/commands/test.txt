@@ -1,0 +1,12 @@
+$ una test .
+test catalog "codes come out in ascending order, whatever order they went in" ... ok
+test catalog "a prefix lists what a filter and the prelude's sort give, a stored prefix first" ... ok
+test catalog "the empty prefix lists every code" ... ok
+test catalog "a prefix no code starts with lists nothing" ... ok
+test catalog "a prefix of a stored code is not itself stored" ... ok
+test catalog "a stored code is found" ... ok
+test catalog "a code past the end of a stored path is not found" ... ok
+test catalog "a code stored twice takes no new node" ... ok
+test catalog "two codes that share 8 letters take the root, 8 shared nodes and 2 of their own each" ... ok
+
+9 tests: 9 passed, 0 failed

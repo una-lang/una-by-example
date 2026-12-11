@@ -1,22 +1,30 @@
 module store
 
+--- Rates are in basis points, hundredths of a percent.
+const basis: Nat = 10000
+
+--- Half of `basis`: added before dividing, it rounds half a cent up.
+const half: Nat = 5000
+
 --- The settings of one store: what every part of the program must agree on.
 pub capability Settings
   op currency() -> Text
+  --- The rate of tax, in basis points: 2300 is 23%.
   op vat() -> Int
-    ensures 0 <= result and result <= 100
+    ensures 0 <= result and result <= basis
 
 --- The settings, fixed when the program starts.
 handler fixed(currency: Text, vat: Int) for Settings
   op currency() = currency
   op vat() = vat
 
---- A price with the store's tax added, rounded down to a cent.
-pub with_vat(cents: Nat) -> Int
+--- A price with the store's tax added, rounded to the nearest cent.
+pub with_vat(cents: Nat) -> Nat
+  ensures result >= cents
   uses @settings: Settings[vat]
 =
   const rate = @settings.vat()
-  cents + cents * rate / 100
+  cents + (cents * rate + half) / basis
 
 --- A price tag in the store's currency.
 pub tag(name: Text, cents: Nat) -> Text
@@ -46,19 +54,24 @@ pub show() -> Unit
 pub main() -> Unit
   uses @console: Console[print]
 =
-  show() with @settings = fixed(currency: "EUR", vat: 23)
+  show() with @settings = fixed(currency: "EUR", vat: 2300)
   @console.print("-- the same window, for an export order --")
   show() with @settings = fixed(currency: "USD", vat: 0)
 
-test "the tax is added and rounded down"
-  given @settings = fixed(currency: "EUR", vat: 23)
+test "the tax is added and rounded to the nearest cent"
+  given @settings = fixed(currency: "EUR", vat: 2300)
   do with_vat(1990)
-  expect result == 2447
+  expect result == 2448
+
+test "half a cent of tax rounds up"
+  given @settings = fixed(currency: "EUR", vat: 2300)
+  do with_vat(50)
+  expect result == 62
 
 test "a tag names the currency"
-  given @settings = fixed(currency: "EUR", vat: 23)
+  given @settings = fixed(currency: "EUR", vat: 2300)
   do tag("Desk lamp", cents: 1990)
-  expect result == "Desk lamp: 24.47 EUR"
+  expect result == "Desk lamp: 24.48 EUR"
 
 test "other settings need no reset between tests"
   given @settings = fixed(currency: "USD", vat: 0)

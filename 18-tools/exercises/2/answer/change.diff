@@ -1,6 +1,6 @@
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -80,3 +80,21 @@
+@@ -94,3 +94,23 @@
    given @catalog = listed(sample())
    do tag("CHAIR-09", off: 30)
    expect result == "CHAIR-09  not in the catalog"
@@ -14,7 +14,9 @@
 +  for sku in skus
 +    const found = @catalog.product(sku)
 +    total = when found
-+      is Some(product) -> total + sale_price(product, off: off)
++      is Some(product) -> if product.cost > product.price then total + product.price else total + sale_price(product,
++        off: off
++      )
 +      is None -> total
 +  total
 +

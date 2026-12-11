@@ -1,0 +1,11 @@
+--- a/src/catalog.una
++++ b/src/catalog.una
+@@ -221,7 +221,7 @@
+ --- `codes`, stored in a new trie.
+ pub trie_of(codes: List[Text]) -> Trie
+ =
+-  var trie: Trie = empty_trie()
++  var trie = empty_trie()
+   for code in codes
+     insert(edit trie, code)
+   trie

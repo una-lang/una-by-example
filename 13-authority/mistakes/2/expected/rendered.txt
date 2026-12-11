@@ -1,7 +1,7 @@
 [U3020] Error: `print_tag` is in the boundary `vendor.tags` and needs `@console: Console[print]`, which a call into it grants only with `with`
-    ╭─[ src/store/sale.una:49:7 ]
+    ╭─[ src/store/sale.una:53:7 ]
     │
- 49 │       print_tag(item.name, cents: sale)
+ 53 │       print_tag(item.name, cents: sale)
     │       ────────────────┬────────────────
     │                       ╰────────────────── `print_tag` is in the boundary `vendor.tags` and needs `@console: Console[print]`, which a call into it grants only with `with`
     │
@@ -11,7 +11,7 @@
     │   ──────────────┬──────────────
     │                 ╰──────────────── the boundary's requirement
     │
-    │ Help: repair 1: grant `with @console = @console[print]`, narrowed to the operations the callee declares, which lie within the ceiling of `vendor.tags`; edit src/store/sale.una:49:40..49:40 to " with @console = @console[print]"
+    │ Help: repair 1: grant `with @console = @console[print]`, narrowed to the operations the callee declares, which lie within the ceiling of `vendor.tags`; edit src/store/sale.una:53:40..53:40 to " with @console = @console[print]"
     │
     │ Note: run `una explain U3020` for an explanation
 ────╯

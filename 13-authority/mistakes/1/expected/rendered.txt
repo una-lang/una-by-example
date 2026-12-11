@@ -1,11 +1,11 @@
 [U5001] Error: `@prices.set_price` may run where `not dry_run` is not proven
-    ╭─[ src/store/sale.una:27:3 ]
+    ╭─[ src/store/sale.una:31:3 ]
     │
- 24 │   uses @prices: PriceList[set_price where not dry_run]
+ 28 │   uses @prices: PriceList[set_price where not dry_run]
     │                                           ─────┬─────
     │                                                ╰─────── condition
     │
- 27 │   @prices.set_price(item.sku, cents: sale)
+ 31 │   @prices.set_price(item.sku, cents: sale)
     │   ────────────────────┬───────────────────
     │                       ╰───────────────────── `@prices.set_price` may run where `not dry_run` is not proven
     │
@@ -15,7 +15,7 @@
     │
     │ Note 1: obligation ob-c33ca7fca467 (effect_condition) is refuted: not dry_run
     │
-    │ Note 2: counterexample: dry_run = true, item = Item#0, item.cents = 0, item.sku = Text#0, percent = 0
+    │ Note 2: counterexample: dry_run = true, item = Item#0, item.cents = 0, item.sku = Text#0, percent = 0, sale = 0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

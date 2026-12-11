@@ -6,6 +6,6 @@
  =
 -  const copies: U8 = 200
 +  const copies: U8 = 300
-   const offset: I8 = -128
-   const largest: U64 = 18_446_744_073_709_551_615
-   @console.print("{copies}, {offset} and {largest}")
+   const freezer: I8 = -18
+   const scans: U64 = 5_000_000_000
+   @console.print("{copies}, {freezer} and {scans}")
