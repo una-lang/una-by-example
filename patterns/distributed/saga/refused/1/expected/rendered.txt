@@ -1,9 +1,9 @@
 [U3007] Error: `@payments.refund` can fail with `StepError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
-    ╭─[ src/checkout.una:55:15 ]
-    │
- 55 │               @payments.refund(receipt)
-    │               ────────────┬────────────
-    │                           ╰────────────── `@payments.refund` can fail with `StepError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
-    │
-    │ Note: run `una explain U3007` for an explanation
-────╯
+     ╭─[ src/checkout.una:111:7 ]
+     │
+ 111 │       @payments.refund(receipt)
+     │       ────────────┬────────────
+     │                   ╰────────────── `@payments.refund` can fail with `StepError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
+     │
+     │ Note: run `una explain U3007` for an explanation
+─────╯

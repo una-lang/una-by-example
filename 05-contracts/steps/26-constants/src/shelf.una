@@ -1,0 +1,62 @@
+module shelf
+
+--- An amount of money in cents. It is never negative.
+kind Cents = Int where it >= 0
+
+--- The most units of one SKU that a line may order.
+pub const max_units: Int in 1..1000 = 99
+
+--- A line of at least this many units is a bulk line: a tenth of the limit, and one more.
+pub const bulk_from: Int = max_units / 10 + 1
+
+--- An order ships free from this total, in cents.
+pub const free_from: Cents = 5000
+
+--- What shipping costs below `free_from`.
+pub const shipping_fee: Cents = 495
+
+--- The name printed on every packing slip.
+pub const store_name: Text = "Corner Store"
+
+--- How many units of one SKU a line may order: a range whose end is a constant.
+kind Quantity = Int in 1..max_units
+
+--- One line of a cart.
+kind Line
+  sku: Text
+  quantity: Quantity
+
+--- A line of `bulk_from` units or more: a constant in a `where` clause.
+kind BulkLine = Line where it.quantity >= bulk_from
+
+--- The line a new cart starts with: a constant of a record kind.
+pub const first_line: Line = Line(sku: "LAMP-01", quantity: 1)
+
+--- What shipping costs for an order of `total` cents: constants in `ensures`.
+shipping(total: Cents) -> Cents
+  ensures result <= shipping_fee
+  ensures total >= free_from implies result == 0
+=
+  if total >= free_from then 0 else shipping_fee
+
+--- The line with `units` more units: a constant in `requires`.
+add_units(line: Line, units: Int) -> Line
+  requires units >= 1
+  requires line.quantity + units <= max_units
+  ensures result.quantity == line.quantity + units
+=
+  Line(sku: line.sku, quantity: line.quantity + units)
+
+--- The free units of a bulk line: one for every 10 units.
+free_units(line: BulkLine) -> Int
+  ensures result >= 1
+=
+  line.quantity / 10
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  @console.print("{store_name}: at most {max_units} units a line, bulk from {bulk_from}")
+  @console.print("shipping {shipping(3980)}, then {shipping(5970)}")
+  const lamps = add_units(first_line, units: 11)
+  @console.print("{lamps.quantity} x {lamps.sku}, {free_units(lamps)} free")

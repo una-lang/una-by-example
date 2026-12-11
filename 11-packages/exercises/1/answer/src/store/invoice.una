@@ -11,7 +11,7 @@ pub kind InvoiceError = | UnknownSku(sku: Text)
 --- One line of an order: a SKU and how many units of it.
 pub kind OrderLine
   sku: Text
-  quantity: Int
+  quantity: Nat
 
 --- The product an order line names, looked up in a catalog.
 pub product_of(line: OrderLine, catalog: List[Product]) -> Product

@@ -1,0 +1,2 @@
+error U5001 at src/covenant.una:42:3: postcondition of `shortfall` is refuted
+  counterexample: net_assets = 39, result = 2, subordinated = 7

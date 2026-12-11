@@ -1,2 +1,2 @@
-error U5001 at src/formulas.una:39:16: division obligation `y != 0` is refuted
-  counterexample: arith = "Over", y = 0
+error U5001 at src/formulas.una:39:16: division obligation `right != 0` is refuted
+  counterexample: arith = "Over", right = 0

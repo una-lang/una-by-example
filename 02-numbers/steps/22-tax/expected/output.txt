@@ -1,0 +1,3 @@
+in Int cents: 246 and -247
+exact: 2.466750 and -2.466750
+to the cent: 2.47 and -2.47

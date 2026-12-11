@@ -1,0 +1,9 @@
+[U2011] Error: this statement has type `Option[Text]`, and only `Unit` values can be discarded; bind the value with `const`
+    ╭─[ src/counter.una:13:3 ]
+    │
+ 13 │   edit trays.pop()
+    │   ────────┬───────
+    │           ╰───────── this statement has type `Option[Text]`, and only `Unit` values can be discarded; bind the value with `const`
+    │
+    │ Note: run `una explain U2011` for an explanation
+────╯

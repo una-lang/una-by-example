@@ -1,2 +1,3 @@
-4500 0 11 0 0 0
--1 99
+Ok(4500) Err(OverLimit(limit: 10000, asked: 24000)) Ok(11)
+Err(Expired(3)) Err(Timeout) Err(Declined)
+Err(OverLimit(limit: 10000, asked: 30000)) Err(Expired(3))

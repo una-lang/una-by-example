@@ -42,52 +42,34 @@ flowchart TD
 
 Most versions loop while a step is ready; this one takes exactly one turn per step, fixed before the loop starts, and a turn with nothing ready does nothing.
 
+For V steps and E edges, Kahn's method takes O(V + E) time and O(V) space. Counting the waits reads each edge once. Each step is popped at most once, since it is pushed only when its count reaches 0, and the edges out of it are read then: E more reads. Each read costs one `at` and one `set`, and each `push`, `pop` and `append` O(1), amortized. The counts, the queue and the plan hold at most V entries each.
+
 ## Una's form
 
-The cycle is not a special value hidden in the result. It is a failure, declared in the header with `fails`, and the header also promises that a plan that comes back holds one entry per step:
+The cycle is not a special value hidden in the result. It is a failure, declared in the header with `fails`, and so is a step that unlocks a step the plan does not have: `Missing` names it, where skipping it would give a plan that leaves a wait out. The header also promises that a plan that comes back holds one entry per step:
 
-```una include="program/src/build.una#Planning..order_of"
---- Why no order exists.
-pub kind Planning = | Cycle(left: Int)
+```una include="program/src/build.una#L5-L14"
+--- Why no order exists: steps that wait for each other, or a step that is not in the plan.
+pub kind Planning = Cycle(left: Int) | Missing(step: Int)
 
 --- An order of the steps in which each step comes after every step it waits for.
 --- `unlocks` lists, for each step, the steps that wait for it. It fails when some steps wait
---- for each other in a cycle, and says how many steps were left.
+--- for each other in a cycle, and says how many steps were left, and when a step unlocks a step
+--- that does not exist, and names it.
 pub order_of(unlocks: List[List[Int]]) -> List[Int]
   ensures result.len == unlocks.len
   fails Planning
-=
-  var waits = unlocks.map(each: fn(next) -> 0)
-  for next in unlocks
-    for step in next
-      when waits.at(index: step)
-        is Some(count) ->
-          edit waits.set(index: step, item: count + 1)
-        is None -> unit
-  var ready: Queue[Int] = empty_queue()
-  for step in 0..<unlocks.len
-    if waits.at(index: step) == Some(0)
-      edit ready.push(item: step)
-  var done: List[Int] = []
-  for turn in 0..<unlocks.len
-    const next = edit ready.pop()
-    when next
-      is Some(step) ->
-        done = done.append(item: step)
-        for later in unlocks.at(index: step).or_else(default: [])
-          when waits.at(index: later)
-            is Some(count) ->
-              edit waits.set(index: later, item: count - 1)
-              if count == 1
-                edit ready.push(item: later)
-            is None -> unit
-      is None -> unit
+```
+
+The body, in the whole program below, counts what waits for each step, and fails with `Missing` on a step that does not exist. Then it takes one turn per step, and it ends here:
+
+```una include="program/src/build.una#L41-L43"
   if done.len != unlocks.len
     fail Cycle(left: unlocks.len - done.len)
   done
 ```
 
-A function that `fails` can only be called where its failure is handled, with an `if error` clause or by `attempt`, which turns it into a `Result`. The check at the end, `if done.len != unlocks.len`, is what makes `ensures result.len == unlocks.len` hold on every normal return. [Failure](/learn/failure/) teaches `fails`, `fail` and `attempt`; [loops](/learn/loops/) and [collections](/learn/collections/) teach the rest.
+A function that `fails` can only be called where its failure is handled, with an `if error` clause or by `attempt`, which turns it into a `Result`. The check at the end, `if done.len != unlocks.len`, is what makes `ensures result.len == unlocks.len` hold on every normal return. [Failure](/learn/failure/) teaches `fails`, `fail` and `attempt`; [loops](/learn/loops/) and [collections](/learn/collections/) teach the rest, and `std.collections` is in [section 10.6](/learn/collections/#s10-6).
 
 ## The program
 
@@ -96,12 +78,13 @@ module build
 
 import std.collections (Queue, empty_queue)
 
---- Why no order exists.
-pub kind Planning = | Cycle(left: Int)
+--- Why no order exists: steps that wait for each other, or a step that is not in the plan.
+pub kind Planning = Cycle(left: Int) | Missing(step: Int)
 
 --- An order of the steps in which each step comes after every step it waits for.
 --- `unlocks` lists, for each step, the steps that wait for it. It fails when some steps wait
---- for each other in a cycle, and says how many steps were left.
+--- for each other in a cycle, and says how many steps were left, and when a step unlocks a step
+--- that does not exist, and names it.
 pub order_of(unlocks: List[List[Int]]) -> List[Int]
   ensures result.len == unlocks.len
   fails Planning
@@ -112,7 +95,7 @@ pub order_of(unlocks: List[List[Int]]) -> List[Int]
       when waits.at(index: step)
         is Some(count) ->
           edit waits.set(index: step, item: count + 1)
-        is None -> unit
+        is None -> fail Missing(step)
   var ready: Queue[Int] = empty_queue()
   for step in 0..<unlocks.len
     if waits.at(index: step) == Some(0)
@@ -143,6 +126,7 @@ report(planned: Result[List[Int], Planning], steps: List[Text]) -> Text
     is Err(problem) ->
       when problem
         is Cycle(left) -> "a cycle: {left} steps left"
+        is Missing(step) -> "no step {step}"
 
 pub main() -> Unit
   uses @console: Console[print]
@@ -165,6 +149,10 @@ test "independent steps keep their numbering"
 test "two steps that wait for each other fail"
   do order_of([[1], [0]])
   expect fails Cycle
+
+test "a step that unlocks a step not in the plan fails, and is named"
+  do report(attempt order_of([[1, 7], []]), steps: ["fetch", "test"])
+  expect result == "no step 7"
 ```
 
 `una run .` prints the order of the five steps, then the answer for a plan in which steps 1 and 2 wait for each other:
@@ -176,7 +164,7 @@ a cycle: 3 steps left
 
 Three things to read in it:
 
-- `main` calls `order_of` with `attempt`, which gives a `Result`, and `report` reads both cases. A call with neither `attempt` nor an `if error` clause is refused with U3007.
+- `main` calls `order_of` with `attempt`, which gives a `Result`, and `report` reads both cases. Its `or_else(default: "?")` prints `?` for a step that has no name in `steps`, a shorter list than the plan, since `at` gives `None` past the end of a list. A call with neither `attempt` nor an `if error` clause is refused with U3007.
 - A step is pushed onto the queue exactly when its count falls from 1 to 0, so each step enters the queue at most once, and `unlocks.len` turns are enough.
 - Each write to `waits` sits in an arm where `at` gave `Some`, so the verifier knows the index is inside the list, and a step number that does not exist is skipped.
 
@@ -187,8 +175,9 @@ $ una test .
 test build "a chain keeps its order" ... ok
 test build "independent steps keep their numbering" ... ok
 test build "two steps that wait for each other fail" ... ok
+test build "a step that unlocks a step not in the plan fails, and is named" ... ok
 
-3 tests: 3 passed, 0 failed
+4 tests: 4 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -196,18 +185,20 @@ test build "two steps that wait for each other fail" ... ok
 | Claim | Status | How |
 | --- | --- | --- |
 | A plan that comes back holds one entry per step | proven | The `ensures` of `order_of`, on its only normal return. |
-| A cycle is never ignored by a caller | proven | A rule of the checker: a call of a function that `fails` must handle the failure. |
+| A cycle or a missing step is never ignored by a caller | proven | A rule of the checker: a call of a function that `fails` must handle the failure. |
 | Every write to the counts is inside the list | proven | The precondition of `set`, at both calls. |
 | The sort ends | by construction | Every loop walks a range or a list fixed before it starts. |
 | Each step comes after the steps it waits for | tested | The run and three tests, for the plans they name. |
 | A plan holds each step once | by construction | A step is pushed only when its count reaches 0, which happens once. No contract states it. |
+| A step that unlocks a step not in the plan fails with `Missing`, which names it | tested | The last test, through `report`. |
+| The sort takes O(V + E) time and O(V) space | by construction | Each edge is read twice and each step popped once, with O(1) list and queue operations as the standard library states. No test measures time. |
 
 Drop the final check, and return whatever was placed, and the package is refused:
 
 ```diff include="program..refused/1:src/build.una"
 --- a/src/build.una
 +++ b/src/build.una
-@@ -37,8 +37,6 @@
+@@ -38,8 +38,6 @@
                  edit ready.push(item: later)
              is None -> unit
        is None -> unit
@@ -222,9 +213,9 @@ This time `una check .` answers with [U5002](/docs/errors/U5002/), "could not be
 
 ```text include="refused/1/expected/rendered.txt"
 [U5002] Error: postcondition of `order_of` could not be proven (the loop forgets every fact about the list `done` and the list `waits` but the refinements of their types, and the length of `done` and `waits` when the loop only `set`s its elements, so the counterexample sets `done` and `waits` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
-    ╭─[ src/build.una:12:11 ]
+    ╭─[ src/build.una:13:11 ]
     │
- 12 │   ensures result.len == unlocks.len
+ 13 │   ensures result.len == unlocks.len
     │           ────────────┬────────────
     │                       ╰────────────── postcondition of `order_of` could not be proven (the loop forgets every fact about the list `done` and the list `waits` but the refinements of their types, and the length of `done` and `waits` when the loop only `set`s its elements, so the counterexample sets `done` and `waits` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
     │                       │

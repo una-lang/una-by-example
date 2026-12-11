@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `save` is refuted
-    ╭─[ src/storage.una:43:5 ]
+    ╭─[ src/storage.una:52:5 ]
     │
   6 │     ensures 0 <= result and result <= body.len
     │             ─────────────────┬────────────────
     │                              ╰────────────────── ensures clause
     │
- 43 │     kept + 1
+ 52 │     kept + 1
     │     ────┬───
     │         ╰───── postcondition of `save` is refuted
     │

@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `parent_of` is refuted
+    ╭─[ src/dispatch.una:24:3 ]
+    │
+ 22 │   ensures child == 2 * result + 1 or child == 2 * result + 2
+    │           ─────────────────────────┬────────────────────────
+    │                                    ╰────────────────────────── ensures clause
+    │
+ 24 │   child / 2
+    │   ────┬────
+    │       ╰────── postcondition of `parent_of` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `child == 2 * result + 1 or child == 2 * result + 2` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-adbe98ef1a67 (postcondition) is refuted: child == 2 * result + 1 or child == 2 * result + 2
+    │
+    │ Note 2: counterexample: child = 2, result = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

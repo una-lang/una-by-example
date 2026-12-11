@@ -1,2 +1,2 @@
-error U5001 at src/shards.una:27:52: refinement `result >= 0 and result < 1024` is refuted
+error U5001 at src/shards.una:30:52: refinement `result >= 0 and result < 1024` is refuted
   counterexample: byte = 249, hash = 25, result = 1024

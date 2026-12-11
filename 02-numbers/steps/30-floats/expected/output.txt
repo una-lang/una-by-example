@@ -1,0 +1,9 @@
+1.5, 1.75 and 3.0
+2.5 and 7.0
+3.0 g and no reading
+complex(re: 4.0, im: 2.0), complex(re: 2.0, im: 6.0) and complex(re: 11.0, im: -2.0)
+complex(re: -1.0, im: 2.0) and complex(re: 3.0, im: -4.0)
+3.0, 4.0, 25.0 and complex(re: 1.5, im: 2.0)
+complex(re: 0.1, im: 0.2)
+4 values in 128 bits
+complex(re: -4.0, im: 3.0) and complex(re: -3.0, im: -4.0)

@@ -1,0 +1,11 @@
+--- a/src/van.una
++++ b/src/van.una
+@@ -38,7 +38,7 @@
+   for parcel in parcels
+     const weight = parcel.weight.magnitude()
+     var rooms = array_filled(length: last + 1, value: false)
+-    for step in 0..last - weight
++    for step in 0..last - weight + 1
+       const room = last - step
+       const loaded: Worth = best.get(index: room - weight) + parcel.value
+       if loaded > best.get(index: room)

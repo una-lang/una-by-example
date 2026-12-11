@@ -1,13 +1,13 @@
 [U5001] Error: postcondition of `price` is refuted
-    ╭─[ src/suppliers.una:82:7 ]
+    ╭─[ src/suppliers.una:93:18 ]
     │
  15 │     ensures result >= 1
     │             ─────┬─────
     │                  ╰─────── ensures clause
     │
- 82 │       0
-    │       ┬
-    │       ╰── postcondition of `price` is refuted
+ 93 │       is None -> 0
+    │                  ┬
+    │                  ╰── postcondition of `price` is refuted
     │
     │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result >= 1` holds
     │
@@ -15,7 +15,7 @@
     │
     │ Note 1: obligation ob-3040249ffb6a (postcondition) is refuted: result >= 1
     │
-    │ Note 2: counterexample: result = 0, supplier = "west"
+    │ Note 2: counterexample: prices = Map#0, prices.len = 0, result = 0, supplier = Text#0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

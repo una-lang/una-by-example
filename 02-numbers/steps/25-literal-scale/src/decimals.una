@@ -1,0 +1,29 @@
+module decimals
+
+--- Prints each form of `Decimal`: literals, arithmetic, rounding and the methods.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const price: Decimal[2] = 19.90
+  const fee: Decimal[2] = 5.0
+  const rate: Decimal[2] = 0.0825
+  @console.print("{price}, {fee} and {rate}")
+  @console.print("{price + fee} and {price - rate}")
+  @console.print("{price * rate} and {-price}")
+  @console.print("{price == 19.9} and {rate < 0.1}")
+  const tax = price * rate
+  @console.print("{tax.rescale(scale: 2, rounding: HalfEven)} or {tax.rescale(scale: 2, rounding: AwayFromZero)}")
+  @console.print("{price.widen(scale: 4)} and {price.rescale_exact(scale: 1)}")
+  const total: Decimal[2] = 100.00
+  @console.print("{total.divide(by: 3.00, scale: 2, rounding: HalfEven)}, {total.remainder(by: 3.00, scale: 2)} left")
+  @console.print("{price.to_int(rounding: HalfAwayFromZero)}, {price.coefficient()} and {1_990.to_decimal()}")
+  const tea_per_gram: Decimal[3] = 0.125
+  const credit: Decimal[3] = -0.125
+  @console.print("{tea_per_gram.rescale(scale: 2, rounding: HalfEven)}, {tea_per_gram.rescale(scale: 2, rounding: HalfAwayFromZero)}, {credit.rescale(scale: 2, rounding: TowardNegative)}")
+  const typed = "19.90"
+  const typed_finer = "19.905"
+  const read = attempt parse_decimal(typed, scale: 2)
+  const refused = attempt parse_decimal(typed_finer, scale: 2)
+  @console.print("{read} and {refused}")
+  const scale_reading = 19.9
+  @console.print("{scale_reading.to_decimal(scale: 2, rounding: HalfEven)} and {0.1.to_decimal(scale: 20, rounding: HalfEven)}")

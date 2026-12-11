@@ -1,0 +1,1 @@
+error U2037 at src/decimals.una:9:28: the literal `0.0825` has a nonzero digit beyond the scale of `Decimal[2]`, and a decimal literal is never rounded

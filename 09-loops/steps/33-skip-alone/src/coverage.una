@@ -1,0 +1,49 @@
+module coverage
+
+--- How many of the next `weeks` weeks `stock` units cover, when `per_week` units sell each
+--- week. The loop stops at the first week the stock left cannot cover.
+pub weeks_covered(stock: Int, per_week: Int, weeks: Int) -> Int
+=
+  var left = stock
+  var covered = 0
+  for week in 1..weeks
+    stop when left < per_week
+    left = left - per_week
+    covered = covered + 1
+  covered
+
+--- The digits of a SKU, in order. The turn of every other character is skipped.
+pub digits_of(sku: Text) -> Text
+=
+  var digits = ""
+  for character in sku.chars()
+    skip
+    digits = "{digits}{character}"
+  digits
+
+--- The serial of a SKU: the characters between its first dash and its second. The loop skips
+--- the dashes, and stops at the second one, since nothing after it is part of the serial.
+pub serial_of(sku: Text) -> Text
+=
+  var serial = ""
+  var dashes = 0
+  for character in sku.chars()
+    if character == "-"
+      dashes = dashes + 1
+      if dashes == 2
+        stop
+      skip
+    if dashes == 1
+      serial = "{serial}{character}"
+  serial
+
+--- Prints how long three shelves last within a plan of four weeks, then the digits and the
+--- serial of three SKUs.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  @console.print("14 units at 5 a week cover {weeks_covered(14, per_week: 5, weeks: 4)} of 4 weeks")
+  @console.print("40 units at 5 a week cover {weeks_covered(40, per_week: 5, weeks: 4)} of 4 weeks")
+  @console.print("3 units at 5 a week cover {weeks_covered(3, per_week: 5, weeks: 4)} of 4 weeks")
+  for sku in "LAMP-01-B2 RUG-07 GIFTCARD".split(on: " ")
+    @console.print("{sku}: digits [{digits_of(sku)}], serial [{serial_of(sku)}]")

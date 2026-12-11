@@ -1,7 +1,7 @@
 [U0101] Error: unexpected `[`, expected end of line
-     ╭─[ src/report.una:142:23 ]
+     ╭─[ src/report.una:149:23 ]
      │
- 142 │   const first = export[0]
+ 149 │   const first = export[0]
      │                       ┬
      │                       ╰── unexpected `[`, expected end of line
      │

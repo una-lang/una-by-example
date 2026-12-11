@@ -1,0 +1,5 @@
+customer 1: 1990 cents taken
+customer 2: 3980 cents taken
+customer 3: 5970 cents taken
+till closed: 3 customers, 5970 cents
+cash counted

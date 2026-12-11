@@ -1,0 +1,30 @@
+module pickups
+
+--- The pickup line after the first order is served. A list has no way to take its first
+--- element off, so every order behind it is copied into a new list.
+after_first(line: List[Int]) -> List[Int]
+=
+  var rest: List[Int] = []
+  var position = 0
+  for order in line
+    if position > 0
+      rest = rest.append(item: order)
+    position = position + 1
+  rest
+
+--- The SKUs out of stock, each once: the list is searched before each append.
+mark_out(out: List[Text], sku: Text) -> List[Text]
+=
+  if out.contains(item: sku)
+    out
+  else
+    out.append(item: sku)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const line = [1041, 1042, 1043]
+  const first = line.first()
+  @console.print("serving {first}, waiting {after_first(line)}")
+  const out = mark_out(mark_out(mark_out([], sku: "RUG-07"), sku: "LAMP-01"), sku: "RUG-07")
+  @console.print("out of stock: {out}")

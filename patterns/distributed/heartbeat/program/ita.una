@@ -1,0 +1,12 @@
+ita standby
+  version 0.1.0
+  edition 0.5
+
+run
+  grants
+    console
+
+drive
+  module standby
+  ticks 500
+  budget 100

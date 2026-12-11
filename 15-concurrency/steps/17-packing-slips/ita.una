@@ -1,0 +1,9 @@
+ita slips
+  version 0.1.0
+  edition 0.5
+
+run
+  entry slips
+  grants
+    console
+    files "src" read, write

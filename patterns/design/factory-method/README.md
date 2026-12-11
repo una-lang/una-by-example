@@ -177,7 +177,7 @@ overseas: net 276.94, tax 0.00 (zero-rated export), total 276.94
 Two things to read in it:
 
 - The tax is computed in basis points with a named rate, and rounded half up by adding half the divisor before dividing: 27694 cents at 21% is 5815.74, which rounds to 5816.
-- `bill` is written once. A fourth way of invoicing, such as a reduced rate for books, is one more handler, and it is verified against the same promise when the package is checked.
+- `bill` is written once. A fourth way of invoicing, such as a reduced rate for books, is one more handler, and it is proven against the same promise when the package is checked.
 
 `una test .` prints:
 

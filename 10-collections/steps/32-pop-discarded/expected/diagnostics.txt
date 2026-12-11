@@ -1,0 +1,1 @@
+error U2011 at src/counter.una:13:3: this statement has type `Option[Text]`, and only `Unit` values can be discarded; bind the value with `const`

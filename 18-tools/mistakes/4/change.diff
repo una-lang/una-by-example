@@ -1,9 +1,9 @@
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -25,7 +25,7 @@
- --- The price after `off` percent, never below cost.
+@@ -27,7 +27,7 @@
  pub sale_price(product: Product, off: Percent) -> Cents
-   ensures result >= product.cost
+   requires product.cost <= product.price
+   ensures result >= product.cost and result <= product.price
 -  derived from PRICING_1
 +  derived from PRICING_2
  =

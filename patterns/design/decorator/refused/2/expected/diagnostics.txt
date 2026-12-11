@@ -1,1 +1,1 @@
-error U3001 at src/storage.una:56:42: handler `logged` needs `@store: Store[save]`, which is not in scope here
+error U3001 at src/storage.una:74:49: handler `logged` needs `@store: Store[save]`, which is not in scope here

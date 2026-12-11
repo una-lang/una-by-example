@@ -1,8 +1,9 @@
 $ una test .
 test pricetags "a sale takes the percent off the price" ... ok
 test pricetags "a sale price stops at cost" ... ok
+test pricetags "a product priced below its cost keeps its price" ... ok
 test pricetags "cents are shown with two digits" ... ok
 test pricetags "a SKU the catalog does not list gets no price" ... ok
 test pricetags "a clearance takes 5.00 off, but stops at cost" ... ok
 
-5 tests: 5 passed, 0 failed
+6 tests: 6 passed, 0 failed

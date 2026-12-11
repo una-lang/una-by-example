@@ -1,0 +1,11 @@
+--- a/src/decimals.una
++++ b/src/decimals.una
+@@ -6,7 +6,7 @@
+ =
+   const price: Decimal[2] = 19.90
+   const fee: Decimal[2] = 5.0
+-  const rate: Decimal[4] = 0.0825
++  const rate: Decimal[2] = 0.0825
+   @console.print("{price}, {fee} and {rate}")
+   @console.print("{price + fee} and {price - rate}")
+   @console.print("{price * rate} and {-price}")

@@ -1,0 +1,6 @@
+error U5001 at src/covenant.una:31:3: refinement `result in 0..900000000000000` is refuted
+  counterexample: net_assets = 0, result = -1, subordinated = 0
+error U5001 at src/covenant.una:31:3: postcondition of `headroom` is refuted
+  counterexample: net_assets = 0, result = 0, subordinated = 1
+error U5001 at src/covenant.una:41:3: postcondition of `shortfall` is refuted
+  counterexample: net_assets = 39, result = 2, subordinated = 7

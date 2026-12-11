@@ -1,0 +1,1 @@
+error U2040 at src/coverage.una:21:5: this statement never runs: `skip` before it in the same block always ends the iteration

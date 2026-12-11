@@ -5,6 +5,9 @@ pub capability PriceList
   op price(sku: Text) -> Int
   op set_price(sku: Text, cents: Int) -> Unit
 
+--- A discount in whole percent, from 0 to 100.
+pub kind Percent = Int in 0..100
+
 --- The log where every price change is recorded.
 pub capability Audit
   op record(line: Text) -> Unit
@@ -16,7 +19,7 @@ pub show_price(sku: Text) -> Int
   @prices.price(sku)
 
 --- Takes `percent` off the price of a SKU, and records it. A dry run changes no price.
-pub apply_sale(sku: Text, percent: Int, dry_run: Bool) -> Int
+pub apply_sale(sku: Text, percent: Percent, dry_run: Bool) -> Int
   uses @prices: PriceList[price, set_price where not dry_run]
   uses @audit: Audit[record]
 =

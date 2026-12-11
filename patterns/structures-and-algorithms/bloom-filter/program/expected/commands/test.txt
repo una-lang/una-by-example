@@ -1,0 +1,8 @@
+$ una test .
+test crawler "FNV-1a of \"a\" is the published value" ... ok
+test crawler "the bits of an address step by its stride" ... ok
+test crawler "an empty filter has seen nothing" ... ok
+test crawler "a remembered address is maybe seen" ... ok
+test crawler "one address sets k different bits" ... ok
+
+5 tests: 5 passed, 0 failed
