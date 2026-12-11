@@ -1,2 +1,2 @@
-error U5001 at src/replicas.una:29:24: refinement `result.w <= result.n and result.r <= result.n and result.r + result.w > result.n and 2 * result.w > result.n` is refuted
+error U5001 at src/replicas.una:32:3: refinement `result.w <= result.n and result.r <= result.n and result.r + result.w > result.n and 2 * result.w > result.n` is refuted
   counterexample: result = "Sizes#0", result.n = 5, result.r = 3, result.w = 2

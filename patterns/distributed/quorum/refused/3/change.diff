@@ -1,0 +1,11 @@
+--- a/src/replicas.una
++++ b/src/replicas.una
+@@ -108,7 +108,7 @@
+     if answered < q.r
+       const reached = attempt @links.reach(replica)
+       if reached is Ok
+-        const copy = when replicas.at(index: replica)
++        const copy = when replicas.at(index: replica + 1)
+           is Some(held) -> held
+           is None -> outside(replica)
+         kept = when kept

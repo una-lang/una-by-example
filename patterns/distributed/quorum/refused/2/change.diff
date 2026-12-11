@@ -8,4 +8,4 @@
 +  q.n - min(q.r, b: q.w)
  
  --- The cluster of this page: five replicas, three for a write and three for a read.
- pub five() -> Quorum = Sizes(n: 5, w: 3, r: 3)
+ pub five() -> Quorum
