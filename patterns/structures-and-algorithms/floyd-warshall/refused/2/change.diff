@@ -1,0 +1,11 @@
+--- a/src/depots.una
++++ b/src/depots.una
+@@ -14,7 +14,7 @@
+     is Some(head) ->
+       when second
+         is Some(tail) -> Some(head + tail)
+-        is None -> None
++        is None -> Some(head)
+     is None -> None
+ 
+ --- The shorter of a known time and an offer, where no route at all is the longest.

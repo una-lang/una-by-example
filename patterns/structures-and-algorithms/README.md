@@ -11,5 +11,6 @@ The classic algorithms and data structures, and the form each takes in Una. The 
 - [Prim's minimum spanning tree](/patterns/structures-and-algorithms/prim/): one tree grown from a start site through a priority queue, with each cable proven to bring in a new site.
 - [Binary heap](/patterns/structures-and-algorithms/binary-heap/): a priority queue on one flat list, with its index formulas proven and every move proven to end.
 - [Union-find](/patterns/structures-and-algorithms/union-find/): groups that only merge, kept shallow by union by rank and path compression, with every write proven inside its table.
+- [Floyd-Warshall, all-pairs shortest paths](/patterns/structures-and-algorithms/floyd-warshall/): a table of travel times between every pair of depots, with "no route" as a value of its own and no negative time allowed in.
 - [Topological sort](/patterns/structures-and-algorithms/topological-sort/): steps in an order that respects what each waits for, and a cycle as a declared failure.
 - [Longest common subsequence](/patterns/structures-and-algorithms/longest-common-subsequence/): dynamic programming over two rows, with every write proven inside its row.
