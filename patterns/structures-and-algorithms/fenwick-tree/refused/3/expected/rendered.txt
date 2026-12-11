@@ -1,0 +1,15 @@
+[U5001] Error: precondition `false` of this call is refuted
+    ╭─[ src/takings.una:27:16 ]
+    │
+ 27 │     is None -> outside(place)
+    │                ───────┬──────
+    │                       ╰──────── precondition `false` of this call is refuted
+    │
+ 32 │   requires false
+    │            ──┬──
+    │              ╰──── requires clause
+    │
+    │ Note 1: obligation ob-5ce619ff3470 (precondition) is refuted: false
+    │
+    │ Note 2: run `una explain U5001` for an explanation
+────╯
