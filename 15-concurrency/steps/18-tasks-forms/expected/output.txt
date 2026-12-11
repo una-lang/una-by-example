@@ -1,0 +1,4 @@
+no bound: ["slip-2001.txt written", "slip-2002.txt written"]
+two stations: ["slip-3001.txt written", "slip-3002.txt written", "slip-3003.txt written"]
+with a summary: ["batch-7.txt written", "slip-4001.txt written"]
+packable only: ["slip-5001.txt written", "slip-5002.txt missing"]

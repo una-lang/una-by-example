@@ -1,0 +1,9 @@
+[U2011] Error: this statement has type `Result[Unit, FileError]`, and only `Unit` values can be discarded; bind the value with `const`
+    ╭─[ src/slips.una:38:13 ]
+    │
+ 38 │       start attempt write_slip(order)
+    │             ────────────┬────────────
+    │                         ╰────────────── this statement has type `Result[Unit, FileError]`, and only `Unit` values can be discarded; bind the value with `const`
+    │
+    │ Note: run `una explain U2011` for an explanation
+────╯

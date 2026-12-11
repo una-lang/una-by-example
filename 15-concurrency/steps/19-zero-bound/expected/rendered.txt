@@ -1,0 +1,11 @@
+[U5001] Error: refinement `0 >= 1` is refuted
+    ╭─[ src/slips.una:36:17 ]
+    │
+ 36 │   tasks at most 0 at once
+    │                 ┬
+    │                 ╰── refinement `0 >= 1` is refuted
+    │
+    │ Note 1: obligation ob-1c9ad71c00c9 (refinement) is refuted: 0 >= 1
+    │
+    │ Note 2: run `una explain U5001` for an explanation
+────╯
