@@ -1,21 +1,34 @@
-[U5001] Error: precondition `commits.has(item: txn)` of this call is refuted
-    ╭─[ src/limits.una:82:5 ]
+[U5002] Error: postcondition of `put` could not be proven (the loop forgets every fact about the list `log` and the map `limits` but the refinements of their types, and the length of `log` when the loop only `set`s its elements, so the counterexample sets `log` and `limits` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
+    ╭─[ src/limits.una:96:11 ]
     │
- 56 │   requires commits.has(item: txn)
-    │            ───────────┬──────────
-    │                       ╰──────────── requires clause
+ 96 │   ensures not result implies limits == old(limits)
+    │           ────────────────────┬───────────────────
+    │                               ╰───────────────────── postcondition of `put` could not be proven (the loop forgets every fact about the list `log` and the map `limits` but the refinements of their types, and the length of `log` when the loop only `set`s its elements, so the counterexample sets `log` and `limits` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
+    │                               │
+    │                               ╰───────────────────── ensures clause
     │
- 82 │     apply(txn, leg, commits, applied, edit limits)
-    │     ───────────────────────┬──────────────────────
-    │                            ╰──────────────────────── precondition `commits.has(item: txn)` of this call is refuted
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `not result implies limits == old(limits)` holds
     │
-    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `commits.has(item: txn)` does not hold
+    │ Help 2: repair 2: adjust the `ensures` clause
     │
-    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, commits.has(item: txn)) else fail <Variant>`
+    │ Note 1: obligation ob-80e8c67ab4b6 (postcondition) is unknown: not result implies limits == old(limits)
     │
-    │ Note 1: obligation ob-984cf6d179b5 (precondition) is refuted: commits.has(item: txn)
+    │ Note 2: run `una explain U5002` for an explanation
+────╯
+[U5002] Error: postcondition of `put` could not be proven (the loop forgets every fact about the list `log` and the map `limits` but the refinements of their types, and the length of `log` when the loop only `set`s its elements, so the counterexample sets `log` and `limits` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
+    ╭─[ src/limits.una:97:11 ]
     │
-    │ Note 2: counterexample: applied = 0, commits = Set#0, commits.len = 0, last = 1, legs = List#0, legs.len = 1, txn = 1
+ 97 │   ensures not result implies commits == old(commits)
+    │           ─────────────────────┬────────────────────
+    │                                ╰────────────────────── postcondition of `put` could not be proven (the loop forgets every fact about the list `log` and the map `limits` but the refinements of their types, and the length of `log` when the loop only `set`s its elements, so the counterexample sets `log` and `limits` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
+    │                                │
+    │                                ╰────────────────────── ensures clause
     │
-    │ Note 3: run `una explain U5001` for an explanation
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `not result implies commits == old(commits)` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-9732ad4bc9b5 (postcondition) is unknown: not result implies commits == old(commits)
+    │
+    │ Note 2: run `una explain U5002` for an explanation
 ────╯

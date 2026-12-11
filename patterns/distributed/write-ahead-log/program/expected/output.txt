@@ -14,12 +14,14 @@ crash at write 5, then a restart that serves the two moves again:
   0: change of 1: north 500000
   1: change of 1: south 300000
   2: change of 1: west 200000
-  3: commit of 1
+  3: commit of 1, request opening
   4: change of 2: north -50000
   5: change of 3: north -50000
   6: change of 3: south 50000
-  7: commit of 3
+  7: commit of 3, request north-to-south
   8: change of 4: south -120000
   9: change of 4: west 120000
-  10: commit of 4
+  10: commit of 4, request south-to-west
 recovered north 450000, south 230000, west 320000
+crash before the answer to north-to-south, then both moves sent again:
+  10 records, 3 committed; recovered north 450000, south 230000, west 320000

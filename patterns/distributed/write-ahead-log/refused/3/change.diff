@@ -1,11 +1,11 @@
 --- a/src/limits.una
 +++ b/src/limits.una
-@@ -134,7 +134,7 @@
+@@ -171,7 +171,7 @@
    for record in log
      when record
        is Change(txn, account, cents) ->
 -        if commits.has(item: txn) and txn > applied
 +        if commits.has(item: txn)
            apply(txn, leg: Leg(account, cents), commits, applied, edit limits)
-       is Commit(txn) ->
+       is Commit(txn, request) ->
          if txn > applied

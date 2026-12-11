@@ -13,18 +13,31 @@ pub kind Leg
   account: Text
   cents: Int
 
---- A record of the log: a leg of transaction `txn`, or the commit of `txn`. The legs of a
---- transaction come before its commit, and a leg counts only once its commit is on disk.
-pub kind Record = Change(txn: Txn, account: Text, cents: Int) | Commit(txn: Txn)
+--- A client's request to move limit: its legs, and the id the client gives it. A client that
+--- had no answer sends the request again, with the same id.
+pub kind Transfer
+  request: Text
+  legs: List[Leg]
 
---- Why a write did not reach the disk.
-pub kind DiskError = | Crashed
+--- A record of the log: a leg of transaction `txn`, or the commit of `txn` with the id of the
+--- request it serves. The legs of a transaction come before its commit, and a leg counts only
+--- once its commit is on disk.
+pub kind Record = Change(txn: Txn, account: Text, cents: Int) | Commit(txn: Txn, request: Text)
+
+--- Why the process stopped.
+pub kind Crash = | Crashed
 
 --- The durable log on disk. `write` puts `record` at `position` and returns once it is
 --- durable; a crash stops the process before it does.
 pub capability Disk
   op write(position: Int, record: Record) -> Unit
-    fails DiskError
+    fails Crash
+
+--- The client of the desk. `answer` tells it that its request is done; a crash before the
+--- answer leaves the client without one.
+pub capability Client
+  op answer(request: Text) -> Unit
+    fails Crash
 
 --- The next transaction number: past the last one given and the last one applied. `last`
 --- moves up to it.
@@ -70,37 +83,50 @@ pub mark(txn: Txn, edit applied: Count) -> Unit
 =
   applied = txn
 
---- Writes one transaction ahead: its legs, then its commit, each durable before the next,
---- and only then applies it. Gives whether it committed; on a crash the process stops.
-pub put(legs: List[Leg], edit log: List[Record], edit commits: Set[Int], edit last: Count,
-  edit applied: Count, edit limits: Map[Text, Int]
+--- Serves one request. A request whose commit is already on disk is answered from the log,
+--- with no write and no change. Any other is written ahead: its legs, then its commit, each
+--- durable before the next, and only then applied. Gives whether the request is committed;
+--- on a crash the process stops.
+pub put(transfer: Transfer, edit log: List[Record], edit commits: Set[Int],
+  edit requests: Set[Text], edit last: Count, edit applied: Count, edit limits: Map[Text, Int]
 ) -> Bool
+  ensures old(requests).has(item: transfer.request) implies limits == old(limits)
+  ensures old(requests).has(item: transfer.request) implies log == old(log)
+  ensures result implies requests.has(item: transfer.request)
+  ensures not result implies limits == old(limits)
+  ensures not result implies commits == old(commits)
+  ensures not result implies requests == old(requests)
   uses @disk: Disk[write]
 =
-  const txn = next_txn(applied, edit last)
-  for leg in legs
-    apply(txn, leg, commits, applied, edit limits)
-  var written = true
-  for leg in legs
-    stop when not written
-    const change = Change(txn, account: leg.account, cents: leg.cents)
-    const done = attempt @disk.write(log.len, record: change)
-    when done
-      is Err(failure) ->
-        written = false
-      is Ok(nothing) ->
-        log = log.append(item: change)
-  if not written
-    false
+  if requests.has(item: transfer.request)
+    true
   else
-    const sealed = attempt @disk.write(log.len, record: Commit(txn))
-    when sealed
-      is Err(failure) -> false
-      is Ok(nothing) ->
-        log = log.append(item: Commit(txn))
-        commits = commits.with(item: txn)
-        mark(txn, edit applied)
-        true
+    const txn = next_txn(applied, edit last)
+    var written = true
+    for leg in transfer.legs
+      stop when not written
+      const change = Change(txn, account: leg.account, cents: leg.cents)
+      const done = attempt @disk.write(log.len, record: change)
+      when done
+        is Err(failure) ->
+          written = false
+        is Ok(nothing) ->
+          log = log.append(item: change)
+    if not written
+      false
+    else
+      const seal = Commit(txn, request: transfer.request)
+      commits = commits.with(item: txn)
+      for leg in transfer.legs
+        apply(txn, leg, commits, applied, edit limits)
+      const sealed = attempt @disk.write(log.len, record: seal)
+      when sealed
+        is Err(failure) -> false
+        is Ok(nothing) ->
+          log = log.append(item: seal)
+          requests = requests.with(item: transfer.request)
+          mark(txn, edit applied)
+          true
 
 --- The transactions whose commit is in `log`.
 pub committed(log: List[Record]) -> Set[Int]
@@ -109,9 +135,20 @@ pub committed(log: List[Record]) -> Set[Int]
   for record in log
     when record
       is Change(txn, account, cents) -> unit
-      is Commit(txn) ->
+      is Commit(txn, request) ->
         commits = commits.with(item: txn)
   commits
+
+--- The ids of the requests whose commit is in `log`.
+pub requests_in(log: List[Record]) -> Set[Text]
+=
+  var requests: Set[Text] = empty_set()
+  for record in log
+    when record
+      is Change(txn, account, cents) -> unit
+      is Commit(txn, request) ->
+        requests = requests.with(item: request)
+  requests
 
 --- The highest transaction number in `log`, committed or not.
 pub highest_in(log: List[Record]) -> Count
@@ -121,7 +158,7 @@ pub highest_in(log: List[Record]) -> Count
     when record
       is Change(txn, account, cents) ->
         raise(txn, edit highest)
-      is Commit(txn) ->
+      is Commit(txn, request) ->
         raise(txn, edit highest)
   highest
 
@@ -136,7 +173,7 @@ pub replay(log: List[Record], commits: Set[Int], edit applied: Count,
       is Change(txn, account, cents) ->
         if commits.has(item: txn) and txn > applied
           apply(txn, leg: Leg(account, cents), commits, applied, edit limits)
-      is Commit(txn) ->
+      is Commit(txn, request) ->
         if txn > applied
           mark(txn, edit applied)
 
@@ -149,20 +186,39 @@ pub handler crashing(position: Int) for Disk
     else
       unit
 
+--- A stand-in for the client, which has every answer.
+pub handler answering() for Client
+  op answer(request) = unit
+
+--- A stand-in for the client, where the process crashes before it answers the request `lost`:
+--- its commit is on disk, and the client was never told.
+pub handler losing(lost: Text) for Client
+  op answer(request) =
+    if request == lost
+      fail Crashed
+    else
+      unit
+
 --- A process that starts on the log `log` holds on disk: it recovers its limits from the log,
---- then writes `transfers` ahead, one transaction each, until the last or a crash. Gives the
+--- then serves `transfers` in order, and answers each, until the last or a crash. Gives the
 --- limits it holds at the end, which a crash loses.
-pub serve(transfers: List[List[Leg]], edit log: List[Record]) -> Map[Text, Int]
+pub serve(transfers: List[Transfer], edit log: List[Record]) -> Map[Text, Int]
   uses @disk: Disk[write]
+  uses @client: Client[answer]
 =
   var commits: Set[Int] = committed(log)
+  var requests: Set[Text] = requests_in(log)
   var last: Count = highest_in(log)
   var applied: Count = 0
   var limits: Map[Text, Int] = empty_map()
   replay(log, commits, edit applied, edit limits)
-  for legs in transfers
-    const done = put(legs, edit log, edit commits, edit last, edit applied, edit limits)
+  for transfer in transfers
+    const done = put(transfer, edit log, edit commits, edit requests, edit last, edit applied,
+      edit limits
+    )
     stop when not done
+    const told = attempt @client.answer(transfer.request)
+    stop when not told.is_ok()
   limits
 
 --- The limits a process recovers from `log` after a crash, starting with empty memory.
@@ -189,34 +245,35 @@ pub line(record: Record) -> Text
 =
   when record
     is Change(txn, account, cents) -> "change of {txn}: {account} {cents}"
-    is Commit(txn) -> "commit of {txn}"
+    is Commit(txn, request) -> "commit of {txn}, request {request}"
 
 --- The opening limits of three branches, in cents.
-pub opening() -> List[Leg] = [Leg(account: "north", cents: 500000),
-  Leg(account: "south", cents: 300000), Leg(account: "west", cents: 200000)
-]
+pub opening() -> Transfer = Transfer(request: "opening",
+  legs: [Leg(account: "north", cents: 500000), Leg(account: "south", cents: 300000),
+    Leg(account: "west", cents: 200000)
+  ]
+)
 
 --- A move of 50000 cents of limit from north to south.
-pub first_move() -> List[Leg] = [Leg(account: "north", cents: -50000),
-  Leg(account: "south", cents: 50000)
-]
+pub first_move() -> Transfer = Transfer(request: "north-to-south",
+  legs: [Leg(account: "north", cents: -50000), Leg(account: "south", cents: 50000)]
+)
 
 --- A move of 120000 cents of limit from south to west.
-pub second_move() -> List[Leg] = [Leg(account: "south", cents: -120000),
-  Leg(account: "west", cents: 120000)
-]
+pub second_move() -> Transfer = Transfer(request: "south-to-west",
+  legs: [Leg(account: "south", cents: -120000), Leg(account: "west", cents: 120000)]
+)
 
 --- The two moves.
-pub moves() -> List[List[Leg]] = [first_move(), second_move()]
+pub moves() -> List[Transfer] = [first_move(), second_move()]
 
---- The day's transactions: the opening, then the two moves.
-pub day() -> List[List[Leg]] = [opening(), first_move(), second_move()]
+--- The day's requests: the opening, then the two moves.
+pub day() -> List[Transfer] = [opening(), first_move(), second_move()]
 
 --- The day with a crash at the write to `position`, and what recovery finds on disk.
 pub after_crash(position: Int) -> Text
 =
-  var log: List[Record] = []
-  const lost = serve(day(), edit log) with @disk = crashing(position: position)
+  const log = full(position)
   const commits = committed(log)
   "{log.len} records, {commits.len} committed; recovered {shown(recover(log))}"
 
@@ -224,7 +281,9 @@ pub after_crash(position: Int) -> Text
 pub full(position: Int) -> List[Record]
 =
   var log: List[Record] = []
-  const lost = serve(day(), edit log) with @disk = crashing(position: position)
+  const lost = serve(day(),
+    edit log
+  ) with @disk = crashing(position: position), @client = answering()
   log
 
 --- The limits the process holds at the end of the day with a crash at the write to
@@ -232,11 +291,13 @@ pub full(position: Int) -> List[Record]
 pub live(position: Int) -> Text
 =
   var log: List[Record] = []
-  const limits = serve(day(), edit log) with @disk = crashing(position: position)
+  const limits = serve(day(),
+    edit log
+  ) with @disk = crashing(position: position), @client = answering()
   shown(limits)
 
 --- Recovers from the log of a crash at `position`, then replays the same log again onto the
---- limits recovered, as a second recovery cut short by a crash would.
+--- limits and the mark recovered, as a replay onto a state restored with its mark would.
 pub twice(position: Int) -> Text
 =
   const log = full(position)
@@ -252,12 +313,24 @@ pub twice(position: Int) -> Text
 pub restarted() -> List[Record]
 =
   var log = full(5)
-  const kept = serve(moves(), edit log) with @disk = crashing(position: 100)
+  const kept = serve(moves(), edit log) with @disk = crashing(position: 100), @client = answering()
+  log
+
+--- The log of a day where the process crashes after the commit of the first move is on disk,
+--- before it answers, and of a restart where the client sends both moves again.
+pub resent() -> List[Record]
+=
+  var log: List[Record] = []
+  const lost = serve(day(),
+    edit log
+  ) with @disk = crashing(position: 100), @client = losing(lost: "north-to-south")
+  const kept = serve(moves(), edit log) with @disk = crashing(position: 100), @client = answering()
   log
 
 --- Runs the day with a crash at each of its ten writes in turn, then with none. Then crashes
 --- in the first move, restarts, and serves the two moves again, the client never having
---- had their answer.
+--- had their answer. Then loses the answer to a move whose commit is on disk, and serves
+--- both moves again.
 pub main() -> Unit
   uses @console: Console[print]
 =
@@ -272,6 +345,9 @@ pub main() -> Unit
     @console.print("  {position}: {line(record)}")
     position = position + 1
   @console.print("recovered {shown(recover(log))}")
+  const again = resent()
+  @console.print("crash before the answer to north-to-south, then both moves sent again:")
+  @console.print("  {again.len} records, {committed(again).len} committed; recovered {shown(recover(again))}")
 
 test "a crash before the first commit leaves no limit"
   do after_crash(3)
@@ -291,6 +367,14 @@ test "a restart numbers its transactions past one that never committed"
 
 test "after the restart, the limits are those of a day with no crash"
   do shown(recover(restarted()))
+  expect result == shown(recover(full(10)))
+
+test "a request sent again after its answer was lost is not written again"
+  do resent().len
+  expect result == 10
+
+test "a request sent again after its answer was lost is applied once"
+  do shown(recover(resent()))
   expect result == shown(recover(full(10)))
 
 test "with no crash, the limits the process holds are those it recovers from its log"
