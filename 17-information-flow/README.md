@@ -608,7 +608,7 @@ Walkthrough:
 1. **`accepts internal`.** The supplier's service is one of the store's own systems, so its operation may receive `internal` data. Without the clause it would accept only `public` data, and the call in `send_list` would be U4003.
 2. **`send_list(list: internal Text)`.** The parameter declares the label it receives. `@supplier.submit(list)` checks, because `internal` is at or below `internal`.
 3. **`@files.write(…)` then `@files.read(…)`.** A nightly job would write the list and a morning job read it. Here one program does both, with the grant `files "src" read, write` in `ita.una`.
-4. **`attempt @files.read("reorder.csv")`.** The read can fail, so `attempt` keeps its outcome as a `Result` ([section 7.4](/learn/failure/#s7-4)). In the `Ok` arm, `list` is `internal Text`, whatever the file holds, so it is what `send_list` receives. In the `Err` arm, nothing is sent and the program says so: a failed read never becomes an empty order at the supplier. The label is on the text inside `Ok`, not on whether the read failed, so both arms may print.
+4. **`attempt @files.read("reorder.csv")`.** The read can fail, so `attempt` keeps its outcome as a `Result` ([section 7.4](/learn/failure/#s7-4)). In the `Ok` arm, `list` is `internal Text`, whatever the file holds, so it is what `send_list` receives. In the `Err` arm, nothing is sent and the program says so: a failed read never becomes an empty order at the supplier. This program writes only to a public path, so whether the read failed is public: the label is on the text inside `Ok`, and both arms may print. To see the second arm, change the path of the read to `missing.csv`: the run prints `no reorder list to read: nothing sent`.
 5. **`@console.print("reorder list sent to the supplier")`.** The message is a literal, so it is public. Printing `list` here would be U4003.
 :::
 
@@ -2387,9 +2387,9 @@ Each exercise starts from `exercises/N/start`: the day-to-day program with the e
 ### Exercise 1: release the domain
 
 ::::exercise
-The operations team counts notices by mail provider, so it needs the domain of each address, and nothing else. Add a policy `email_domain` to `privacy.una`, from `secret[PII] Text` to `public Option[Text]`, that gives `Some` of the part after the `@`, or `None` when there is no single `@`. A placeholder text such as `(none)` would be counted as one more provider; `None` cannot be. The start package already imports it, so `una check .` reports U1001 until it exists, and it ends with:
+The operations team counts notices by mail provider, so it needs the domain of each address, and nothing else. Add a policy `email_domain` to `privacy.una`, from `secret[PII] Text` to `public Option[Text]`, that gives `Some` of the part after the `@`, or `None` when there is no single `@` or nothing after it. A placeholder text such as `(none)` would be counted as one more provider; `None` cannot be. The start package already imports it, so `una check .` reports U1001 until it exists, and it ends with:
 
-```una include="exercises/1/start/src/notices.una#L180-L190" title="exercises/1/start/src/notices.una"
+```una include="exercises/1/start/src/notices.una#L180-L194" title="exercises/1/start/src/notices.una"
 test "the domain of an address"
   do email_domain("customer17@example.invalid")
   expect result == Some("example.invalid")
@@ -2401,10 +2401,14 @@ test "an address with no domain has none"
 test "an address with two @ has no domain"
   do email_domain("first@second@example.invalid")
   expect result == None
+
+test "an address that ends in @ has no domain"
+  do email_domain("customer17@")
+  expect result == None
 ```
 
 :::hint
-*Hint:* write it in two parts, as `masked_email` is. First the policy, with its five lines: `from`, `to`, `via`, a `purpose` and an `owner`. Then a private `via` function with the same types apart from labels, which splits the address on `@`, as `mask_email` does, and gives `None` unless there are exactly two parts. `parts.at(index: 1)` is already an `Option[Text]`.
+*Hint:* write it in two parts, as `masked_email` is. First the policy, with its five lines: `from`, `to`, `via`, a `purpose` and an `owner`. Then a private `via` function with the same types apart from labels, which splits the address on `@`, as `mask_email` does, and gives `None` unless there are exactly two parts and the address does not end in `@`. `parts.at(index: 1)` is already an `Option[Text]`.
 :::
 
 Check your answer with `una test .`.
@@ -2419,7 +2423,7 @@ Add the policy and its `via` function to `privacy.una`:
      "{address.slice(start: 0, end: 1)}***@{domain}"
 +
 +--- Releases the domain of an email address, and nothing of the mailbox: `None` when the
-+--- address has no single `@`, so no placeholder is ever counted as a provider.
++--- address has no single `@` or nothing after it, so no placeholder is counted as a provider.
 +pub policy email_domain
 +  from secret[PII] Text
 +  to public Option[Text]
@@ -2430,13 +2434,13 @@ Add the policy and its `via` function to `privacy.una`:
 +domain_of(address: secret[PII] Text) -> public Option[Text]
 +=
 +  const parts = address.split(on: "@")
-+  if parts.len != 2
++  if parts.len != 2 or address.ends_with(suffix: "@")
 +    None
 +  else
 +    parts.at(index: 1)
 ```
 
-`una test .` reports 12 tests passing. `una report .` now lists the calls of `email_domain` under `information`, with their purpose.
+`una test .` reports 13 tests passing. `una report .` now lists the calls of `email_domain` under `information`, with their purpose.
 :::
 ::::
 

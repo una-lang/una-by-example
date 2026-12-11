@@ -188,3 +188,7 @@ test "an address with no domain has none"
 test "an address with two @ has no domain"
   do email_domain("first@second@example.invalid")
   expect result == None
+
+test "an address that ends in @ has no domain"
+  do email_domain("customer17@")
+  expect result == None

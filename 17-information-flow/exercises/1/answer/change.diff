@@ -8,7 +8,7 @@
  
  --- A customer, as the customer directory knows them. Name and address are personal data.
  pub kind Customer
-@@ -176,3 +176,15 @@
+@@ -176,3 +176,19 @@
  test "an address the mask cannot read is hidden"
    do masked_email("no address")
    expect result == "(hidden)"
@@ -24,6 +24,10 @@
 +test "an address with two @ has no domain"
 +  do email_domain("first@second@example.invalid")
 +  expect result == None
++
++test "an address that ends in @ has no domain"
++  do email_domain("customer17@")
++  expect result == None
 --- a/src/privacy.una
 +++ b/src/privacy.una
 @@ -17,3 +17,20 @@
@@ -32,7 +36,7 @@
      "{address.slice(start: 0, end: 1)}***@{domain}"
 +
 +--- Releases the domain of an email address, and nothing of the mailbox: `None` when the
-+--- address has no single `@`, so no placeholder is ever counted as a provider.
++--- address has no single `@` or nothing after it, so no placeholder is counted as a provider.
 +pub policy email_domain
 +  from secret[PII] Text
 +  to public Option[Text]
@@ -43,7 +47,7 @@
 +domain_of(address: secret[PII] Text) -> public Option[Text]
 +=
 +  const parts = address.split(on: "@")
-+  if parts.len != 2
++  if parts.len != 2 or address.ends_with(suffix: "@")
 +    None
 +  else
 +    parts.at(index: 1)
