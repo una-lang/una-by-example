@@ -5,7 +5,7 @@ test stockcount "a SKU the ledger does not count is UnknownSku" ... ok
 test stockcount "a rejected movement leaves the counts as they were" ... ok
 test stockcount "closing every day at once gives the reports in site order" ... ok
 test stockcount "a recount sets the count and is not a movement" ... FAILED
-  src/stockcount.una:162: expect result.counts.get(key: "LAMP-01") == Some(7)
+  src/stockcount.una:163: expect result.counts.get(key: "LAMP-01") == Some(7)
   it is false, with `result` = `Ledger(site: "north", counts: {"LAMP-01": 4}, applied: 2)`
 
 6 tests: 5 passed, 1 failed

@@ -1338,7 +1338,9 @@ Why both a condition and a lock? The condition makes the verifier check the body
 
 These use edition `0.1` and `0.2` constructs, written with the binding word of `0.5`: a record, a sum kind for the failures, a capability, and a parser that fails with `LineError`, which names each value with `const`. `text.split` is a text function of `0.2`; `to_int` and `trim` exist in `0.1` too.
 
-```una include="day-to-day/src/labels.una#L1-L27" title="day-to-day/src/labels.una"
+The parser states its rules in its header. A line has exactly two fields, a SKU that is not empty once trimmed, and units that are not negative: `LAMP-01, 4, 2` is `Malformed`, and so is `, 4`, and `LAMP-01, -3` is `BadUnits`. Each rule is a guard that fails, and the two that the result can show are also `ensures` clauses ([section 5.2](/learn/contracts/#s5-2)), so the verifier proves that no `Line` from `parse_line` has an empty SKU or negative units. Drop the guard `if units < 0`, and the check is U5001 with the counterexample `result.units = -1`. The number of fields is not part of the result, so a test checks that rule instead.
+
+```una include="day-to-day/src/labels.una#L1-L36" title="day-to-day/src/labels.una"
 module labels
 
 --- A line of a stock list: a SKU and the units on hand.
@@ -1353,19 +1355,28 @@ pub kind LineError = Malformed(text: Text) | BadUnits(text: Text)
 pub capability Printer
   op print_label(sku: Text, units: Int) -> Unit
 
---- Reads `"SKU, units"`.
+--- Reads `"SKU, units"`: exactly two fields, a SKU that is not empty, and units that are not
+--- negative.
 pub parse_line(text: Text) -> Line
+  ensures result.sku.len > 0
+  ensures result.units >= 0
   fails LineError
 =
   const parts = text.split(on: ",")
-  const sku = parts.at(index: 0)
+  if parts.len != 2
+    fail Malformed(text)
+  const field = parts.at(index: 0)
     if none fail Malformed(text)
+  const sku = field.trim
+  if sku.len == 0
+    fail Malformed(text)
   const raw = parts.at(index: 1)
     if none fail Malformed(text)
   const units = raw.trim.to_int()
     if none fail BadUnits(text)
-  Line(sku: sku.trim, units: units)
-
+  if units < 0
+    fail BadUnits(text)
+  Line(sku: sku, units: units)
 ```
 
 ### Reading an export
@@ -1458,18 +1469,28 @@ pub kind LineError = Malformed(text: Text) | BadUnits(text: Text)
 pub capability Printer
   op print_label(sku: Text, units: Int) -> Unit
 
---- Reads `"SKU, units"`.
+--- Reads `"SKU, units"`: exactly two fields, a SKU that is not empty, and units that are not
+--- negative.
 pub parse_line(text: Text) -> Line
+  ensures result.sku.len > 0
+  ensures result.units >= 0
   fails LineError
 =
   const parts = text.split(on: ",")
-  const sku = parts.at(index: 0)
+  if parts.len != 2
+    fail Malformed(text)
+  const field = parts.at(index: 0)
     if none fail Malformed(text)
+  const sku = field.trim
+  if sku.len == 0
+    fail Malformed(text)
   const raw = parts.at(index: 1)
     if none fail Malformed(text)
   const units = raw.trim.to_int()
     if none fail BadUnits(text)
-  Line(sku: sku.trim, units: units)
+  if units < 0
+    fail BadUnits(text)
+  Line(sku: sku, units: units)
 
 --- Reads every line of an export; a line that does not parse is left out.
 pub read_lines(export: List[Text]) -> List[Line]
@@ -1527,6 +1548,18 @@ test "a line whose units are not a number is BadUnits"
   do parse_line("LAMP-01, two")
   expect fails BadUnits
 
+test "a line with a third field is Malformed"
+  do parse_line("LAMP-01, 4, 2")
+  expect fails Malformed
+
+test "a line without a SKU is Malformed"
+  do parse_line(", 4")
+  expect fails Malformed
+
+test "a line whose units are negative is BadUnits"
+  do parse_line("LAMP-01, -3")
+  expect fails BadUnits
+
 test "a dry run counts the labels and prints none"
   given @printer = silent()
   do print_labels(read_lines(export()), dry_run: true)
@@ -1544,9 +1577,9 @@ test "a run prints a label for each line with stock"
 
 ### Tests on the export of `main`, and on each failure
 
-The package is of edition `0.5`, and from edition `0.3` on each one is a `test`. The tests check the parser and both kinds of run, on the same export that `main` uses, so a reader can compare their numbers with the program's output. Two more call `parse_line` alone, one for each variant of `LineError`: a line without a comma is `Malformed`, and a line whose units are not a number is `BadUnits`. The two runs use `silent`, so they print nothing, and they check what was performed:
+The package is of edition `0.5`, and from edition `0.3` on each one is a `test`. The tests check the parser and both kinds of run, on the same export that `main` uses, so a reader can compare their numbers with the program's output. Five more call `parse_line` alone, one for each way a line is refused: a line without a comma, with a third field or without a SKU is `Malformed`, and a line whose units are not a number or are negative is `BadUnits`. The two runs use `silent`, so they print nothing, and they check what was performed:
 
-```una include="day-to-day/src/labels.una#L72-L94" title="day-to-day/src/labels.una" caption="the tests"
+```una include="day-to-day/src/labels.una#L82-L116" title="day-to-day/src/labels.una" caption="the tests"
 test "a line that does not parse is left out"
   do read_lines(export()).len
   expect result == 3
@@ -1557,6 +1590,18 @@ test "a line without a comma is Malformed"
 
 test "a line whose units are not a number is BadUnits"
   do parse_line("LAMP-01, two")
+  expect fails BadUnits
+
+test "a line with a third field is Malformed"
+  do parse_line("LAMP-01, 4, 2")
+  expect fails Malformed
+
+test "a line without a SKU is Malformed"
+  do parse_line(", 4")
+  expect fails Malformed
+
+test "a line whose units are negative is BadUnits"
+  do parse_line("LAMP-01, -3")
   expect fails BadUnits
 
 test "a dry run counts the labels and prints none"
@@ -1578,20 +1623,34 @@ The tests pass `dry_run` as a plain `true` or `false`. Here the tests have nothi
 
 ### The proof and the tests
 
-The proof and the tests cover different ground. The verifier proves, for every list and every call, that a label is printed only when `dry_run` is false, and the lock in `ita.una` keeps that rule from being dropped. The test "a dry run counts the labels and prints none" checks the same rule on one list, with `expect not performed`, and also checks the count, which no condition states. After an upgrade of `una` to a later release, rerun both: a stricter rule can only add obligations or errors, and the tests catch a change in behavior.
+The proof and the tests cover different ground. The verifier proves, for every list and every call, that a label is printed only when `dry_run` is false, and the lock in `ita.una` keeps that rule from being dropped. The test "a dry run counts the labels and prints none" checks the same rule on one list, with `expect not performed`, and also checks the count, which no condition states.
+
+The parser is the other way around. The verifier proves the two `ensures` of `parse_line` for every text, and the tests check one line for each rule, the number of fields included, which no clause states. `una report .` counts the proofs:
+
+```text include="day-to-day/expected/commands/report.txt#L7,L33"
+obligations: 5 proven, 0 refuted, 0 unknown; 0 cached
+coverage: 4 pub functions, 1 with ensures, 0 with derived from, 0 trivial ensures
+```
+
+`una obligations .` lists the five: the two `ensures`, the condition at the call of `print_label`, the lock of `print_labels`, and the precondition of `split`, that the separator is not empty. Only `parse_line` of the four public functions has an `ensures`. `print_labels` has a count it could promise, such as at most one label per line, but the count is a `var` that the loop updates, and a loop keeps no fact about it beyond its type ([section 9.3](/learn/loops/#s9-3)).
+
+After an upgrade of `una` to a later release, rerun both: a stricter rule can only add obligations or errors, and the tests catch a change in behavior.
 
 ### Running the tests
 
 `una test .` prints:
 
-```text include="day-to-day/expected/commands/test.txt#L2-L8"
+```text include="day-to-day/expected/commands/test.txt#L2-L11"
 test labels "a line that does not parse is left out" ... ok
 test labels "a line without a comma is Malformed" ... ok
 test labels "a line whose units are not a number is BadUnits" ... ok
+test labels "a line with a third field is Malformed" ... ok
+test labels "a line without a SKU is Malformed" ... ok
+test labels "a line whose units are negative is BadUnits" ... ok
 test labels "a dry run counts the labels and prints none" ... ok
 test labels "a run prints a label for each line with stock" ... ok
 
-5 tests: 5 passed, 0 failed
+8 tests: 8 passed, 0 failed
 ```
 
 ## 19.8 Common mistakes
@@ -1725,7 +1784,7 @@ Remove the guard in `print_labels`:
 ```diff include="day-to-day..mistakes/4:src/labels.una" context="1" title="src/labels.una"
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -45,4 +45,3 @@
+@@ -55,4 +55,3 @@
      if line.units > 0
 -      if not dry_run
 -        @printer.print_label(line.sku, units: line.units)
@@ -1757,7 +1816,7 @@ Remove the condition from the header:
 ```diff include="day-to-day..mistakes/5:src/labels.una" context="1" title="src/labels.una"
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -40,3 +40,3 @@
+@@ -50,3 +50,3 @@
  pub print_labels(lines: List[Line], dry_run: Bool) -> Int
 -  uses @printer: Printer[print_label where not dry_run]
 +  uses @printer: Printer[print_label]
@@ -1772,9 +1831,9 @@ Remove the condition from the header:
     │     ────────────────────────┬───────────────────────
     │                             ╰───────────────────────── lock
     │
-    ├─[ src/labels.una:41:26 ]
+    ├─[ src/labels.una:51:26 ]
     │
- 41 │   uses @printer: Printer[print_label]
+ 51 │   uses @printer: Printer[print_label]
     │                          ─────┬─────
     │                               ╰─────── the header of `print_labels` lets `@printer.print_label` run where `not dry_run` does not hold, which `ita.una` locks
     │ Note 1: obligation ob-35b380cf8520 (contract_lock) is refuted: not dry_run
@@ -1877,7 +1936,7 @@ pub print_low(lines: List[Line], limit: Int, dry_run: Bool) -> Int
   0
 ```
 
-```una include="exercises/2/start/src/labels.una#L103-L113" title="exercises/2/start/src/labels.una"
+```una include="exercises/2/start/src/labels.una#L125-L135" title="exercises/2/start/src/labels.una"
 test "a restock run prints the lines below the limit"
   given @printer = silent()
   do print_low(read_lines(export()), limit: 5, dry_run: false)
@@ -1903,12 +1962,12 @@ Replace the body:
 ```diff include="exercises/2/start..exercises/2/answer:src/labels.una" context="1" title="src/labels.una"
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -96,3 +96,3 @@
+@@ -118,3 +118,3 @@
  --- Prints a label for every line with fewer than `limit` units, and gives how many, for a
 ---- restock run. A dry run prints nothing. Exercise 2: write the body.
 +--- restock run. A dry run prints nothing.
  pub print_low(lines: List[Line], limit: Int, dry_run: Bool) -> Int
-@@ -100,3 +100,9 @@
+@@ -122,3 +122,9 @@
  =
 -  0
 +  var printed = 0
@@ -1952,7 +2011,7 @@ handler silent() for Printer
 
 And it adds this test:
 
-```una include="exercises/3/start/src/labels.una#L100-L104" title="exercises/3/start/src/labels.una"
+```una include="exercises/3/start/src/labels.una#L122-L126" title="exercises/3/start/src/labels.una"
 test "a dry run prints the summary, and no label"
   given @printer = silent()
   do print_labels(read_lines(export()), dry_run: true)
@@ -1980,7 +2039,7 @@ Change the header and the body:
 ```diff include="exercises/3/start..exercises/3/answer:src/labels.una" context="1" title="src/labels.una"
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -39,6 +39,6 @@
+@@ -49,6 +49,6 @@
  
 ---- Prints a label for every line with stock, and gives how many. A dry run prints nothing.
 ---- Exercise 3: print the summary at the end of every run, a dry run included.
@@ -1990,7 +2049,7 @@ Change the header and the body:
 -  uses @printer: Printer[print_label where not dry_run]
 +  uses @printer: Printer[print_label where not dry_run, print_summary]
  =
-@@ -50,2 +50,3 @@
+@@ -60,2 +60,3 @@
        printed = printed + 1
 +  @printer.print_summary(printed)
    printed
@@ -2033,7 +2092,7 @@ Not for the agent to decide alone:
 What you review: the edition, the `lock`, and the authority of `print_labels`, with its condition, in `una report .`:
 
 ```text include="day-to-day/expected/commands/report.txt#L4-L5,L8,L10"
-edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 10 sites)
+edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 11 sites)
 lock: z3 5.1.0, sha256 fbf750751d1fa2967b75854dcf3da72c280f95c7e272993a3da9d94d244d2db4
 authority:
   labels.print_labels (pub): @printer: Printer[print_label where not dry_run]
