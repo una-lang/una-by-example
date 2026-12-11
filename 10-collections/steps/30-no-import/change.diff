@@ -1,0 +1,9 @@
+--- a/src/counter.una
++++ b/src/counter.una
+@@ -1,6 +1,4 @@
+ module counter
+-
+-import std.collections (Queue, Stack, empty_queue, empty_stack)
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

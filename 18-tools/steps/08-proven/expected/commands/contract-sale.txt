@@ -1,6 +1,8 @@
 $ una contract discount.sale_price
---- The price after `off` percent, never below `cost`.
+--- The price after `off` percent, never below `cost` and never above `price`. A product sold
+--- below what it cost the store has no sale price.
 pub sale_price(price: Cents, cost: Cents, off: Percent) -> Cents
-  ensures result >= cost
+  requires cost <= price
+  ensures result >= cost and result <= price
   derived from PRICING_1
 -- requirement PRICING_1 (active): "A sale price is never below what the store paid for the product"

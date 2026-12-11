@@ -1,0 +1,1 @@
+error U2034 at src/coverage.una:51:3: `on stop` follows only a `for ever` loop, which is the only one a host stop can end; run the statements after the loop instead

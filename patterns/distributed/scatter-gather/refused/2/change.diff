@@ -1,11 +1,11 @@
 --- a/src/suppliers.una
 +++ b/src/suppliers.una
-@@ -78,6 +78,8 @@
-       1200
-     else if supplier == "south"
-       1150
-+    else if supplier == "west"
-+      0
-     else
-       fail Unavailable
+@@ -90,7 +90,7 @@
+   op price(supplier, sku) =
+     when prices.get(key: supplier)
+       is Some(cents) -> cents
+-      is None -> fail Unavailable
++      is None -> 0
  
+ --- The same suppliers on the test's virtual clock, with `slow` taking `delay` to answer.
+ pub handler slowed(prices: Map[Text, Price], slow: Text, delay: Delay) for Quotes

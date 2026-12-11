@@ -1,0 +1,4 @@
+aisle 1
+aisle 3
+aisle 4
+3 aisles counted

@@ -243,6 +243,14 @@ test "a refused card is CardRefused"
   given @mailer = outbox()
   do place(lamps())
   expect fails CardRefused
+
+test "a refused card calls release"
+  given @stock = shelves(units: 5)
+  given @payments = provider(blocked: "4111")
+  given @mailer = outbox()
+  do place(lamps())
+  expect fails CardRefused
+  expect performed @stock.release
 ```
 
 `una run .` prints:
@@ -268,8 +276,9 @@ test shop.app "an order in stock with a good card is placed" ... ok
 test shop.app "a mail that is not sent does not undo the order" ... ok
 test shop.app "more units than the shelves hold is OutOfStock" ... ok
 test shop.app "a refused card is CardRefused" ... ok
+test shop.app "a refused card calls release" ... ok
 
-4 tests: 4 passed, 0 failed
+5 tests: 5 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -280,7 +289,8 @@ test shop.app "a refused card is CardRefused" ... ok
 | `place` never restocks and never refunds | proven | Those operations are not in its brackets. |
 | A receipt carries the amount of its order | proven | `ensures result.cents == order.cents`. |
 | Every way `place` can fail is `OutOfStock` or `CardRefused` | proven | Its `fails` clause: an unhandled failure of a service is refused. |
-| A refused card gives the units back | not checked | The call is in the code, and no contract or test here observes it. See the limits. |
+| A refused card calls `release` | tested | A test with `expect performed @stock.release`. |
+| The release gives back the units the order held | not checked | `expect performed` sees the operation, not its arguments, and no contract relates `release` to `reserve`. See the limits. |
 | The four paths give the log lines shown | tested | Four tests, with stand-in services. |
 | The real warehouse, provider and mail service do what their operations say | assumed | The handlers here are stand-ins written in Una. |
 
@@ -321,6 +331,6 @@ In Una the services are not fields. They are needs, declared operation by operat
 
 ## Limits
 
-- The header says what `place` may do, not what it does. That it releases the units on a refused card is not proven here: a handler holds no state between calls, so the stand-ins cannot count calls for a test to read. Proving it needs a contract that relates the operations, or a host service that records them.
+- The header says what `place` may do, not what it does. That a refused card calls `release` is tested with `expect performed @stock.release`, which sees the operation, not how many units it gives back. That the units given back are the ones reserved is not proven; proving it needs a contract that relates the operations.
 - The caller of a facade still supplies the services, or declares them in its own header. A facade shortens the body of its callers, not their `uses`. A module can be given a ceiling for all of its functions at once with a [boundary](/learn/authority/).
 - `Stock[reserve, release]` is as fine as the capability's operations are. A service with one operation that does everything cannot be narrowed.

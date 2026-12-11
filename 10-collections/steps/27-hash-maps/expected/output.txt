@@ -1,0 +1,5 @@
+{"LAMP-01": 1, "RUG-07": 2}
+{"RUG-07": 3, "LAMP-01": 1, "DESK-02": 4} 3 Some(3) None
+["RUG-07", "LAMP-01", "VASE-03"] [3, 6, 1]
+{"VASE-03": 1, "LAMP-01": 6, "RUG-07": 3} true
+{"sale", "new", "gift"} true

@@ -1,0 +1,11 @@
+--- a/src/crawler.una
++++ b/src/crawler.una
+@@ -33,7 +33,7 @@
+   requires h1 >= 0 and step >= 1 and i >= 0
+   ensures 0 <= result and result < filter_bits
+ =
+-  (h1 + i * step) mod filter_bits
++  h1 + i * step
+ 
+ --- Sets the k bits of `address` in `seen`.
+ pub remember(edit seen: Filter, address: Text) -> Unit

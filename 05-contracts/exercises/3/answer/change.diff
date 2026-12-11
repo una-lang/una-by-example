@@ -1,8 +1,8 @@
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -81,6 +81,15 @@
- =
-   asked
+@@ -86,6 +86,15 @@
+   else
+     Payment(credit: asked - payment.card, card: payment.card)
  
 +--- A further refund, after `already` was paid back: the refunds together never pay back more
 +--- than the customer paid, and a refund that would go above `paid` pays back nothing.
@@ -16,7 +16,7 @@
  --- An amount for a person to read, such as 19.90.
  pub money(cents: Cents) -> Text
  =
-@@ -150,3 +159,11 @@
+@@ -160,3 +169,11 @@
  test "an amount below 10 cents keeps its zero"
    do money(1905)
    expect result == "19.05"

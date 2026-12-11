@@ -1,0 +1,6 @@
+days 1 to 7: 423085 cents
+days 8 to 14: 432785 cents
+days 1 to 14: 855870 cents
+after a refund of 12500 cents on day 3:
+days 1 to 7: 410585 cents
+days 3 to 3: 39575 cents

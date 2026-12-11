@@ -1,0 +1,3 @@
+bits set: 4954 of 9587
+false negatives: 0 of 1000
+false positives: 110 of 10000

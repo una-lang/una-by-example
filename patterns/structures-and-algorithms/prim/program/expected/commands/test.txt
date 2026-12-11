@@ -1,0 +1,10 @@
+$ una test .
+test network "the total is Kruskal's on the network of its entry" ... ok
+test network "grown from the mill, the tree costs the same" ... ok
+test network "the cables are laid in the order the tree reaches the sites" ... ok
+test network "the dearest cable of a triangle is left out" ... ok
+test network "a cable from a site to itself is never laid" ... ok
+test network "a site no cable reaches is reported" ... ok
+test network "a cable to a site that does not exist is reported" ... ok
+
+7 tests: 7 passed, 0 failed

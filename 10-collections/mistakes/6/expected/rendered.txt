@@ -1,7 +1,7 @@
 [U3007] Error: `parse_json` can fail with `JsonError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
-    ╭─[ src/report.una:36:16 ]
+    ╭─[ src/report.una:42:16 ]
     │
- 36 │   const json = text.parse_json()
+ 42 │   const json = text.parse_json()
     │                ────────┬────────
     │                        ╰────────── `parse_json` can fail with `JsonError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
     │

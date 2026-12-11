@@ -1,0 +1,2 @@
+error U5001 at src/orders.una:54:3: postcondition of `add_item` is refuted
+  counterexample: order = "Order#0", order.id = 1, order.state = "S#0", order.state.total = 0, price = 0, result = "Order#1", result.state = "S#1", result.state.total = 1

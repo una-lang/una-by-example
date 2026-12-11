@@ -2,5 +2,8 @@ $ una test .
 test network "the dearest cable of a triangle is left out" ... ok
 test network "a site no cable reaches is left alone" ... ok
 test network "a cable to a site that does not exist is ignored" ... ok
+test network "a line of eight sites stays one step deep" ... ok
+test network "a search points every site on its way at the root" ... ok
+test network "the same line, each cable named from its new site, stays one step deep" ... ok
 
-3 tests: 3 passed, 0 failed
+6 tests: 6 passed, 0 failed

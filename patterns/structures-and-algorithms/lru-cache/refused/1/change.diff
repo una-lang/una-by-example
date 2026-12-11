@@ -1,0 +1,11 @@
+--- a/src/resolver.una
++++ b/src/resolver.una
+@@ -139,7 +139,7 @@
+       else
+         fail StraySlot(name)
+     is None ->
+-      if slot_of.len < capacity
++      if slot_of.len <= capacity
+         const slot = names.len
+         const first = link(next, slot: 0)
+           if error pass

@@ -1,0 +1,11 @@
+--- a/src/slips.una
++++ b/src/slips.una
+@@ -33,7 +33,7 @@
+ write_slips(orders: List[Order]) -> Unit
+   uses @files: Files[write]
+ =
+-  tasks at most 2 at once
++  tasks at most 0 at once
+     for order in orders
+       start write_slip(order)
+         if error use unit

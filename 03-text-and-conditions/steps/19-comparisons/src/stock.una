@@ -8,10 +8,12 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const units = 3
+  const domestic = true
+  const gift = false
   @console.print("{units == 3} {units != 3} {units < 3} {units <= 3} {units > 3} {units >= 3}")
-  @console.print("{true and true} {true and false} {false and false}")
-  @console.print("{true or false} {false or false}")
-  @console.print("{not true} {not false}")
+  @console.print("{domestic and units > 0} {domestic and gift} {gift and units > 5}")
+  @console.print("{domestic or gift} {gift or units > 5}")
+  @console.print("{not domestic} {not gift}")
   @console.print("{in_stock(units)} {in_stock(0)} {not in_stock(0)}")
   const few = units < 5
   @console.print("few left: {few}")

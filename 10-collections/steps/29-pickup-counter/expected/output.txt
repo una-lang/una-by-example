@@ -1,0 +1,3 @@
+handed over: {"LAMP-01": 2}
+call back first: [1044, 1042]
+still in line: 0

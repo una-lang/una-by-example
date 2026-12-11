@@ -1,0 +1,2 @@
+error U5001 at src/takings.una:42:3: precondition `0 <= place and place < sums.len` of this call is refuted
+  counterexample: amount = 0, before = 0, place = 1, sums = "List#0", sums.len = 1

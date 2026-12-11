@@ -1,0 +1,1 @@
+error U2020 at src/counter.una:10:3: `push` updates the stack, so the call is written `edit trays.push(...)`

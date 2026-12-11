@@ -1,0 +1,21 @@
+--- a/ita.una
++++ b/ita.una
+@@ -3,7 +3,7 @@
+   edition 0.5
+ 
+ needs
+-  parcels from path "deps/parcels"
++  parcels as post from path "deps/parcels"
+     accept name
+ 
+ run
+--- a/src/store/app.una
++++ b/src/store/app.una
+@@ -1,6 +1,6 @@
+ module store.app
+ 
+-import parcels.rates (Grams, postage)
++import post.rates (Grams, postage)
+ import store.money (format)
+ 
+ --- A parcel ready to ship: the order it belongs to, and its weight.

@@ -1,7 +1,7 @@
 [U5002] Error: postcondition of `order_of` could not be proven (the loop forgets every fact about the list `done` and the list `waits` but the refinements of their types, and the length of `done` and `waits` when the loop only `set`s its elements, so the counterexample sets `done` and `waits` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
-    ╭─[ src/build.una:12:11 ]
+    ╭─[ src/build.una:13:11 ]
     │
- 12 │   ensures result.len == unlocks.len
+ 13 │   ensures result.len == unlocks.len
     │           ────────────┬────────────
     │                       ╰────────────── postcondition of `order_of` could not be proven (the loop forgets every fact about the list `done` and the list `waits` but the refinements of their types, and the length of `done` and `waits` when the loop only `set`s its elements, so the counterexample sets `done` and `waits` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
     │                       │

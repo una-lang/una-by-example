@@ -1,2 +1,2 @@
-error U5001 at src/orders.una:21:51: postcondition of `step` is refuted
+error U5001 at src/orders.una:33:51: postcondition of `step` is refuted
   counterexample: action = "Cancel", order = "Shipped", order.cents = 0, result = "Cancelled"

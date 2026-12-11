@@ -1,0 +1,9 @@
+[U2014] Error: the record, variant or list constant `first_line` is outside the refinement language
+    ╭─[ src/shelf.una:45:29 ]
+    │
+ 45 │   requires line.quantity >= first_line.quantity
+    │                             ─────┬────
+    │                                  ╰────── the record, variant or list constant `first_line` is outside the refinement language
+    │
+    │ Note: run `una explain U2014` for an explanation
+────╯

@@ -1,0 +1,17 @@
+[U3020] Error: `print_label` is in the boundary `parcels` and needs `@clock: Clock[now]`, which a call into it grants only with `with`
+    ╭─[ deps/parcels/src/label.una:8:3 ]
+    │
+  8 │   uses @clock: Clock[now]
+    │   ───────────┬───────────
+    │              ╰───────────── the boundary's requirement
+    │
+    ├─[ src/store/app.una:19:5 ]
+    │
+ 19 │     print_label(shipment.order, grams: shipment.grams) with @console = @console[print]
+    │     ─────────────────────────┬────────────────────────
+    │                              ╰────────────────────────── `print_label` is in the boundary `parcels` and needs `@clock: Clock[now]`, which a call into it grants only with `with`
+    │
+    │ Help: repair 1: install a handler for `Clock` whose own `uses` lie within the ceiling of `parcels`, which allows no operation of `Clock`: `with @clock = <handler>(...)`, where `handler <handler>(...) for Clock` is written outside the boundary; the ceiling in `ita.una` withholds `now`, so no binding that permits it can be granted
+    │
+    │ Note: run `una explain U3020` for an explanation
+────╯

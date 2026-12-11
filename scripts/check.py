@@ -40,7 +40,13 @@ fails. For each page directory `NN-chapter/MM-page/` of a template 1 chapter:
 5. Each entry `patterns/<group>/<slug>/` (scripts/patterns.py, PATTERNS.md) has a page with
    `pattern: 1` and its seven parts, a `program/` package that checks clean, runs and passes its
    examples, and `refused/N` overlays that `una check` refuses as their expected/ says, all
-   checked as in step 2; every fenced block of the page is an include.
+   checked as in step 2; every fenced block of the page is an include. The one exception is a
+   served entry (scripts/served.py): its program has one `serve` section and one serve grant on
+   127.0.0.1, and instead of `una run .` it is built with `una build .`, started by the check with
+   no argument, and called by its `client.py`, which gets only the URL, under a hard time limit
+   that kills both process groups. A driven entry (a `drive` section, no `run entry`) runs as
+   `una run . --virtual-time --stop-after-iterations 5` under a hard time limit that kills its
+   process group; a program that grants `http` is never run, and shows `una check` and `una test .`.
 
 With UNA_NEUTRALITY_PATTERN set in the environment, an extended regular expression (grep -E),
 no tracked text file, English or translated, may match it; the pattern is never stored or
@@ -81,6 +87,7 @@ import json  # noqa: E402
 import os  # noqa: E402
 import re  # noqa: E402
 import shutil  # noqa: E402
+import signal  # noqa: E402
 import subprocess  # noqa: E402
 import tarfile  # noqa: E402
 import tempfile  # noqa: E402
@@ -266,10 +273,29 @@ def run(una, args, cwd):
     )
 
 
+def run_bounded(una, args, cwd, seconds):
+    """As `run`, in a process group of its own, under a hard limit of `seconds`: past it the whole
+    group (`una` and the solver children it started) is killed, and the result is None."""
+    process = subprocess.Popen([una, *args], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               stdin=subprocess.DEVNULL, env=una_env(), start_new_session=True)
+    try:
+        stdout, stderr = process.communicate(timeout=seconds)
+    except subprocess.TimeoutExpired:
+        # The leader is not reaped yet, so its group id is still this run's.
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+        process.communicate()
+        return None
+    return subprocess.CompletedProcess(process.args, process.returncode, stdout, stderr)
+
+
 # What a package's una.toml may hold: these tables, and in [run] only `entry` and `grants`,
 # with these grants. No env, no network, no files outside the package's src/.
 MANIFEST_TABLES = {"package", "run", "escape_budget", "labels", "trusted", "boundaries", "contracts"}
-PACKAGE_KEYS = {"name", "version", "edition"}
+PACKAGE_KEYS = {"name", "version", "edition", "profile"}
+RUN_KEYS = {"entry", "grants", "max_memory"}
 GRANT = re.compile(r"^(console|clock|files:src(/[A-Za-z0-9_-]+)*:(read|write|read,write))$")
 # The commands an `expected/commands/*.txt` may run, all in the package and nowhere else. `ita
 # lock`, with or without `--check`, writes or checks the ita.lock of an edition 0.4 package
@@ -284,21 +310,72 @@ COMMAND = re.compile(
 )
 
 # What a package's ita.una may hold (spec/30 §2), as its una.toml may hold MANIFEST_TABLES: a
-# head with `version` and `edition` only (a `version` may also be a bare number, which una refuses
-# with U7008, so a page can show that mistake), then these sections. `needs` holds path dependencies
-# under deps/ only, each with `as`, `may` and `accept name`; `run` holds `entry` and `grants`,
-# with the grants of ITA_GRANT and no limit lines. The other sections are una's to check. The
-# ita.una of a dependency under deps/ holds its head only.
+# head with `version`, `edition` and `profile app|systems` only (a `version` may also be a bare
+# number, which una refuses with U7008, so a page can show that mistake), then these sections.
+# `needs` holds path dependencies under deps/ only, each with `as`, `may` and `accept name`; `run`
+# holds `entry`, `max_memory` (ITA_MEMORY) and `grants`, with the grants of ITA_GRANT and no limit
+# lines, or an `http` grant of ITA_HTTP_GRANT with the limit lines of ITA_LIMIT (`ita_manifest`). A
+# package with an `http` grant is never run (`http_granted`). The other sections are una's to
+# check. The ita.una of a dependency under deps/ holds its head only.
 ITA_SECTIONS = ("needs", "labels", "trusted", "escapes", "boundaries", "contracts", "run")
 ITA_NAME = r"[a-z][a-z0-9_]*"
 ITA_VERSION = r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?"
 ITA_HEAD = re.compile(rf"^ita {ITA_NAME}(/{ITA_NAME})?$")
-ITA_HEAD_LINE = re.compile(rf"^(version ({ITA_VERSION}|[0-9]+)|edition {ITA_VERSION})$")
+ITA_HEAD_LINE = re.compile(rf"^(version ({ITA_VERSION}|[0-9]+)|edition {ITA_VERSION}|profile (app|systems))$")
+# The memory budget of `run max_memory` and `[run] max_memory`, in MiB (spec/30 §2 rule 5,
+# spec/13 §7, ADR 0109 rule 4).
+MEMORY_MIB = (1, 4096)
+ITA_MEMORY = re.compile(r"^max_memory (?P<mib>[1-9][0-9]{0,3})$")
+PROFILES = ("app", "systems")
+# An `http` grant (spec/24 §2, spec/30 §2): an origin on a host under a top-level domain reserved
+# for examples by RFC 2606 (`.example`, `.invalid`, `.test`), which never resolves, and at least
+# one method, none twice. Under it, only the limit lines of spec/27 §9 rule 1: a rate, `at once`
+# and `waiting`, each kind at most once, each count from 1 to 2^31 - 1. The check never runs a
+# package with such a grant: it is shown with `una check` and `una test` only, where the test
+# installs a handler of `Http` (spec/08 §2 rule 1: a test never uses a host capability).
+ITA_HTTP_GRANT = re.compile(
+    r'^http "https?://([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+(example|invalid|test)(:[1-9][0-9]{0,4})?"'
+    r" (?P<methods>(get|post|put|delete)(, (get|post|put|delete))*)$"
+)
+ITA_LIMIT = re.compile(
+    r"^(at most (?P<rate>[1-9][0-9]{0,9}) per (second|minute|hour)"
+    r"|at most (?P<once>[1-9][0-9]{0,9}) at once"
+    r"|waiting at most (?P<waiting>[1-9][0-9]{0,9}))$"
+)
+LIMIT_COUNT = (1, 2 ** 31 - 1)
+# A driven program (spec/26 §2, spec/30 §2 rule 5), for the program of an entry of patterns/ and
+# the overlays over it, and nowhere else: one `drive` section with `module <name>`, `ticks` and an
+# optional `budget`, each in milliseconds from 1 to 86,400,000, beside no `run entry`. It runs as
+# `una run . --virtual-time --stop-after-iterations DRIVE_ITERATIONS`, which ends and prints the
+# same on every run, under the hard limit DRIVE_SECONDS that kills its process group.
+ITA_DRIVE_LINE = re.compile(rf"^(?P<key>module|ticks|budget) (?P<value>{ITA_NAME}(\.{ITA_NAME})*|0|[1-9][0-9]{{0,8}})$")
+DRIVE_MS = (1, 86_400_000)
+DRIVE_ITERATIONS = 5
+DRIVE_SECONDS = 60
+DRIVE_RUN = ["run", ".", "--virtual-time", "--stop-after-iterations", str(DRIVE_ITERATIONS)]
 ITA_NEED = re.compile(rf'^{ITA_NAME}( as {ITA_NAME})? from path "deps/(?P<dir>{ITA_NAME})"$')
 ITA_CAP = rf"({ITA_NAME}\.)*[A-Z][A-Za-z0-9]*\[{ITA_NAME}(, {ITA_NAME})*\]"
 ITA_NEED_LINE = re.compile(rf"^(may {ITA_CAP}(, {ITA_CAP})*|accept name)$")
 ITA_RUN_LINE = re.compile(rf"^(entry {ITA_NAME}(\.{ITA_NAME})*|grants)$")
 ITA_GRANT = re.compile(r'^(console|clock|files "src(/[A-Za-z0-9_-]+)*/?" (read|write|read, write))$')
+# The one exception, for the program of an entry of patterns/ that serves (una-by-example#155,
+# scripts/served.py) and the overlays over it, and nowhere else: one `serve` section, `module
+# <name>` only, beside no `entry`, and exactly one serve grant, plain HTTP on the loopback address
+# 127.0.0.1 and a port from 1024 to 65535, with only the limit lines of ITA_SERVE_LIMIT (spec/31
+# §2 rule 3; no `hosts`, `certificate`, `key` or `tls12`). Every other address, `0.0.0.0`, `[::]`,
+# `[::1]` and a host name included, and every other network grant, is refused as before.
+ITA_SERVE_GRANT = re.compile(r'^serve "http://127\.0\.0\.1:(?P<port>[1-9][0-9]{3,4})"$')
+SERVE_PORTS = (1024, 65535)
+ITA_SERVE_LIMIT = re.compile(
+    r"^(at most [1-9][0-9]* (at once|per (second|minute|hour))"
+    r"|(waiting|connections|requests|headers) at most (0|[1-9][0-9]*)"
+    r"|peer (at most [1-9][0-9]*|none)"
+    r"|(line|header|body) at most (0|[1-9][0-9]*) KiB"
+    r"|(buffers|replies|delivered) at most [1-9][0-9]* MiB"
+    r"|(peer_buffers|peer_replies) (at most [1-9][0-9]* MiB|none)"
+    r"|(idle|read|write|answer) within [1-9][0-9]* (second|seconds))$"
+)
+ITA_SERVE_LINE = re.compile(rf"^module {ITA_NAME}$")
 
 
 TOML_KEY = re.compile(r'[A-Za-z0-9_-]+|"[^"\\\n]*"')
@@ -394,10 +471,55 @@ def ita_lines(text):
     return out
 
 
-def ita_manifest(package, where, failures, dependency=False):
+def serve_port(words):
+    """The port of a served entry's grant, as `ita_lines` gives its line, or None when the line is
+    not one (ITA_SERVE_GRANT, SERVE_PORTS)."""
+    found = ITA_SERVE_GRANT.match(words)
+    if not found or not SERVE_PORTS[0] <= int(found.group("port")) <= SERVE_PORTS[1]:
+        return None
+    return int(found.group("port"))
+
+
+def http_grant(words):
+    """Whether a line of `run grants`, as `ita_lines` gives it, is an `http` grant of
+    ITA_HTTP_GRANT, with a port, if any, up to 65535 and no method twice."""
+    found = ITA_HTTP_GRANT.match(words)
+    if not found:
+        return False
+    port = re.search(r":([0-9]+)\"", words)
+    methods = found.group("methods").split(", ")
+    return (port is None or int(port.group(1)) <= 65535) and len(set(methods)) == len(methods)
+
+
+def http_granted(package):
+    """Whether the ita.una of the package at `package` grants `http` in `run grants`: such a
+    package is never run (`outcome`, `commands`). A manifest that cannot be read counts as one."""
+    path = os.path.join(package, "ita.una")
+    if not os.path.lexists(path):
+        return False
+    try:
+        lines = ita_lines(read(path))
+    except (OSError, ValueError, UnicodeDecodeError):
+        return True
+    section, grants = None, False
+    for _, depth, words in lines:
+        if depth == 0:
+            section, grants = words, False
+        elif section == "run" and depth == 1:
+            grants = words == "grants"
+        elif section == "run" and depth == 2 and grants and re.match(r"^http\b", words):
+            return True
+    return False
+
+
+def ita_manifest(package, where, failures, dependency=False, served=False, driven=False):
     """Whether the ita.una of the copy at `package` is within ITA_SECTIONS and ITA_GRANT, and
     each path dependency it needs is a package `deps/<name>/` whose ita.una holds its head only.
-    Every directory under deps/ is such a package, with ita.una and src/."""
+    Every directory under deps/ is such a package, with ita.una and src/. With `served`, a served
+    entry of patterns/ (scripts/served.py), it must also hold exactly one `serve` section and one
+    loopback serve grant with its limit lines, and no `entry` (ITA_SERVE_GRANT), and no `http`
+    grant. With `driven`, a driven entry of patterns/, it must also hold exactly one `drive`
+    section with `module` and `ticks`, and no `entry` (ITA_DRIVE_LINE)."""
     name = "ita.una" if not dependency else f"{dependency}/ita.una"
     try:
         lines = ita_lines(read(os.path.join(package, "ita.una")))
@@ -405,6 +527,12 @@ def ita_manifest(package, where, failures, dependency=False):
         failures.add(where, f"{name} cannot be read: {error}")
         return False
     good, seen, needed, grants = True, set(), [], False
+    served = served and not dependency
+    driven = driven and not dependency and not served
+    serving, serve_grants, modules = False, 0, 0
+    # The limit kinds given under the current `http` grant, or None under any other line.
+    limits = None
+    drive_keys, head_keys, entry_line = set(), set(), None
 
     def refuse(number, why):
         nonlocal good
@@ -414,7 +542,7 @@ def ita_manifest(package, where, failures, dependency=False):
     if not lines or lines[0][1] != 0 or not ITA_HEAD.match(lines[0][2]):
         refuse(lines[0][0] if lines else 1, "an ita.una starts with its head, `ita <name>`")
         return False
-    allowed = () if dependency else ITA_SECTIONS
+    allowed = () if dependency else ITA_SECTIONS + (("serve",) if served else ()) + (("drive",) if driven else ())
     section = "ita"
     for number, depth, words in lines[1:]:
         if depth == 0:
@@ -423,14 +551,19 @@ def ita_manifest(package, where, failures, dependency=False):
                        + (" (a dependency's ita.una holds its head only)" if dependency else ""))
                 section = None
                 continue
-            section, grants = words, False
+            section, grants, limits = words, False, None
             seen.add(words)
             continue
         if section is None:
             continue
         if section == "ita":
+            key = words.split(" ", 1)[0]
             if depth != 1 or not ITA_HEAD_LINE.match(words):
-                refuse(number, "the head holds only `version` and `edition`")
+                refuse(number, "the head holds only `version`, `edition` and `profile app|systems`")
+            elif key in head_keys:
+                refuse(number, f"the head holds `{key}` once")
+            else:
+                head_keys.add(key)
         elif section == "needs":
             if depth == 1:
                 need = ITA_NEED.match(words)
@@ -440,15 +573,72 @@ def ita_manifest(package, where, failures, dependency=False):
                     needed.append((number, need.group("dir")))
             elif depth != 2 or not ITA_NEED_LINE.match(words):
                 refuse(number, "under a need, only `may <Capability>[<ops>]` and `accept name`")
+        elif section == "serve":
+            if depth != 1 or not ITA_SERVE_LINE.match(words):
+                refuse(number, "the serve section holds only `module <name>`")
+            else:
+                modules += 1
+        elif section == "drive":
+            line = ITA_DRIVE_LINE.match(words)
+            key = line.group("key") if line else None
+            if depth != 1 or not line or (key == "module") != (not line.group("value").isdigit()) \
+                    or key in drive_keys:
+                refuse(number, "the drive section holds `module <name>`, `ticks <ms>` and an optional `budget <ms>`, each once")
+            elif key != "module" and not DRIVE_MS[0] <= int(line.group("value")) <= DRIVE_MS[1]:
+                refuse(number, f"`{key}` is a number of milliseconds from {DRIVE_MS[0]} to {DRIVE_MS[1]:,}")
+            else:
+                drive_keys.add(key)
         elif section == "run":
             if depth == 1:
                 grants = words == "grants"
-                if not ITA_RUN_LINE.match(words):
-                    refuse(number, "run holds only `entry` and `grants`")
-            elif depth != 2 or not grants or not ITA_GRANT.match(words):
-                refuse(number, f"the grant {words!r} is not allowed; grants are console, clock and files \"src[/dir]\" read|write|read, write, with no limit lines")
+                serving, limits = False, None
+                memory = ITA_MEMORY.match(words)
+                if memory:
+                    if not MEMORY_MIB[0] <= int(memory.group("mib")) <= MEMORY_MIB[1]:
+                        refuse(number, f"`max_memory` is a number of MiB from {MEMORY_MIB[0]} to {MEMORY_MIB[1]}")
+                elif not ITA_RUN_LINE.match(words):
+                    refuse(number, "run holds only `entry`, `max_memory <MiB>` and `grants`")
+                elif served and words.startswith("entry"):
+                    refuse(number, "a served program has no `entry`: its serve section names the module that answers")
+                elif words.startswith("entry"):
+                    entry_line = number
+            elif depth == 2 and grants and ITA_GRANT.match(words):
+                serving, limits = False, None
+            elif depth == 2 and grants and not served and http_grant(words):
+                serving, limits = False, set()
+            elif depth == 2 and grants and served and serve_port(words) is not None:
+                serving, limits = True, None
+                serve_grants += 1
+                if serve_grants > 1:
+                    refuse(number, "a served program has exactly one serve grant")
+            elif depth == 3 and serving and ITA_SERVE_LIMIT.match(words):
+                pass
+            elif depth == 3 and limits is not None and ITA_LIMIT.match(words):
+                found = ITA_LIMIT.match(words)
+                kind = next(k for k in ("rate", "once", "waiting") if found.group(k))
+                if kind in limits:
+                    refuse(number, "a kind of limit is given at most once under a grant; two rates count as one kind")
+                elif not LIMIT_COUNT[0] <= int(found.group(kind)) <= LIMIT_COUNT[1]:
+                    refuse(number, f"the count of a limit is from {LIMIT_COUNT[0]} to {LIMIT_COUNT[1]}")
+                limits.add(kind)
+            elif served:
+                refuse(number, f"the grant {words!r} is not allowed; a served program has console, clock and files \"src[/dir]\" "
+                       "read|write|read, write, and one `serve \"http://127.0.0.1:<port>\"`, a port from 1024 to 65535, "
+                       "with its limit lines; no other address and no other network grant")
+            else:
+                refuse(number, f"the grant {words!r} is not allowed; grants are console, clock, files \"src[/dir]\" read|write|read, write, "
+                       "with no limit lines, and http \"<scheme>://<host>.example|.invalid|.test[:<port>]\" <methods>, with only "
+                       "the limit lines `at most <n> per second|minute|hour`, `at most <n> at once` and `waiting at most <n>`")
+    if driven:
+        if drive_keys & {"module", "ticks"} != {"module", "ticks"}:
+            refuse(lines[-1][0], "a driven program has one drive section with `module` and `ticks`")
+        if entry_line is not None:
+            refuse(entry_line, "a driven program has no `run entry`: its drive section names the module the host drives")
     if dependency:
         return good
+    if served and (modules != 1 or serve_grants != 1):
+        refuse(lines[-1][0], f"a served program has one serve section with one `module` and one serve grant; "
+               f"it has {modules} module line(s) and {serve_grants} serve grant(s)")
     for number, directory in needed:
         if not os.path.isfile(os.path.join(package, "deps", directory, "ita.una")):
             refuse(number, f"deps/{directory} is not a package of the page: it has no ita.una")
@@ -464,11 +654,14 @@ def ita_manifest(package, where, failures, dependency=False):
     return good
 
 
-def manifest(package, where, failures):
+def manifest(package, where, failures, served=False, driven=False):
     """Whether the copy at `package` has exactly one manifest, and it is allowed: a una.toml
     within MANIFEST_TABLES and GRANT, read with tomllib, or where Python has none, with the
     stricter `plain_toml`; or an ita.una within ITA_SECTIONS and ITA_GRANT (`ita_manifest`). The
-    lock and the files of the other edition's layout are refused beside it."""
+    lock and the files of the other edition's layout are refused beside it. With `served`, the
+    package belongs to a served entry of patterns/: its manifest is an ita.una that serves. With
+    `driven`, the package belongs to a driven entry of patterns/: its manifest is an ita.una with
+    a `drive` section."""
     found, why = manifest_name(package)
     if found is None:
         failures.add(where, why)
@@ -480,7 +673,10 @@ def manifest(package, where, failures):
         failures.add(where, f"{found} is the manifest, so the package holds no {' or '.join(others)}")
         return False
     if found == "ita.una":
-        return ita_manifest(package, where, failures)
+        return ita_manifest(package, where, failures, served=served, driven=driven)
+    if served or driven:
+        failures.add(where, f"a {'served' if served else 'driven'} program's manifest is ita.una")
+        return False
     path = os.path.join(package, "una.toml")
     try:
         with open(path, "rb") as handle:
@@ -508,11 +704,18 @@ def manifest(package, where, failures):
         if key not in PACKAGE_KEYS:
             failures.add(where, f"una.toml: [package] holds only {sorted(PACKAGE_KEYS)}, not `{key}`")
             good = False
+    if "profile" in document.get("package", {}) and document["package"]["profile"] not in PROFILES:
+        failures.add(where, f"una.toml: [package] profile is one of {list(PROFILES)}")
+        good = False
     section = document.get("run", {})
     for key in section:
-        if key not in ("entry", "grants"):
-            failures.add(where, f"una.toml: [run] holds only `entry` and `grants`, not `{key}`")
+        if key not in RUN_KEYS:
+            failures.add(where, f"una.toml: [run] holds only `entry`, `grants` and `max_memory`, not `{key}`")
             good = False
+    budget = section.get("max_memory", MEMORY_MIB[0])
+    if type(budget) is not int or not MEMORY_MIB[0] <= budget <= MEMORY_MIB[1]:
+        failures.add(where, f"una.toml: [run] max_memory is a whole number of MiB from {MEMORY_MIB[0]} to {MEMORY_MIB[1]}")
+        good = False
     grants = section.get("grants", [])
     if not isinstance(grants, list):
         failures.add(where, "una.toml: [run] grants is a list of strings")
@@ -561,16 +764,22 @@ def has_commands(expected):
     return os.path.isdir(directory) and any(name.endswith(".txt") for name in os.listdir(directory))
 
 
-def outcome(una, package, expected, where, failures):
+def outcome(una, package, expected, where, failures, served=False, driven=False):
     """Checks the package at `package` against the outcome in `expected`; returns its codes. An
     empty diagnostics.txt states that the package checks clean and is not run, which only a
-    command file that shows what running it does may stand in for."""
+    command file that shows what running it does may stand in for. `served`, `driven`: as
+    `manifest`; a driven program runs as DRIVE_RUN, under DRIVE_SECONDS. A package with an `http`
+    grant (`http_granted`) is never run: its expected/ holds no output.txt."""
     output = os.path.join(expected, "output.txt")
     listed = os.path.join(expected, "diagnostics.txt")
     if os.path.isfile(output) == os.path.isfile(listed):
         failures.add(where, "expected/ must hold exactly one of output.txt and diagnostics.txt")
         return set()
-    if not manifest(package, where, failures):
+    if not manifest(package, where, failures, served=served, driven=driven):
+        return set()
+    if os.path.isfile(output) and http_granted(package):
+        failures.add(where, "a package with an `http` grant is never run, so its expected/ holds no output.txt: "
+                     "it is shown with `una check` and `una test`, whose tests install a handler of `Http`")
         return set()
     lines, result = diagnostics_of(una, package)
     if lines is None:
@@ -592,7 +801,13 @@ def outcome(una, package, expected, where, failures):
     canonical = run(una, ["fmt", "--check", "."], package)
     if canonical.returncode != 0:
         failures.add(where, "not in canonical form (`una fmt --check`)")
-    ran = run(una, ["run", "."], package)
+    if driven:
+        ran = run_bounded(una, DRIVE_RUN, package, DRIVE_SECONDS)
+        if ran is None:
+            failures.add(where, f"`una {' '.join(DRIVE_RUN)}` did not end within {DRIVE_SECONDS} seconds and was killed")
+            return set()
+    else:
+        ran = run(una, ["run", "."], package)
     if ran.returncode != 0:
         failures.add(where, f"`una run` exited with {ran.returncode}: {ran.stderr.decode(errors='replace')[:200]}")
     with open(output, "rb") as handle:
@@ -602,15 +817,20 @@ def outcome(una, package, expected, where, failures):
     return set()
 
 
-def commands(una, package, expected, where, failures, fresh=None):
+def commands(una, package, expected, where, failures, fresh=None, served=False, skip=(), driven=False):
     """Each `expected/commands/*.txt`: its first line is `$ una <args>`, with args one of
     COMMAND, and the rest is what that command prints on stdout in the package, byte for byte.
-    With `fresh`, each command runs in the copy `fresh()` makes, not in `package`."""
+    With `fresh`, each command runs in the copy `fresh()` makes, not in `package`. With `served`
+    (`manifest`), `run .` is refused: a served program never exits; so it is with `driven`, whose
+    run `outcome` stops. `run .` is refused too in a package with an `http` grant, which is never
+    run. The names in `skip` are checked elsewhere (scripts/served.py)."""
     directory = os.path.join(expected, "commands")
     if not os.path.isdir(directory):
         return 0
     count = 0
     for name in sorted(os.listdir(directory)):
+        if name in skip:
+            continue
         text = read(os.path.join(directory, name))
         first, _, printed = text.partition("\n")
         if not first.startswith("$ una "):
@@ -619,9 +839,19 @@ def commands(una, package, expected, where, failures, fresh=None):
         if not COMMAND.fullmatch(first[len("$ una "):]):
             failures.add(f"{where}/commands/{name}", f"`{first[2:]}` is not one of the commands una-by-example runs")
             continue
+        runs = re.fullmatch(r"(--json )?run \.", first[len("$ una "):])
+        if served and runs:
+            failures.add(f"{where}/commands/{name}", "a served program is not run with `una run .`: it never exits; its client run stands for it")
+            continue
+        if driven and runs:
+            failures.add(f"{where}/commands/{name}", "a driven program is not run with `una run .`: it never exits; expected/output.txt shows its stopped run")
+            continue
         cwd = fresh() if fresh else package
-        if not manifest(cwd, where, Failures()):
+        if not manifest(cwd, where, Failures(), served=served, driven=driven):
             failures.add(f"{where}/commands/{name}", f"not run: the package's {manifest_name(cwd)[0] or 'manifest'} is not allowed")
+            continue
+        if runs and http_granted(cwd):
+            failures.add(f"{where}/commands/{name}", "a package with an `http` grant is never run: `una run .` would reach the network")
             continue
         args = first[len("$ una "):]
         ran = run(una, args.split(" "), cwd)
@@ -1463,10 +1693,10 @@ def self_test():
              lambda r, p: (edition_04(p), write(os.path.join(p, "ita.una"), ITA.replace("version 0.1.0", "version 2"))))
         case("a head line of other text", False,
              lambda r, p: (edition_04(p), write(os.path.join(p, "ita.una"), ITA.replace("version 0.1.0", "version two"))),
-             "the head holds only `version` and `edition`")
+             "the head holds only `version`, `edition` and `profile app|systems`")
         case("an edition that is a bare number", False,
              lambda r, p: (edition_04(p), write(os.path.join(p, "ita.una"), ITA.replace("edition 0.4", "edition 4"))),
-             "the head holds only `version` and `edition`")
+             "the head holds only `version`, `edition` and `profile app|systems`")
         case("an ita lock command", True,
              lambda r, p: (edition_04(p), write(os.path.join(p, "expected", "commands", "lock.txt"), "$ una ita lock --check .\n")))
         case("an ita lock command that widens", False,
@@ -1516,7 +1746,9 @@ def read_bytes(path):
 
 
 if __name__ == "__main__":
-    # One instance of this module: template2.py imports it as `check`, so run that one.
+    # One instance of this module: template2.py imports it as `check`, so run that one. The
+    # directory of the scripts goes on the import path first: `python3 -I` leaves it off.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import check
 
     sys.exit(check.main(sys.argv[1:]))

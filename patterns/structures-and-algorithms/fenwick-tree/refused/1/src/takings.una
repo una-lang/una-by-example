@@ -1,0 +1,165 @@
+module takings
+
+--- The smallest coin of the till: every amount here is a whole number of cents.
+measure Cent
+
+--- The step between two places of the tree. It is always a power of two; the type keeps only
+--- that it is at least 1, which is what proves that every loop moves on.
+pub kind Bit = Int where it >= 1
+
+--- The lowest bit of `place` that is 1: the largest power of two that divides it.
+low_bit(place: Int) -> Bit
+  requires place >= 1
+=
+  var bit: Bit = 1
+  for until bit * 2 > place decreases place - bit
+    if (place / bit) mod 2 == 1
+      stop
+    bit = bit * 2
+  bit
+
+--- What place `place` of the tree holds. Place `p` is kept at index `p - 1` of `sums`.
+part(sums: List[Int of Cent], place: Int) -> Int of Cent
+  requires 1 <= place and place <= sums.len
+=
+  when sums.at(index: place - 1)
+    is Some(amount) -> amount
+    is None -> outside(place)
+
+--- A read outside the tree. `requires false` makes every call an obligation that must be
+--- unreachable, so the verifier proves that no read of `part` lands outside the list.
+outside(place: Int) -> Int of Cent
+  requires false
+=
+  0
+
+--- Add `amount` to place `place` of the tree.
+add_at(edit sums: List[Int of Cent], place: Int, amount: Int of Cent) -> Unit
+  requires 1 <= place and place <= sums.len
+  ensures sums.len == old(sums).len
+=
+  const before = part(sums, place)
+  edit sums.set(index: place, item: before + amount)
+
+--- The tree of a period whose day `d` took `daily[d - 1]`, built in one pass: O(n).
+pub tree_of(daily: List[Int of Cent]) -> List[Int of Cent]
+  ensures result.len == daily.len
+=
+  var sums = daily
+  for place in 1..sums.len
+    const parent = place + low_bit(place)
+    if parent <= sums.len
+      const carried = part(sums, place)
+      add_at(edit sums, place: parent, amount: carried)
+  sums
+
+--- Record `amount` on day `day`: a sale, or a refund when it is negative. O(log n).
+pub record(edit sums: List[Int of Cent], day: Int, amount: Int of Cent) -> Unit
+  requires 1 <= day and day <= sums.len
+  ensures sums.len == old(sums).len
+=
+  var added: Nat = 0
+  var bit: Bit = 1
+  for until bit > sums.len decreases sums.len - bit
+    const place = day + added
+    if place > sums.len
+      stop
+    if (place / bit) mod 2 == 1
+      add_at(edit sums, place: place, amount: amount)
+      added = added + bit
+    bit = bit * 2
+
+--- The takings of days 1 to `day`, both included; 0 for day 0. O(log n).
+pub takings_to(sums: List[Int of Cent], day: Int) -> Int of Cent
+  requires 0 <= day and day <= sums.len
+=
+  var taken: Nat = 0
+  var bit: Bit = 1
+  var total: Int of Cent = 0
+  for until day - taken < bit decreases day - taken - bit
+    const place = day - taken
+    if (place / bit) mod 2 == 1
+      total = total + part(sums, place: place)
+      taken = taken + bit
+    bit = bit * 2
+  total
+
+--- The takings of days `first` to `last`, both included. O(log n).
+pub takings_between(sums: List[Int of Cent], first: Int, last: Int) -> Int of Cent
+  requires 1 <= first and first <= last and last <= sums.len
+=
+  takings_to(sums, day: last) - takings_to(sums, day: first - 1)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const december: List[Int of Cent] = [41250, 38900, 52075, 47310, 61980, 88420, 93150, 39870,
+    42515, 50260, 46895, 64330, 91275, 97640
+  ]
+  var sums = tree_of(december)
+  @console.print("days 1 to 7: {takings_to(sums, day: 7)} cents")
+  @console.print("days 8 to 14: {takings_between(sums, first: 8, last: 14)} cents")
+  @console.print("days 1 to 14: {takings_to(sums, day: 14)} cents")
+  record(edit sums, day: 3, amount: -12500)
+  @console.print("after a refund of 12500 cents on day 3:")
+  @console.print("days 1 to 7: {takings_to(sums, day: 7)} cents")
+  @console.print("days 3 to 3: {takings_between(sums, first: 3, last: 3)} cents")
+
+--- The takings of days 1 to `day`, added one day at a time: the slow sum the tree replaces.
+naive_to(daily: List[Int of Cent], day: Int) -> Int of Cent
+=
+  var total: Int of Cent = 0
+  for index in 0..<day
+    when daily.at(index: index)
+      is Some(amount) ->
+        total = total + amount
+      is None -> unit
+  total
+
+--- Whether the tree of `daily` gives the naive takings for every day, from 0 to the last.
+agrees_everywhere(daily: List[Int of Cent]) -> Bool
+=
+  const sums = tree_of(daily)
+  var agrees = true
+  for day in 0..daily.len
+    if takings_to(sums, day: day) != naive_to(daily, day: day)
+      agrees = false
+  agrees
+
+--- The tree of `daily` after `amount` is recorded on day `day`.
+after_record(daily: List[Int of Cent], day: Int, amount: Int of Cent) -> List[Int of Cent]
+  requires 1 <= day and day <= daily.len
+  ensures result.len == daily.len
+=
+  var sums = tree_of(daily)
+  record(edit sums, day: day, amount: amount)
+  sums
+
+test "every prefix of a fortnight matches the naive sum"
+  do agrees_everywhere([41250, 38900, 52075, 47310, 61980, 88420, 93150, 39870, 42515, 50260, 46895,
+      64330, 91275, 97640
+    ])
+  expect result
+
+test "every prefix of an odd-length period matches the naive sum"
+  do agrees_everywhere([500, -200, 0, 1250, 75, 3000, 410, 9, 660, 1200, 35])
+  expect result
+
+test "no day before day 1 took anything"
+  do takings_to(tree_of([41250, 38900]), day: 0)
+  expect result == 0
+
+test "a refund lowers every total that holds its day, and no other"
+  do after_record([1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000], day: 5, amount: -500)
+  expect takings_to(result, day: 4) == 10000
+  expect takings_to(result, day: 5) == 14500
+  expect takings_to(result, day: 8) == 35500
+
+test "a sale on the last day reaches only the last total"
+  do after_record([1000, 2000, 3000], day: 3, amount: 250)
+  expect takings_to(result, day: 2) == 3000
+  expect takings_to(result, day: 3) == 6250
+
+test "the takings of an empty period are 0"
+  do takings_to(tree_of([]), day: 0)
+  expect result == 0

@@ -1,0 +1,11 @@
+--- a/src/van.una
++++ b/src/van.una
+@@ -68,7 +68,7 @@
+       const took = when taken.at(index)
+         is Some(rooms) -> rooms.at(index: room.magnitude()) == Some(true)
+         is None -> false
+-      if took and parcel.weight <= room
++      if took
+         const rest = recover(parcels, taken, index: index - 1, room: room - parcel.weight,
+           edit chosen
+         )

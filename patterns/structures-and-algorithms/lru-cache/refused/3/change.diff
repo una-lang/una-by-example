@@ -1,0 +1,11 @@
+--- a/src/resolver.una
++++ b/src/resolver.una
+@@ -141,7 +141,7 @@
+     is None ->
+       if slot_of.len < capacity
+         const slot = names.len
+-        const first = link(next, slot: 0)
++        const first = link(next, slot)
+           if error pass
+         names = names.append(item: name)
+         addresses = addresses.append(item: address)

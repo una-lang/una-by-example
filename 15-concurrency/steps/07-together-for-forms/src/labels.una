@@ -16,13 +16,14 @@ last_days(weeks: Int) -> List[Int]
   together for week in 1..weeks
     week * 7
 
---- A body of several lines: its last line is the task's value.
-sizes(skus: List[Text]) -> List[Text]
+--- A body of several lines, the sale price of each price at 15 percent off: its last line is
+--- the task's value.
+sale_prices(prices: List[Int]) -> List[Text]
 =
-  together for sku in skus
-    const size = sku.len
-    const word = if size == 1 then "character" else "characters"
-    "{sku}: {size} {word}"
+  together for cents in prices
+    const off = cents * 15 / 100
+    const sale = cents - off
+    "{sale} cents, {off} off"
 
 --- A `together for` inside a `together for`: the label of each SKU of each order.
 order_labels(orders: List[List[Text]]) -> List[List[Text]]
@@ -38,7 +39,7 @@ pub main() -> Unit
   @console.print("{labels([])}")
   @console.print("{last_days(3)}")
   @console.print("{last_days(0)}")
-  @console.print("{sizes(skus)}")
+  @console.print("{sale_prices([1_990, 15_900, 4_500])}")
   const lamps = ["LAMP-01"]
   const desks = ["DESK-02", "DESK-05"]
   @console.print("{order_labels([lamps, desks])}")

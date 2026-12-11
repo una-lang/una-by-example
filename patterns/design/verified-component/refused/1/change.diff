@@ -1,0 +1,10 @@
+--- a/src/covenant.una
++++ b/src/covenant.una
+@@ -17,7 +17,6 @@
+ --- 18% of `net_assets`, in integer arithmetic.
+ required_cents(net_assets: internal Cents) -> internal Cents
+   ensures result * 10000 >= 1800 * net_assets
+-  ensures (result - 1) * 10000 < 1800 * net_assets
+   derived from COVENANT_1
+ =
+   (1800 * net_assets + 9999) / 10000

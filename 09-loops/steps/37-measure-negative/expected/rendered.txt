@@ -1,0 +1,17 @@
+[U5001] Error: the measure `left` may be negative where the loop continues
+    ╭─[ src/reorder.una:10:34 ]
+    │
+ 10 │   for until left < reorder_point decreases left
+    │                                  ────┬────
+    │                                      ╰────── the measure `left` may be negative where the loop continues
+    │
+    │ Help 1: repair 1: choose a measure that is at least 0 wherever the loop's condition is false, such as one that `left` bounds
+    │
+    │ Help 2: repair 2: strengthen the loop's condition so that the loop ends before the measure is negative
+    │
+    │ Note 1: obligation ob-df52bc258114 (decreases_bound) is refuted: left
+    │
+    │ Note 2: counterexample: left = -1, per_week = 1, reorder_point = -1, stock = -1, weeks = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

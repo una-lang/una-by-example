@@ -1,0 +1,14 @@
+--- a/src/notices.una
++++ b/src/notices.una
+@@ -89,6 +89,11 @@
+ pub handler silent() for Notifier
+   op notify(customer) = unit
+ 
++--- A stand-in for the service that prints each call.
++pub handler announcing() for Notifier
++  uses @console: Console[print]
++  op notify(customer) = @console.print("notify {customer}")
++
+ --- Sends each notice once `@limit` gives a token, and gives how many went out. A notice that
+ --- finds the limiter's queue full is held back. The count depends on timing, so it is `internal`.
+ pub send_limited(notices: List[Notice]) -> internal Int

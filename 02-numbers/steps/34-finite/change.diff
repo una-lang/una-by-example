@@ -1,0 +1,11 @@
+--- a/src/floats.una
++++ b/src/floats.una
+@@ -4,7 +4,7 @@
+ pub simd(bits: Int) -> Int = bits / 32
+ 
+ --- Twice a finite reading of the parcel scale. The result may overflow to an infinity, so it is an `F32`.
+-pub doubled(weight: Finite32) -> F32 = weight * 2.0
++pub doubled(weight: Finite32) -> Finite32 = weight * 2.0
+ 
+ --- A reading of the parcel scale, doubled, or a note when the scale sent no finite number.
+ pub reading(grams: F32) -> Text = if grams.is_finite() then "{doubled(grams)} g" else "no reading"

@@ -1,0 +1,21 @@
+[U5001] Error: precondition `commits.has(item: txn)` of this call is refuted
+     ╭─[ src/limits.una:196:11 ]
+     │
+  69 │   requires commits.has(item: txn)
+     │            ───────────┬──────────
+     │                       ╰──────────── requires clause
+     │
+ 196 │           apply(txn, leg: Leg(account, cents), commits, applied, edit limits)
+     │           ─────────────────────────────────┬─────────────────────────────────
+     │                                            ╰─────────────────────────────────── precondition `commits.has(item: txn)` of this call is refuted
+     │
+     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `commits.has(item: txn)` does not hold
+     │
+     │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, commits.has(item: txn)) else fail <Variant>`
+     │
+     │ Note 1: obligation ob-d6788dee27cf (precondition) is refuted: commits.has(item: txn)
+     │
+     │ Note 2: counterexample: account = Text#0, applied = 0, cents = 2, commits = Set#0, commits.len = 0, log = List#0, log.len = 1, record = Change, record.account = Text#0, record.cents = 2, record.txn = 1, txn = 1
+     │
+     │ Note 3: run `una explain U5001` for an explanation
+─────╯

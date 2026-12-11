@@ -1,0 +1,24 @@
+module catalog
+
+import std.collections (Set, empty_set, to_set)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  var out: Set[Text] = empty_set()
+  edit out.add(item: "RUG-07")
+  edit out.add(item: "LAMP-01")
+  edit out.add(item: "RUG-07")
+  const lamps_out = out.has(item: "LAMP-01")
+  @console.print("{out} {out.len} {lamps_out}")
+  edit out.remove(item: "LAMP-01")
+  const restocked = out.without(item: "RUG-07")
+  const vases_out = out.with(item: "VASE-03")
+  @console.print("{out} {restocked} {vases_out}")
+  const sizes = [42, 38, 40, 38, 44].to_set()
+  const middle = sizes.between(low: 39, high: 43)
+  @console.print("{sizes} {sizes.first()} {sizes.last()} {middle} {sizes.items()}")
+  const lighting = ["LAMP-01", "SHADE-05", "BULB-09"].to_set()
+  const on_sale = ["BULB-09", "RUG-07"].to_set()
+  @console.print("{lighting.union(other: on_sale)} {lighting.intersection(other: on_sale)}")
+  @console.print("{lighting.difference(other: on_sale)} {on_sale.is_subset(of: lighting)}")

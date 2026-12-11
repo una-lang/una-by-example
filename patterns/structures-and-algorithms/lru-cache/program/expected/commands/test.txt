@@ -1,0 +1,9 @@
+$ una test .
+test resolver "the day ends with the three names used last, most recent first" ... ok
+test resolver "a name used again is saved from eviction, and the one left alone goes" ... ok
+test resolver "a cache of one name evicts it at every new name" ... ok
+test resolver "a name upstream does not know is answered and not cached" ... ok
+test resolver "a put of a cached name replaces its address and moves it first, without growing the cache" ... ok
+test resolver "a name asked twice in a row stays first, and the other stays cached" ... ok
+
+6 tests: 6 passed, 0 failed
