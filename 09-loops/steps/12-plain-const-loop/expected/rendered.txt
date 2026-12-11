@@ -1,9 +1,18 @@
 [U2019] Error: `total` is not editable; declare it `var total`, or the parameter `edit total`
-   ╭─[ src/demand.una:8:5 ]
-   │
- 8 │     total = total + per_week
-   │     ──┬──
-   │       ╰──── `total` is not editable; declare it `var total`, or the parameter `edit total`
-   │
-   │ Note: run `una explain U2019` for an explanation
-───╯
+    ╭─[ src/demand.una:10:5 ]
+    │
+ 10 │     total = total + sales
+    │     ──┬──
+    │       ╰──── `total` is not editable; declare it `var total`, or the parameter `edit total`
+    │
+    │ Note: run `una explain U2019` for an explanation
+────╯
+[U2019] Error: `sales` is not editable; declare it `var sales`, or the parameter `edit sales`
+    ╭─[ src/demand.una:11:5 ]
+    │
+ 11 │     sales = sales + sales / 10
+    │     ──┬──
+    │       ╰──── `sales` is not editable; declare it `var sales`, or the parameter `edit sales`
+    │
+    │ Note: run `una explain U2019` for an explanation
+────╯
