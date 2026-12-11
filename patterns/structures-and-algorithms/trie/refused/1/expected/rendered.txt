@@ -1,21 +1,21 @@
-[U5001] Error: precondition `0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= code.chars().len` of this call is refuted
-     ╭─[ src/catalog.una:131:3 ]
+[U5001] Error: precondition `0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= letters.len` of this call is refuted
+     ╭─[ src/catalog.una:145:19 ]
      │
- 114 │   requires 0 <= node and node < trie.len and 0 <= position and position <= letters.len
+  46 │   requires 0 <= node and node < trie.len and 0 <= position and position <= letters.len
      │            ─────────────────────────────────────┬─────────────────────────────────────
      │                                                 ╰─────────────────────────────────────── requires clause
      │
- 131 │   place(edit trie, node: 1, letters: code.chars(), position: 0, code)
-     │   ─────────────────────────────────┬─────────────────────────────────
-     │                                    ╰─────────────────────────────────── precondition `0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= code.chars().len` of this call is refuted
+ 145 │   const reached = descend(trie, node: 1, letters, position: 0)
+     │                   ──────────────────────┬─────────────────────
+     │                                         ╰─────────────────────── precondition `0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= letters.len` of this call is refuted
      │
-     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= code.chars().len` does not hold
+     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= letters.len` does not hold
      │
-     │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, 0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= code.chars().len) else fail <Variant>`
+     │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, 0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= letters.len) else fail <Variant>`
      │
-     │ Note 1: obligation ob-428a21623937 (precondition) is refuted: 0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= code.chars().len
+     │ Note 1: obligation ob-4e4ca840044f (precondition) is refuted: 0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= letters.len
      │
-     │ Note 2: counterexample: code = Text#0, code.len = 0, trie = List#0, trie.len = 1
+     │ Note 2: counterexample: code = Text#0, code.len = 0, letters = List#0, letters.len = 0, trie = List#0, trie.len = 1
      │
      │ Note 3: run `una explain U5001` for an explanation
 ─────╯

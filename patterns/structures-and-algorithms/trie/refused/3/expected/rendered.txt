@@ -1,11 +1,11 @@
 [U5002] Error: refinement `result.len > 0` could not be proven (the loop forgets every fact about the list `trie` but the refinements of its type, and its length when the loop only `set`s its elements, so the counterexample sets `trie` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
-     ╭─[ src/catalog.una:204:5 ]
+     ╭─[ src/catalog.una:222:5 ]
      │
   13 │ pub kind Trie = List[Node] where it.len > 0
      │                                  ─────┬────
      │                                       ╰────── where clause
      │
- 204 │ pub trie_of(codes: List[Text]) -> Trie
+ 222 │ pub trie_of(codes: List[Text]) -> Trie
      │     ───┬───
      │        ╰───── refinement `result.len > 0` could not be proven (the loop forgets every fact about the list `trie` but the refinements of its type, and its length when the loop only `set`s its elements, so the counterexample sets `trie` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
      │
@@ -18,13 +18,13 @@
      │ Note 2: run `una explain U5002` for an explanation
 ─────╯
 [U5002] Error: refinement `trie.len > 0` could not be proven (the loop forgets every fact about the list `trie` but the refinements of its type, and its length when the loop only `set`s its elements, so the counterexample sets `trie` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
-     ╭─[ src/catalog.una:208:17 ]
+     ╭─[ src/catalog.una:226:17 ]
      │
   13 │ pub kind Trie = List[Node] where it.len > 0
      │                                  ─────┬────
      │                                       ╰────── where clause
      │
- 208 │     insert(edit trie, code)
+ 226 │     insert(edit trie, code)
      │                 ──┬─
      │                   ╰─── refinement `trie.len > 0` could not be proven (the loop forgets every fact about the list `trie` but the refinements of its type, and its length when the loop only `set`s its elements, so the counterexample sets `trie` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
      │

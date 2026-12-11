@@ -1,6 +1,6 @@
 --- a/src/catalog.una
 +++ b/src/catalog.una
-@@ -203,7 +203,7 @@
+@@ -221,7 +221,7 @@
  --- `codes`, stored in a new trie.
  pub trie_of(codes: List[Text]) -> Trie
  =

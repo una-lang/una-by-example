@@ -1,11 +1,11 @@
 --- a/src/catalog.una
 +++ b/src/catalog.una
-@@ -128,7 +128,7 @@
- pub insert(edit trie: Trie, code: Text) -> Unit
+@@ -142,7 +142,7 @@
    ensures trie.len >= old(trie).len and trie.len <= old(trie).len + code.len
  =
--  place(edit trie, node: 0, letters: code.chars(), position: 0, code)
-+  place(edit trie, node: 1, letters: code.chars(), position: 0, code)
- 
- --- The node for `letter` in the chain that starts at `link`, which is in ascending letter order.
- find_child(trie: Trie, link: Option[Int], letter: Text) -> Option[Int]
+   const letters = code.chars()
+-  const reached = descend(trie, node: 0, letters, position: 0)
++  const reached = descend(trie, node: 1, letters, position: 0)
+   const change = change_for(trie, reached, letters, code, made: trie.len)
+   grow(edit trie, letters, position: reached.position, next: change.next, code,
+     target: change.target, node: change.node

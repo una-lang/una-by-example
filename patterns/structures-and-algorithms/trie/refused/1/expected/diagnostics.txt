@@ -1,2 +1,2 @@
-error U5001 at src/catalog.una:131:3: precondition `0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= code.chars().len` of this call is refuted
-  counterexample: code = "Text#0", code.len = 0, trie = "List#0", trie.len = 1
+error U5001 at src/catalog.una:145:19: precondition `0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= letters.len` of this call is refuted
+  counterexample: code = "Text#0", code.len = 0, letters = "List#0", letters.len = 0, trie = "List#0", trie.len = 1

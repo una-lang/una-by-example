@@ -73,49 +73,80 @@ pub kind Node
 pub kind Trie = List[Node] where it.len > 0
 ```
 
-The list is a `var` that the insertion takes as an `edit` parameter, and the nodes hold no list of their own. A node is a few fields, so replacing one with `set` takes constant time once the list is held only by `trie`; Limits says where una 0.5.5 falls short of that.
+The list is a `var` that the insertion takes as an `edit` parameter, and the nodes hold no list of their own. A node is a few fields, so replacing one with `set` takes constant time when the list is held only by `trie`.
 
-Each step down is a function whose header says what it gives back. `child_for` finds the child of a node for one letter, or links a new one in at its place in the chain. Its `ensures` clause promises an index inside the trie and at most one new node:
+An insertion is split in two. First it only reads: `descend` walks down as far as the code's path is stored, and `change_for` finds the one node to rewrite, the parent or the sibling that will link to the first new node, or the last node of the path when no node is new. Their `ensures` clauses promise indices inside the trie:
 
-```una include="program/src/catalog.una#child_for"
---- The child of `parent` for `letter`. When there is none, a new node is linked in at its place
---- in letter order.
-child_for(edit trie: Trie, parent: Int, letter: Text) -> Int
-  requires 0 <= parent and parent < trie.len
-  ensures 0 <= result and result < trie.len and trie.len >= old(trie).len and trie.len <= old(trie).len + 1
+```una include="program/src/catalog.una#descend"
+--- Walks `letters` from `position` on down from `node`, as far as the trie has the path. It only
+--- reads.
+descend(trie: Trie, node: Int, letters: List[Text], position: Int) -> Reached
+  requires 0 <= node and node < trie.len and 0 <= position and position <= letters.len
+  ensures 0 <= result.node and result.node < trie.len and position <= result.position and result.position <= letters.len
 =
-  when trie.at(index: parent)
-    is Some(above) ->
-      when above.first_child
-        is Some(head) ->
-          when trie.at(index: head)
-            is Some(first) ->
-              if first.letter == letter
-                head
-              else if letter < first.letter
-                link_below(edit trie, parent, above, letter, next: Some(head))
+  when letters.at(index: position)
+    is Some(letter) ->
+      when trie.at(index: node)
+        is Some(here) ->
+          when find_child(trie, link: here.first_child, letter)
+            is Some(child) ->
+              -- Every link names a node made before it, so this test always passes. No contract
+              -- can say so of the values in a list, so it is written out.
+              if 0 <= child and child < trie.len
+                descend(trie, node: child, letters, position: position + 1)
               else
-                child_after(edit trie, previous: head, letter)
-            -- As in `child_after`, a link always names a node, and this arm does not run.
-            is None ->
-              link_below(edit trie, parent, above, letter, next: None)
-        is None ->
-          link_below(edit trie, parent, above, letter, next: None)
-    -- `requires` keeps `parent` inside the trie: the verifier knows this arm cannot run.
-    is None -> parent
+                Reached(node, position)
+            is None -> Reached(node, position)
+        is None -> Reached(node, position)
+    is None -> Reached(node, position)
 ```
 
-`at` answers `Some` exactly when an index is inside the list, so in the arms where it does, the verifier knows `head` is a node of the trie. The `requires` clause keeps `parent` inside the trie, so the verifier knows the last arm never runs. The arm marked "does not run" is different: a link always names a node made before it, but no contract can say so of the values in a list, so the code handles it anyway.
+Then every update happens in one call of `grow`. It appends one node per letter left, each linked to the next by index, and at the end writes the rewritten node with one `set`. Its `ensures` clause counts the appends exactly:
 
-`insert` sums the steps up: storing a code adds at most one node per letter.
+```una include="program/src/catalog.una#grow"
+--- Appends one node for each letter of `letters` from `position` on, each the only child of the
+--- one before it, the first ahead of `next` and the last ending `code`. Then it writes `node` at
+--- `target`, which links the new nodes in.
+grow(edit trie: Trie, letters: List[Text], position: Int, next: Option[Int], code: Text,
+  target: Int, node: Option[Node]
+) -> Unit
+  requires 0 <= position and position <= letters.len and 0 <= target and target < trie.len
+  ensures trie.len == old(trie).len + letters.len - position
+=
+  when letters.at(index: position)
+    is Some(letter) ->
+      const last = position + 1 == letters.len
+      const child = if last then None else Some(trie.len + 1)
+      const ending = if last then Some(code) else None
+      trie = trie.append(item: Node(letter, first_child: child, next_sibling: next, code: ending))
+      grow(edit trie, letters, position: position + 1, next: None, code, target, node)
+    is None ->
+      when node
+        is Some(changed) ->
+          edit trie.set(index: target, item: changed)
+        is None -> unit
+```
+
+`insert` puts the two halves together, and its `ensures` clause promises at most one new node per letter:
 
 ```una include="program/src/catalog.una#insert"
---- Stores `code`. It adds one node for each letter past the longest prefix already stored.
+--- Stores `code`. It walks down as far as the code's path is stored, appends one node for each
+--- letter left, and rewrites one node to link them in. Every update is in `grow`, one call, so
+--- the list of nodes is updated in place (see Limits).
 pub insert(edit trie: Trie, code: Text) -> Unit
   ensures trie.len >= old(trie).len and trie.len <= old(trie).len + code.len
 =
-  place(edit trie, node: 0, letters: code.chars(), position: 0, code)
+  const letters = code.chars()
+  const reached = descend(trie, node: 0, letters, position: 0)
+  const change = change_for(trie, reached, letters, code, made: trie.len)
+  grow(edit trie, letters, position: reached.position, next: change.next, code,
+    target: change.target, node: change.node
+  )
 ```
+
+The new nodes' indices are known before they exist: the first is `trie.len` at the start, and each one's child is the next. So the rewritten node can be computed while the trie is only read, and `grow` writes it last. Keeping every update of one insertion inside one call is what keeps the build linear in una 0.5.5 (see Limits).
+
+The test in `descend` is different from the others. A link always names a node made before it, but no contract can say so of the values in a list, so the code checks the index anyway.
 
 [Kinds](/learn/kinds/) teaches records and refined kinds, [contracts](/learn/contracts/) the clauses, [collections](/learn/collections/) `at`, `set` and `append`, and [loops](/learn/loops/) why the loop of `trie_of` keeps only what the type of `trie` says.
 
@@ -151,108 +182,126 @@ with_code(node: Node, code: Text) -> Node = Node(letter: node.letter, first_chil
   next_sibling: node.next_sibling, code: Some(code)
 )
 
---- A new node for `letter`, with no child and no code, followed by `next`. It gives its index.
-add_node(edit trie: Trie, letter: Text, next: Option[Int]) -> Int
-  ensures result == old(trie).len and trie.len == old(trie).len + 1
+with_link(node: Node, below: Bool, child: Int) -> Node
 =
-  const made = trie.len
-  trie = trie.append(item: Node(letter, first_child: None, next_sibling: next, code: None))
-  made
+  if below
+    with_first_child(node, child)
+  else
+    with_next_sibling(node, sibling: child)
 
---- Links a new node for `letter` in as the first child of `parent`, whose node is `above`, ahead
---- of `next`. It gives the new node's index.
-link_below(edit trie: Trie, parent: Int, above: Node, letter: Text, next: Option[Int]) -> Int
-  requires 0 <= parent and parent < trie.len
-  ensures 0 <= result and result < trie.len and trie.len == old(trie).len + 1
-=
-  const made = add_node(edit trie, letter, next)
-  edit trie.set(index: parent, item: with_first_child(above, child: made))
-  made
+--- How far the path of a code is stored: down to `node`, whose path spells the code's letters
+--- before `position`.
+kind Reached
+  node: Int
+  position: Int
 
---- Links a new node for `letter` in right after `previous`, whose node is `before`, ahead of
---- `next`. It gives the new node's index.
-link_after(edit trie: Trie, previous: Int, before: Node, letter: Text, next: Option[Int]) -> Int
-  requires 0 <= previous and previous < trie.len
-  ensures 0 <= result and result < trie.len and trie.len == old(trie).len + 1
-=
-  const made = add_node(edit trie, letter, next)
-  edit trie.set(index: previous, item: with_next_sibling(before, sibling: made))
-  made
-
---- The node for `letter` in the chain of children after `previous`, whose letter is below
---- `letter`. When the chain has none, a new node is linked in at its place in letter order.
-child_after(edit trie: Trie, previous: Int, letter: Text) -> Int
-  requires 0 <= previous and previous < trie.len
-  ensures 0 <= result and result < trie.len and trie.len >= old(trie).len and trie.len <= old(trie).len + 1
-=
-  when trie.at(index: previous)
-    is Some(before) ->
-      when before.next_sibling
-        is Some(following) ->
-          when trie.at(index: following)
-            is Some(next) ->
-              if next.letter == letter
-                following
-              else if letter < next.letter
-                link_after(edit trie, previous, before, letter, next: Some(following))
-              else
-                child_after(edit trie, previous: following, letter)
-            -- Every link names a node made before it, so this arm does not run: were a link to
-            -- name no node, the new node would end the chain in its place.
-            is None ->
-              link_after(edit trie, previous, before, letter, next: None)
-        is None ->
-          link_after(edit trie, previous, before, letter, next: None)
-    -- `requires` keeps `previous` inside the trie, so `at` answers `Some`: the verifier knows this
-    -- arm cannot run.
-    is None -> previous
-
---- The child of `parent` for `letter`. When there is none, a new node is linked in at its place
---- in letter order.
-child_for(edit trie: Trie, parent: Int, letter: Text) -> Int
-  requires 0 <= parent and parent < trie.len
-  ensures 0 <= result and result < trie.len and trie.len >= old(trie).len and trie.len <= old(trie).len + 1
-=
-  when trie.at(index: parent)
-    is Some(above) ->
-      when above.first_child
-        is Some(head) ->
-          when trie.at(index: head)
-            is Some(first) ->
-              if first.letter == letter
-                head
-              else if letter < first.letter
-                link_below(edit trie, parent, above, letter, next: Some(head))
-              else
-                child_after(edit trie, previous: head, letter)
-            -- As in `child_after`, a link always names a node, and this arm does not run.
-            is None ->
-              link_below(edit trie, parent, above, letter, next: None)
-        is None ->
-          link_below(edit trie, parent, above, letter, next: None)
-    -- `requires` keeps `parent` inside the trie: the verifier knows this arm cannot run.
-    is None -> parent
-
---- Stores `code` below `node`, whose path spells the letters of `code` before `position`.
-place(edit trie: Trie, node: Int, letters: List[Text], position: Int, code: Text) -> Unit
+--- Walks `letters` from `position` on down from `node`, as far as the trie has the path. It only
+--- reads.
+descend(trie: Trie, node: Int, letters: List[Text], position: Int) -> Reached
   requires 0 <= node and node < trie.len and 0 <= position and position <= letters.len
-  ensures trie.len >= old(trie).len and trie.len <= old(trie).len + letters.len - position
+  ensures 0 <= result.node and result.node < trie.len and position <= result.position and result.position <= letters.len
 =
   when letters.at(index: position)
     is Some(letter) ->
-      const child = child_for(edit trie, parent: node, letter)
-      place(edit trie, node: child, letters, position: position + 1, code)
-    is None ->
       when trie.at(index: node)
-        is Some(last) ->
-          edit trie.set(index: node, item: with_code(last, code))
+        is Some(here) ->
+          when find_child(trie, link: here.first_child, letter)
+            is Some(child) ->
+              -- Every link names a node made before it, so this test always passes. No contract
+              -- can say so of the values in a list, so it is written out.
+              if 0 <= child and child < trie.len
+                descend(trie, node: child, letters, position: position + 1)
+              else
+                Reached(node, position)
+            is None -> Reached(node, position)
+        is None -> Reached(node, position)
+    is None -> Reached(node, position)
+
+--- Where a new child for a letter goes: `below` the node `holder` as its first child, or after
+--- `holder` in a chain of siblings, and in either case ahead of `next`.
+kind Slot
+  holder: Int
+  below: Bool
+  next: Option[Int]
+
+--- The slot for `letter` in the chain that starts at `link`, which hangs from `holder`. It
+--- passes every sibling whose letter is below `letter`. It only reads.
+slot(trie: Trie, holder: Int, below: Bool, link: Option[Int], letter: Text) -> Slot
+  requires 0 <= holder and holder < trie.len
+  ensures 0 <= result.holder and result.holder < trie.len
+=
+  when link
+    is Some(index) ->
+      when trie.at(index)
+        is Some(sibling) ->
+          if sibling.letter < letter
+            slot(trie, holder: index, below: false, link: sibling.next_sibling, letter)
+          else
+            Slot(holder, below, next: link)
+        is None -> Slot(holder, below, next: None)
+    is None -> Slot(holder, below, next: None)
+
+--- The one node an insertion rewrites, and the new node's next sibling. `node` is `target` as it
+--- will be: with a link to the first new node, or with the code when no node is new. `node` is
+--- `None` only where the trie lacks a node it was just read to have.
+kind Change
+  target: Int
+  node: Option[Node]
+  next: Option[Int]
+
+--- The change that stores a code whose path is stored as far as `reached`, when the first new
+--- node will be `made`. It only reads.
+change_for(trie: Trie, reached: Reached, letters: List[Text], code: Text, made: Int) -> Change
+  requires 0 <= reached.node and reached.node < trie.len
+  ensures 0 <= result.target and result.target < trie.len
+=
+  when trie.at(index: reached.node)
+    is Some(last) ->
+      when letters.at(index: reached.position)
+        is Some(letter) ->
+          const spot = slot(trie, holder: reached.node, below: true, link: last.first_child, letter)
+          when trie.at(index: spot.holder)
+            is Some(holder) -> Change(target: spot.holder,
+              node: Some(with_link(holder, below: spot.below, child: made)), next: spot.next
+            )
+            is None -> Change(target: spot.holder, node: None, next: None)
+        is None -> Change(target: reached.node, node: Some(with_code(last, code)), next: None)
+    is None -> Change(target: reached.node, node: None, next: None)
+
+--- Appends one node for each letter of `letters` from `position` on, each the only child of the
+--- one before it, the first ahead of `next` and the last ending `code`. Then it writes `node` at
+--- `target`, which links the new nodes in.
+grow(edit trie: Trie, letters: List[Text], position: Int, next: Option[Int], code: Text,
+  target: Int, node: Option[Node]
+) -> Unit
+  requires 0 <= position and position <= letters.len and 0 <= target and target < trie.len
+  ensures trie.len == old(trie).len + letters.len - position
+=
+  when letters.at(index: position)
+    is Some(letter) ->
+      const last = position + 1 == letters.len
+      const child = if last then None else Some(trie.len + 1)
+      const ending = if last then Some(code) else None
+      trie = trie.append(item: Node(letter, first_child: child, next_sibling: next, code: ending))
+      grow(edit trie, letters, position: position + 1, next: None, code, target, node)
+    is None ->
+      when node
+        is Some(changed) ->
+          edit trie.set(index: target, item: changed)
         is None -> unit
 
---- Stores `code`. It adds one node for each letter past the longest prefix already stored.
+--- Stores `code`. It walks down as far as the code's path is stored, appends one node for each
+--- letter left, and rewrites one node to link them in. Every update is in `grow`, one call, so
+--- the list of nodes is updated in place (see Limits).
 pub insert(edit trie: Trie, code: Text) -> Unit
   ensures trie.len >= old(trie).len and trie.len <= old(trie).len + code.len
 =
-  place(edit trie, node: 0, letters: code.chars(), position: 0, code)
+  const letters = code.chars()
+  const reached = descend(trie, node: 0, letters, position: 0)
+  const change = change_for(trie, reached, letters, code, made: trie.len)
+  grow(edit trie, letters, position: reached.position, next: change.next, code,
+    target: change.target, node: change.node
+  )
 
 --- The node for `letter` in the chain that starts at `link`, which is in ascending letter order.
 find_child(trie: Trie, link: Option[Int], letter: Text) -> Option[Int]
@@ -432,11 +481,12 @@ test catalog "two codes that share 8 letters take the root, 8 shared nodes and 2
 | Claim | Status | How |
 | --- | --- | --- |
 | A trie always has its root | proven | The refinement `it.len > 0` of `Trie`, at `empty_trie` and at every update. |
-| Every node the insertion steps to is inside the trie | proven | The `ensures` of `child_for`, `child_after`, `link_below`, `link_after` and `add_node`, and the `requires` of `place` at each recursive call. |
-| Every write into the trie is inside it | proven | The precondition of `set`, at its three calls. |
-| Storing a code adds at most one node per letter | proven | The `ensures` of `insert`, from those of `place` and `child_for`. So a trie of codes with n letters in all has at most n + 1 nodes. |
-| Every link names a node of the trie | by construction | Each link is the index `add_node` gave back, and no node is ever removed. No contract can say it, since a contract cannot speak of the values in a list. |
-| Each chain of children is in ascending letter order | by construction | `child_for` and `child_after` link a new node in before the first sibling whose letter is greater. The order of every listing tests it. |
+| Every node the insertion steps to is inside the trie | proven | The `ensures` of `descend`, `slot` and `change_for`, and their `requires` at each recursive call. |
+| Every write into the trie is inside it | proven | The precondition of `set`, at its one call in `grow`, from the `requires` that `grow` carries through each append. |
+| Storing a code adds at most one node per letter | proven | The `ensures` of `insert`, from those of `descend` and `grow`. |
+| A trie of codes with n letters in all has at most n + 1 nodes | by construction | The sum of the row above over every insertion, from the root alone. No contract adds the insertions up. |
+| Every link names a node of the trie | by construction | Each link is `trie.len` at the time, the index of the next node `grow` appends, and no node is ever removed. No contract can say it, since a contract cannot speak of the values in a list. |
+| Each chain of children is in ascending letter order | by construction | `slot` passes every sibling whose letter is below the new one, so the new node goes in before the first sibling whose letter is greater. The order of every listing tests it. |
 | `holds` answers `true` only for a stored code | by construction | It compares the code with the one stored at the node it reaches, which only `insert` writes. Three tests cover a stored code, a prefix and a longer code. |
 | `with_prefix` lists exactly the stored codes with that prefix, in ascending order | tested | Four tests, one against a filter and the prelude's `sort`. An independent check in Python, outside this package, compared the listings, the answers of `holds` and the node count with its own on 20 random sets of 63 to 310 codes, and found no difference. |
 | The insertion and the lookups end | not checked | Each recursion moves one letter on, or one sibling along a chain in letter order, but the verifier does not check that a recursion ends. |
@@ -446,38 +496,38 @@ Start the insertion at node 1, as if the root were counted from 1, and the packa
 ```diff include="program..refused/1:src/catalog.una"
 --- a/src/catalog.una
 +++ b/src/catalog.una
-@@ -128,7 +128,7 @@
- pub insert(edit trie: Trie, code: Text) -> Unit
+@@ -142,7 +142,7 @@
    ensures trie.len >= old(trie).len and trie.len <= old(trie).len + code.len
  =
--  place(edit trie, node: 0, letters: code.chars(), position: 0, code)
-+  place(edit trie, node: 1, letters: code.chars(), position: 0, code)
- 
- --- The node for `letter` in the chain that starts at `link`, which is in ascending letter order.
- find_child(trie: Trie, link: Option[Int], letter: Text) -> Option[Int]
+   const letters = code.chars()
+-  const reached = descend(trie, node: 0, letters, position: 0)
++  const reached = descend(trie, node: 1, letters, position: 0)
+   const change = change_for(trie, reached, letters, code, made: trie.len)
+   grow(edit trie, letters, position: reached.position, next: change.next, code,
+     target: change.target, node: change.node
 ```
 
 `una check .` answers with [U5001](/docs/errors/U5001/). The counterexample is a new trie, which holds the root alone, so node 1 does not exist:
 
 ```text include="refused/1/expected/rendered.txt"
-[U5001] Error: precondition `0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= code.chars().len` of this call is refuted
-     ╭─[ src/catalog.una:131:3 ]
+[U5001] Error: precondition `0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= letters.len` of this call is refuted
+     ╭─[ src/catalog.una:145:19 ]
      │
- 114 │   requires 0 <= node and node < trie.len and 0 <= position and position <= letters.len
+  46 │   requires 0 <= node and node < trie.len and 0 <= position and position <= letters.len
      │            ─────────────────────────────────────┬─────────────────────────────────────
      │                                                 ╰─────────────────────────────────────── requires clause
      │
- 131 │   place(edit trie, node: 1, letters: code.chars(), position: 0, code)
-     │   ─────────────────────────────────┬─────────────────────────────────
-     │                                    ╰─────────────────────────────────── precondition `0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= code.chars().len` of this call is refuted
+ 145 │   const reached = descend(trie, node: 1, letters, position: 0)
+     │                   ──────────────────────┬─────────────────────
+     │                                         ╰─────────────────────── precondition `0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= letters.len` of this call is refuted
      │
-     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= code.chars().len` does not hold
+     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= letters.len` does not hold
      │
-     │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, 0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= code.chars().len) else fail <Variant>`
+     │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, 0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= letters.len) else fail <Variant>`
      │
-     │ Note 1: obligation ob-428a21623937 (precondition) is refuted: 0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= code.chars().len
+     │ Note 1: obligation ob-4e4ca840044f (precondition) is refuted: 0 <= 1 and 1 < trie.len and 0 <= 0 and 0 <= letters.len
      │
-     │ Note 2: counterexample: code = Text#0, code.len = 0, trie = List#0, trie.len = 1
+     │ Note 2: counterexample: code = Text#0, code.len = 0, letters = List#0, letters.len = 0, trie = List#0, trie.len = 1
      │
      │ Note 3: run `una explain U5001` for an explanation
 ─────╯
@@ -488,40 +538,42 @@ Mark the end of each code with an extra letter `$`, a common way to tell a store
 ```diff include="program..refused/2:src/catalog.una"
 --- a/src/catalog.una
 +++ b/src/catalog.una
-@@ -128,7 +128,7 @@
+@@ -141,7 +141,7 @@
  pub insert(edit trie: Trie, code: Text) -> Unit
    ensures trie.len >= old(trie).len and trie.len <= old(trie).len + code.len
  =
--  place(edit trie, node: 0, letters: code.chars(), position: 0, code)
-+  place(edit trie, node: 0, letters: "{code}$".chars(), position: 0, code)
- 
- --- The node for `letter` in the chain that starts at `link`, which is in ascending letter order.
- find_child(trie: Trie, link: Option[Int], letter: Text) -> Option[Int]
+-  const letters = code.chars()
++  const letters = "{code}$".chars()
+   const reached = descend(trie, node: 0, letters, position: 0)
+   const change = change_for(trie, reached, letters, code, made: trie.len)
+   grow(edit trie, letters, position: reached.position, next: change.next, code,
 ```
 
 `una check .` answers with [U5001](/docs/errors/U5001/): the empty code, of no letters, would add one node. Here the end of a code is marked in the node itself, by its `code` field, and the bound holds.
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: postcondition of `insert` is refuted
-     ╭─[ src/catalog.una:131:3 ]
+     ╭─[ src/catalog.una:147:3 ]
      │
- 129 │   ensures trie.len >= old(trie).len and trie.len <= old(trie).len + code.len
-     │           ─────────────────────────────────┬────────────────────────────────
-     │                                            ╰────────────────────────────────── ensures clause
+ 142 │       ensures trie.len >= old(trie).len and trie.len <= old(trie).len + code.len
+     │               ─────────────────────────────────┬────────────────────────────────
+     │                                                ╰────────────────────────────────── ensures clause
      │
- 131 │   place(edit trie, node: 0, letters: "{code}$".chars(), position: 0, code)
-     │   ────────────────────────────────────┬───────────────────────────────────
-     │                                       ╰───────────────────────────────────── postcondition of `insert` is refuted
+ 147 │ ╭─▶   grow(edit trie, letters, position: reached.position, next: change.next, code,
+     ┆ ┆
+ 149 │ ├─▶   )
+     │ │
+     │ ╰───────── postcondition of `insert` is refuted
      │
-     │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `trie.len >= old(trie).len and trie.len <= old(trie).len + code.len` holds
+     │     Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `trie.len >= old(trie).len and trie.len <= old(trie).len + code.len` holds
      │
-     │ Help 2: repair 2: adjust the `ensures` clause
+     │     Help 2: repair 2: adjust the `ensures` clause
      │
-     │ Note 1: obligation ob-619571dcd099 (postcondition) is refuted: trie.len >= old(trie).len and trie.len <= old(trie).len + code.len
+     │     Note 1: obligation ob-619571dcd099 (postcondition) is refuted: trie.len >= old(trie).len and trie.len <= old(trie).len + code.len
      │
-     │ Note 2: counterexample: code = Text#0, code.len = 0, trie = List#0, trie.len = 2
+     │     Note 2: counterexample: change.next = Some, change.node = Some, change.target = 0, code = Text#0, code.len = 0, letters.len = 1, reached.node = 0, reached.position = 0, trie = List#0, trie.len = 2
      │
-     │ Note 3: run `una explain U5001` for an explanation
+     │     Note 3: run `una explain U5001` for an explanation
 ─────╯
 ```
 
@@ -530,7 +582,7 @@ Drop the type from the `var` of `trie_of`, and the loop no longer knows the trie
 ```diff include="program..refused/3:src/catalog.una"
 --- a/src/catalog.una
 +++ b/src/catalog.una
-@@ -203,7 +203,7 @@
+@@ -221,7 +221,7 @@
  --- `codes`, stored in a new trie.
  pub trie_of(codes: List[Text]) -> Trie
  =
@@ -545,13 +597,13 @@ A loop forgets every fact about what it updates, except what the type of the bin
 
 ```text include="refused/3/expected/rendered.txt"
 [U5002] Error: refinement `result.len > 0` could not be proven (the loop forgets every fact about the list `trie` but the refinements of its type, and its length when the loop only `set`s its elements, so the counterexample sets `trie` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
-     ╭─[ src/catalog.una:204:5 ]
+     ╭─[ src/catalog.una:222:5 ]
      │
   13 │ pub kind Trie = List[Node] where it.len > 0
      │                                  ─────┬────
      │                                       ╰────── where clause
      │
- 204 │ pub trie_of(codes: List[Text]) -> Trie
+ 222 │ pub trie_of(codes: List[Text]) -> Trie
      │     ───┬───
      │        ╰───── refinement `result.len > 0` could not be proven (the loop forgets every fact about the list `trie` but the refinements of its type, and its length when the loop only `set`s its elements, so the counterexample sets `trie` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
      │
@@ -564,13 +616,13 @@ A loop forgets every fact about what it updates, except what the type of the bin
      │ Note 2: run `una explain U5002` for an explanation
 ─────╯
 [U5002] Error: refinement `trie.len > 0` could not be proven (the loop forgets every fact about the list `trie` but the refinements of its type, and its length when the loop only `set`s its elements, so the counterexample sets `trie` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
-     ╭─[ src/catalog.una:208:17 ]
+     ╭─[ src/catalog.una:226:17 ]
      │
   13 │ pub kind Trie = List[Node] where it.len > 0
      │                                  ─────┬────
      │                                       ╰────── where clause
      │
- 208 │     insert(edit trie, code)
+ 226 │     insert(edit trie, code)
      │                 ──┬─
      │                   ╰─── refinement `trie.len > 0` could not be proven (the loop forgets every fact about the list `trie` but the refinements of its type, and its length when the loop only `set`s its elements, so the counterexample sets `trie` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
      │
@@ -591,7 +643,7 @@ A trie elsewhere is most often a tree of objects, each node with a map or an arr
 ## Limits
 
 - **Cost.** With L the length of a code, P the length of a prefix and σ the most children a node has, an insertion and a lookup take O(L × σ) letter comparisons, and a listing takes O(P × σ + S), where S is the number of nodes below the prefix, at most the letters of the codes listed. For a fixed alphabet, as here (`A` to `Z`, `0` to `9` and `-`, so σ is at most 37), that is O(L) and O(P + S). The space is at most one node per letter stored, which is proven. No contract states the time.
-- **Building in una 0.5.5.** Inserting a code changes the list of nodes more than once: it adds a node and rewrites the link to it. In una 0.5.5, a list changed twice in one turn of a loop is copied in full at the second change, an open issue of the engine, so building a trie of n codes costs O(n × nodes) there, not O(n × L). Measured with `una run` on a loaded machine, building took 0.25 s for 1,000 random codes (2,202 nodes), 1.3 s for 4,000 (7,279 nodes) and 13 s for 16,000 (23,233 nodes). Lookups and listings only read, and do not copy.
+- **Building in una 0.5.5.** An update is in place only while the list has one holder. In una 0.5.5, a list that one body passes to an `edit` parameter and then updates again, or changes with `set` and then passes on, is copied in full, an open issue of the engine; appending and then passing on does not copy. A first version of this entry linked each new node from nested helpers and wrote the next node after them, so it copied the whole trie at each insertion and the build was quadratic: 6.7 s of user time for 16,000 codes against 1.2 s now, for the same run. That is why `insert` only reads until its one call of `grow`, and `grow` only appends before it passes the list on. Measured with `una run`, user time of the build alone: 0.05 s for 1,000 random codes (2,202 nodes), 0.11 s for 2,000, 0.22 s for 4,000, 0.43 s for 8,000 and 0.87 s for 16,000 (23,233 nodes), so linear. Lookups and listings only read, and do not copy.
 - **Long chains.** The chain of children costs O(σ) at each letter. For a large alphabet, such as all of Unicode, a `Map[Text, Int]` of children in each node would cost O(log σ) instead; it is not used here because a map held in a list element is copied when it changes in una 0.5.5.
 - **Compression.** A listing visits every node below the prefix, about one per letter of each result. A radix tree, which merges a chain of single children into one node, visits at most about two nodes per result, so a listing costs O(P + K) for K results. It also takes less space when codes have long private tails. This entry keeps one letter per node, so that each step stays one comparison.
 - **A sorted set is often enough.** For a catalog of a few thousand codes that changes rarely, a `Set[Text]` from `std.collections` answers the same prefix question with `between(low: prefix, high: ...)`, given a `high` just above every code with that prefix, such as the prefix followed by a letter above any the codes use, in O(log n + K). It needs no code of its own. A trie earns its place when the keys share long starts, when the lookups go one letter at a time as a person types, or when the alphabet is small and the set is large.
