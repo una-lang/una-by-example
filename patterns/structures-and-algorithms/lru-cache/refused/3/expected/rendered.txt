@@ -1,21 +1,21 @@
-[U5001] Error: postcondition of `link` is refuted
-    ╭─[ src/resolver.una:45:23 ]
-    │
- 42 │   ensures is_slot(result, count: links.len)
-    │           ────────────────┬────────────────
-    │                           ╰────────────────── ensures clause
-    │
- 45 │     is Some(found) -> found
-    │                       ──┬──
-    │                         ╰──── postcondition of `link` is refuted
-    │
-    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `is_slot(result, count: links.len)` holds
-    │
-    │ Help 2: repair 2: adjust the `ensures` clause
-    │
-    │ Note 1: obligation ob-b5c9c98704bc (postcondition) is refuted: is_slot(result, count: links.len)
-    │
-    │ Note 2: counterexample: links = List#0, links.len = 1, result = -1, slot = 0
-    │
-    │ Note 3: run `una explain U5001` for an explanation
-────╯
+[U5001] Error: precondition `is_slot(slot, next.len)` of this call is refuted
+     ╭─[ src/resolver.una:143:23 ]
+     │
+  46 │   requires is_slot(slot, count: links.len)
+     │            ───────────────┬───────────────
+     │                           ╰───────────────── requires clause
+     │
+ 143 │         const first = link(next, slot)
+     │                       ────────┬───────
+     │                               ╰───────── precondition `is_slot(slot, next.len)` of this call is refuted
+     │
+     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `is_slot(slot, next.len)` does not hold
+     │
+     │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, is_slot(slot, next.len)) else fail <Variant>`
+     │
+     │ Note 1: obligation ob-604d72b76ad3 (precondition) is refuted: is_slot(slot, next.len)
+     │
+     │ Note 2: counterexample: addresses = List#1, capacity = 1, name = Text#0, names = List#0, names.len = 1, next = List#0, next.len = 1, prev = List#1, slot = 1, slot_of = HashMap#0, slot_of.len = 0
+     │
+     │ Note 3: run `una explain U5001` for an explanation
+─────╯

@@ -1,11 +1,11 @@
 --- a/src/resolver.una
 +++ b/src/resolver.una
-@@ -130,7 +130,7 @@
-         start_over(edit slot_of, edit names, edit addresses, edit next, edit prev, name, address)
-         None
+@@ -138,7 +138,7 @@
+       else
+         fail StraySlot(name)
      is None ->
 -      if slot_of.len < capacity
 +      if slot_of.len <= capacity
          const slot = names.len
          const first = link(next, slot: 0)
-         names = names.append(item: name)
+           if error pass

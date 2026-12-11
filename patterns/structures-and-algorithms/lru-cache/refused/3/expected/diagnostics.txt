@@ -1,2 +1,2 @@
-error U5001 at src/resolver.una:45:23: postcondition of `link` is refuted
-  counterexample: links = "List#0", links.len = 1, result = -1, slot = 0
+error U5001 at src/resolver.una:143:23: precondition `is_slot(slot, next.len)` of this call is refuted
+  counterexample: addresses = "List#1", capacity = 1, name = "Text#0", names = "List#0", names.len = 1, next = "List#0", next.len = 1, prev = "List#1", slot = 1, slot_of = "HashMap#0", slot_of.len = 0
