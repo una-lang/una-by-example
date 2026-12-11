@@ -309,6 +309,6 @@ In Una nothing is changed in place except through `var` and `edit`, so the rule 
 ## Limits
 
 - The promise holds when the position is handed out. Once a position is stored in the list of cells, the verifier no longer knows it is in range of the table, so reading a cell goes through `at` and an `Option`.
-- The index is a `Map` beside the list, and the verifier knows nothing about how the two agree. `intern` keeps them in step, and the check on the position covers the case where they do not.
+- The index is a `Map` beside the list, and the verifier knows nothing about how the two agree. `intern` keeps them in step. The check on the position only rejects an index outside the list; an index that points at another text would pass it, and only the tests show that the column reads back the texts it stored.
 - Memory is not measured. The saving is the formula above; whether the backend also shares equal values in memory is its own choice, which no program can observe.
 - Looking a text up costs O(log n) in the number of distinct texts, and adding one appends to the list.

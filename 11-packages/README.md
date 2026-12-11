@@ -354,7 +354,7 @@ a refund of 150 cents, by format: -1.50
 the same refund, by digits: -2.50
 ```
 
-The second line is wrong: a refund of 150 cents is 1.50, not 2.50. `digits` divides with Una's division, which rounds down, toward the smaller number: -150 / 100 is -2, and the remainder is 50 ([section 2.2](/learn/numbers/#s2-2) shows why). That is right for the job `digits` was written for, and wrong for any other. The checker cannot know which job a function was meant for.
+The second line is wrong: a refund of 150 cents is 1.50, not 2.50. `digits` divides with Una's division, which rounds down, toward the smaller number: -150 / 100 is -2, and the remainder is 50 ([section 2.2](/learn/numbers/#s2-2) shows why). That is right for the job `digits` was written for, and wrong for any other. Here that job is stated only in a doc comment, which the checker does not read; a `requires cents >= 0` on `digits` would state it, and the checker would reject this call ([section 5.1](/learn/contracts/#s5-1)).
 
 When `digits` is private to `store.money`, no other module can call it, so it can only be reached through `format`, which keeps its assumption. The module can also change `digits`, rename it or delete it, and no code outside it breaks. [Private stays private](#private-stays-private) shows what happens when another module tries.
 

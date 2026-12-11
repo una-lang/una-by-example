@@ -2404,7 +2404,7 @@ Each test is written as in [chapter 1](/learn/hello/#s1-7): `test` and its name,
 
 ### Tests are checked like code
 
-The tests are verified like the rest of the code: a `do` line that calls `pay` with `credit: -5`, or `discount` with a rate of 110, does not check, since the argument does not fit its kind. A test cannot try a case that the contracts rule out, and it needs no such case, since the verifier has proven that no code can make that call.
+The tests are checked like the rest of the code: a `do` line that calls `pay` with `credit: -5`, or `discount` with a rate of 110, does not check, since the argument does not fit its kind. A test cannot try a case that the contracts rule out, and it needs no such case, since the verifier has proven that no code can make that call.
 
 ### Tests and proofs together
 
