@@ -77,20 +77,29 @@ estimate(sku: Text) -> Int
       if error use 0
   in_north + in_south
 
+--- A count as the log shows it: the units, or the failure that stopped the count.
+shown(counted: Result[Int, StockError]) -> Text
+=
+  when counted
+    is Ok(units) -> "{units}"
+    is Err(failure) -> "no count, {failure}"
+
 pub main() -> Unit
   uses @console: Console[print]
 =
   const north = empty_map().with(key: "LAMP-01", value: 4)
   const south = empty_map().with(key: "LAMP-01", value: 2)
   const east = empty_map().with(key: "DESK-02", value: 3)
-  const units = total("LAMP-01") with @north = shelves(north), @south = shelves(south)
-    if error use 0
-  @console.print("two branches: {units}")
-  const line = three_sites("LAMP-01") with @north = shelves(north), @south = shelves(south), @east = shelves(east)
-    if error use "no count"
-  @console.print("three branches: {line}")
-  const stores = two_stores("LAMP-01", harbor: north, market: south)
-    if error use 0
-  @console.print("a handler per branch: {stores}")
+  const units = attempt total("LAMP-01") with @north = shelves(north), @south = shelves(south)
+  @console.print("two branches: {shown(units)}")
+  const line = attempt three_sites("LAMP-01") with @north = shelves(north), @south = shelves(south), @east = shelves(east)
+  const summed = when line
+    is Ok(sum) -> sum
+    is Err(failure) -> "no count, {failure}"
+  @console.print("three branches: {summed}")
+  const stores = attempt two_stores("LAMP-01", harbor: north, market: south)
+  @console.print("a handler per branch: {shown(stores)}")
+  const silent = attempt total("LAMP-01") with @north = shelves(north), @south = offline("south")
+  @console.print("a branch that fails: {shown(silent)}")
   const rough = estimate("LAMP-01") with @north = shelves(north), @south = shelves(south)
   @console.print("a clause per branch: {rough}")

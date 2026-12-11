@@ -44,9 +44,11 @@ pub main() -> Unit
 =
   const north = empty_map().with(key: "LAMP-01", value: 4).with(key: "DESK-02", value: 3)
   const south = empty_map().with(key: "LAMP-01", value: 2)
-  const lines = stock_lines(["LAMP-01", "DESK-02",
+  const counted = attempt stock_lines(["LAMP-01", "DESK-02",
       "CHAIR-09"
     ]) with @north = shelves(north), @south = shelves(south)
-    if error use ["a warehouse did not answer"]
-  for line in lines
-    @console.print(line)
+  when counted
+    is Ok(lines) ->
+      for line in lines
+        @console.print(line)
+    is Err(failure) -> @console.print("no stock lines, {failure}")

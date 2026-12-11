@@ -18,6 +18,13 @@ pub kind Availability
   south: Int
   east: Int
 
+--- What each warehouse answered for one line's SKU: its count, or why it gave none.
+pub kind Answers
+  sku: Text
+  north: Result[Int, StockError]
+  south: Result[Int, StockError]
+  east: Result[Int, StockError]
+
 --- A warehouse's stock service: the units of a SKU on its shelves.
 pub capability Warehouse
   op on_hand(sku: Text) -> Int
@@ -58,21 +65,18 @@ pub check_order(lines: List[OrderLine]) -> List[Availability]
     availability(line)
       if error pass
 
---- What each warehouse holds of a line's SKU, all three asked at the same time. A warehouse
---- that does not answer is recorded as holding none.
-pub partial(line: OrderLine) -> Availability
+--- What each warehouse answered for a line's SKU, all three asked at the same time. A warehouse
+--- that does not answer is recorded with its failure, never as a count.
+pub partial(line: OrderLine) -> Answers
   uses @north: Warehouse[on_hand]
   uses @south: Warehouse[on_hand]
   uses @east: Warehouse[on_hand]
 =
   together
-    const north = @north.on_hand(line.sku)
-      if error use 0
-    const south = @south.on_hand(line.sku)
-      if error use 0
-    const east = @east.on_hand(line.sku)
-      if error use 0
-  Availability(sku: line.sku, wanted: line.quantity, north: north, south: south, east: east)
+    const north = attempt @north.on_hand(line.sku)
+    const south = attempt @south.on_hand(line.sku)
+    const east = attempt @east.on_hand(line.sku)
+  Answers(sku: line.sku, north: north, south: south, east: east)
 
 --- The units of the line's SKU in the three warehouses together.
 pub held(found: Availability) -> Int = found.north + found.south + found.east
@@ -200,9 +204,9 @@ test "the reason names the warehouse"
   do reason(Offline("east"))
   expect result == "the east warehouse did not answer; check again later"
 
-test "a warehouse that does not answer is recorded as holding none"
+test "a warehouse that does not answer is recorded with its failure"
   given @north = shelves(north_stock())
   given @south = offline("south")
   given @east = shelves(east_stock())
   do partial(OrderLine(sku: "DESK-02", quantity: 2))
-  expect result == Availability(sku: "DESK-02", wanted: 2, north: 1, south: 0, east: 1)
+  expect result == Answers(sku: "DESK-02", north: Ok(1), south: Err(Offline("south")), east: Ok(1))
