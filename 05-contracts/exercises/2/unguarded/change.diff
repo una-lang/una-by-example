@@ -17,7 +17,7 @@
  
  --- Splits `total` between store credit and card, credit first.
  pub pay(total: Cents, credit: Cents) -> Payment
-@@ -150,3 +151,11 @@
+@@ -160,3 +161,11 @@
  test "an amount below 10 cents keeps its zero"
    do money(1905)
    expect result == "19.05"

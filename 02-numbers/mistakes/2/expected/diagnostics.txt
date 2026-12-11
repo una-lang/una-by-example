@@ -1,1 +1,1 @@
-error U2001 at src/slip.una:42:47: argument `cents` of `line_cents` must be `Int`, found `F64`
+error U2001 at src/slip.una:45:47: argument `cents` of `line_cents` must be `Int`, found `F64`

@@ -15,9 +15,11 @@ pub kind Percent = Int in 0..90
 --- Why a typed percent was rejected.
 kind PercentError = NotANumber(raw: Text) | OutOfRange(value: Int)
 
---- The price after `off` percent, never below `cost`.
+--- The price after `off` percent, never below `cost` and never above `price`. A product sold
+--- below what it cost the store has no sale price.
 pub sale_price(price: Cents, cost: Cents, off: Percent) -> Cents
-  ensures result >= cost
+  requires cost <= price
+  ensures result >= cost and result <= price
   derived from PRICING_1
 =
   const discounted = price - price * off / 100
@@ -49,3 +51,7 @@ test "30 percent off a lamp"
 test "a typed percent above 90 is OutOfRange"
   do parse_percent("95")
   expect fails OutOfRange
+
+test "a typed percent that is not a number is NotANumber"
+  do parse_percent("thirty")
+  expect fails NotANumber

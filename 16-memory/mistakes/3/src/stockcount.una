@@ -127,6 +127,10 @@ test "selling more than is counted is Oversold"
   do applied(lamps(4), movement: sale("LAMP-01", units: 9))
   expect fails Oversold
 
+test "a SKU the ledger does not count is UnknownSku"
+  do applied(lamps(4), movement: sale("DESK-02", units: 1))
+  expect fails UnknownSku
+
 test "a rejected movement leaves the counts as they were"
   do close_day(Day(site: "south", opening: empty_map().with(key: "LAMP-01", value: 2),
       movements: [sale("LAMP-01", units: 5)]

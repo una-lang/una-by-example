@@ -1,7 +1,7 @@
 [U2020] Error: `set` updates the map, so the call is written `edit units.set(...)`
-    ╭─[ src/report.una:89:5 ]
+    ╭─[ src/report.una:95:5 ]
     │
- 89 │     units.set(key: line.sku, value: before + line.quantity)
+ 95 │     units.set(key: line.sku, value: before + line.quantity)
     │     ──┬──
     │       ╰──── `set` updates the map, so the call is written `edit units.set(...)`
     │

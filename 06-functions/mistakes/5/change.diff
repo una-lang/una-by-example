@@ -1,6 +1,6 @@
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -67,10 +67,7 @@
+@@ -71,10 +71,7 @@
  ) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
  
  --- Prints one line of the report.

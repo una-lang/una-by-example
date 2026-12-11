@@ -1453,8 +1453,8 @@ module checkout
 --- One line of a cart: a SKU, how many units, and the price of one unit in cents.
 pub kind Line
   sku: Text
-  quantity: Int
-  unit_cents: Int
+  quantity: Nat
+  unit_cents: Nat
 
 --- Why a checkout did not go through.
 pub kind CheckoutError = EmptyCart | OutOfStock(sku: Text) | Declined(cents: Int) | PaymentDown
@@ -1483,7 +1483,7 @@ pub capability Mailer
 
 ### The total, a pure step
 
-`shipping_fee` is the function of [section 14.4](#why-one-kind-is-not-enough), with its contract and without the requirement. `total` adds the lines and the fee. It performs no operation, so its tests need no fakes.
+`shipping_fee` is the function of [section 14.4](#why-one-kind-is-not-enough), with its contract and without the requirement. `total` adds the lines and the fee. A line's `quantity` and `unit_cents` are `Nat`s ([section 5.3](/learn/contracts/#s5-3)), so a line cannot carry a negative amount into the charge. The running `subtotal` is a `Nat` too: a loop keeps only the facts its variables' types state ([section 9.3](/learn/loops/#s9-3)), and this one is what lets the verifier prove `ensures result >= 0`. `total` performs no operation, so its tests need no fakes.
 
 ```una include="day-to-day/src/checkout.una#shipping_fee..total" title="day-to-day/src/checkout.una"
 --- The shipping fee in cents: 4.90, and nothing from 50.00 on.
@@ -1495,8 +1495,9 @@ pub shipping_fee(subtotal: Int) -> Int
 
 --- What the customer pays for a cart, shipping included.
 pub total(lines: List[Line]) -> Int
+  ensures result >= 0
 =
-  var subtotal = 0
+  var subtotal: Nat = 0
   for line in lines
     subtotal = subtotal + line.quantity * line.unit_cents
   subtotal + shipping_fee(subtotal)
@@ -1645,8 +1646,8 @@ module checkout
 --- One line of a cart: a SKU, how many units, and the price of one unit in cents.
 pub kind Line
   sku: Text
-  quantity: Int
-  unit_cents: Int
+  quantity: Nat
+  unit_cents: Nat
 
 --- Why a checkout did not go through.
 pub kind CheckoutError = EmptyCart | OutOfStock(sku: Text) | Declined(cents: Int) | PaymentDown
@@ -1677,8 +1678,9 @@ pub shipping_fee(subtotal: Int) -> Int
 
 --- What the customer pays for a cart, shipping included.
 pub total(lines: List[Line]) -> Int
+  ensures result >= 0
 =
-  var subtotal = 0
+  var subtotal: Nat = 0
   for line in lines
     subtotal = subtotal + line.quantity * line.unit_cents
   subtotal + shipping_fee(subtotal)
@@ -1828,7 +1830,7 @@ test "a card processor that does not answer is PaymentDown"
 
 Each test covers one path through `checkout`, and each states both the outcome and the effects that matter for that path:
 
-```una include="day-to-day/src/checkout.una#L131-L180" title="day-to-day/src/checkout.una" caption="the tests"
+```una include="day-to-day/src/checkout.una#L132-L181" title="day-to-day/src/checkout.una" caption="the tests"
 test "a cart under 50.00 pays shipping"
   do total([Line(sku: "MUG-03", quantity: 1, unit_cents: 4999)])
   expect result == 5489
@@ -1935,7 +1937,7 @@ Add a test that runs the whole program:
 ```diff include="day-to-day..mistakes/1:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -180 +180,5 @@
+@@ -181 +181,5 @@
    expect performed @inventory.release
 +
 +test "the log shows four checkouts"
@@ -1960,7 +1962,7 @@ Leave out the card processor in the happy-path test:
 ```diff include="day-to-day..mistakes/2:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -136,3 +136,2 @@
+@@ -137,3 +137,2 @@
    given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
 -  given @payments = card(limit: 10000)
    given @mailer = outbox()
@@ -1983,7 +1985,7 @@ Write `@mailer.sent` for `@mailer.send`:
 ```diff include="day-to-day..mistakes/3:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -140,3 +140,3 @@
+@@ -141,3 +141,3 @@
    expect result == "PAY-4470"
 -  expect performed @mailer.send
 +  expect performed @mailer.sent
@@ -1992,7 +1994,7 @@ Write `@mailer.sent` for `@mailer.send`:
 
 ```text include="mistakes/3/expected/rendered.txt#L1,L8"
 [U1001] Error: capability `Mailer` has no operation `sent`
-     │ Help: repair 1: write `send`; edit src/checkout.una:141:28..141:32 to "send"
+     │ Help: repair 1: write `send`; edit src/checkout.una:142:28..142:32 to "send"
 ```
 
 *Why:* `expect performed` names an operation of the capability, and the checker resolves it like a call. It happens because the line reads like English, where *sent* is natural. The help line gives the closest operation, and the exact edit.
@@ -2008,7 +2010,7 @@ Expect `Refused`, what the card processor says, instead of `Declined`, what the 
 ```diff include="day-to-day..mistakes/4:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -169,3 +169,3 @@
+@@ -170,3 +170,3 @@
    )
 -  expect fails Declined
 +  expect fails Refused
@@ -2032,7 +2034,7 @@ Copy the first test and change only its body:
 ```diff include="day-to-day..mistakes/5:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -134,2 +134,6 @@
+@@ -135,2 +135,6 @@
  
 +test "a cart under 50.00 pays shipping"
 +  do total([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)])
@@ -2058,7 +2060,7 @@ Move the card processor from a `given` line to the `do` line:
 ```diff include="day-to-day..mistakes/6:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -175,5 +175,4 @@
+@@ -176,5 +176,4 @@
    given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
 -  given @payments = processor_down()
    given @mailer = outbox()
@@ -2085,7 +2087,7 @@ Each exercise starts from `exercises/N/start`, a package of the chapter's downlo
 ::::exercise
 The start package has a test that needs a fake card processor which refuses every charge, whatever the amount:
 
-```una include="exercises/1/start/src/checkout.una#L182-L188" title="exercises/1/start/src/checkout.una"
+```una include="exercises/1/start/src/checkout.una#L183-L189" title="exercises/1/start/src/checkout.una"
 test "a card that refuses every charge is Declined"
   given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
   given @payments = refusing()
@@ -2098,7 +2100,7 @@ test "a card that refuses every charge is Declined"
 `una test .` stops at the check, since no handler is called `refusing`:
 
 ```text include="exercises/1/start/expected/diagnostics.txt"
-error U1001 at src/checkout.una:184:21: cannot find handler `refusing` in this module, its imports or the prelude
+error U1001 at src/checkout.una:185:21: cannot find handler `refusing` in this module, its imports or the prelude
 ```
 
 :::hint
@@ -2113,7 +2115,7 @@ Add the handler next to the other fakes:
 ```diff include="exercises/1/start..exercises/1/answer:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -108,2 +108,6 @@
+@@ -109,2 +109,6 @@
  
 +--- A fake card processor that refuses every charge.
 +handler refusing() for Payments
@@ -2129,7 +2131,7 @@ Add the handler next to the other fakes:
 ::::exercise
 When the card is declined, the store wants to mail the customer, so that they can try another card. The start package has this test:
 
-```una include="exercises/2/start/src/checkout.una#L182-L188" title="exercises/2/start/src/checkout.una"
+```una include="exercises/2/start/src/checkout.una#L183-L189" title="exercises/2/start/src/checkout.una"
 test "a declined card mails the customer"
   given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
   given @payments = card(limit: 1000)
@@ -2147,7 +2149,7 @@ If you change only the code, `una test .` reports another test:
 
 ```text include="exercises/2/code-only/expected/commands/test.txt#L6-L8"
 test checkout "a declined card releases the stock and mails nothing" ... FAILED
-  src/checkout.una:176: expect not performed @mailer.send
+  src/checkout.una:177: expect not performed @mailer.send
   the trace has `@mailer.send` at event 4
 ```
 
@@ -2161,7 +2163,7 @@ Mail the customer in the `Refused` arm, and update the test that said no mail go
 ```diff include="exercises/2/start..exercises/2/answer:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -81,3 +81,7 @@
+@@ -82,3 +82,7 @@
          when problem
 -          is Refused -> fail Declined(cents)
 +          is Refused ->
@@ -2170,12 +2172,12 @@ Mail the customer in the `Refused` arm, and update the test that said no mail go
 +            )
 +            fail Declined(cents)
            is Unreachable -> fail PaymentDown
-@@ -162,3 +166,3 @@
+@@ -163,3 +167,3 @@
  
 -test "a declined card releases the stock and mails nothing"
 +test "a declined card releases the stock"
    given @inventory = shelf(empty_map().with(key: "DESK-02", value: 1))
-@@ -171,3 +175,2 @@
+@@ -172,3 +176,2 @@
    expect performed @inventory.release
 -  expect not performed @mailer.send
  
@@ -2188,7 +2190,7 @@ Mail the customer in the `Refused` arm, and update the test that said no mail go
 ::::exercise
 Fix the gap named in [section 14.5](#running-it). The start package has two tests. The first fails: a cart whose second line is out of stock must release the first. The second passes, and must keep passing: a cart whose first line is out of stock has nothing to release.
 
-```una include="exercises/3/start/src/checkout.una#L182-L200" title="exercises/3/start/src/checkout.una"
+```una include="exercises/3/start/src/checkout.una#L183-L201" title="exercises/3/start/src/checkout.una"
 test "a line out of stock releases the lines reserved before it"
   given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
   given @payments = card(limit: 100000)
@@ -2212,7 +2214,7 @@ test "a first line out of stock releases nothing"
 
 ```text include="exercises/3/start/expected/commands/test.txt#L8-L13"
 test checkout "a line out of stock releases the lines reserved before it" ... FAILED
-  src/checkout.una:190: expect performed @inventory.release
+  src/checkout.una:191: expect performed @inventory.release
   the trace has no `@inventory.release`
 test checkout "a first line out of stock releases nothing" ... ok
 
@@ -2231,7 +2233,7 @@ Track the reserved lines, and release them at the first line that cannot be held
 ```diff include="exercises/3/start..exercises/3/answer:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -43,7 +43,9 @@
+@@ -44,7 +44,9 @@
  
 ---- Reserves the units of every line, and fails at the first line the warehouse cannot hold.
 +--- Reserves the units of every line. At the first line the warehouse cannot hold, it releases
@@ -2243,7 +2245,7 @@ Track the reserved lines, and release them at the first line that cannot be held
  =
 +  var reserved: List[Line] = []
    for line in lines
-@@ -51,3 +53,5 @@
+@@ -52,3 +54,5 @@
      if not held
 +      release_all(reserved)
        fail OutOfStock(sku: line.sku)
@@ -2403,7 +2405,7 @@ What you review: each changed `expect`, `given` line, fake and `ensures`; `una r
 And a diagnostic with an exact edit:
 
 ```json include="mistakes/3/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U1001","severity":"error","domain":"names","message":"capability `Mailer` has no operation `sent`","primary":{"file":"src/checkout.una","start":{"line":141,"col":28},"end":{"line":141,"col":32}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `send`","edit":{"file":"src/checkout.una","start":{"line":141,"col":28},"end":{"line":141,"col":32},"replacement":"send"}}],"explain":"una explain U1001"}],"fixable":1}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U1001","severity":"error","domain":"names","message":"capability `Mailer` has no operation `sent`","primary":{"file":"src/checkout.una","start":{"line":142,"col":28},"end":{"line":142,"col":32}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `send`","edit":{"file":"src/checkout.una","start":{"line":142,"col":28},"end":{"line":142,"col":32},"replacement":"send"}}],"explain":"una explain U1001"}],"fixable":1}
 ```
 :::
 

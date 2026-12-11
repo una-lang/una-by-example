@@ -7,10 +7,10 @@
 -pub fit_name(name: Text) -> Text = if name.len > 24 then name.slice(start: 0, end: 24) else name
 +pub fit_name(name: Text) -> Text = if name.len > 24 then "{name.slice(start: 0, end: 21).trim_end}..." else name
  
- --- Cents as an amount with two decimals, for an amount that is not negative: 1990 is "19.90".
- pub money(cents: Int) -> Text = "{cents / 100}.{cents mod 100 / 10}{cents mod 10}"
-@@ -86,9 +86,13 @@
-   do valid_sku("LAMP-")
+ --- Cents as an amount with two decimals: 1990 is "19.90", and a refund of -150 is "-1.50".
+ pub money(cents: Int) -> Text
+@@ -103,9 +103,13 @@
+   do valid_sku("A-1")
    expect not result
  
 -test "a long name is cut to 24 characters"
