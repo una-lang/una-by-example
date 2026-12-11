@@ -1,6 +1,6 @@
 --- a/src/takings.una
 +++ b/src/takings.una
-@@ -41,9 +41,8 @@
+@@ -48,9 +48,8 @@
    var sums = daily
    for place in 1..sums.len
      const parent = place + low_bit(place)

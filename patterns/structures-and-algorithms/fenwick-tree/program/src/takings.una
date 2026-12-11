@@ -24,7 +24,14 @@ part(sums: List[Int of Cent], place: Int) -> Int of Cent
 =
   when sums.at(index: place - 1)
     is Some(amount) -> amount
-    is None -> 0
+    is None -> outside(place)
+
+--- A read outside the tree. `requires false` makes every call an obligation that must be
+--- unreachable, so the verifier proves that no read of `part` lands outside the list.
+outside(place: Int) -> Int of Cent
+  requires false
+=
+  0
 
 --- Add `amount` to place `place` of the tree.
 add_at(edit sums: List[Int of Cent], place: Int, amount: Int of Cent) -> Unit

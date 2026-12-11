@@ -49,7 +49,18 @@ part(sums: List[Int of Cent], place: Int) -> Int of Cent
 =
   when sums.at(index: place - 1)
     is Some(amount) -> amount
-    is None -> 0
+    is None -> outside(place)
+```
+
+`at` never fails: an index outside the list gives `None`. So that a wrong index cannot hide in that arm, the arm calls `outside`, whose `requires false` no call can meet. Each call to it is an obligation that the verifier discharges only by proving the call unreachable, the usual way to write "this cannot happen, and it is proven":
+
+```una include="program/src/takings.una#outside"
+--- A read outside the tree. `requires false` makes every call an obligation that must be
+--- unreachable, so the verifier proves that no read of `part` lands outside the list.
+outside(place: Int) -> Int of Cent
+  requires false
+=
+  0
 ```
 
 ```una include="program/src/takings.una#add_at"
@@ -124,7 +135,14 @@ part(sums: List[Int of Cent], place: Int) -> Int of Cent
 =
   when sums.at(index: place - 1)
     is Some(amount) -> amount
-    is None -> 0
+    is None -> outside(place)
+
+--- A read outside the tree. `requires false` makes every call an obligation that must be
+--- unreachable, so the verifier proves that no read of `part` lands outside the list.
+outside(place: Int) -> Int of Cent
+  requires false
+=
+  0
 
 --- Add `amount` to place `place` of the tree.
 add_at(edit sums: List[Int of Cent], place: Int, amount: Int of Cent) -> Unit
@@ -272,7 +290,7 @@ days 3 to 3: 39575 cents
 Points worth reading in it:
 
 - Place `p` is kept at index `p - 1`, so the list is as long as the period and holds no unused slot. `part` and `add_at` are the only code that turns a place into an index.
-- `part` reads with `at`, which gives an `Option`. Its `requires` keeps the index inside the list, so the `None` arm is there for the type and never runs.
+- `part` reads with `at`, which gives an `Option`. The `None` arm calls `outside`, whose `requires false` makes the verifier prove that the arm cannot be reached: with `1 <= place and place <= sums.len`, the index `place - 1` is inside the list, and `at` gives `Some`.
 - In `record`, the loop runs until `bit` is past the length of the list, and stops early once `place` is past the last day. The stop is the textbook loop's own condition; the `until` gives the measure its bound.
 - `tree_of` builds the tree in O(n): it copies the takings, then adds each place to its parent, `place + low_bit(place)`, when the parent is a day of the period. `low_bit` costs one turn per 0 at the end of `place`, which is less than two turns per place on average.
 - Each loop turn writes the list at most once. Two writes of one list in one turn would copy the list in una 0.5.5 and make the loop O(n^2) (una#3026).
@@ -297,7 +315,7 @@ test takings "the takings of an empty period are 0" ... ok
 | Claim | Status | How |
 | --- | --- | --- |
 | Every place the build, the update and the query read or write is a day of the period, 1 to n | proven | The `requires` of `part` and `add_at`, at every call. |
-| Every index into the list is inside it | proven | The precondition of `set` in `add_at`, and the contract of `at` in `part`. |
+| Every index into the list is inside it | proven | For writes, the precondition of `set` in `add_at`. For reads, the `requires false` of `outside`, called in the `None` arm of `part`: the contract of `at` and the `requires` of `part` prove that arm unreachable. |
 | The step `bit` is never 0 | proven | The kind `Bit`, at its first value and at every doubling. It is also what proves that `(place / bit)` never divides by 0. |
 | The query, the update and `low_bit` end | proven | Each is a `for until` with a measure: `day - taken - bit`, `sums.len - bit` and `place - bit`. |
 | The build ends | by construction | A `for` over a range fixed before it starts. |
@@ -312,7 +330,7 @@ Keep place `p` at index `p`, forgetting that places count from 1 and indexes fro
 ```diff include="program..refused/1:src/takings.una"
 --- a/src/takings.una
 +++ b/src/takings.una
-@@ -32,7 +32,7 @@
+@@ -39,7 +39,7 @@
    ensures sums.len == old(sums).len
  =
    const before = part(sums, place)
@@ -327,9 +345,9 @@ Keep place `p` at index `p`, forgetting that places count from 1 and indexes fro
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: precondition `0 <= place and place < sums.len` of this call is refuted
-    ╭─[ src/takings.una:35:3 ]
+    ╭─[ src/takings.una:42:3 ]
     │
- 35 │   edit sums.set(index: place, item: before + amount)
+ 42 │   edit sums.set(index: place, item: before + amount)
     │   ─────────────────────────┬────────────────────────
     │                            ╰────────────────────────── precondition `0 <= place and place < sums.len` of this call is refuted
     │
@@ -352,7 +370,7 @@ Leave out the test that the parent is still a day of the period, and the build i
 ```diff include="program..refused/2:src/takings.una"
 --- a/src/takings.una
 +++ b/src/takings.una
-@@ -41,9 +41,8 @@
+@@ -48,9 +48,8 @@
    var sums = daily
    for place in 1..sums.len
      const parent = place + low_bit(place)
@@ -370,13 +388,13 @@ The counterexample is again a period of one day: place 1 passes its sum to place
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: precondition `1 <= parent and parent <= sums.len` of this call is refuted
-    ╭─[ src/takings.una:45:5 ]
+    ╭─[ src/takings.una:52:5 ]
     │
- 31 │   requires 1 <= place and place <= sums.len
+ 38 │   requires 1 <= place and place <= sums.len
     │            ────────────────┬───────────────
     │                            ╰───────────────── requires clause
     │
- 45 │     add_at(edit sums, place: parent, amount: carried)
+ 52 │     add_at(edit sums, place: parent, amount: carried)
     │     ────────────────────────┬────────────────────────
     │                             ╰────────────────────────── precondition `1 <= parent and parent <= sums.len` of this call is refuted
     │
@@ -389,6 +407,40 @@ The counterexample is again a period of one day: place 1 passes its sum to place
     │ Note 2: counterexample: daily = List#0, parent = 2, place = 1, sums = List#0, sums.len = 1
     │
     │ Note 3: run `una explain U5001` for an explanation
+────╯
+```
+
+Make the same mistake on the read side, `at(index: place)` in `part`, and the package is refused too. `at` would give `None` for the last day, and the call to `outside` in that arm is then reachable:
+
+```diff include="program..refused/3:src/takings.una"
+--- a/src/takings.una
++++ b/src/takings.una
+@@ -22,7 +22,7 @@
+ part(sums: List[Int of Cent], place: Int) -> Int of Cent
+   requires 1 <= place and place <= sums.len
+ =
+-  when sums.at(index: place - 1)
++  when sums.at(index: place)
+     is Some(amount) -> amount
+     is None -> outside(place)
+ 
+```
+
+```text include="refused/3/expected/rendered.txt"
+[U5001] Error: precondition `false` of this call is refuted
+    ╭─[ src/takings.una:27:16 ]
+    │
+ 27 │     is None -> outside(place)
+    │                ───────┬──────
+    │                       ╰──────── precondition `false` of this call is refuted
+    │
+ 32 │   requires false
+    │            ──┬──
+    │              ╰──── requires clause
+    │
+    │ Note 1: obligation ob-5ce619ff3470 (precondition) is refuted: false
+    │
+    │ Note 2: run `una explain U5001` for an explanation
 ────╯
 ```
 

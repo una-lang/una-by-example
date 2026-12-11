@@ -1,7 +1,7 @@
 [U5001] Error: precondition `0 <= place and place < sums.len` of this call is refuted
-    ╭─[ src/takings.una:35:3 ]
+    ╭─[ src/takings.una:42:3 ]
     │
- 35 │   edit sums.set(index: place, item: before + amount)
+ 42 │   edit sums.set(index: place, item: before + amount)
     │   ─────────────────────────┬────────────────────────
     │                            ╰────────────────────────── precondition `0 <= place and place < sums.len` of this call is refuted
     │
