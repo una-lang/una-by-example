@@ -3,7 +3,7 @@ pattern: 1
 title: Write-ahead log
 summary: A process changes data it holds in memory, and a crash at any moment must leave every committed change in place and no half of one.
 editions: ["0.5"]
-codes: [U5001, U5002]
+codes: [U5001]
 ---
 
 # Write-ahead log
@@ -71,12 +71,12 @@ pub apply(txn: Txn, leg: Leg, commits: Set[Int], applied: Count,
   edit limits.set(key: leg.account, value: current + leg.cents)
 ```
 
-`put`, the write path, states three things in its `ensures`. A request whose id was already committed leaves the log and the limits as they were. A request that is not committed, because a write crashed, leaves the limits and both sets as they were. And a request answered as committed has its id in the set:
+`put`, the write path, hands the writing to `write_ahead`, which writes the legs, then the commit, and answers whether every write returned. Only on `true` does `put` add the transaction to the two sets and call `apply_all`, which applies the legs under the preconditions of `apply`. `put` has no loop of its own, so the verifier keeps every fact about its bindings, and its `ensures` state three things. A request whose id was already committed leaves the log and the limits as they were. A request that is not committed, because a write crashed, leaves the limits and both sets as they were. And a request answered as committed has its id in the set:
 
 ```una include="program/src/limits.una#put"
 --- Serves one request. A request whose commit is already on disk is answered from the log,
---- with no write and no change. Any other is written ahead: its legs, then its commit, each
---- durable before the next, and only then applied. Gives whether the request is committed;
+--- with no write and no change. Any other is written ahead, and only once its commit is
+--- durable is it applied. Gives whether the request is committed;
 --- on a crash the process stops.
 pub put(transfer: Transfer, edit log: List[Record], edit commits: Set[Int],
   edit requests: Set[Text], edit last: Count, edit applied: Count, edit limits: Map[Text, Int]
@@ -93,31 +93,15 @@ pub put(transfer: Transfer, edit log: List[Record], edit commits: Set[Int],
     true
   else
     const txn = next_txn(applied, edit last)
-    var written = true
-    for leg in transfer.legs
-      stop when not written
-      const change = Change(txn, account: leg.account, cents: leg.cents)
-      const done = attempt @disk.write(log.len, record: change)
-      when done
-        is Err(failure) ->
-          written = false
-        is Ok(nothing) ->
-          log = log.append(item: change)
-    if not written
+    const sealed = write_ahead(txn, transfer, edit log)
+    if not sealed
       false
     else
-      const seal = Commit(txn, request: transfer.request)
-      const sealed = attempt @disk.write(log.len, record: seal)
-      when sealed
-        is Err(failure) -> false
-        is Ok(nothing) ->
-          log = log.append(item: seal)
-          commits = commits.with(item: txn)
-          requests = requests.with(item: transfer.request)
-          for leg in transfer.legs
-            apply(txn, leg, commits, applied, edit limits)
-          mark(txn, edit applied)
-          true
+      commits = commits.with(item: txn)
+      requests = requests.with(item: transfer.request)
+      apply_all(txn, legs: transfer.legs, commits, applied, edit limits)
+      mark(txn, edit applied)
+      true
 ```
 
 `replay`, the recovery path, tests both conditions of `apply` before it calls it:
@@ -139,9 +123,9 @@ pub replay(log: List[Record], commits: Set[Int], edit applied: Count,
           mark(txn, edit applied)
 ```
 
-What the verifier holds, and what it does not, is worth stating exactly. It proves that a leg is applied only when its transaction is in the set of commits and past the mark, on both paths. It proves that `put` changes nothing when it answers `false`, which is the answer on every path where a write crashed: so a `put` that applied the legs before its commit write, and then crashed at that write, is refused. It does not prove that the set of commits holds only transactions whose commit is on disk: `put` adds a number to it after the disk took the commit record, and `committed` only from a `Commit` record of the log, and that is the shape of the code. A `put` that added to the set and applied the legs before the commit write would still be refused, by the `ensures` on `false`; a `put` that wrote the commit and threw the answer of the write away would not.
+What the verifier holds, and what it does not, is worth stating exactly. It proves that a leg is applied only when its transaction is in the set of commits and past the mark, on both paths. It proves that `put` changes neither the limits nor the sets when it answers `false`, which is its answer on every path where a write crashed: so a `put` that updates the set or applies the legs before `write_ahead`, and then crashes in it, is refuted, with a counterexample. The verifier knows `apply_all` only by its contract, which does not promise to leave the limits as they were; so it refutes a call of `apply_all` on a path that answers `false` whatever the legs hold, and it is the program's run that shows such a call does change them. It does not prove that `write_ahead` answers `true` only when the commit is on disk, nor that the set of commits holds only transactions whose commit is on disk: `write_ahead` answers `true` only after the commit write returned, `put` adds to the set only on that answer, and `committed` only from a `Commit` record of the log, and that is the shape of the code. A `put` that called `write_ahead` and went on whatever it answered would check clean.
 
-The log, the two sets, the limits and the two counters are separate bindings, each passed with `edit` ([Memory](/learn/memory/)), and each loop turn changes each of them once; so the log grows in place, and a day of 128,000 transfers takes about twice as long as one of 64,000. What makes the form Una's own is that the crash points are values a test can name, since the disk and the client are capabilities, and that the order "committed, then applied" is a precondition the verifier holds every path to, rather than a comment beside the code.
+The log, the two sets, the limits and the two counters are separate bindings, each passed with `edit` ([Memory](/learn/memory/)), and each loop turn changes each of them once: `put` passes the log to `write_ahead` and changes it no more in the same turn, so the log grows in place, and a day of 128,000 requests takes about twice as long as one of 64,000. What makes the form Una's own is that the crash points are values a test can name, since the disk and the client are capabilities, and that the order "committed, then applied" is a precondition and a postcondition the verifier holds every path to, rather than a comment beside the code.
 
 ## The program
 
@@ -231,9 +215,46 @@ pub mark(txn: Txn, edit applied: Count) -> Unit
 =
   applied = txn
 
+--- Writes `transfer` ahead as transaction `txn`: its legs, then its commit with the request
+--- id, each durable before the next. Gives whether every write returned, the commit last; on
+--- a crash the process stops.
+pub write_ahead(txn: Txn, transfer: Transfer, edit log: List[Record]) -> Bool
+  uses @disk: Disk[write]
+=
+  var written = true
+  for leg in transfer.legs
+    stop when not written
+    const change = Change(txn, account: leg.account, cents: leg.cents)
+    const done = attempt @disk.write(log.len, record: change)
+    when done
+      is Err(failure) ->
+        written = false
+      is Ok(nothing) ->
+        log = log.append(item: change)
+  if not written
+    false
+  else
+    const seal = Commit(txn, request: transfer.request)
+    const sealed = attempt @disk.write(log.len, record: seal)
+    when sealed
+      is Err(failure) -> false
+      is Ok(nothing) ->
+        log = log.append(item: seal)
+        true
+
+--- Applies every leg of `txn`, which must be committed and later than the last one applied.
+pub apply_all(txn: Txn, legs: List[Leg], commits: Set[Int], applied: Count,
+  edit limits: Map[Text, Int]
+) -> Unit
+  requires commits.has(item: txn)
+  requires txn > applied
+=
+  for leg in legs
+    apply(txn, leg, commits, applied, edit limits)
+
 --- Serves one request. A request whose commit is already on disk is answered from the log,
---- with no write and no change. Any other is written ahead: its legs, then its commit, each
---- durable before the next, and only then applied. Gives whether the request is committed;
+--- with no write and no change. Any other is written ahead, and only once its commit is
+--- durable is it applied. Gives whether the request is committed;
 --- on a crash the process stops.
 pub put(transfer: Transfer, edit log: List[Record], edit commits: Set[Int],
   edit requests: Set[Text], edit last: Count, edit applied: Count, edit limits: Map[Text, Int]
@@ -250,31 +271,15 @@ pub put(transfer: Transfer, edit log: List[Record], edit commits: Set[Int],
     true
   else
     const txn = next_txn(applied, edit last)
-    var written = true
-    for leg in transfer.legs
-      stop when not written
-      const change = Change(txn, account: leg.account, cents: leg.cents)
-      const done = attempt @disk.write(log.len, record: change)
-      when done
-        is Err(failure) ->
-          written = false
-        is Ok(nothing) ->
-          log = log.append(item: change)
-    if not written
+    const sealed = write_ahead(txn, transfer, edit log)
+    if not sealed
       false
     else
-      const seal = Commit(txn, request: transfer.request)
-      const sealed = attempt @disk.write(log.len, record: seal)
-      when sealed
-        is Err(failure) -> false
-        is Ok(nothing) ->
-          log = log.append(item: seal)
-          commits = commits.with(item: txn)
-          requests = requests.with(item: transfer.request)
-          for leg in transfer.legs
-            apply(txn, leg, commits, applied, edit limits)
-          mark(txn, edit applied)
-          true
+      commits = commits.with(item: txn)
+      requests = requests.with(item: transfer.request)
+      apply_all(txn, legs: transfer.legs, commits, applied, edit limits)
+      mark(txn, edit applied)
+      true
 
 --- The transactions whose commit is in `log`.
 pub committed(log: List[Record]) -> Set[Int]
@@ -594,90 +599,96 @@ test limits "replaying twice gives the limits of replaying once" ... ok
 
 | Claim | Status | How |
 | --- | --- | --- |
-| A leg is applied only when its transaction is in the set of commits | proven | The first `requires` of `apply`, discharged at its two calls: in `put` after `commits.with(item: txn)`, in `replay` under the `has` test. |
-| A `put` that does not commit, because a write crashed, changes neither the limits nor the two sets | proven | The `ensures` of `put` on a `false` result. A `put` that applies before the commit write and then crashes at it breaks it. |
+| A leg is applied only when its transaction is in the set of commits | proven | The first `requires` of `apply`, discharged in `apply_all`, whose own `requires` is discharged in `put` after `commits.with(item: txn)`, and in `replay` under the `has` test. |
+| A `put` that does not commit, because a write crashed, changes neither the limits nor the two sets | proven | The `ensures` of `put` on a `false` result. `refused/1` below refutes them. |
 | A request whose id is already committed is answered with no write and no change to the limits | proven | The first two `ensures` of `put`. |
 | A request answered as committed has its id in the set of requests | proven | The third `ensures` of `put`. |
-| A leg is applied only when its transaction is later than the last one applied | proven | The second `requires` of `apply`. In `put` it follows from the `ensures result > applied` of `next_txn`, in `replay` from the test. |
+| A leg is applied only when its transaction is later than the last one applied | proven | The second `requires` of `apply` and of `apply_all`. In `put` it follows from the `ensures result > applied` of `next_txn`, in `replay` from the test. |
 | The applied mark only moves forward, to the transaction just applied | proven | The `requires` and the two `ensures` of `mark`, and the test before its call in `replay`. |
 | Transaction numbers only go up, and a new one is past the applied mark | proven | The three `ensures` of `next_txn`. |
 | Each record recovery reads raises the highest number to at least its own | proven | The two `ensures` of `raise`. |
 | Applying a leg leaves its account in the limits, and never lowers the number of accounts | proven | The two `ensures` of `apply`. |
 | Transaction numbers are at least 1, and the counters never negative | proven | The kinds `Txn` and `Count`, refinements checked at each write. |
-| The set of commits, and the set of requests, hold exactly what has a commit record on disk | by construction | `put` adds to them only after the disk took the commit record, and `committed` and `requests_in` only from a `Commit` record of the log. The contracts cannot read the records of a list. |
+| `write_ahead` answers `true` only when every write of the request returned, the commit last | by construction | The order of its statements: it answers `true` only in the `Ok` arm of the commit write. Its contract states nothing, and a `put` that ignored its answer would check clean. |
+| The set of commits, and the set of requests, hold exactly what has a commit record on disk | by construction | `put` adds to them only when `write_ahead` answers `true`, and `committed` and `requests_in` only from a `Commit` record of the log. The contracts cannot read the records of a list. |
 | A restarted process numbers its transactions past every number in the log, committed or not | by construction | `highest_in` calls `raise` for every record, of either kind; that it does so for every record is the shape of its loop. Tested too: with the `Change` arm left out, the independent check below finds the legs of an uncommitted transaction applied under a reused number. |
 | A restarted process knows every request the log commits | by construction | `serve` starts its set of requests from `requests_in(log)`. Tested too: started from an empty set, the independent check finds every request sent again after a lost answer counted twice. |
 | Replay reads every record once, in log order, and stays inside the log | by construction | `for record in log`: there is no index to go out of the log. |
 | The limits recovered are those of the requests that committed, each once | tested | The tests, the output of `una run .`, and an independent check in Python, described below. |
 | Replaying the log twice gives the limits of replaying it once | tested | A test. The second pass applies nothing, since every transaction is at or below the mark. |
 | A write that returned is on disk, whole, and stays there | assumed | The stand-in disk keeps every write that returned. A real disk keeps the promise only after a flush, `fsync`, and a crash in the middle of a write can leave a record half written. |
-| A client sends a request again with the same id | assumed | The id is the client's. Two different requests with one id would be taken for one. |
+| A client sends a request again with the same id, and never gives one id to two different requests | assumed | The id is the client's. A different move sent under an id already committed is answered as done and never applied. |
 
 The independent check is a model in Python of the rule itself, with no transaction numbers and no log records in it: after any sequence of runs, the limits recovered are the sums of the legs of each request whose every write returned, each request once, and a request already committed makes no write. It generated 80 workloads of 1 to 6 requests of 1 to 3 legs over five accounts, and ran each with a crash before every one of its writes, with a lost answer for every one of its requests, and with no crash, each followed by a restart where the client sent again every request it had no answer for: 1,223 cases, 285 of them with a lost answer. It also ran 500 workloads of 1 to 4 runs each, 1,208 runs in all, where each run sends new requests and some sent before, in a shuffled order, with a crash at a random write, a lost answer, or neither: 325 of the runs lose an answer. The Una program and the model agreed on the length of the log and on every limit, in every case. Two changes the verifier accepts are found by the check, in the first 301 of the 1,223 cases: with `put` not testing the request id (its first two `ensures` taken out with it), 73 differences, every one of the 73 lost answers among them; with `highest_in` skipping the `Change` records, 135.
 
-Applying a transfer before its commit is on disk is refused. Here `put` adds the transaction to the set of commits and applies the legs before it writes the commit record:
+Applying a transfer before its commit is on disk is refused. Here `put` adds the transaction to the set of commits and applies the legs before it calls `write_ahead`:
 
 ```diff include="program..refused/1:src/limits.una"
 --- a/src/limits.una
 +++ b/src/limits.una
-@@ -116,15 +116,15 @@
+@@ -139,13 +139,13 @@
+     true
+   else
+     const txn = next_txn(applied, edit last)
++    commits = commits.with(item: txn)
++    apply_all(txn, legs: transfer.legs, commits, applied, edit limits)
+     const sealed = write_ahead(txn, transfer, edit log)
+     if not sealed
        false
      else
-       const seal = Commit(txn, request: transfer.request)
-+      commits = commits.with(item: txn)
-+      for leg in transfer.legs
-+        apply(txn, leg, commits, applied, edit limits)
-       const sealed = attempt @disk.write(log.len, record: seal)
-       when sealed
-         is Err(failure) -> false
-         is Ok(nothing) ->
-           log = log.append(item: seal)
--          commits = commits.with(item: txn)
-           requests = requests.with(item: transfer.request)
--          for leg in transfer.legs
--            apply(txn, leg, commits, applied, edit limits)
-           mark(txn, edit applied)
-           true
+-      commits = commits.with(item: txn)
+       requests = requests.with(item: transfer.request)
+-      apply_all(txn, legs: transfer.legs, commits, applied, edit limits)
+       mark(txn, edit applied)
+       true
  
 ```
 
-`una check .` answers with [U5002](/docs/errors/U5002/): it cannot prove that a `put` that answers `false`, after a crash at the commit write, leaves the limits and the set of commits as they were. The obligations are unknown rather than refuted, since the loop that applies the legs keeps no facts about the limits, and each is an error all the same.
+`una check .` answers with [U5001](/docs/errors/U5001/), twice: when `write_ahead` answers `false`, after a crash at any of its writes, `put` answers `false` with the limits and the set of commits changed. The counterexample gives `put` a set of commits that has grown by one and limits other than those it was given.
 
 ```text include="refused/1/expected/rendered.txt"
-[U5002] Error: postcondition of `put` could not be proven (the loop forgets every fact about the list `log` and the map `limits` but the refinements of their types, and the length of `log` when the loop only `set`s its elements, so the counterexample sets `log` and `limits` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
-    ╭─[ src/limits.una:96:11 ]
-    │
- 96 │   ensures not result implies limits == old(limits)
-    │           ────────────────────┬───────────────────
-    │                               ╰───────────────────── postcondition of `put` could not be proven (the loop forgets every fact about the list `log` and the map `limits` but the refinements of their types, and the length of `log` when the loop only `set`s its elements, so the counterexample sets `log` and `limits` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
-    │                               │
-    │                               ╰───────────────────── ensures clause
-    │
-    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `not result implies limits == old(limits)` holds
-    │
-    │ Help 2: repair 2: adjust the `ensures` clause
-    │
-    │ Note 1: obligation ob-80e8c67ab4b6 (postcondition) is unknown: not result implies limits == old(limits)
-    │
-    │ Note 2: run `una explain U5002` for an explanation
-────╯
-[U5002] Error: postcondition of `put` could not be proven (the loop forgets every fact about the list `log` and the map `limits` but the refinements of their types, and the length of `log` when the loop only `set`s its elements, so the counterexample sets `log` and `limits` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
-    ╭─[ src/limits.una:97:11 ]
-    │
- 97 │   ensures not result implies commits == old(commits)
-    │           ─────────────────────┬────────────────────
-    │                                ╰────────────────────── postcondition of `put` could not be proven (the loop forgets every fact about the list `log` and the map `limits` but the refinements of their types, and the length of `log` when the loop only `set`s its elements, so the counterexample sets `log` and `limits` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
-    │                                │
-    │                                ╰────────────────────── ensures clause
-    │
-    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `not result implies commits == old(commits)` holds
-    │
-    │ Help 2: repair 2: adjust the `ensures` clause
-    │
-    │ Note 1: obligation ob-9732ad4bc9b5 (postcondition) is unknown: not result implies commits == old(commits)
-    │
-    │ Note 2: run `una explain U5002` for an explanation
-────╯
+[U5001] Error: postcondition of `put` is refuted
+     ╭─[ src/limits.una:146:7 ]
+     │
+ 133 │   ensures not result implies limits == old(limits)
+     │           ────────────────────┬───────────────────
+     │                               ╰───────────────────── ensures clause
+     │
+ 146 │       false
+     │       ──┬──
+     │         ╰──── postcondition of `put` is refuted
+     │
+     │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `not result implies limits == old(limits)` holds
+     │
+     │ Help 2: repair 2: adjust the `ensures` clause
+     │
+     │ Note 1: obligation ob-80e8c67ab4b6 (postcondition) is refuted: not result implies limits == old(limits)
+     │
+     │ Note 2: counterexample: applied = 0, commits = Set#0, commits.len = 1, last = 2437, limits = Map#1, log = List#0, requests = Set#1, requests.len = 0, transfer = Transfer#0, transfer.legs = List#0, transfer.request = Text#1
+     │
+     │ Note 3: run `una explain U5001` for an explanation
+─────╯
+[U5001] Error: postcondition of `put` is refuted
+     ╭─[ src/limits.una:146:7 ]
+     │
+ 134 │   ensures not result implies commits == old(commits)
+     │           ─────────────────────┬────────────────────
+     │                                ╰────────────────────── ensures clause
+     │
+ 146 │       false
+     │       ──┬──
+     │         ╰──── postcondition of `put` is refuted
+     │
+     │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `not result implies commits == old(commits)` holds
+     │
+     │ Help 2: repair 2: adjust the `ensures` clause
+     │
+     │ Note 1: obligation ob-9732ad4bc9b5 (postcondition) is refuted: not result implies commits == old(commits)
+     │
+     │ Note 2: counterexample: applied = 0, commits = Set#0, commits.len = 1, last = 2437, limits = Map#0, log = List#0, requests = Set#1, requests.len = 0, transfer = Transfer#0, transfer.legs = List#0, transfer.request = Text#1
+     │
+     │ Note 3: run `una explain U5001` for an explanation
+─────╯
 ```
 
 Replaying a leg without its commit record is refused too. Here `replay` tests only the mark:
@@ -685,7 +696,7 @@ Replaying a leg without its commit record is refused too. Here `replay` tests on
 ```diff include="program..refused/2:src/limits.una"
 --- a/src/limits.una
 +++ b/src/limits.una
-@@ -171,7 +171,7 @@
+@@ -192,7 +192,7 @@
    for record in log
      when record
        is Change(txn, account, cents) ->
@@ -700,13 +711,13 @@ Replaying a leg without its commit record is refused too. Here `replay` tests on
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: precondition `commits.has(item: txn)` of this call is refuted
-     ╭─[ src/limits.una:175:11 ]
+     ╭─[ src/limits.una:196:11 ]
      │
   69 │   requires commits.has(item: txn)
      │            ───────────┬──────────
      │                       ╰──────────── requires clause
      │
- 175 │           apply(txn, leg: Leg(account, cents), commits, applied, edit limits)
+ 196 │           apply(txn, leg: Leg(account, cents), commits, applied, edit limits)
      │           ─────────────────────────────────┬─────────────────────────────────
      │                                            ╰─────────────────────────────────── precondition `commits.has(item: txn)` of this call is refuted
      │
@@ -727,7 +738,7 @@ A replay that ignores the mark is refused as well. Here `replay` tests only the 
 ```diff include="program..refused/3:src/limits.una"
 --- a/src/limits.una
 +++ b/src/limits.una
-@@ -171,7 +171,7 @@
+@@ -192,7 +192,7 @@
    for record in log
      when record
        is Change(txn, account, cents) ->
@@ -742,13 +753,13 @@ A replay that ignores the mark is refused as well. Here `replay` tests only the 
 
 ```text include="refused/3/expected/rendered.txt"
 [U5001] Error: precondition `txn > applied` of this call is refuted
-     ╭─[ src/limits.una:175:11 ]
+     ╭─[ src/limits.una:196:11 ]
      │
   70 │   requires txn > applied
      │            ──────┬──────
      │                  ╰──────── requires clause
      │
- 175 │           apply(txn, leg: Leg(account, cents), commits, applied, edit limits)
+ 196 │           apply(txn, leg: Leg(account, cents), commits, applied, edit limits)
      │           ─────────────────────────────────┬─────────────────────────────────
      │                                            ╰─────────────────────────────────── precondition `txn > applied` of this call is refuted
      │
@@ -768,7 +779,7 @@ A replay that ignores the mark is refused as well. Here `replay` tests only the 
 
 Elsewhere a write-ahead log is part of a database or a storage library, and its rules live in that code: a page is written back only after the log records that changed it are flushed, recovery redoes a change only when the page's log sequence number is older than the record's, and a transaction's changes count only once its commit record is flushed. A service on top keeps a table of request ids, written in the same transaction, to answer a request it has seen. These rules are kept by careful code, by review, and by tests that kill the process at chosen points.
 
-In Una the two rules of replay, "committed" and "not yet applied", are the preconditions of the one function that changes the state, the write path states that a request that does not commit changes nothing, and the verifier holds the code to both. That the set of commits matches the disk is still the shape of the code, and the crash points are still found by tests, as elsewhere: here the disk and the client are capabilities, so a test hands the program a disk that crashes at the write it names, or a client whose answer is lost.
+In Una the two rules of replay, "committed" and "not yet applied", are the preconditions of the one function that changes the state, and the write path states that a request that does not commit changes nothing; the verifier refutes a path that breaks either. That `write_ahead` answers `true` only once the commit is on disk, and that the set of commits matches the disk, is still the shape of the code, and the crash points are still found by tests, as elsewhere: here the disk and the client are capabilities, so a test hands the program a disk that crashes at the write it names, or a client whose answer is lost.
 
 ## Limits
 
@@ -777,4 +788,4 @@ In Una the two rules of replay, "committed" and "not yet applied", are the preco
 - The log grows without end, and recovery replays it from the start. A real one writes a checkpoint, a copy of the state with its applied mark, and replays only the records after it, then drops the records before it. Not shown; with a checkpoint, the mark is what keeps a transaction already in the copy from being applied again.
 - The set of request ids grows with the log. A real service keeps the ids for a time, or per client, and answers an older request from elsewhere.
 - The contracts speak of the two sets and the two counters, not of the records: the refinement language cannot read an element of a list. That the sets hold exactly what the log commits, and that the limits recovered equal the committed requests, rest on the code's shape and on the tests.
-- Recovery costs O(R log T) for R records and T transactions: each record is one step of a `for` loop, with one `has` on the set of commits and at most one `get` and `set` on the limits, each O(log n), and the set of request ids adds O(log T) per commit. Writing a request of L legs costs O(L log n) in the same way, and the log grows in place. Measured: a day of 16,000, 32,000, 64,000 and 128,000 requests of two legs, written then recovered, ran in about 0.9, 1.5, 2.7 and 5.1 seconds of user time.
+- Recovery costs O(R log T) for R records and T transactions: each record is one step of a `for` loop, with one `has` on the set of commits and at most one `get` and `set` on the limits, each O(log n), and the set of request ids adds O(log T) per commit. Writing a request of L legs costs O(L log n) in the same way, and the log grows in place. Measured: a day of 16,000, 32,000, 64,000 and 128,000 requests of two legs, written then recovered, ran in about 0.9, 1.5, 2.8 and 5.5 seconds of user time.

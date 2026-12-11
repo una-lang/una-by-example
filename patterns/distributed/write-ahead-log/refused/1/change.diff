@@ -1,21 +1,18 @@
 --- a/src/limits.una
 +++ b/src/limits.una
-@@ -116,15 +116,15 @@
+@@ -139,13 +139,13 @@
+     true
+   else
+     const txn = next_txn(applied, edit last)
++    commits = commits.with(item: txn)
++    apply_all(txn, legs: transfer.legs, commits, applied, edit limits)
+     const sealed = write_ahead(txn, transfer, edit log)
+     if not sealed
        false
      else
-       const seal = Commit(txn, request: transfer.request)
-+      commits = commits.with(item: txn)
-+      for leg in transfer.legs
-+        apply(txn, leg, commits, applied, edit limits)
-       const sealed = attempt @disk.write(log.len, record: seal)
-       when sealed
-         is Err(failure) -> false
-         is Ok(nothing) ->
-           log = log.append(item: seal)
--          commits = commits.with(item: txn)
-           requests = requests.with(item: transfer.request)
--          for leg in transfer.legs
--            apply(txn, leg, commits, applied, edit limits)
-           mark(txn, edit applied)
-           true
+-      commits = commits.with(item: txn)
+       requests = requests.with(item: transfer.request)
+-      apply_all(txn, legs: transfer.legs, commits, applied, edit limits)
+       mark(txn, edit applied)
+       true
  

@@ -83,9 +83,46 @@ pub mark(txn: Txn, edit applied: Count) -> Unit
 =
   applied = txn
 
+--- Writes `transfer` ahead as transaction `txn`: its legs, then its commit with the request
+--- id, each durable before the next. Gives whether every write returned, the commit last; on
+--- a crash the process stops.
+pub write_ahead(txn: Txn, transfer: Transfer, edit log: List[Record]) -> Bool
+  uses @disk: Disk[write]
+=
+  var written = true
+  for leg in transfer.legs
+    stop when not written
+    const change = Change(txn, account: leg.account, cents: leg.cents)
+    const done = attempt @disk.write(log.len, record: change)
+    when done
+      is Err(failure) ->
+        written = false
+      is Ok(nothing) ->
+        log = log.append(item: change)
+  if not written
+    false
+  else
+    const seal = Commit(txn, request: transfer.request)
+    const sealed = attempt @disk.write(log.len, record: seal)
+    when sealed
+      is Err(failure) -> false
+      is Ok(nothing) ->
+        log = log.append(item: seal)
+        true
+
+--- Applies every leg of `txn`, which must be committed and later than the last one applied.
+pub apply_all(txn: Txn, legs: List[Leg], commits: Set[Int], applied: Count,
+  edit limits: Map[Text, Int]
+) -> Unit
+  requires commits.has(item: txn)
+  requires txn > applied
+=
+  for leg in legs
+    apply(txn, leg, commits, applied, edit limits)
+
 --- Serves one request. A request whose commit is already on disk is answered from the log,
---- with no write and no change. Any other is written ahead: its legs, then its commit, each
---- durable before the next, and only then applied. Gives whether the request is committed;
+--- with no write and no change. Any other is written ahead, and only once its commit is
+--- durable is it applied. Gives whether the request is committed;
 --- on a crash the process stops.
 pub put(transfer: Transfer, edit log: List[Record], edit commits: Set[Int],
   edit requests: Set[Text], edit last: Count, edit applied: Count, edit limits: Map[Text, Int]
@@ -102,31 +139,15 @@ pub put(transfer: Transfer, edit log: List[Record], edit commits: Set[Int],
     true
   else
     const txn = next_txn(applied, edit last)
-    var written = true
-    for leg in transfer.legs
-      stop when not written
-      const change = Change(txn, account: leg.account, cents: leg.cents)
-      const done = attempt @disk.write(log.len, record: change)
-      when done
-        is Err(failure) ->
-          written = false
-        is Ok(nothing) ->
-          log = log.append(item: change)
-    if not written
+    const sealed = write_ahead(txn, transfer, edit log)
+    if not sealed
       false
     else
-      const seal = Commit(txn, request: transfer.request)
-      const sealed = attempt @disk.write(log.len, record: seal)
-      when sealed
-        is Err(failure) -> false
-        is Ok(nothing) ->
-          log = log.append(item: seal)
-          commits = commits.with(item: txn)
-          requests = requests.with(item: transfer.request)
-          for leg in transfer.legs
-            apply(txn, leg, commits, applied, edit limits)
-          mark(txn, edit applied)
-          true
+      commits = commits.with(item: txn)
+      requests = requests.with(item: transfer.request)
+      apply_all(txn, legs: transfer.legs, commits, applied, edit limits)
+      mark(txn, edit applied)
+      true
 
 --- The transactions whose commit is in `log`.
 pub committed(log: List[Record]) -> Set[Int]

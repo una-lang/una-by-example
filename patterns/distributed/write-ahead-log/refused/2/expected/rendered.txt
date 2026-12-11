@@ -1,11 +1,11 @@
 [U5001] Error: precondition `commits.has(item: txn)` of this call is refuted
-     ╭─[ src/limits.una:175:11 ]
+     ╭─[ src/limits.una:196:11 ]
      │
   69 │   requires commits.has(item: txn)
      │            ───────────┬──────────
      │                       ╰──────────── requires clause
      │
- 175 │           apply(txn, leg: Leg(account, cents), commits, applied, edit limits)
+ 196 │           apply(txn, leg: Leg(account, cents), commits, applied, edit limits)
      │           ─────────────────────────────────┬─────────────────────────────────
      │                                            ╰─────────────────────────────────── precondition `commits.has(item: txn)` of this call is refuted
      │

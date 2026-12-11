@@ -1,11 +1,11 @@
 [U5001] Error: precondition `txn > applied` of this call is refuted
-     ╭─[ src/limits.una:175:11 ]
+     ╭─[ src/limits.una:196:11 ]
      │
   70 │   requires txn > applied
      │            ──────┬──────
      │                  ╰──────── requires clause
      │
- 175 │           apply(txn, leg: Leg(account, cents), commits, applied, edit limits)
+ 196 │           apply(txn, leg: Leg(account, cents), commits, applied, edit limits)
      │           ─────────────────────────────────┬─────────────────────────────────
      │                                            ╰─────────────────────────────────── precondition `txn > applied` of this call is refuted
      │
