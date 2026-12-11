@@ -1516,7 +1516,9 @@ def read_bytes(path):
 
 
 if __name__ == "__main__":
-    # One instance of this module: template2.py imports it as `check`, so run that one.
+    # One instance of this module: template2.py imports it as `check`, so run that one. The
+    # directory of the scripts goes on the import path first: `python3 -I` leaves it off.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import check
 
     sys.exit(check.main(sys.argv[1:]))
