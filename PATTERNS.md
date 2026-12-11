@@ -61,13 +61,14 @@ Every other fenced block is an include of a file of the entry's packages, writte
 
 ````text
 ```una include="program/src/checkout.una#Shipping"
+```una include="program/src/checkout.una#quote:header"
 ```una title="program/src/checkout.una" verified="check, run, test" include="program/src/checkout.una"
 ```text include="program/expected/output.txt"
 ```diff include="program..refused/1:src/checkout.una"
 ```text include="refused/1/expected/rendered.txt"
 ````
 
-`python3 -B scripts/check.py --fill` writes the included text into the blocks. The page shows something of `program/` and of every `refused/N`. Raw HTML, indented code, relative links and links into the repositories are refused, as on a chapter. A link to another entry is the site's route, `/patterns/<group>/<slug>/`; a link to a chapter is `/learn/<name>/`, and to a diagnostic `/docs/errors/U5001/`.
+`python3 -B scripts/check.py --fill` writes the included text into the blocks. To show a function's contract without its body, include its header (`#quote:header`), not a line range: a range keeps its numbers when the source moves, and `--fill` would then show other lines. The page shows something of `program/` and of every `refused/N`. Raw HTML, indented code, relative links and links into the repositories are refused, as on a chapter. A link to another entry is the site's route, `/patterns/<group>/<slug>/`; a link to a chapter is `/learn/<name>/`, and to a diagnostic `/docs/errors/U5001/`.
 
 ## What the check does
 

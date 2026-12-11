@@ -400,6 +400,31 @@ class Patterns(shared.Base):
         edit(self.page, 'include="program/expected/output.txt"', 'include="program/expected/missing.txt"')
         self.assertIn("patterns/design/strategy/README.md:", patterns.fill(self.root)[1][0])
 
+    def test_a_header_include_follows_its_source_under_fill(self):
+        # A line range drifts when its source moves, and `--fill` would rewrite the block with
+        # the wrong lines; `#name:header` follows the declaration instead (#215).
+        edit(self.page, 'include="program/src/rules.una#Shipping"', 'include="program/src/rules.una#Shipping..main:header"')
+        self.assertEqual(patterns.fill(self.root)[1], [])
+        shown = ("--- The rule that prices a delivery.\npub capability Shipping\n  op cost(grams: Int) -> Int\n\n"
+                 "pub main() -> Unit\n  uses @console: Console[print]\n```")
+        self.assertIn(shown, check.read(self.page))
+        moved = RULES.replace("module rules\n", "module rules\n-- One line more above.\n", 1)
+        write(os.path.join(self.entry, "program", "src", "rules.una"), moved)
+        # The refused copy and its diagnostic move with it, a line down.
+        refused = os.path.join(self.entry, "refused", "1")
+        lines = moved.split("\n")
+        lines[5] = "  BAD"
+        write(os.path.join(refused, "src", "rules.una"), "\n".join(lines))
+        self.assertEqual(overlay.main(["record", refused]), 0)
+        for name in ("diagnostics.txt", "rendered.txt"):
+            path = os.path.join(refused, "expected", name)
+            write(path, check.read(path).replace("rules.una:5:3", "rules.una:6:3").replace(" 5 │", " 6 │"))
+        changed, problems = patterns.fill(self.root)
+        self.assertEqual(problems, [])
+        self.assertIn(shown, check.read(self.page))
+        self.assertNotIn('@console.print("flat: 900")\n```\n\n## The program', check.read(self.page))
+        self.assertEqual(self.run_patterns()[0], [])
+
     def test_fill_writes_through_no_link(self):
         real = os.path.join(self.base, "elsewhere.md")
         shutil.move(self.page, real)

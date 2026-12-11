@@ -178,6 +178,7 @@ The page has no free-floating code. Every fenced block names, in its info string
 | ```` ```una include="steps/01-quantity/src/quantity.una" ```` | The whole file. |
 | ```` ```una include="day-to-day/src/orders.una#check_stock" ```` | One top-level declaration, with its doc comment. |
 | ```` ```una include="day-to-day/src/orders.una#reason..describe" ```` | From one declaration to the end of another, everything between included. |
+| ```` ```una include="day-to-day/src/orders.una#parse_order:header" ```` | A declaration's header: its doc comment, signature and clauses (`requires`, `ensures`, `uses`, `fails`, `diverges`, `derived from`), without the `=` line and the body. `#reason..parse_order:header` runs from one declaration to the header of another. |
 | ```` ```text include="day-to-day/expected/output.txt" ```` | An expected file: `output.txt`, `diagnostics.txt`, `rendered.txt` or a command. |
 | ```` ```text include="mistakes/2/expected/rendered.txt#L1" ```` | Lines of a file: `#L3` or `#L3-L9`; on an expected file also an ascending list such as `#L1,L8-L9`. Use this to trim a long diagnostic to its message line. |
 | ```` ```diff include="day-to-day..mistakes/1:src/orders.una" ```` | A unified diff of one file between two packages (`a/` and `b/` prefixes, 3 lines of context; `context="1"` changes it). |
@@ -198,6 +199,8 @@ Indent list items by 2 or 3 spaces, put one space after a marker, and nest lists
 
 **Declarations.** A top-level line is a line at column 0 that is not blank and does not start with `=` (the `=` that opens a function body is part of its declaration). A declaration starts at its name's top-level line, or at the `---` doc comment lines right above it, and ends before the next top-level line, without the blank lines at its end. The name is the first word after `pub`, `trusted`, `kind`, `capability`, `handler`, `predicate`, `opaque`, `measure` and the like: `main` in `pub main() -> Unit`, `Inventory` in `pub capability Inventory`. A plain `--` comment at column 0 ends the declaration above it and belongs to none. Examples, `module` lines and names declared twice cannot be named; include them by lines.
 
+**Headers.** `:header` stops before the `=` at column 0 that opens a function's body, so it follows the declaration when its source moves, as a line range does not: `--fill` would rewrite a `#L5-L14` block with whatever lines are there now. A kind or a capability has no body, and its header is the whole declaration: its fields, variants or operations are its contract. A function whose body is on its header's line (`pub size() -> Int = 3`), and any other declaration, fails with `:header`; include it whole. Prefer a declaration or its header to a line range on a `src/` file.
+
 **Filling the blocks.** Write the fence line with an empty body, then run
 
 ```sh
@@ -213,7 +216,7 @@ It writes the body of every include, on the English page and its translations, f
 | `include="…"` | The file the block shows, as above. |
 | `title="src/orders.una"` | The path shown in the block's header: the include's path, chapter-relative (`day-to-day/src/orders.una`) or inside its package (`src/orders.una`); for a diff, its file. |
 | `caption="the kinds and the service"` | A short label after the title. It is prose: a translation translates it. |
-| `verified="check, run, test"` | The badges, only on a block of `una.toml`, `ita.una` or a `src/` file, a dependency's included, whole or by declaration (not on lines or a diff). Each is checked: `check` needs the package to check clean, `run` needs its `expected/output.txt`, and `test` runs `una test .` on it, which must pass. A block from a mistake has no `verified`. |
+| `verified="check, run, test"` | The badges, only on a block of `una.toml`, `ita.una` or a `src/` file, a dependency's included, whole, by declaration or by header (not on lines or a diff). Each is checked: `check` needs the package to check clean, `run` needs its `expected/output.txt`, and `test` runs `una test .` on it, which must pass. A block from a mistake has no `verified`. |
 | `mistake="wrong"` or `mistake="right"` | The two sides of a `:::pair`. |
 | `context="N"` | The lines of context of a diff. |
 

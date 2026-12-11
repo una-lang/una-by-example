@@ -501,6 +501,86 @@ class Units(unittest.TestCase):
         part, _ = template2.select(text, "notice..desk")
         self.assertTrue(part.endswith(")\n") and "subject" not in part, part)
 
+    def test_header(self):
+        # `#name:header` shows a declaration's contract without its body (#215).
+        text = (
+            "module sorting\n\n"
+            "--- A run of items, kept in order.\n"
+            "pub kind Run[T]\n"
+            "  items: List[T]\n"
+            "  sorted: Bool\n\n"
+            "--- Why a sort gives up.\n"
+            "pub kind Refusal = | TooLong(limit: Int)\n\n"
+            "--- The rule that compares two items.\n"
+            "pub capability Ranking\n"
+            "  op rank(left: Int, right: Int) -> Int\n\n"
+            "--- The items of `run` in ascending order.\n"
+            "--- It refuses a run longer than `limit`.\n"
+            "pub sort[T: Ord](run: Run[T], limit: Int) -> List[T]\n"
+            "  requires limit >= 0\n"
+            "  ensures result.len == run.items.len\n"
+            "  uses @console: Console[print]\n"
+            "  fails Refusal\n"
+            "=\n"
+            "  @console.print(\"sorting\")\n"
+            "  run.items\n\n"
+            "--- A long header that `una fmt` wrapped.\n"
+            "pub merge(left: List[Int],\n"
+            "  right: List[Int]\n"
+            ") -> List[Int]\n"
+            "  ensures result.len == left.len + right.len\n"
+            "=\n"
+            "  left\n\n"
+            "--- No clause at all.\n"
+            "pub size(run: Run[Int]) -> Int\n"
+            "=\n"
+            "  run.items.len\n\n"
+            "--- One line, its body on it.\n"
+            "pub first(run: Run[Int]) -> Int = 0\n\n"
+            "handler quiet() for Console\n"
+            "  op print(line) = unit\n"
+        )
+        part, why = template2.select(text, "sort:header")
+        self.assertIsNone(why)
+        self.assertEqual(part, (
+            "--- The items of `run` in ascending order.\n"
+            "--- It refuses a run longer than `limit`.\n"
+            "pub sort[T: Ord](run: Run[T], limit: Int) -> List[T]\n"
+            "  requires limit >= 0\n"
+            "  ensures result.len == run.items.len\n"
+            "  uses @console: Console[print]\n"
+            "  fails Refusal\n"
+        ))
+        part, _ = template2.select(text, "merge:header")
+        self.assertEqual(part, "--- A long header that `una fmt` wrapped.\npub merge(left: List[Int],\n  right: List[Int]\n"
+                               ") -> List[Int]\n  ensures result.len == left.len + right.len\n")
+        self.assertEqual(template2.select(text, "size:header")[0], "--- No clause at all.\npub size(run: Run[Int]) -> Int\n")
+        # A kind or a capability has no body: its fields, variants or operations are its contract.
+        for name in ("Run", "Refusal", "Ranking"):
+            self.assertEqual(template2.select(text, name + ":header"), template2.select(text, name))
+        # A range ends at the header of its last declaration.
+        part, why = template2.select(text, "Refusal..sort:header")
+        self.assertIsNone(why)
+        self.assertTrue(part.startswith("--- Why a sort gives up.\n") and part.endswith("  fails Refusal\n"), part)
+        self.assertNotIn("sorting", part)
+        part, _ = template2.select(text, "sort..merge:header")
+        self.assertIn("  run.items\n", part)
+        self.assertTrue(part.endswith("  ensures result.len == left.len + right.len\n"), part)
+        # What has no header apart from its body fails, and says what to write instead.
+        self.assertIn("include `#first` whole", template2.select(text, "first:header")[1])
+        self.assertIn("`quiet` is none", template2.select(text, "quiet:header")[1])
+        self.assertIn("no top-level declaration `missing`", template2.select(text, "missing:header")[1])
+        self.assertIn("names no declaration", template2.select(text, "L2-L3:header")[1])
+        self.assertIn("names no declaration", template2.select(text, ":header")[1])
+        self.assertIn("neither a declaration's name", template2.select(text, "sort:body")[1])
+
+    def test_header_follows_a_moved_source(self):
+        # A line added above the header moves it; the selector still takes the same lines.
+        before = template2.select(ORDERS, "parse_order:header")[0]
+        moved = ORDERS.replace("module orders\n", "module orders\n\nimport std.text (Text)\n", 1)
+        self.assertEqual(before, "--- Reads `\"SKU, quantity\"`.\npub parse_order(line: Text) -> Order\n  fails OrderError\n")
+        self.assertEqual(template2.select(moved, "parse_order:header"), (before, None))
+
     def test_lines(self):
         self.assertEqual(template2.select("a\nb\nc\nd\n", "L2-L3")[0], "b\nc\n")
         self.assertEqual(template2.select("a\nb\nc\nd\n", "L1,L4")[0], "a\nd\n")
