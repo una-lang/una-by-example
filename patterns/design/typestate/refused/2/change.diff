@@ -1,0 +1,10 @@
+--- a/src/orders.una
++++ b/src/orders.una
+@@ -108,6 +108,7 @@
+   const draft = open(2)
+   const one = add_item(take draft, price: 4500)
+   const paid = pay(take one, receipt: "rcpt-0043")
++  const sent = ship(take paid, tracking: "1Z-999-AB")
+   refund(take paid)
+ 
+ pub main() -> Unit

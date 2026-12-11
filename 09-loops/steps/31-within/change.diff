@@ -1,0 +1,11 @@
+--- a/src/watcher.una
++++ b/src/watcher.una
+@@ -24,7 +24,7 @@
+   diverges
+ =
+   var low = 0
+-  for ever
++  for ever within 2 * minute
+     const stock = @warehouse.stock_of(sku)
+     if stock < reorder_point
+       low = low + 1

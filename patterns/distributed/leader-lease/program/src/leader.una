@@ -127,15 +127,15 @@ pub replay(steps: List[Step]) -> Cluster
     log = log.append(item: line)
   Cluster(lease, store, held, log)
 
---- Node a leads, then stalls for 4.5 seconds, long past its lease; node b takes over, and a
---- wakes up still sure that it leads.
-pub schedule() -> List[Step] = [Step(node: "a", at: 0, action: Acquire),
-  Step(node: "b", at: 500, action: Acquire),
-  Step(node: "a", at: 1000, action: Write(value: "balance=100")),
-  Step(node: "a", at: 2000, action: Renew), Step(node: "b", at: 5500, action: Acquire),
-  Step(node: "b", at: 6000, action: Write(value: "balance=80")),
-  Step(node: "a", at: 6500, action: Write(value: "balance=120")),
-  Step(node: "a", at: 7000, action: Renew), Step(node: "b", at: 7500, action: Renew)
+--- Node 1 leads, then stalls for 4.5 seconds, long past its lease; node 2 takes over, and
+--- node 1 wakes up still sure that it leads.
+pub schedule() -> List[Step] = [Step(node: "node-1", at: 0, action: Acquire),
+  Step(node: "node-2", at: 500, action: Acquire),
+  Step(node: "node-1", at: 1000, action: Write(value: "balance=100")),
+  Step(node: "node-1", at: 2000, action: Renew), Step(node: "node-2", at: 5500, action: Acquire),
+  Step(node: "node-2", at: 6000, action: Write(value: "balance=80")),
+  Step(node: "node-1", at: 6500, action: Write(value: "balance=120")),
+  Step(node: "node-1", at: 7000, action: Renew), Step(node: "node-2", at: 7500, action: Renew)
 ]
 
 --- Plays the schedule, and prints each step and what the storage holds at the end.
@@ -152,23 +152,23 @@ test "a stale leader's write is refused, and the new leader's write stays"
   expect result == Store(value: "balance=80", fence: 2)
 
 test "a lease cannot be taken while it is in force"
-  do replay([Step(node: "a", at: 0, action: Acquire),
-      Step(node: "b", at: 2999, action: Acquire)
+  do replay([Step(node: "node-1", at: 0, action: Acquire),
+      Step(node: "node-2", at: 2999, action: Acquire)
     ]).lease
-  expect result == Lease(holder: "a", token: 1, expires: 3000)
+  expect result == Lease(holder: "node-1", token: 1, expires: 3000)
 
 test "an ended lease goes to the next node, with a higher token"
-  do replay([Step(node: "a", at: 0, action: Acquire),
-      Step(node: "b", at: 3000, action: Acquire)
+  do replay([Step(node: "node-1", at: 0, action: Acquire),
+      Step(node: "node-2", at: 3000, action: Acquire)
     ]).lease
-  expect result == Lease(holder: "b", token: 2, expires: 6000)
+  expect result == Lease(holder: "node-2", token: 2, expires: 6000)
 
 test "a renewal keeps the token and moves the end"
-  do replay([Step(node: "a", at: 0, action: Acquire),
-      Step(node: "a", at: 1000, action: Renew)
+  do replay([Step(node: "node-1", at: 0, action: Acquire),
+      Step(node: "node-1", at: 1000, action: Renew)
     ]).lease
-  expect result == Lease(holder: "a", token: 1, expires: 4000)
+  expect result == Lease(holder: "node-1", token: 1, expires: 4000)
 
 test "a node with no lease does not write"
-  do replay([Step(node: "c", at: 0, action: Write(value: "balance=0"))]).store
+  do replay([Step(node: "node-3", at: 0, action: Write(value: "balance=0"))]).store
   expect result == Store(value: "", fence: 0)

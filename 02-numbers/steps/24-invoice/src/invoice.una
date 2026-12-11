@@ -1,0 +1,47 @@
+module invoice
+
+--- The amount of one line of an order: a price times a whole quantity, exact.
+pub line(price: Decimal[2], quantity: Int) -> Decimal[2] = price * quantity.to_decimal()
+
+--- The sales tax on a net amount: the exact product, rounded once to the cent, half away from zero.
+pub tax(net: Decimal[2], rate: Decimal[4]) -> Decimal[2] = (net * rate).rescale(scale: 2,
+  rounding: HalfAwayFromZero
+)
+
+--- One of `parts` equal payments of `total`, rounded down to the cent.
+pub installment(total: Decimal[2], parts: Int) -> Decimal[2]
+  requires parts >= 1
+=
+  total.divide(by: parts.to_decimal(), scale: 2, rounding: TowardZero)
+
+--- The first payment: one installment, and the cents the equal payments leave over.
+pub first_payment(total: Decimal[2], parts: Int) -> Decimal[2]
+  requires parts >= 1
+=
+  total - installment(total, parts: parts) * (parts - 1).to_decimal()
+
+--- A price in another currency, at a rate with six decimals, rounded once to the cent, half to even.
+pub convert(price: Decimal[2], rate: Decimal[6]) -> Decimal[2] = (price * rate).rescale(scale: 2,
+  rounding: HalfEven
+)
+
+test "half a cent rounds away from zero"
+  do tax(10.00, rate: 0.0825)
+  expect result == 0.83
+
+test "the payments add up to the total"
+  do first_payment(140.40, parts: 7) + installment(140.40, parts: 7) * 6.0
+  expect result == 140.40
+
+--- Prints the invoice of one order, paid in seven weekly payments.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const lamp: Decimal[2] = 19.90
+  const rug: Decimal[2] = 89.90
+  const net = line(lamp, quantity: 2) + line(rug, quantity: 1)
+  const sales_tax = tax(net, rate: 0.0825)
+  const total = net + sales_tax
+  @console.print("net {net}, tax {sales_tax}, total {total}")
+  @console.print("first payment {first_payment(total, parts: 7)}, then 6 of {installment(total, parts: 7)}")
+  @console.print("the lamp abroad: {convert(lamp, rate: 0.923_417)}")

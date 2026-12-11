@@ -1,11 +1,11 @@
 [U1002] Error: test "a cart under 50.00 pays shipping" is defined twice in this module
-     ╭─[ src/checkout.una:135:6 ]
+     ╭─[ src/checkout.una:136:6 ]
      │
- 131 │ test "a cart under 50.00 pays shipping"
+ 132 │ test "a cart under 50.00 pays shipping"
      │      ─────────────────┬────────────────
      │                       ╰────────────────── first defined here
      │
- 135 │ test "a cart under 50.00 pays shipping"
+ 136 │ test "a cart under 50.00 pays shipping"
      │      ─────────────────┬────────────────
      │                       ╰────────────────── test "a cart under 50.00 pays shipping" is defined twice in this module
      │

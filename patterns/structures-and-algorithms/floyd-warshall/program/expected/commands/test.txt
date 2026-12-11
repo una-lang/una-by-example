@@ -1,0 +1,8 @@
+$ una test .
+test depots "a later middle depot shortens a route an earlier one already shortened" ... ok
+test depots "a route of three legs is found whatever the numbers of its depots" ... ok
+test depots "a depot no leg reaches has no route to it" ... ok
+test depots "of two legs between the same depots, the faster one counts" ... ok
+test depots "a leg to a depot that does not exist fails" ... ok
+
+5 tests: 5 passed, 0 failed

@@ -1,11 +1,11 @@
 [U2020] Error: parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`
-    ╭─[ src/stockcount.una:63:24 ]
+    ╭─[ src/stockcount.una:64:24 ]
     │
- 63 │     const line = apply(ledger, movement: movement)
+ 64 │     const line = apply(ledger, movement: movement)
     │                        ───┬──
     │                           ╰──── parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`
     │
-    │ Help: repair 1: write `edit ledger`; edit src/stockcount.una:63:24..63:30 to "edit ledger"
+    │ Help: repair 1: write `edit ledger`; edit src/stockcount.una:64:24..64:30 to "edit ledger"
     │
     │ Note: run `una explain U2020` for an explanation
 ────╯

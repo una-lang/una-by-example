@@ -1,11 +1,12 @@
 $ una test .
 test stockcount "a sale lowers the count of its SKU" ... ok
 test stockcount "selling more than is counted is Oversold" ... ok
+test stockcount "a SKU the ledger does not count is UnknownSku" ... ok
 test stockcount "a rejected movement leaves the counts as they were" ... ok
 test stockcount "closing every day at once gives the reports in site order" ... ok
 test stockcount "a strict close blames the first short site in list order" ... FAILED
-  src/stockcount.una:176: expect result == "south"
+  src/stockcount.una:181: expect result == "south"
   it is false, with `result` = `"none"`
 test stockcount "a strict close of days that all apply blames no site" ... ok
 
-6 tests: 5 passed, 1 failed
+7 tests: 6 passed, 1 failed

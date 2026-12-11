@@ -1,0 +1,9 @@
+[U2019] Error: `seen` is not editable; declare it `var seen`, or the parameter `edit seen`
+    ╭─[ src/payments.una:59:10 ]
+    │
+ 59 │     edit seen.add(item: key)
+    │          ──┬─
+    │            ╰─── `seen` is not editable; declare it `var seen`, or the parameter `edit seen`
+    │
+    │ Note: run `una explain U2019` for an explanation
+────╯

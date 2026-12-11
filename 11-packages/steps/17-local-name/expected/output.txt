@@ -1,0 +1,3 @@
+A-1001: 350 g, postage 4.50
+A-1002: 501 g, postage 5.70
+A-1003: 1200 g, postage 6.90

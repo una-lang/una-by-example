@@ -1,0 +1,18 @@
+[U3020] Error: `print_label` is in the boundary `parcels` and needs `@console: Console[print]`, which a call into it grants only with `with`
+    ╭─[ deps/parcels/src/label.una:7:3 ]
+    │
+  7 │   uses @console: Console[print]
+    │   ──────────────┬──────────────
+    │                 ╰──────────────── the boundary's requirement
+    │
+    ├─[ src/store/app.una:19:5 ]
+    │
+ 19 │     print_label(shipment.order, grams: shipment.grams)
+    │     ─────────────────────────┬────────────────────────
+    │                              ╰────────────────────────── `print_label` is in the boundary `parcels` and needs `@console: Console[print]`, which a call into it grants only with `with`
+    │
+    │ Help: repair 1: grant `with @console = @console[print]`, narrowed to the operations the callee declares, which lie within the ceiling of `parcels`; edit src/store/app.una:19:55..19:55 to " with @console = @console[print]"
+    │
+    │ Note: run `una explain U3020` for an explanation
+────╯
+1 of 1 diagnostics have an edit that `una fix` applies (`una fix --dry-run` lists them)

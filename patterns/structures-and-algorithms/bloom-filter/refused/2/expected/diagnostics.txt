@@ -1,0 +1,2 @@
+error U5001 at src/crawler.una:29:3: postcondition of `stride` is refuted
+  counterexample: h2 = 0, result = 0

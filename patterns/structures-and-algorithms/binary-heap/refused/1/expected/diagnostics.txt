@@ -1,0 +1,2 @@
+error U5001 at src/dispatch.una:24:3: postcondition of `parent_of` is refuted
+  counterexample: child = 2, result = 1

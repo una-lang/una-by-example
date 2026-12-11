@@ -1,0 +1,11 @@
+--- a/src/orders.una
++++ b/src/orders.una
+@@ -50,7 +50,7 @@
+   ensures result.state.items == order.state.items + 1
+   ensures result.state.total == order.state.total + price
+ =
+-  const total = order.state.total + price
++  const total = order.state.total + price + 1
+   Order(id: order.id, state: Draft(items: order.state.items + 1, total: total))
+ 
+ --- Pays for a draft that holds at least one item. The amount paid is the draft's total.

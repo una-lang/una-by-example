@@ -1,0 +1,5 @@
+$ una test .
+test slips "a slip that cannot be written is reported missing" ... ok
+test slips "an empty batch writes no slip" ... ok
+
+2 tests: 2 passed, 0 failed

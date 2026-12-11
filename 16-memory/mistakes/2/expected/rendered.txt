@@ -1,7 +1,7 @@
 [U2019] Error: `ledger` is not editable; declare it `var ledger`, or the parameter `edit ledger`
-    ╭─[ src/stockcount.una:63:29 ]
+    ╭─[ src/stockcount.una:64:29 ]
     │
- 63 │     const line = apply(edit ledger, movement: movement)
+ 64 │     const line = apply(edit ledger, movement: movement)
     │                             ───┬──
     │                                ╰──── `ledger` is not editable; declare it `var ledger`, or the parameter `edit ledger`
     │

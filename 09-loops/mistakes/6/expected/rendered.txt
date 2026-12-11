@@ -1,7 +1,7 @@
 [U0103] Error: `while` is not a keyword in Una; use `for` or recursion
-    ╭─[ src/restock.una:61:3 ]
+    ╭─[ src/restock.una:84:3 ]
     │
- 61 │   while week <= weeks
+ 84 │   while number <= weeks
     │   ──┬──
     │     ╰──── `while` is not a keyword in Una; use `for` or recursion
     │

@@ -1,0 +1,5 @@
+{"LAMP-01", "RUG-07"} 2 true
+{"RUG-07"} {} {"RUG-07", "VASE-03"}
+{38, 40, 42, 44} Some(38) Some(44) [40, 42] [38, 40, 42, 44]
+{"BULB-09", "LAMP-01", "RUG-07", "SHADE-05"} {"BULB-09"}
+{"LAMP-01", "SHADE-05"} false

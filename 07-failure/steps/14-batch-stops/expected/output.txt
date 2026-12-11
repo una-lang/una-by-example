@@ -1,1 +1,1 @@
-20 and -1
+Ok(20) and Err(Empty)

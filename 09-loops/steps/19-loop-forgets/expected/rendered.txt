@@ -1,11 +1,11 @@
 [U5002] Error: refinement `result >= 0` could not be proven (the loop forgets every fact about `total` but the refinements of its type, so the counterexample sets `total` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
-   ╭─[ src/demand.una:7:5 ]
+   ╭─[ src/demand.una:8:5 ]
    │
  4 │ kind Units = Int where it >= 0
    │                        ───┬───
    │                           ╰───── where clause
    │
- 7 │ pub demand(weeks: Int, per_week: Units) -> Units
+ 8 │ pub demand(weeks: Int, first_week: Units) -> Units
    │     ───┬──
    │        ╰──── refinement `result >= 0` could not be proven (the loop forgets every fact about `total` but the refinements of its type, so the counterexample sets `total` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
    │

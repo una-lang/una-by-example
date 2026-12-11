@@ -8,7 +8,7 @@ codes: [U5001]
 
 # Adapter
 
-A handler of the capability the code needs, that uses the capability the provider offers, and is verified against the promises of both.
+A handler of the capability the code needs, that uses the capability the provider offers, and is proven against the promises of both.
 
 ## The problem
 
@@ -32,12 +32,8 @@ sequenceDiagram
         M->>P: priced(1000, grams), with carrier_table as the carrier
         P->>T: total(value, grams), with by_carrier as the shipping
         T->>B: cost(grams)
-        Note over B: pounds = (grams + 453) / 454, rounded up
-        alt pounds below 1, for 0 grams
-            B->>K: rate(1)
-        else 1 pound or more
-            B->>K: rate(pounds)
-        end
+        Note over B: billed_pounds(grams), rounded up and never below 1
+        B->>K: rate(billed_pounds(grams))
         K-->>B: 500 + (n - 1) * 200 cents for rate(n)
         B-->>T: that rate, the delivery in cents
         T-->>P: value + delivery
@@ -64,19 +60,24 @@ pub capability CarrierRates
     ensures result >= 100
 ```
 
-The adapter is a handler of the shop's capability that uses the carrier's:
+The adapter is a handler of the shop's capability that uses the carrier's. The translation is a function of its own, and its `ensures` state the rounding: enough pounds to hold the weight, one fewer would not, and never fewer than one:
+
+```una include="program/src/shipping.una#billed_pounds"
+--- The whole pounds a parcel of `grams` is billed for, at 454 g to the pound: enough pounds to
+--- hold its weight and no more, and never fewer than one.
+pub billed_pounds(grams: Nat) -> Nat
+  ensures result >= 1
+  ensures 454 * result >= grams
+  ensures result == 1 or 454 * (result - 1) < grams
+=
+  max((grams + 453) / 454, b: 1)
+```
 
 ```una include="program/src/shipping.una#by_carrier"
---- The shop's capability, over the carrier's: grams become whole pounds, rounded up, and never
---- fewer than one.
+--- The shop's capability, over the carrier's: grams become the pounds they are billed for.
 handler by_carrier() for Shipping
   uses @carrier: CarrierRates[rate]
-  op cost(grams) =
-    const pounds = (grams + 453) / 454
-    if pounds < 1
-      @carrier.rate(1)
-    else
-      @carrier.rate(pounds)
+  op cost(grams) = @carrier.rate(billed_pounds(grams))
 ```
 
 What makes the form Una's own is that the adapter is checked against both contracts. Every call it makes to the carrier must meet the carrier's `requires`, and every price it gives back must meet the shop's `ensures`. The verifier proves both from the carrier's promise alone, without reading the carrier's table. [Capabilities](/learn/capabilities/) and [contracts](/learn/contracts/) are the chapters behind this page; the [Decorator](/patterns/design/decorator/) page shows a handler that uses the same capability it provides.
@@ -109,16 +110,19 @@ pub total(value: Nat, grams: Nat) -> Int
 handler carrier_table() for CarrierRates
   op rate(pounds) = 500 + (pounds - 1) * 200
 
---- The shop's capability, over the carrier's: grams become whole pounds, rounded up, and never
---- fewer than one.
+--- The whole pounds a parcel of `grams` is billed for, at 454 g to the pound: enough pounds to
+--- hold its weight and no more, and never fewer than one.
+pub billed_pounds(grams: Nat) -> Nat
+  ensures result >= 1
+  ensures 454 * result >= grams
+  ensures result == 1 or 454 * (result - 1) < grams
+=
+  max((grams + 453) / 454, b: 1)
+
+--- The shop's capability, over the carrier's: grams become the pounds they are billed for.
 handler by_carrier() for Shipping
   uses @carrier: CarrierRates[rate]
-  op cost(grams) =
-    const pounds = (grams + 453) / 454
-    if pounds < 1
-      @carrier.rate(1)
-    else
-      @carrier.rate(pounds)
+  op cost(grams) = @carrier.rate(billed_pounds(grams))
 
 --- The shop's prices, through the carrier.
 pub priced(value: Nat, grams: Nat) -> Int
@@ -132,27 +136,36 @@ pub main() -> Unit
   const weights: List[Nat] = [0, 300, 454, 455, 2000]
   for grams in weights
     const paid = priced(1000, grams) with @carrier = carrier_table()
-    @console.print("{grams} g: {paid}")
+    @console.print("{grams} g: {paid} cents")
 
 test "a parcel of no weight still pays for one pound"
   given @carrier = carrier_table()
   do priced(1000, grams: 0)
   expect result == 1500
 
+test "exactly one pound pays for one"
+  given @carrier = carrier_table()
+  do priced(1000, grams: 454)
+  expect result == 1500
+
 test "one gram over a pound pays for two"
   given @carrier = carrier_table()
   do priced(1000, grams: 455)
   expect result == 1700
+
+test "two kilograms are billed as five pounds"
+  do billed_pounds(2000)
+  expect result == 5
 ```
 
-`una run .` prints the total of an order worth 10.00, for five weights. Up to 454 grams the parcel pays for one pound, and one gram more pays for two:
+`una run .` prints the total, in cents, of an order worth 1000 cents, for five weights. Up to 454 grams the parcel pays for one pound, and one gram more pays for two:
 
 ```text include="program/expected/output.txt"
-0 g: 1500
-300 g: 1500
-454 g: 1500
-455 g: 1700
-2000 g: 2300
+0 g: 1500 cents
+300 g: 1500 cents
+454 g: 1500 cents
+455 g: 1700 cents
+2000 g: 2300 cents
 ```
 
 Three things to read in it:
@@ -166,62 +179,66 @@ Three things to read in it:
 ```text include="program/expected/commands/test.txt"
 $ una test .
 test shipping "a parcel of no weight still pays for one pound" ... ok
+test shipping "exactly one pound pays for one" ... ok
 test shipping "one gram over a pound pays for two" ... ok
+test shipping "two kilograms are billed as five pounds" ... ok
 
-2 tests: 2 passed, 0 failed
+4 tests: 4 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
 
 | Claim | Status | How |
 | --- | --- | --- |
-| The adapter never asks the carrier for zero pounds | proven | The `requires` of `rate`, at each call in `by_carrier`. |
+| The adapter never asks the carrier for zero pounds | proven | The `requires` of `rate`, at the call in `by_carrier`, from the `ensures` of `billed_pounds`. |
 | The adapter never gives the shop a negative price | proven | The `ensures` of `cost`, from the `ensures` of `rate`. |
 | The carrier's table keeps the carrier's promise | proven | The `ensures` of `rate`, against `carrier_table`. |
-| Grams are turned into pounds, rounded up | tested | Two tests and the run, for the weights they name. No contract states the rounding. |
+| Grams are turned into pounds, rounded up: enough to hold the weight, and no more | proven | The `ensures` of `billed_pounds`. |
+| The prices of 0, 454, 455 and 2000 g are the ones shown | tested | Four tests and the run, for the weights they name. |
 | `grams` holds grams and `pounds` holds pounds | not checked | Both are `Nat`. The types do not tell the two units apart. |
 | A real carrier's rates are the ones it charges | not checked | `carrier_table` stands in for it here. A real carrier would be a handler written in Una over a service of the host: the `ensures` of `rate` would still be proven against that handler, and only what the outside service answers would be assumed. This page has none. |
 
-Drop the guard, and a parcel of no weight asks the carrier for zero pounds:
+Drop the floor of one pound, with the promise of it, and a parcel of no weight asks the carrier for zero pounds:
 
 ```diff include="program..refused/1:src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -29,10 +29,7 @@
-   uses @carrier: CarrierRates[rate]
-   op cost(grams) =
-     const pounds = (grams + 453) / 454
--    if pounds < 1
--      @carrier.rate(1)
--    else
--      @carrier.rate(pounds)
-+    @carrier.rate(pounds)
+@@ -26,11 +26,10 @@
+ --- The whole pounds a parcel of `grams` is billed for, at 454 g to the pound: enough pounds to
+ --- hold its weight and no more, and never fewer than one.
+ pub billed_pounds(grams: Nat) -> Nat
+-  ensures result >= 1
+   ensures 454 * result >= grams
+   ensures result == 1 or 454 * (result - 1) < grams
+ =
+-  max((grams + 453) / 454, b: 1)
++  (grams + 453) / 454
  
- --- The shop's prices, through the carrier.
- pub priced(value: Nat, grams: Nat) -> Int
+ --- The shop's capability, over the carrier's: grams become the pounds they are billed for.
+ handler by_carrier() for Shipping
 ```
 
-`una check .` answers with [U5001](/docs/errors/U5001/): the precondition of the carrier's operation is refuted, for a parcel of 0 grams.
+`una check .` answers with [U5001](/docs/errors/U5001/): the precondition of the carrier's operation is refuted at the call in `by_carrier`, for a parcel of 0 grams.
 
 ```text include="refused/1/expected/rendered.txt"
-[U5001] Error: precondition `pounds >= 1` of this call is refuted
-    ╭─[ src/shipping.una:32:5 ]
+[U5001] Error: precondition `billed_pounds(grams) >= 1` of this call is refuted
+    ╭─[ src/shipping.una:37:20 ]
     │
  11 │     requires pounds >= 1
     │              ─────┬─────
     │                   ╰─────── requires clause
     │
- 32 │     @carrier.rate(pounds)
-    │     ──────────┬──────────
-    │               ╰──────────── precondition `pounds >= 1` of this call is refuted
+ 37 │   op cost(grams) = @carrier.rate(billed_pounds(grams))
+    │                    ─────────────────┬─────────────────
+    │                                     ╰─────────────────── precondition `billed_pounds(grams) >= 1` of this call is refuted
     │
-    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `pounds >= 1` does not hold
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `billed_pounds(grams) >= 1` does not hold
     │
-    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, pounds >= 1) else fail <Variant>`
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, billed_pounds(grams) >= 1) else fail <Variant>`
     │
-    │ Note 1: obligation ob-648ddb073529 (precondition) is refuted: pounds >= 1
+    │ Note 1: obligation ob-5198c412806f (precondition) is refuted: billed_pounds(grams) >= 1
     │
-    │ Note 2: counterexample: grams = 0, pounds = 0
+    │ Note 2: counterexample: grams = 0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
@@ -232,9 +249,9 @@ Write a second adapter that takes the shop's part of the cost off the carrier's 
 ```diff include="program..refused/2:src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -34,6 +34,14 @@
-     else
-       @carrier.rate(pounds)
+@@ -37,6 +37,14 @@
+   uses @carrier: CarrierRates[rate]
+   op cost(grams) = @carrier.rate(billed_pounds(grams))
  
 +--- A flat price: any parcel at the carrier's price for one pound, less the 1.50 the shop pays
 +--- toward each delivery.
@@ -252,7 +269,7 @@ Write a second adapter that takes the shop's part of the cost off the carrier's 
 `una check .` answers with [U5001](/docs/errors/U5001/) again. The verifier does not use the carrier's table, which charges 5.00 for a pound; it uses only the carrier's promise, at least 1.00, and 1.00 less 1.50 is below zero:
 
 ```text include="refused/2/expected/diagnostics.txt"
-error U5001 at src/shipping.una:43:5: postcondition of `cost` is refuted
+error U5001 at src/shipping.una:46:5: postcondition of `cost` is refuted
   counterexample: grams = 0, result = -50
 ```
 

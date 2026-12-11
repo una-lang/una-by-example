@@ -1,0 +1,1 @@
+error U5002 at src/covenant.una:67:27: overflow obligation `floor_bps * net_assets in -9223372036854775808..9223372036854775807` could not be proven (the refutation depends on a product, quotient or remainder of two values, which the encoding of `spec/12 §2` leaves uninterpreted)

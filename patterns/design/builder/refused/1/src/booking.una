@@ -5,35 +5,32 @@ pub kind Draft
   title: Text
   start: Int
   finish: Int
-  seats: Int
-  guests: Int
+  seats: Nat
+  guests: Nat
 
 --- A meeting that can be put on the calendar: it has a title, it ends after it starts, within one
 --- day, and everyone invited has a seat.
 pub kind Meeting = Draft where it.title.len >= 1 and 0 <= it.start and it.start < it.finish and it.finish <= 24 and it.guests <= it.seats
 
 --- Why a draft cannot be booked yet.
-pub kind BookingError = NoTitle | BadHours(start: Int, finish: Int) | Full(seats: Int, guests: Int)
+pub kind BookingError = NoTitle | BadHours(start: Int, finish: Int) | Full(seats: Nat, guests: Nat)
 
 --- A draft with a title and nothing else.
 pub draft(title: Text) -> Draft = Draft(title: title, start: 0, finish: 0, seats: 0, guests: 0)
 
 --- Sets the hours.
 pub hours(edit draft: Draft, start: Int, finish: Int) -> Unit
-  ensures draft.start == start and draft.finish == finish
 =
   draft.start = start
   draft.finish = finish
 
 --- Picks a room by its number of seats.
-pub room(edit draft: Draft, seats: Int) -> Unit
-  ensures draft.seats == seats
+pub room(edit draft: Draft, seats: Nat) -> Unit
 =
   draft.seats = seats
 
 --- Invites one more person.
 pub invite(edit draft: Draft) -> Unit
-  ensures draft.guests == old(draft).guests + 1
 =
   draft.guests = draft.guests + 1
 

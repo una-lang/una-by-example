@@ -1,11 +1,11 @@
 [U5001] Error: refinement `(gross - off) >= 0` is refuted
-     ╭─[ src/billing.una:111:24 ]
+     ╭─[ src/billing.una:117:24 ]
      │
   19 │ pub kind Cents = Int where it >= 0
      │                            ───┬───
      │                               ╰───── where clause
      │
- 111 │   const total: Cents = gross - off
+ 117 │   const total: Cents = gross - off
      │                        ─────┬─────
      │                             ╰─────── refinement `(gross - off) >= 0` is refuted
      │
