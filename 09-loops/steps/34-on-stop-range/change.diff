@@ -1,0 +1,8 @@
+--- a/src/coverage.una
++++ b/src/coverage.una
+@@ -48,3 +48,5 @@
+   @console.print("3 units at 5 a week cover {weeks_covered(3, per_week: 5, weeks: 4)} of 4 weeks")
+   for sku in "LAMP-01-B2 RUG-07 GIFTCARD".split(on: " ")
+     @console.print("{sku}: digits [{digits_of(sku)}], serial [{serial_of(sku)}]")
++  on stop
++    @console.print("every SKU read")

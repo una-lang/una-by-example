@@ -1,8 +1,7 @@
 [shop] order: Desk lamp
-[shop] sandbox: paid 1990
-[shop] charged: 1990
+[shop] sandbox: paid 1990 cents
+[shop] charged: SBX-1990
 [shop] order: Oak desk
-[shop] sandbox: paid 24900
-[shop] charged: 24900
-total: 26890
-total, logged nowhere: 26890
+[shop] sandbox: declined 24900 cents, above the limit of 20000
+takings: 1990 cents
+takings, logged nowhere: 1990 cents

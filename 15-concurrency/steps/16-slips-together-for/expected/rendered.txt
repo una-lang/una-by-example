@@ -1,0 +1,9 @@
+[U0101] Error: a `together for` must be the last line of its block or the value of a `const` or of an assignment
+    ╭─[ src/slips.una:54:3 ]
+    │
+ 54 │   together for order in orders
+    │   ────┬───
+    │       ╰───── a `together for` must be the last line of its block or the value of a `const` or of an assignment
+    │
+    │ Note: run `una explain U0101` for an explanation
+────╯

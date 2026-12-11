@@ -1,0 +1,10 @@
+--- a/src/standby.una
++++ b/src/standby.una
+@@ -89,6 +89,7 @@
+   ensures old(state).promoted implies state.promoted
+   ensures state.last >= old(state).last
+   uses @console: Console[print]
++  diverges
+ =
+   const before = state
+   const reading = attempt @beats.latest() with @beats = recorded(at: input.at, trace: morning())

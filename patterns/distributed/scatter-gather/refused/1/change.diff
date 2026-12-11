@@ -1,6 +1,6 @@
 --- a/src/suppliers.una
 +++ b/src/suppliers.una
-@@ -34,7 +34,9 @@
+@@ -42,7 +42,9 @@
    ensures result.len == suppliers.len
    uses @quotes: Quotes[price]
  =

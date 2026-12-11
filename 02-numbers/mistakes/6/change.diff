@@ -1,6 +1,6 @@
 --- a/src/slip.una
 +++ b/src/slip.una
-@@ -37,7 +37,7 @@
+@@ -40,7 +40,7 @@
  =
    const order: U32 = 1042
    const lamps = 2

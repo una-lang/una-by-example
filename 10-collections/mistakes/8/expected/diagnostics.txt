@@ -1,1 +1,1 @@
-error U2010 at src/shipping.una:77:27: cannot infer the type of lambda parameter `cents`; annotate it, as in `cents: Int`
+error U2010 at src/shipping.una:75:27: cannot infer the type of lambda parameter `cents`; annotate it, as in `cents: Int`

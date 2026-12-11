@@ -1,0 +1,13 @@
+ita store
+  version 0.1.0
+  edition 0.5
+
+needs
+  parcels from path "deps/parcels"
+    may Console[print]
+    accept name
+
+run
+  entry store.app
+  grants
+    console

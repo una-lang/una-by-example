@@ -1,6 +1,6 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -43,8 +43,7 @@
+@@ -53,8 +53,7 @@
    var printed = 0
    for line in lines
      if line.units > 0

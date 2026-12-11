@@ -1,0 +1,6 @@
+$ una test .
+test orders "a shipped order keeps the total that was paid" ... ok
+test orders "a refund gives back everything that was paid" ... ok
+test orders "a new order is named by its number" ... ok
+
+3 tests: 3 passed, 0 failed

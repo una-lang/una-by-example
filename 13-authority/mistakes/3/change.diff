@@ -1,6 +1,6 @@
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -21,7 +21,7 @@
+@@ -25,7 +25,7 @@
  --- Takes `percent` off the price of one item, and gives back its sale price. A dry run changes
  --- no price.
  pub apply_sale(item: Item, percent: Percent, dry_run: Bool) -> Int

@@ -1,0 +1,129 @@
+module api
+
+import covenant (Verdict, assess)
+import std.host (Header, Method, Reply, Request, Status)
+import std.testing (test_request)
+
+--- `POST /covenant` with `{"net_assets_cents": n, "subordinated_cents": s}` checks one fund.
+pub handle(request: internal Request) -> internal Reply
+=
+  if request.method is Post and request.segments == ["covenant"]
+    read_figures(request.body)
+  else
+    answer(status: 404, body: "\{\"error\": \"not_found\"\}")
+
+--- Reads the two figures of `body`, or says which is missing.
+read_figures(body: internal Text) -> internal Reply
+=
+  const parsed = attempt body.parse_json()
+  when parsed
+    is Err(failure) -> refused(reason: "the body is not JSON")
+    is Ok(json) ->
+      when json
+        is Object(fields) ->
+          const net = whole(fields.get(key: "net_assets_cents"))
+          const subordinated = whole(fields.get(key: "subordinated_cents"))
+          when net
+            is None -> refused(reason: "net_assets_cents is not an integer")
+            is Some(n) ->
+              when subordinated
+                is None -> refused(reason: "subordinated_cents is not an integer")
+                is Some(s) -> decide(n, subordinated: s)
+        else -> refused(reason: "the body is not a JSON object")
+
+--- The integer that a JSON field holds, if it holds one.
+whole(field: internal Option[Json]) -> internal Option[internal Int]
+=
+  when field
+    is Some(value) ->
+      when value
+        is Number(count) -> Some(count)
+        else -> None
+    is None -> None
+
+--- Checks the preconditions of `assess` at the boundary, then runs it.
+decide(net: internal Int, subordinated: internal Int) -> internal Reply
+=
+  if net < 1 or net > 900000000000000
+    refused(reason: "net_assets_cents is not in 1..900000000000000")
+  else if subordinated < 0 or subordinated > net
+    refused(reason: "subordinated_cents is not in 0..net_assets_cents")
+  else
+    const verdict = assess(net.to_i64(), subordinated: subordinated.to_i64())
+    when verdict
+      is MeetsFloor(headroom) -> answer(status: 200,
+        body: "\{\"verdict\": \"meets_floor\", \"headroom_cents\": {headroom}\}"
+      )
+      is BelowFloor(gap) -> answer(status: 422,
+        body: "\{\"verdict\": \"below_floor\", \"shortfall_cents\": {gap}\}"
+      )
+
+--- A refusal of input that breaks the boundary's preconditions.
+refused(reason: Text) -> internal Reply = answer(status: 400,
+  body: "\{\"error\": {reason.quote_json()}\}"
+)
+
+--- A JSON reply.
+answer(status: Status, body: internal Text) -> internal Reply = Reply(status: status,
+  headers: [Header(name: "content-type", value: "application/json")], body: body
+)
+
+test "the example fund is refused with its shortfall"
+  do handle(test_request(method: Post, target: "/covenant",
+      body: "\{\"net_assets_cents\": 9600000000, \"subordinated_cents\": 1600000000\}"
+    ))
+  expect result.status == 422
+  expect result.body == "\{\"verdict\": \"below_floor\", \"shortfall_cents\": 128000000\}"
+
+test "a fund at the floor is accepted"
+  do handle(test_request(method: Post, target: "/covenant",
+      body: "\{\"net_assets_cents\": 9600000000, \"subordinated_cents\": 1728000000\}"
+    ))
+  expect result.status == 200
+  expect result.body == "\{\"verdict\": \"meets_floor\", \"headroom_cents\": 0\}"
+
+test "zero net assets break the boundary"
+  do handle(test_request(method: Post, target: "/covenant",
+      body: "\{\"net_assets_cents\": 0, \"subordinated_cents\": 0\}"
+    ))
+  expect result.status == 400
+
+test "net assets above the cap break the boundary"
+  do handle(test_request(method: Post, target: "/covenant",
+      body: "\{\"net_assets_cents\": 900000000000001, \"subordinated_cents\": 0\}"
+    ))
+  expect result.status == 400
+
+test "a tranche larger than the fund breaks the boundary"
+  do handle(test_request(method: Post, target: "/covenant",
+      body: "\{\"net_assets_cents\": 100, \"subordinated_cents\": 101\}"
+    ))
+  expect result.status == 400
+
+test "a negative tranche breaks the boundary"
+  do handle(test_request(method: Post, target: "/covenant",
+      body: "\{\"net_assets_cents\": 100, \"subordinated_cents\": -1\}"
+    ))
+  expect result.status == 400
+
+test "a figure with a fraction of a cent breaks the boundary"
+  do handle(test_request(method: Post, target: "/covenant",
+      body: "\{\"net_assets_cents\": 100.5, \"subordinated_cents\": 20\}"
+    ))
+  expect result.status == 400
+
+test "a missing figure breaks the boundary"
+  do handle(test_request(method: Post, target: "/covenant", body: "\{\"net_assets_cents\": 100\}"))
+  expect result.status == 400
+
+test "a body that is not JSON breaks the boundary"
+  do handle(test_request(method: Post, target: "/covenant", body: "net=100"))
+  expect result.status == 400
+
+test "another path is not found"
+  do handle(test_request(method: Post, target: "/other", body: ""))
+  expect result.status == 404
+
+test "another method is not found"
+  do handle(test_request(method: Get, target: "/covenant", body: ""))
+  expect result.status == 404

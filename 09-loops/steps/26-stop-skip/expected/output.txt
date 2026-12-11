@@ -1,0 +1,6 @@
+14 units at 5 a week cover 2 of 4 weeks
+40 units at 5 a week cover 4 of 4 weeks
+3 units at 5 a week cover 0 of 4 weeks
+LAMP-01-B2: digits [012], serial [01]
+RUG-07: digits [07], serial [07]
+GIFTCARD: digits [], serial []

@@ -17,8 +17,6 @@ total_units(first: Text, second: Text, third: Text) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const good = total_units("12", second: "3", third: "5")
-    if error use -1
-  const mixed = total_units("12", second: "", third: "3x")
-    if error use -1
+  const good = attempt total_units("12", second: "3", third: "5")
+  const mixed = attempt total_units("12", second: "", third: "3x")
   @console.print("{good} and {mixed}")

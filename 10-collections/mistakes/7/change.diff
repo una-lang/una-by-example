@@ -1,6 +1,6 @@
 --- a/src/report.una
 +++ b/src/report.una
-@@ -130,7 +130,7 @@
+@@ -137,7 +137,7 @@
    lines = lines.append(item: "\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": 4, \"cents\": 1990\}")
    lines = lines.append(item: "\{\"sku\": \"CHAIR-09\", \"category\": \"furniture\"\}")
    lines = lines.append(item: "\{\"sku\": \"SHADE-05\", \"category\": \"lighting\", \"quantity\": 2, \"cents\": 1250\}")

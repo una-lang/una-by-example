@@ -4,34 +4,88 @@ import std.collections (PriorityQueue, lowest_first)
 
 --- A cable that could join two sites, and what it costs to lay.
 pub kind Cable
-  a: Int
-  b: Int
+  one_end: Int
+  other_end: Int
   cost: Nat
 
---- The cables chosen, and what they cost together.
+--- A site's entry in the union-find table: the site above it, or -1 for the root of a group,
+--- and its rank, which bounds the steps from any site below it up to it.
+pub kind Link
+  above: Int
+  rank: Nat
+
+--- The cables chosen, what they cost together, and the union-find table they leave: two sites are
+--- joined by the cables chosen exactly when they have the same root in `links`.
 pub kind Plan
   cables: List[Cable]
   cost: Nat
+  links: List[Link]
 
 --- The root of the group that holds `site`. `parent` holds, for each site, the site above it,
 --- or -1 for the root of a group.
-root_of(parent: List[Int], site: Int) -> Int
+root_of(parent: List[Link], site: Int) -> Int
   requires 0 <= site and site < parent.len
   ensures 0 <= result and result < parent.len
 =
   when parent.at(index: site)
-    is Some(above) ->
+    is Some(link) ->
+      const above = link.above
       if 0 <= above and above < parent.len
         root_of(parent, site: above)
       else
         site
     is None -> site
 
+--- The rank of `site` in the table.
+rank_of(parent: List[Link], site: Int) -> Nat
+=
+  when parent.at(index: site)
+    is Some(link) -> link.rank
+    is None -> 0
+
+--- Walks from `site` up to its root and points every site on the way straight at `top`. When
+--- the walk reaches `top`, it gives `top` the rank `rank`; when it reaches another root first, that
+--- root goes under `top` too, and its group joins the group of `top`.
+point(edit parent: List[Link], site: Int, top: Int, rank: Nat) -> Unit
+  ensures parent.len == old(parent).len
+=
+  var here = site
+  for step in 0..<parent.len
+    when parent.at(index: here)
+      is Some(link) ->
+        if here == top
+          edit parent.set(index: here, item: Link(above: -1, rank))
+          stop
+        else
+          edit parent.set(index: here, item: Link(above: top, rank: link.rank))
+          if link.above < 0
+            stop
+          here = link.above
+      is None ->
+        stop
+
+--- Joins the groups that hold the two ends of a cable, and answers whether they were apart. The
+--- root of higher rank is the root of the joined group; on a tie, the root of `one_end` is, and
+--- its rank grows by one.
+unite(edit parent: List[Link], cable: Cable) -> Bool
+  requires is_site(cable.one_end, count: parent.len)
+  requires is_site(cable.other_end, count: parent.len)
+  ensures parent.len == old(parent).len
+=
+  const one = root_of(parent, site: cable.one_end)
+  const other = root_of(parent, site: cable.other_end)
+  const high = rank_of(parent, site: one)
+  const low = rank_of(parent, site: other)
+  const top = if high < low then other else one
+  const rank: Nat = if one != other and high == low then high + 1 else max(high, b: low)
+  for site in [cable.one_end, cable.other_end]
+    point(edit parent, site, top, rank)
+  one != other
+
 --- The cheapest set of cables that joins every site that can be joined (Kruskal's method).
 pub cheapest(sites: List[Text], offers: List[Cable]) -> Plan
-  ensures result.cost >= 0
 =
-  var parent = sites.map(each: fn(name) -> -1)
+  var parent = sites.map(each: fn(name) -> Link(above: -1, rank: 0))
   var waiting: PriorityQueue[Cable, Int] = lowest_first()
   for offer in offers
     edit waiting.push(item: offer, priority: offer.cost)
@@ -41,41 +95,84 @@ pub cheapest(sites: List[Text], offers: List[Cable]) -> Plan
     const next = edit waiting.pop()
     when next
       is Some(cable) ->
-        if 0 <= cable.a and cable.a < parent.len and 0 <= cable.b and cable.b < parent.len
-          const one = root_of(parent, site: cable.a)
-          const other = root_of(parent, site: cable.b)
-          if one != other
-            edit parent.set(index: one, item: other)
+        if is_site(cable.one_end, count: parent.len) and is_site(cable.other_end, count: parent.len)
+          const joins = unite(edit parent, cable)
+          if joins
             chosen = chosen.append(item: cable)
             total = total + cable.cost
       is None -> unit
-  Plan(cables: chosen, cost: total)
+  Plan(cables: chosen, cost: total, links: parent)
+
+--- Whether `index` is one of the sites of a network of `count` sites, numbered from 0.
+predicate reflect is_site(index: Int, count: Int) -> Bool = 0 <= index and index < count
+
+--- Eight sites, for the tests that join them along a line.
+const villages: List[Text] = ["depot", "school", "clinic", "farm", "mill", "quarry", "harbor",
+  "station"
+]
 
 pub main() -> Unit
   uses @console: Console[print]
 =
   const sites = ["depot", "school", "clinic", "farm", "mill"]
-  const offers = [Cable(a: 0, b: 1, cost: 4), Cable(a: 0, b: 2, cost: 1),
-    Cable(a: 1, b: 2, cost: 2), Cable(a: 1, b: 3, cost: 5), Cable(a: 2, b: 3, cost: 8),
-    Cable(a: 3, b: 4, cost: 3), Cable(a: 2, b: 4, cost: 9)
+  const offers = [Cable(one_end: 0, other_end: 1, cost: 4),
+    Cable(one_end: 0, other_end: 2, cost: 1), Cable(one_end: 1, other_end: 2, cost: 2),
+    Cable(one_end: 1, other_end: 3, cost: 5), Cable(one_end: 2, other_end: 3, cost: 8),
+    Cable(one_end: 3, other_end: 4, cost: 3), Cable(one_end: 2, other_end: 4, cost: 9)
   ]
   const plan = cheapest(sites, offers)
   for cable in plan.cables
-    const one = sites.at(index: cable.a).or_else(default: "?")
-    const other = sites.at(index: cable.b).or_else(default: "?")
+    const one = sites.at(index: cable.one_end).or_else(default: "?")
+    const other = sites.at(index: cable.other_end).or_else(default: "?")
     @console.print("{one} to {other}: {cable.cost}")
   @console.print("total: {plan.cost}")
 
 test "the dearest cable of a triangle is left out"
-  do cheapest(["a", "b", "c"],
-    offers: [Cable(a: 0, b: 1, cost: 1), Cable(a: 1, b: 2, cost: 2), Cable(a: 0, b: 2, cost: 3)]
+  do cheapest(["depot", "school", "clinic"],
+    offers: [Cable(one_end: 0, other_end: 1, cost: 1), Cable(one_end: 1, other_end: 2, cost: 2),
+      Cable(one_end: 0, other_end: 2, cost: 3)
+    ]
   ).cost
   expect result == 3
 
 test "a site no cable reaches is left alone"
-  do cheapest(["a", "b", "c"], offers: [Cable(a: 0, b: 1, cost: 6)]).cost
-  expect result == 6
+  do cheapest(["depot", "school", "clinic"], offers: [Cable(one_end: 0, other_end: 1, cost: 6)])
+  expect result.cost == 6
+  expect result.links.map(each: fn(link) -> link.above) == [-1, 0, -1]
 
 test "a cable to a site that does not exist is ignored"
-  do cheapest(["a", "b"], offers: [Cable(a: 0, b: 7, cost: 1), Cable(a: 0, b: 1, cost: 2)]).cost
+  do cheapest(["depot", "school"],
+    offers: [Cable(one_end: 0, other_end: 7, cost: 1), Cable(one_end: 0, other_end: 1, cost: 2)]
+  ).cost
   expect result == 2
+
+test "a line of eight sites stays one step deep"
+  do cheapest(villages,
+    offers: [Cable(one_end: 0, other_end: 1, cost: 1), Cable(one_end: 1, other_end: 2, cost: 2),
+      Cable(one_end: 2, other_end: 3, cost: 3), Cable(one_end: 3, other_end: 4, cost: 4),
+      Cable(one_end: 4, other_end: 5, cost: 5), Cable(one_end: 5, other_end: 6, cost: 6),
+      Cable(one_end: 6, other_end: 7, cost: 7)
+    ]
+  ).links
+  expect result.map(each: fn(link) -> link.above) == [-1, 0, 0, 0, 0, 0, 0, 0]
+  expect result.map(each: fn(link) -> link.rank) == [1, 0, 0, 0, 0, 0, 0, 0]
+
+test "a search points every site on its way at the root"
+  do cheapest(["depot", "school", "clinic", "farm"],
+    offers: [Cable(one_end: 0, other_end: 1, cost: 1), Cable(one_end: 2, other_end: 3, cost: 2),
+      Cable(one_end: 1, other_end: 3, cost: 3), Cable(one_end: 3, other_end: 0, cost: 4)
+    ]
+  ).links
+  expect result.map(each: fn(link) -> link.above) == [-1, 0, 0, 0]
+  expect result.map(each: fn(link) -> link.rank) == [2, 0, 1, 0]
+
+test "the same line, each cable named from its new site, stays one step deep"
+  do cheapest(villages,
+    offers: [Cable(one_end: 1, other_end: 0, cost: 1), Cable(one_end: 2, other_end: 1, cost: 2),
+      Cable(one_end: 3, other_end: 2, cost: 3), Cable(one_end: 4, other_end: 3, cost: 4),
+      Cable(one_end: 5, other_end: 4, cost: 5), Cable(one_end: 6, other_end: 5, cost: 6),
+      Cable(one_end: 7, other_end: 6, cost: 7)
+    ]
+  ).links
+  expect result.map(each: fn(link) -> link.above) == [1, -1, 1, 1, 1, 1, 1, 1]
+  expect result.map(each: fn(link) -> link.rank) == [0, 1, 0, 0, 0, 0, 0, 0]

@@ -1,0 +1,9 @@
+[U1011] Error: constant `free_from` depends on itself through `shipping_fee`
+    ╭─[ src/shelf.una:13:11 ]
+    │
+ 13 │ pub const free_from: Cents = shipping_fee * 10
+    │           ────┬────
+    │               ╰────── constant `free_from` depends on itself through `shipping_fee`
+    │
+    │ Note: run `una explain U1011` for an explanation
+────╯

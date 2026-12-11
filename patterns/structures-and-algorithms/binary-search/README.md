@@ -39,9 +39,11 @@ flowchart TD
 
 The textbook form is often a loop that moves `low` and `high`; this one is a recursion, so its bounds are a `requires` that the verifier proves at every call instead of a loop invariant.
 
+For a list of n elements, the search takes O(log n) time: each call halves the range, and does one `at` and at most two comparisons, each O(1). It is at most log2 n + 1 calls deep, so it takes O(log n) space for the calls and nothing else.
+
 ## Una's form
 
-The search is a recursive function over a range of the list, `low` to `high`, and its header says which ranges it accepts and which answers it gives:
+The search is a recursive function over a range of the list, `low` to `high`, and its header says which ranges it accepts and which answers it gives. The answer is a position, or -1 when the target is not there. -1 is never a position, and it keeps the whole answer in one integer that a contract can bound: `ensures -1 <= result and result < xs.len` proves that every position returned is inside the list. A contract can ask whether an `Option` is `Some`, and a refined type such as `Option[Nat]` bounds the number inside it by a constant, but nothing can bound that number by another value such as `xs.len`. So an `Option` would lose that proof:
 
 ```una include="program/src/search.una#find"
 --- Where `target` stands in `xs[low..high]`, or -1. `xs` is sorted ascending.
@@ -100,14 +102,9 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const prices = [120, 250, 399, 400, 875, 1200]
-  const a = position(prices, target: 400)
-  @console.print("400 is at {a}")
-  const b = position(prices, target: 120)
-  @console.print("120 is at {b}")
-  const c = position(prices, target: 1200)
-  @console.print("1200 is at {c}")
-  const d = position(prices, target: 500)
-  @console.print("500 is at {d}")
+  for target in [400, 120, 1200, 500]
+    const found = position(prices, target)
+    @console.print("{target} is at {found}")
 
 test "the first price is found"
   do position([120, 250, 399], target: 120)
@@ -119,6 +116,14 @@ test "a price that is not there gives -1"
 
 test "an empty list gives -1"
   do position([], target: 7)
+  expect result == -1
+
+test "the last price is found"
+  do position([120, 250, 399], target: 399)
+  expect result == 2
+
+test "a price below the first gives -1"
+  do position([120, 250, 399], target: 99)
   expect result == -1
 ```
 
@@ -144,8 +149,10 @@ $ una test .
 test search "the first price is found" ... ok
 test search "a price that is not there gives -1" ... ok
 test search "an empty list gives -1" ... ok
+test search "the last price is found" ... ok
+test search "a price below the first gives -1" ... ok
 
-3 tests: 3 passed, 0 failed
+5 tests: 5 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -155,7 +162,7 @@ test search "an empty list gives -1" ... ok
 | Every range the search visits lies inside the list | proven | The `requires` of `find`, at the first call and at both recursive calls. |
 | Every answer is -1 or an index of the list | proven | The `ensures` of `find` and of `position`, on every path. |
 | An answer other than -1 holds the target | by construction | The only such answer is `middle` after `value == target`. No contract states it: reading an element is outside the language of contracts. |
-| The search finds a value that is in the list | tested | Three tests and the run, for the lists they name. It depends on the list being sorted, which nothing checks. |
+| The search finds a value that is in the list | tested | Five tests and the run, for the lists they name, the first and last elements and a target below the first included. It depends on the list being sorted, which nothing checks. |
 | The search ends | not checked | The range shrinks by at least one at each call, but the verifier does not check that a recursion ends. |
 
 Start the search one past the end of the list, the classic mistake, and the package is refused:

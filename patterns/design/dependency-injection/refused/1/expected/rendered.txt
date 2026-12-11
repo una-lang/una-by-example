@@ -1,7 +1,7 @@
 [U3001] Error: `@log` is not in scope
-    ╭─[ src/orders.una:11:3 ]
+    ╭─[ src/orders.una:12:3 ]
     │
- 11 │   @log.info("order: {item}")
+ 12 │   @log.info("order: {item}")
     │   ──┬─
     │     ╰─── `@log` is not in scope
     │
@@ -10,9 +10,9 @@
     │ Note: run `una explain U3001` for an explanation
 ────╯
 [U3001] Error: `@log` is not in scope
-    ╭─[ src/orders.una:13:3 ]
+    ╭─[ src/orders.una:15:3 ]
     │
- 13 │   @log.info("charged: {paid}")
+ 15 │   @log.info("charged: {receipt.reference}")
     │   ──┬─
     │     ╰─── `@log` is not in scope
     │

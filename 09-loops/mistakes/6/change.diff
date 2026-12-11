@@ -1,15 +1,15 @@
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -57,9 +57,11 @@
+@@ -80,9 +80,11 @@
  pub stock_after(product: Product, weeks: Int) -> Units
  =
    var stock: Units = product.on_hand
--  for week in 1..weeks
-+  var week = 1
-+  while week <= weeks
-     stock = sell_week(stock, sales: product.weekly_sales)
-     stock = stock + order_for(product, stock: stock)
-+    week = week + 1
+-  for number in 1..weeks
++  var number = 1
++  while number <= weeks
+     const week = next_week(product, stock: stock, number: number)
+     stock = week.left + week.order
++    number = number + 1
    stock
  
  --- The units ordered over `weeks` weeks.

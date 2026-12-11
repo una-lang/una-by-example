@@ -1,0 +1,8 @@
+module batch
+
+--- Hands the line of each order's label to `emit`, in order.
+pub each_label(orders: List[Text], emit: fn(Text) -> Unit) -> Unit
+  uses of emit
+=
+  for order in orders
+    emit("label for {order}")

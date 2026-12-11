@@ -1,4 +1,4 @@
-200, -128 and 18446744073709551615
+200, -18 and 5000000000
 300 as an Int
 44 wrapped, 255 saturated
 42 as a U8

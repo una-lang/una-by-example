@@ -3,16 +3,19 @@ module demand
 --- A number of units. It is never negative.
 kind Units = Int where it >= 0
 
---- The units customers ask for over `weeks` weeks, at `per_week` units a week.
-pub demand(weeks: Int, per_week: Units) -> Units
+--- The units customers are expected to buy over `weeks` weeks: `first_week` units in the first
+--- week, and a tenth more each week after it, rounded down.
+pub demand(weeks: Int, first_week: Units) -> Units
 =
   var total = 0
+  var sales = first_week
   for week in 1..weeks
-    total = total + per_week
+    total = total + sales
+    sales = sales + sales / 10
   total
 
 --- Prints the demand of four weeks.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  @console.print("{demand(4, per_week: 5)} units")
+  @console.print("{demand(4, first_week: 20)} units")

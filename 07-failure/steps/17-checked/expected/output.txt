@@ -1,4 +1,5 @@
 sku LAMP-01
 not a sku: lamp 1
 sku LAMP-02
-not a sku: RUG-07
+not a sku: RUG-7
+sku RUG-07

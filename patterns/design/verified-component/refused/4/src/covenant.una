@@ -1,0 +1,112 @@
+module covenant
+
+requirement COVENANT_1
+  text "The subordinated tranche is at least 18.00% of the fund's net assets"
+  source policy "Hypothetical fund regulation, subordination clause"
+  owner risk
+  status active
+
+--- An amount in cents. The cap, 9 trillion currency units, keeps every product below in `I64`.
+pub kind Cents = I64 in 0..900000000000000
+
+--- What the check decides. Figures from outside the program are `internal`, and a failure may
+--- not depend on them (`spec/07 §3` rule 3), so a refusal is a value of this kind.
+pub kind Verdict = MeetsFloor(headroom: internal Cents) | BelowFloor(shortfall: internal Cents)
+
+--- The least subordinated amount that meets the floor of 1800 basis points: the ceiling of
+--- 18% of `net_assets`, in integer arithmetic.
+required_cents(net_assets: internal Cents) -> internal Cents
+  ensures result * 10000 >= 1800 * net_assets
+  ensures (result - 1) * 10000 < 1800 * net_assets
+  derived from COVENANT_1
+=
+  (1800 * net_assets + 9999) / 10000
+
+--- The most a tranche that meets the floor can fall and still meet it.
+pub headroom(net_assets: internal Cents, subordinated: internal Cents) -> internal Cents
+  requires subordinated * 10000 >= 1800 * net_assets
+  ensures (subordinated - result) * 10000 >= 1800 * net_assets
+  ensures (subordinated - result - 1) * 10000 < 1800 * net_assets
+  derived from COVENANT_1
+=
+  subordinated - required_cents(net_assets)
+
+--- The fewest cents that, added to a tranche below the floor, meet it.
+pub shortfall(net_assets: internal Cents, subordinated: internal Cents) -> internal Cents
+  requires subordinated * 10000 < 1800 * net_assets
+  ensures result > 0
+  ensures (subordinated + result) * 10000 >= 1800 * net_assets
+  ensures (subordinated + result - 1) * 10000 < 1800 * net_assets
+  derived from COVENANT_1
+=
+  required_cents(net_assets) - subordinated
+
+--- Accepts a fund whose subordinated tranche meets the floor, with its headroom, and refuses
+--- any other with its shortfall.
+pub assess(net_assets: internal Cents, subordinated: internal Cents) -> internal Verdict
+  requires net_assets > 0
+  requires subordinated <= net_assets
+  ensures subordinated * 10000 >= 1800 * net_assets implies result is MeetsFloor
+  ensures subordinated * 10000 < 1800 * net_assets implies result is BelowFloor
+  derived from COVENANT_1
+=
+  if subordinated * 10000 >= 1800 * net_assets
+    MeetsFloor(headroom: headroom(net_assets, subordinated))
+  else
+    BelowFloor(shortfall: shortfall(net_assets, subordinated))
+
+--- A floor of the covenant, in basis points.
+pub kind BasisPoints = I64 in 0..10000
+
+--- The rule with the floor as an input instead of a term of the covenant.
+pub meets(net_assets: internal Cents, subordinated: internal Cents,
+  floor_bps: BasisPoints
+) -> internal Bool
+  ensures result == (subordinated * 10000 >= floor_bps * net_assets)
+  derived from COVENANT_1
+=
+  subordinated * 10000 >= floor_bps * net_assets
+
+test "a tranche of 16.67% is refused"
+  do assess(9600000000, subordinated: 1600000000)
+  expect result == BelowFloor(shortfall: 128000000)
+
+test "a tranche exactly at the floor is accepted with no headroom"
+  do assess(9600000000, subordinated: 1728000000)
+  expect result == MeetsFloor(headroom: 0)
+
+test "one cent below the floor is short by one cent"
+  do assess(9600000000, subordinated: 1727999999)
+  expect result == BelowFloor(shortfall: 1)
+
+test "one cent above the floor has one cent of headroom"
+  do assess(9600000000, subordinated: 1728000001)
+  expect result == MeetsFloor(headroom: 1)
+
+test "a floor that falls inside a cent rounds up"
+  do assess(1000001, subordinated: 180001)
+  expect result == MeetsFloor(headroom: 0)
+
+test "a cent below a rounded floor is short by one cent"
+  do assess(1000001, subordinated: 180000)
+  expect result == BelowFloor(shortfall: 1)
+
+test "no subordinated tranche is short by the whole floor"
+  do assess(9600000000, subordinated: 0)
+  expect result == BelowFloor(shortfall: 1728000000)
+
+test "a fund that is all subordinated is accepted"
+  do assess(9600000000, subordinated: 9600000000)
+  expect result == MeetsFloor(headroom: 7872000000)
+
+test "the smallest fund needs one cent"
+  do assess(1, subordinated: 0)
+  expect result == BelowFloor(shortfall: 1)
+
+test "the smallest fund with one cent is accepted"
+  do assess(1, subordinated: 1)
+  expect result == MeetsFloor(headroom: 0)
+
+test "the largest fund is computed without overflow"
+  do assess(900000000000000, subordinated: 900000000000000)
+  expect result == MeetsFloor(headroom: 738000000000000)

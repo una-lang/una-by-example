@@ -1,10 +1,11 @@
 module sku
 
---- A SKU as the warehouse prints it: seven characters, ending in a dash and two digits, as in `LAMP-01`.
---- The rule is checked when the program runs, so the predicate is opaque to proofs.
-predicate opaque well_formed(t: Text) -> Bool = t.len == 7 and t.slice(start: 4,
-  end: 5
-) == "-" and is_digits(t.slice(start: 5, end: 7))
+--- A SKU as the warehouse prints it: four characters or more, in capitals, ending in a dash and
+--- two digits, as in `LAMP-01` or `RUG-07`. The rule is checked when the program runs, so the
+--- predicate is opaque to proofs.
+predicate opaque well_formed(t: Text) -> Bool = t.len >= 4 and t == t.to_upper and t.slice(start: t.len - 3,
+  end: t.len - 2
+) == "-" and is_digits(t.slice(start: t.len - 2, end: t.len))
 
 kind Sku = Text where well_formed(it)
 
@@ -26,11 +27,12 @@ show(raw: Text) -> Text
     is Ok(value) -> shelf_label(value)
     is Err -> "not a sku: {raw}"
 
---- Shows four typed SKUs.
+--- Shows five typed SKUs.
 pub main() -> Unit
   uses @console: Console[print]
 =
   @console.print(show("LAMP-01"))
   @console.print(show("lamp 1"))
   @console.print(show(" LAMP-02 "))
+  @console.print(show("RUG-7"))
   @console.print(show("RUG-07"))

@@ -1,0 +1,11 @@
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -7,7 +7,7 @@
+ pub const max_units: Int in 1..1000 = 99
+ 
+ --- A line of at least this many units is a bulk line: a tenth of the limit, and one more.
+-pub const bulk_from: Int = max_units / 10 + 1
++pub const bulk_from: Int = min(max_units, 10)
+ 
+ --- An order ships free from this total, in cents.
+ pub const free_from: Cents = 5000

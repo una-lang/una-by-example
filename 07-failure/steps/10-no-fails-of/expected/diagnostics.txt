@@ -1,2 +1,2 @@
-error U3009 at src/pricing.una:34:67: this function can fail with `PriceError`, which the expected function type does not allow
-error U3009 at src/pricing.una:38:69: this function can fail with `PriceError`, which the expected function type does not allow
+error U3009 at src/pricing.una:34:75: this function can fail with `PriceError`, which the expected function type does not allow
+error U3009 at src/pricing.una:37:77: this function can fail with `PriceError`, which the expected function type does not allow

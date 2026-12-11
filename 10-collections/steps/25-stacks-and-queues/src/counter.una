@@ -1,0 +1,30 @@
+module counter
+
+import std.collections (Queue, Stack, empty_queue, empty_stack)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  var trays: Stack[Text] = empty_stack()
+  edit trays.push(item: "TRAY-1")
+  edit trays.push(item: "TRAY-2")
+  edit trays.push(item: "TRAY-3")
+  @console.print("{trays} {trays.len} {trays.peek()}")
+  const taken = edit trays.pop()
+  @console.print("took {taken}, left {trays.items()}")
+  var line: Queue[Int] = empty_queue()
+  edit line.push(item: 1041)
+  edit line.push(item: 1042)
+  edit line.push(item: 1043)
+  @console.print("{line} front {line.peek()} back {line.peek_back()}")
+  const served = edit line.pop()
+  @console.print("served {served}, waiting {line}")
+  edit line.push_front(item: 1040)
+  const left = edit line.pop_back()
+  @console.print("{left} left the line, waiting {line}")
+  var empty: Queue[Int] = empty_queue()
+  const nobody = edit empty.pop()
+  @console.print("{nobody} {empty.len} {empty.peek()}")
+  const before = trays
+  edit trays.push(item: "TRAY-4")
+  @console.print("{before} {trays} {before == trays}")

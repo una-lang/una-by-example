@@ -1,0 +1,4 @@
+$ una test .
+test watcher "three readings an hour apart find the lamp low each time" ... ok
+
+1 test: 1 passed, 0 failed

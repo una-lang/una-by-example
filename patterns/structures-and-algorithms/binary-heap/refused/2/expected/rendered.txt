@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `earlier_child` is refuted
+    ╭─[ src/dispatch.una:42:78 ]
+    │
+ 31 │   ensures result < count
+    │           ───────┬──────
+    │                  ╰──────── ensures clause
+    │
+ 42 │           is Some(left_call) -> if before(right_call, other: left_call) then right else left
+    │                                                                              ──┬──
+    │                                                                                ╰──── postcondition of `earlier_child` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result < count` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-e50fb7031ea3 (postcondition) is refuted: result < count
+    │
+    │ Note 2: counterexample: count = 1, left = 0, result = 1, slots = List#0, slots.len = 2
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

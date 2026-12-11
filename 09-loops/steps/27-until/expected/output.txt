@@ -1,0 +1,2 @@
+14 units at 5 a week, reorder below 6: 2 weeks
+4 units at 5 a week, reorder below 6: 0 weeks

@@ -1,6 +1,6 @@
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -61,7 +61,7 @@
+@@ -68,7 +68,7 @@
    uses @console: Console[print]
  =
    for sku in ["LAMP-01", "DESK-02", "CHAIR-09"]

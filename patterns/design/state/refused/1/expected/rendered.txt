@@ -1,7 +1,7 @@
 [U2007] Error: `when` does not match variant `Returned` of `Order`
-    ╭─[ src/orders.una:14:3 ]
+    ╭─[ src/orders.una:24:3 ]
     │
- 14 │   when order
+ 24 │   when order
     │   ──┬─
     │     ╰─── `when` does not match variant `Returned` of `Order`
     │
@@ -10,9 +10,9 @@
     │ Note: run `una explain U2007` for an explanation
 ────╯
 [U2007] Error: `when` does not match variant `Returned` of `Order`
-    ╭─[ src/orders.una:35:3 ]
+    ╭─[ src/orders.una:58:3 ]
     │
- 35 │   when order
+ 58 │   when order
     │   ──┬─
     │     ╰─── `when` does not match variant `Returned` of `Order`
     │

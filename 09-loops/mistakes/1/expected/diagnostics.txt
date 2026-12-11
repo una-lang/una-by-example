@@ -1,2 +1,1 @@
-error U2019 at src/restock.una:61:5: `stock` is not editable; declare it `var stock`, or the parameter `edit stock`
-error U2019 at src/restock.una:62:5: `stock` is not editable; declare it `var stock`, or the parameter `edit stock`
+error U2019 at src/restock.una:85:5: `stock` is not editable; declare it `var stock`, or the parameter `edit stock`

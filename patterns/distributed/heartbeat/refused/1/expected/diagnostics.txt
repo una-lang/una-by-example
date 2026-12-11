@@ -1,0 +1,1 @@
+error U7008 at ita.una:10:10: the `drive` section's module `standby` declares `requires` on `step`, which no call of the host establishes, so nothing would prove it
