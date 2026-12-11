@@ -47,16 +47,19 @@ An answer at exactly 250 ms counts as late. Many clients fall back to a cached o
 
 ## Una's form
 
-`within` puts a deadline on one statement ([Concurrency](/learn/concurrency/)). The deadline is an `Int of Millisecond`, a number with a unit of measure from `std.time`, so a bare `250` is refused. A `within` can always fail, so the line under it says what happens then, as for any call that can fail ([Results and failures](/learn/failure/)):
+`within` puts a deadline on one statement ([Concurrency](/learn/concurrency/)). The deadline is an `Int of Millisecond`, a number with a unit of measure from `std.time`, so a bare `250` is refused. The deadline of this page is named once, `quote_deadline`, with that type. A `within` can always fail, so the line under it says what happens then, as for any call that can fail ([Results and failures](/learn/failure/)):
 
-```una include="program/src/rates.una#price"
---- The price of `amount` units of `currency`, if the service answers within 250 ms.
+```una include="program/src/rates.una#quote_deadline..price"
+--- How long a checkout waits for a rate before it shows no price.
+pub const quote_deadline: Delay = 250 * millisecond
+
+--- The price of `amount` units of `currency`, if the service answers within `quote_deadline`.
 pub price(amount: Int, currency: Text) -> Int
   requires amount >= 0
   uses @rates: Rates[rate]
   fails QuoteError
 =
-  const cents = @rates.rate(currency) within 250 * millisecond
+  const cents = @rates.rate(currency) within quote_deadline
     if error pass
   amount * cents
 ```
@@ -90,13 +93,16 @@ pub capability Rates
     ensures result >= 1
     fails QuoteError
 
---- The price of `amount` units of `currency`, if the service answers within 250 ms.
+--- How long a checkout waits for a rate before it shows no price.
+pub const quote_deadline: Delay = 250 * millisecond
+
+--- The price of `amount` units of `currency`, if the service answers within `quote_deadline`.
 pub price(amount: Int, currency: Text) -> Int
   requires amount >= 0
   uses @rates: Rates[rate]
   fails QuoteError
 =
-  const cents = @rates.rate(currency) within 250 * millisecond
+  const cents = @rates.rate(currency) within quote_deadline
     if error pass
   amount * cents
 
@@ -192,31 +198,31 @@ test rates "an answer at exactly 250 ms is late" ... ok
 | A request cut at its deadline may still have reached the service | assumed | A fact of networks: what was sent stays sent. Una's runtime marks such a request as an effect in doubt; see Limits. |
 | The real service answers in time on most days | assumed | A fact about the service. The page has no real client. |
 
-A deadline without its unit is refused. Here the `250 * millisecond` loses its unit:
+A deadline without its unit is refused. Here `quote_deadline` is a bare `250`, with no unit:
 
 ```diff include="program..refused/1:src/rates.una"
 --- a/src/rates.una
 +++ b/src/rates.una
-@@ -21,7 +21,7 @@
-   uses @rates: Rates[rate]
-   fails QuoteError
- =
--  const cents = @rates.rate(currency) within 250 * millisecond
-+  const cents = @rates.rate(currency) within 250
-     if error pass
-   amount * cents
+@@ -16,7 +16,7 @@
+     fails QuoteError
  
+ --- How long a checkout waits for a rate before it shows no price.
+-pub const quote_deadline: Delay = 250 * millisecond
++pub const quote_deadline: Int = 250
+ 
+ --- The price of `amount` units of `currency`, if the service answers within `quote_deadline`.
+ pub price(amount: Int, currency: Text) -> Int
 ```
 
 `una check .` answers with [U2028](/docs/errors/U2028/):
 
 ```text include="refused/1/expected/rendered.txt"
 [U2028] Error: the deadline of `within` is an `Int of Millisecond` from `std.time`, found `Int`
-    ╭─[ src/rates.una:24:46 ]
+    ╭─[ src/rates.una:27:46 ]
     │
- 24 │   const cents = @rates.rate(currency) within 250
-    │                                              ─┬─
-    │                                               ╰─── the deadline of `within` is an `Int of Millisecond` from `std.time`, found `Int`
+ 27 │   const cents = @rates.rate(currency) within quote_deadline
+    │                                              ───────┬──────
+    │                                                     ╰──────── the deadline of `within` is an `Int of Millisecond` from `std.time`, found `Int`
     │
     │ Help: repair 1: write the deadline in milliseconds, as `100 * millisecond` with `import std.time (millisecond)`
     │
@@ -246,9 +252,9 @@ A time-out cannot slip into a kind of failures that has no word for it. Here `Qu
 
 ```text include="refused/2/expected/rendered.txt"
 [U3008] Error: `if error pass` after `within` passes its time-out as `TimedOut` of `QuoteError`, which has no variant `TimedOut` without fields; add one to `QuoteError`, or handle the failure with `if error use` or `if error fail`
-    ╭─[ src/rates.una:25:5 ]
+    ╭─[ src/rates.una:28:5 ]
     │
- 25 │     if error pass
+ 28 │     if error pass
     │     ──────┬──────
     │           ╰──────── `if error pass` after `within` passes its time-out as `TimedOut` of `QuoteError`, which has no variant `TimedOut` without fields; add one to `QuoteError`, or handle the failure with `if error use` or `if error fail`
     │

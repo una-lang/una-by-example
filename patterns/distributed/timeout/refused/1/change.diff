@@ -1,11 +1,11 @@
 --- a/src/rates.una
 +++ b/src/rates.una
-@@ -21,7 +21,7 @@
-   uses @rates: Rates[rate]
-   fails QuoteError
- =
--  const cents = @rates.rate(currency) within 250 * millisecond
-+  const cents = @rates.rate(currency) within 250
-     if error pass
-   amount * cents
+@@ -16,7 +16,7 @@
+     fails QuoteError
  
+ --- How long a checkout waits for a rate before it shows no price.
+-pub const quote_deadline: Delay = 250 * millisecond
++pub const quote_deadline: Int = 250
+ 
+ --- The price of `amount` units of `currency`, if the service answers within `quote_deadline`.
+ pub price(amount: Int, currency: Text) -> Int
