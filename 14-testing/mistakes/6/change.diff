@@ -1,6 +1,6 @@
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -173,8 +173,7 @@
+@@ -174,8 +174,7 @@
  
  test "a card processor that does not answer is PaymentDown"
    given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))

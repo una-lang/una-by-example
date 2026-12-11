@@ -1,6 +1,6 @@
 --- a/src/prices.una
 +++ b/src/prices.una
-@@ -43,9 +43,8 @@
+@@ -50,9 +50,8 @@
  =
    const cart = ["LAMP-01", "GIFT-50"]
    const flat = total_with(cart, price: fn(sku) -> 500)

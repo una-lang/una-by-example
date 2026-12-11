@@ -1,0 +1,11 @@
+--- a/src/network.una
++++ b/src/network.una
+@@ -103,8 +103,6 @@
+           cost = cost + cable.cost
+           push_outward(edit waiting, grouped, reached, site: far)
+       is None -> unit
+-  if cables.len + 1 != sites.len
+-    fail Disconnected(unreached: sites.len - 1 - cables.len)
+   Tree(cables, cost)
+ 
+ --- The sites and offers of the run, the network of the Kruskal entry.

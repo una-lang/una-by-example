@@ -3,8 +3,8 @@ package pricetags 0.1.0
 profile: app
 edition: 0.5 (preview): ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 7 sites)
 lock: z3 5.1.0, sha256 fbf750751d1fa2967b75854dcf3da72c280f95c7e272993a3da9d94d244d2db4
-proven: 18 semantic obligations; security and authority by typing
-obligations: 18 proven, 0 refuted, 0 unknown; 0 cached
+proven: 25 semantic obligations; security and authority by typing
+obligations: 25 proven, 0 refuted, 0 unknown; 0 cached
 authority:
   pricetags.main (pub): @console: Console[print]
   pricetags.tag (pub): @catalog: Catalog[product]

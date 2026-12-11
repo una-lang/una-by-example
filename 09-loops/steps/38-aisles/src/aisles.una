@@ -1,0 +1,14 @@
+module aisles
+
+--- Prints the aisles a clerk counts this morning.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  var counted = 0
+  for aisle in 1..8
+    if aisle == 2
+      skip
+    stop when aisle > 4
+    counted = counted + 1
+    @console.print("aisle {aisle}")
+  @console.print("{counted} aisles counted")

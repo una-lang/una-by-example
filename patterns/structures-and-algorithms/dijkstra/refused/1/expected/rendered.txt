@@ -1,7 +1,7 @@
 [U5001] Error: refinement `(meters / 1000) >= 0` is refuted
-    ╭─[ src/roads.una:67:65 ]
+    ╭─[ src/roads.una:74:65 ]
     │
- 67 │ pub road_in_meters(to: Int, meters: Int) -> Road = Road(to, km: meters / 1000)
+ 74 │ pub road_in_meters(to: Int, meters: Int) -> Road = Road(to, km: meters / 1000)
     │                                                                 ──────┬──────
     │                                                                       ╰──────── refinement `(meters / 1000) >= 0` is refuted
     │

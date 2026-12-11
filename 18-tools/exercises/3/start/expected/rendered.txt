@@ -1,21 +1,23 @@
-[U5001] Error: postcondition of `member_price` is refuted
-    ╭─[ src/pricetags.una:97:46 ]
-    │
- 94 │   ensures result <= product.price
-    │           ───────────┬───────────
-    │                      ╰───────────── ensures clause
-    │
- 97 │   if product.price - 100 < product.cost then product.cost else product.price - 100
-    │                                              ──────┬─────
-    │                                                    ╰─────── postcondition of `member_price` is refuted
-    │
-    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result <= product.price` holds
-    │
-    │ Help 2: repair 2: adjust the `ensures` clause
-    │
-    │ Note 1: obligation ob-592d56ba992b (postcondition) is refuted: result <= product.price
-    │
-    │ Note 2: counterexample: product = Product#0, product.cost = 1, product.price = 0, result = 1
-    │
-    │ Note 3: run `una explain U5001` for an explanation
-────╯
+[U5001] Error: precondition `product.cost <= product.price` of this call is refuted
+     ╭─[ src/pricetags.una:112:16 ]
+     │
+  28 │   requires product.cost <= product.price
+     │            ──────────────┬──────────────
+     │                          ╰──────────────── requires clause
+     │
+ 112 │   const sale = sale_price(product, off: off)
+     │                ──────────────┬──────────────
+     │                              ╰──────────────── precondition `product.cost <= product.price` of this call is refuted
+     │
+     │ Help 1: repair 1: strengthen the type of the parameter `product` to a refined kind that implies `product.cost <= product.price`
+     │
+     │ Help 2: repair 2: add a guard (`if` or a `when` arm) that handles the values where `product.cost <= product.price` does not hold
+     │
+     │ Help 3: repair 3 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, product.cost <= product.price) else fail <Variant>`
+     │
+     │ Note 1: obligation ob-a3d23c36e08a (precondition) is refuted: product.cost <= product.price
+     │
+     │ Note 2: counterexample: off = 0, product = Product#0, product.cost = 1, product.price = 0
+     │
+     │ Note 3: run `una explain U5001` for an explanation
+─────╯

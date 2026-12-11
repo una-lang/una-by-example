@@ -1,11 +1,11 @@
 [U5001] Error: precondition `10 <= lamps` of this call is refuted
-    ╭─[ src/stock.una:65:16 ]
+    ╭─[ src/stock.una:71:16 ]
     │
- 13 │   requires count <= stock
+ 20 │   requires count <= stock
     │            ───────┬──────
     │                   ╰──────── requires clause
     │
- 65 │   const left = sell("lamp", stock: lamps, count: 10, floor: 5) with @changes = to_all(more)
+ 71 │   const left = sell("lamp", stock: lamps, count: 10, floor: 5) with @changes = to_all(more)
     │                ───────────────────────┬───────────────────────
     │                                       ╰───────────────────────── precondition `10 <= lamps` of this call is refuted
     │

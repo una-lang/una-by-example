@@ -1,0 +1,13 @@
+--- a/src/slips.una
++++ b/src/slips.una
+@@ -51,7 +51,9 @@
+ pack(orders: List[Order]) -> List[Text]
+   uses @files: Files[read, write]
+ =
+-  write_slips(orders)
++  together for order in orders
++    write_slip(order)
++      if error use unit
+   slip_states(orders)
+ 
+ --- A disk that is full: every write fails, so no file is ever there to read.

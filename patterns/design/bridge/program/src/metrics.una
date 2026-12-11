@@ -7,24 +7,29 @@ pub capability Sink
   --- A number of events to add to a running total, such as requests served.
   op count(name: Text, events: Nat) -> Unit
 
+--- A percentile: from 1 to 100.
+pub kind Percent = Int where it >= 1 and it <= 100
+
 --- The percentiles a latency report gives.
-const percentiles: List[Int] = [50, 95, 99]
+const percentiles: List[Percent] = [50, 95, 99]
 
 --- The value at a percentile of a sorted sample, by the nearest-rank method: the smallest value
---- with at least `percent`% of the sample at or below it.
-pub nearest_rank(sorted: List[Int], percent: Int) -> Int
+--- with at least `percent`% of the sample at or below it. An empty sample has no percentile.
+pub nearest_rank(sorted: List[Int], percent: Percent) -> Option[Int]
 =
   const rank = (percent * sorted.len + 99) / 100
-  sorted.at(index: rank - 1).or_else(default: 0)
+  sorted.at(index: rank - 1)
 
---- Reports the latencies of a system: its median, 95th and 99th percentiles, as gauges.
+--- Reports the latencies of a system: its median, 95th and 99th percentiles, as gauges. An empty
+--- sample sends no gauge, since no latency was measured.
 pub report_latency(system: Text, millis: List[Int]) -> Unit
   uses @sink: Sink[gauge]
 =
   const sorted = millis.sort()
   for percent in percentiles
-    const value = nearest_rank(sorted, percent)
-    @sink.gauge("{system}.latency.p{percent}", value)
+    when nearest_rank(sorted, percent)
+      is Some(value) -> @sink.gauge("{system}.latency.p{percent}", value)
+      is None -> unit
 
 --- Reports the requests of a system and how many of them failed on the server's side (a status
 --- of 500 to 599), as counts.
@@ -77,15 +82,20 @@ handler discard() for Sink
 
 test "the median of ten values is the fifth"
   do nearest_rank([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], percent: 50)
-  expect result == 5
+  expect result == Some(5)
 
 test "the 95th percentile of ten values is the largest"
   do nearest_rank([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], percent: 95)
-  expect result == 10
+  expect result == Some(10)
 
-test "an empty sample gives 0"
+test "an empty sample has no percentile"
   do nearest_rank([], percent: 99)
-  expect result == 0
+  expect result == None
+
+test "an empty latency report sends no gauge"
+  given @sink = discard()
+  do report_latency("checkout", millis: [])
+  expect not performed @sink.gauge
 
 test "a latency report sends gauges and no counts"
   given @sink = discard()

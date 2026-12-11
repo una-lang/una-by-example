@@ -1,0 +1,15 @@
+[U2040] Error: this statement never runs: `skip` before it in the same block always ends the iteration
+    ╭─[ src/coverage.una:21:5 ]
+    │
+ 20 │     skip
+    │     ──┬─
+    │       ╰─── the `skip`
+ 21 │     digits = "{digits}{character}"
+    │     ───────────────┬──────────────
+    │                    ╰──────────────── this statement never runs: `skip` before it in the same block always ends the iteration
+    │
+    │ Help: repair 1: remove the statements after `skip`, which never run; edit src/coverage.una:20:9..21:35 to ""
+    │
+    │ Note: run `una explain U2040` for an explanation
+────╯
+1 of 1 diagnostics have an edit that `una fix` applies (`una fix --dry-run` lists them)

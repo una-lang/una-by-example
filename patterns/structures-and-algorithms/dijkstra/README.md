@@ -22,14 +22,14 @@ The run of this entry, on the map of `main`, where each line stands for two road
 
 ```mermaid
 flowchart LR
-    accTitle: Seven towns and nine pairs of roads with their lengths in km. From town 0 the distances are 0, 7, 9, 20, 20, 11, and -1 for town 6, which no road reaches. Town 5 is reached at 11 km through town 2, not by its direct road of 14 km
+    accTitle: Seven towns and nine pairs of roads with their lengths in km. From town 0 the distances are 0, 7, 9, 20, 20, 11, and None for town 6, which no road reaches. Town 5 is reached at 11 km through town 2, not by its direct road of 14 km
     T0["town 0, start: 0 km"]
     T1["town 1: 7 km"]
     T2["town 2: 9 km"]
     T3["town 3: 20 km"]
     T4["town 4: 20 km"]
     T5["town 5: 11 km"]
-    T6["town 6, no road: -1"]
+    T6["town 6, no road: None"]
     T0 ---|"7 km"| T1
     T0 ---|"9 km"| T2
     T0 ---|"14 km"| T5
@@ -43,6 +43,8 @@ flowchart LR
 
 The queue cannot lower a priority, so a town can wait in it twice and its older entry is skipped, and the main loop takes a fixed number of turns, one more than the number of roads, where the textbook form loops while the queue is not empty.
 
+With this lazy deletion, for V towns and E roads, the search takes O((V + E) log E) time and O(V + E) space. Every push after the first follows a road out of a town as it is settled, and each town is settled once, so the queue receives at most E + 1 entries, and each push and pop costs O(log E) comparisons, amortized. A stale entry costs one pop and one comparison. Counting the roads and making the table cost O(V + E). The table holds V entries and the queue at most E + 1. A queue that could lower a priority would hold at most V entries, for O((V + E) log V); since E is below V², log E is below 2 log V, and the two bounds are the same.
+
 ## Una's form
 
 The rule "no negative road" is in the type of a road. A field of type `Nat` holds only whole numbers from 0 up, and every value that flows into it is a proof obligation:
@@ -54,42 +56,24 @@ pub kind Road
   km: Nat
 ```
 
-The waiting towns are a `PriorityQueue` from `std.collections`, made with `lowest_first()`, so `pop_ranked` gives the town of the least distance, with that distance. The function's header promises one entry per town, and asks for a depot that is a town:
+The waiting towns are a `PriorityQueue` from `std.collections`, made with `lowest_first()`, so `pop_ranked` gives the town of the least distance, with that distance. Each entry of the table is an `Option[Int]`: `Some(km)` for a town the search has reached, and `None` for one it has not, the value every entry starts with. "Not reached" is in the type, not in a number such as -1 that a caller could add to a distance by mistake. `shorter` compares a new way with what is known, and a town not reached yet loses to any way at all. The verifier proves the same facts as with plain numbers, since its contracts speak of the table's length, not of its entries. The header of `shortest` promises one entry per town, and asks for a depot that is a town:
 
-```una include="program/src/roads.una#shortest"
---- The shortest distance from `start` to each town of `map`, or -1 for a town it cannot reach.
+```una include="program/src/roads.una#L10-L21"
+--- Whether a way of `through` km beats the distance `known` so far, `None` for a town not reached yet.
+shorter(through: Int, known: Option[Int]) -> Bool
+=
+  when known
+    is Some(km) -> through < km
+    is None -> true
+
+--- The shortest distance from `start` to each town of `map`, or `None` for a town it cannot reach.
 --- `map` lists, for each town, the roads out of it.
-pub shortest(map: List[List[Road]], start: Int) -> List[Int]
+pub shortest(map: List[List[Road]], start: Int) -> List[Option[Int]]
   requires 0 <= start and start < map.len
   ensures result.len == map.len
-=
-  var roads = 0
-  for out in map
-    roads = roads + out.len
-  var dist = map.map(each: fn(out) -> -1)
-  edit dist.set(index: start, item: 0)
-  var waiting: PriorityQueue[Int, Int] = lowest_first()
-  edit waiting.push(item: start, priority: 0)
-  for turn in 0..roads
-    const next = edit waiting.pop_ranked()
-    when next
-      is Some(ranked) ->
-        const town = ranked.item
-        const here = ranked.priority
-        if dist.at(index: town) == Some(here)
-          for road in map.at(index: town).or_else(default: [])
-            const through = here + road.km
-            when dist.at(index: road.to)
-              is Some(known) ->
-                if known == -1 or through < known
-                  edit dist.set(index: road.to, item: through)
-                  edit waiting.push(item: road.to, priority: through)
-              is None -> unit
-      is None -> unit
-  dist
 ```
 
-Refined types are taught in [contracts](/learn/contracts/), loops in [loops](/learn/loops/), and lists and `std.collections` in [collections](/learn/collections/).
+Refined types are taught in [contracts](/learn/contracts/), loops in [loops](/learn/loops/), lists in [collections](/learn/collections/), and `std.collections` in [section 10.6](/learn/collections/#s10-6).
 
 ## The program
 
@@ -103,17 +87,24 @@ pub kind Road
   to: Int
   km: Nat
 
---- The shortest distance from `start` to each town of `map`, or -1 for a town it cannot reach.
+--- Whether a way of `through` km beats the distance `known` so far, `None` for a town not reached yet.
+shorter(through: Int, known: Option[Int]) -> Bool
+=
+  when known
+    is Some(km) -> through < km
+    is None -> true
+
+--- The shortest distance from `start` to each town of `map`, or `None` for a town it cannot reach.
 --- `map` lists, for each town, the roads out of it.
-pub shortest(map: List[List[Road]], start: Int) -> List[Int]
+pub shortest(map: List[List[Road]], start: Int) -> List[Option[Int]]
   requires 0 <= start and start < map.len
   ensures result.len == map.len
 =
   var roads = 0
   for out in map
     roads = roads + out.len
-  var dist = map.map(each: fn(out) -> -1)
-  edit dist.set(index: start, item: 0)
+  var dist: List[Option[Int]] = map.map(each: fn(out) -> None)
+  edit dist.set(index: start, item: Some(0))
   var waiting: PriorityQueue[Int, Int] = lowest_first()
   edit waiting.push(item: start, priority: 0)
   for turn in 0..roads
@@ -122,13 +113,13 @@ pub shortest(map: List[List[Road]], start: Int) -> List[Int]
       is Some(ranked) ->
         const town = ranked.item
         const here = ranked.priority
-        if dist.at(index: town) == Some(here)
+        if dist.at(index: town) == Some(Some(here))
           for road in map.at(index: town).or_else(default: [])
             const through = here + road.km
             when dist.at(index: road.to)
               is Some(known) ->
-                if known == -1 or through < known
-                  edit dist.set(index: road.to, item: through)
+                if shorter(through, known)
+                  edit dist.set(index: road.to, item: Some(through))
                   edit waiting.push(item: road.to, priority: through)
               is None -> unit
       is None -> unit
@@ -137,38 +128,38 @@ pub shortest(map: List[List[Road]], start: Int) -> List[Int]
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const a = [Road(to: 1, km: 7), Road(to: 2, km: 9), Road(to: 5, km: 14)]
-  const b = [Road(to: 0, km: 7), Road(to: 2, km: 10), Road(to: 3, km: 15)]
-  const c = [Road(to: 0, km: 9), Road(to: 1, km: 10), Road(to: 3, km: 11), Road(to: 5, km: 2)]
-  const d = [Road(to: 1, km: 15), Road(to: 2, km: 11), Road(to: 4, km: 6)]
-  const e = [Road(to: 3, km: 6), Road(to: 5, km: 9)]
-  const f = [Road(to: 0, km: 14), Road(to: 2, km: 2), Road(to: 4, km: 9)]
-  const map = [a, b, c, d, e, f, []]
+  const map = [[Road(to: 1, km: 7), Road(to: 2, km: 9), Road(to: 5, km: 14)],
+    [Road(to: 0, km: 7), Road(to: 2, km: 10), Road(to: 3, km: 15)],
+    [Road(to: 0, km: 9), Road(to: 1, km: 10), Road(to: 3, km: 11), Road(to: 5, km: 2)],
+    [Road(to: 1, km: 15), Road(to: 2, km: 11), Road(to: 4, km: 6)],
+    [Road(to: 3, km: 6), Road(to: 5, km: 9)],
+    [Road(to: 0, km: 14), Road(to: 2, km: 2), Road(to: 4, km: 9)], []
+  ]
   const from_zero = shortest(map, start: 0)
   @console.print("km from town 0: {from_zero}")
 
 test "the longer path of fewer roads loses"
   do shortest([[Road(to: 1, km: 10), Road(to: 2, km: 1)], [], [Road(to: 1, km: 2)]], start: 0)
-  expect result == [0, 3, 1]
+  expect result == [Some(0), Some(3), Some(1)]
 
-test "a town with no road to it stays at -1"
+test "a town with no road to it is not reached"
   do shortest([[Road(to: 1, km: 4)], [], []], start: 0)
-  expect result == [0, 4, -1]
+  expect result == [Some(0), Some(4), None]
 
 test "a road of length zero is allowed"
   do shortest([[Road(to: 1, km: 0)], []], start: 0)
-  expect result == [0, 0]
+  expect result == [Some(0), Some(0)]
 ```
 
 `una run .` prints the distances from town 0. Town 6 has no road to it.
 
 ```text include="program/expected/output.txt"
-km from town 0: [0, 7, 9, 20, 20, 11, -1]
+km from town 0: [Some(0), Some(7), Some(9), Some(20), Some(20), Some(11), None]
 ```
 
 Three things to read in it:
 
-- A town can be in the queue more than once, with an old distance. `dist.at(index: town) == Some(here)` skips a town whose distance has improved since it was pushed. This is the usual "lazy" form, since the queue has no way to lower a priority.
+- A town can be in the queue more than once, with an old distance. `dist.at(index: town) == Some(Some(here))` skips a town whose distance has improved since it was pushed. This is the usual "lazy" form, since the queue has no way to lower a priority.
 - The main loop has a fixed number of turns: one more than the number of roads. Each push after the first follows a road out of a settled town, and with no negative road, each town is settled once, so no road is followed twice.
 - The write `dist.set(index: road.to, ...)` needs no guard: inside the arm `is Some(known)`, the verifier knows from the contract of `at` that `road.to` is an index of `dist`. A road to a town that does not exist is skipped.
 
@@ -177,7 +168,7 @@ Three things to read in it:
 ```text include="program/expected/commands/test.txt"
 $ una test .
 test roads "the longer path of fewer roads loses" ... ok
-test roads "a town with no road to it stays at -1" ... ok
+test roads "a town with no road to it is not reached" ... ok
 test roads "a road of length zero is allowed" ... ok
 
 3 tests: 3 passed, 0 failed
@@ -193,16 +184,17 @@ test roads "a road of length zero is allowed" ... ok
 | The search ends | by construction | Every loop walks a range or a list fixed before it starts. |
 | One more turn than the number of roads is enough | not checked | It follows from Dijkstra's argument, which needs the lengths to be at least 0. No contract states it. |
 | The distances are the shortest | tested | The run and three tests, for the maps they name. |
+| The search takes O((V + E) log E) time and O(V + E) space | by construction | At most E + 1 pushes and pops, each O(log E) as the standard library states, and each town settled once. No test measures time. |
 
 Read a road from data that gives meters, and forget that the data can be wrong, and the package is refused:
 
 ```diff include="program..refused/1:src/roads.una"
 --- a/src/roads.una
 +++ b/src/roads.una
-@@ -62,3 +62,6 @@
+@@ -69,3 +69,6 @@
  test "a road of length zero is allowed"
    do shortest([[Road(to: 1, km: 0)], []], start: 0)
-   expect result == [0, 0]
+   expect result == [Some(0), Some(0)]
 +
 +--- A road read from a file that gives its length in meters.
 +pub road_in_meters(to: Int, meters: Int) -> Road = Road(to, km: meters / 1000)
@@ -212,9 +204,9 @@ Read a road from data that gives meters, and forget that the data can be wrong, 
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: refinement `(meters / 1000) >= 0` is refuted
-    ╭─[ src/roads.una:67:65 ]
+    ╭─[ src/roads.una:74:65 ]
     │
- 67 │ pub road_in_meters(to: Int, meters: Int) -> Road = Road(to, km: meters / 1000)
+ 74 │ pub road_in_meters(to: Int, meters: Int) -> Road = Road(to, km: meters / 1000)
     │                                                                 ──────┬──────
     │                                                                       ╰──────── refinement `(meters / 1000) >= 0` is refuted
     │

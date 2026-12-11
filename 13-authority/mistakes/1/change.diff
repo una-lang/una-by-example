@@ -1,6 +1,6 @@
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -24,8 +24,7 @@
+@@ -28,8 +28,7 @@
    uses @prices: PriceList[set_price where not dry_run]
  =
    const sale = sale_price(item.cents, percent)

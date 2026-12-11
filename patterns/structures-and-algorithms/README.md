@@ -7,7 +7,10 @@ The classic algorithms and data structures, and the form each takes in Una. The 
 - [Binary search tree](/patterns/structures-and-algorithms/binary-search-tree/): a recursive kind you write, and the ordered `Set` whose membership the verifier knows.
 - [Breadth-first search](/patterns/structures-and-algorithms/breadth-first-search/): hops across a network in waves, with every write proven inside the table and a loop that always ends.
 - [Dijkstra's shortest paths](/patterns/structures-and-algorithms/dijkstra/): a priority queue of towns, and road lengths that their type keeps from being negative.
+- [Kruskal's minimum spanning tree](/patterns/structures-and-algorithms/kruskal/): the cheapest cables first, and a union-find table proven never to be written outside itself.
+- [Prim's minimum spanning tree](/patterns/structures-and-algorithms/prim/): one tree grown from a start site through a priority queue, with each cable proven to bring in a new site.
+- [Binary heap](/patterns/structures-and-algorithms/binary-heap/): a priority queue on one flat list, with its index formulas proven and every move proven to end.
+- [Union-find](/patterns/structures-and-algorithms/union-find/): groups that only merge, kept shallow by union by rank and path compression, with every write proven inside its table.
 - [Floyd-Warshall, all-pairs shortest paths](/patterns/structures-and-algorithms/floyd-warshall/): a table of travel times between every pair of depots, with "no route" as a value of its own and no negative time allowed in.
-- [Kruskal's minimum spanning tree](/patterns/structures-and-algorithms/kruskal/): the cheapest cables first, and a union-find table proven never to be read outside itself.
 - [Topological sort](/patterns/structures-and-algorithms/topological-sort/): steps in an order that respects what each waits for, and a cycle as a declared failure.
 - [Longest common subsequence](/patterns/structures-and-algorithms/longest-common-subsequence/): dynamic programming over two rows, with every write proven inside its row.

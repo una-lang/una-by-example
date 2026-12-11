@@ -1,0 +1,9 @@
+[U4003] Error: `@console.print` accepts `public` data, and it runs in an operation body whose callers may pass `internal` data, which it would reveal
+    ╭─[ src/notices.una:95:25 ]
+    │
+ 95 │   op notify(customer) = @console.print("notify {customer}")
+    │                         ─────────────────┬─────────────────
+    │                                          ╰─────────────────── `@console.print` accepts `public` data, and it runs in an operation body whose callers may pass `internal` data, which it would reveal
+    │
+    │ Note: run `una explain U4003` for an explanation
+────╯

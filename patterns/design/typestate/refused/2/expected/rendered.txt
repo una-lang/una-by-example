@@ -1,0 +1,12 @@
+[U2017] Error: `paid` was passed by `take`, so it cannot be used afterwards
+     ╭─[ src/orders.una:112:15 ]
+     │
+ 111 │   const sent = ship(take paid, tracking: "1Z-999-AB")
+     │                          ──┬─
+     │                            ╰─── passed by `take` here
+ 112 │   refund(take paid)
+     │               ──┬─
+     │                 ╰─── `paid` was passed by `take`, so it cannot be used afterwards
+     │
+     │ Note: run `una explain U2017` for an explanation
+─────╯

@@ -1,0 +1,1 @@
+error U3027 at src/till.una:11:3: `for ever` may run forever here: its function does not say `diverges`; add `diverges` to the header of a function that may run forever

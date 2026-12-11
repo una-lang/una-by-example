@@ -15,14 +15,14 @@ redeem_text(take voucher: Voucher) -> Text
   const cents = redeem(take voucher)
   "{code}: {cents} off"
 
---- Redeems one voucher for each code: each turn makes its own voucher and takes it.
-redeem_codes(codes: List[Text]) -> Int
+--- Redeems one gift voucher for each amount: each turn makes its own voucher and takes it.
+redeem_amounts(amounts: List[Int]) -> Int
 =
   var total = 0
-  for code in codes
-    const voucher = Voucher(code: code, cents: 200)
-    const cents = redeem(take voucher)
-    total = total + cents
+  for cents in amounts
+    const voucher = Voucher(code: "GIFT-{cents / 100}", cents: cents)
+    const taken = redeem(take voucher)
+    total = total + taken
   total
 
 pub main() -> Unit
@@ -39,5 +39,5 @@ pub main() -> Unit
   spare = Voucher(code: "SUMMER-5", cents: 500)
   const third = redeem_text(take spare)
   @console.print("second: {second} off, then {third}")
-  const codes = ["A-1", "A-2", "A-3"]
-  @console.print("three codes: {redeem_codes(codes)} off")
+  const amounts = [1_000, 2_500, 500]
+  @console.print("three vouchers: {redeem_amounts(amounts)} off")

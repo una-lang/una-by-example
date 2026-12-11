@@ -1,6 +1,6 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -36,7 +36,7 @@
+@@ -44,7 +44,7 @@
    const regular = money(cents)
    const sale = "{regular}, now {money(sale_cents(cents, percent: percent))} ({percent}% off)"
    const weighed = "{regular} ({money(per_kilo(cents, grams: grams))} per kg)"

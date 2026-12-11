@@ -5,8 +5,8 @@ pub kind Arith = Plus | Minus | Times | Over
 
 --- A pricing formula, as a tree: a number, a value of the order read by its name, one
 --- operation on two formulas, or `let`, which names a value for the formula under it.
-pub kind Formula = Num(value: Int) | Ref(name: Text) | Op(arith: Arith, a: Formula,
-  b: Formula
+pub kind Formula = Num(value: Int) | Ref(name: Text) | Op(arith: Arith, left: Formula,
+  right: Formula
 ) | Let(name: Text, bound: Formula, body: Formula)
 
 --- The names a formula can read, each bound to a value; the newest binding first.
@@ -29,14 +29,14 @@ pub lookup(scope: Scope, name: Text) -> Int
           if error pass
 
 --- One operation on two values. Dividing by zero is a failure, never a crash.
-pub apply(arith: Arith, x: Int, y: Int) -> Int
+pub apply(arith: Arith, left: Int, right: Int) -> Int
   fails EvalError
 =
   when arith
-    is Plus -> x + y
-    is Minus -> x - y
-    is Times -> x * y
-    is Over -> if y == 0 then fail DividedByZero else x / y
+    is Plus -> left + right
+    is Minus -> left - right
+    is Times -> left * right
+    is Over -> if right == 0 then fail DividedByZero else left / right
 
 --- The value of `formula`, with the names of `scope` in force.
 pub eval(formula: Formula, scope: Scope) -> Int
@@ -47,12 +47,12 @@ pub eval(formula: Formula, scope: Scope) -> Int
     is Ref(name) ->
       lookup(scope, name)
         if error pass
-    is Op(arith, a, b) ->
-      const x = eval(a, scope)
+    is Op(arith, left, right) ->
+      const left_value = eval(left, scope)
         if error pass
-      const y = eval(b, scope)
+      const right_value = eval(right, scope)
         if error pass
-      apply(arith, x, y)
+      apply(arith, left: left_value, right: right_value)
         if error pass
     is Let(name, bound, body) ->
       const value = eval(bound, scope)
@@ -66,7 +66,7 @@ pub show(formula: Formula) -> Text
   when formula
     is Num(value) -> "{value}"
     is Ref(name) -> name
-    is Op(arith, a, b) -> "({show(a)} {symbol(arith)} {show(b)})"
+    is Op(arith, left, right) -> "({show(left)} {symbol(arith)} {show(right)})"
     is Let(name, bound, body) -> "let {name} = {show(bound)} in {show(body)}"
 
 --- The sign of an operation.
@@ -95,13 +95,15 @@ pub main() -> Unit
   const order = Bind(name: "units", value: 12,
     outer: Bind(name: "price", value: 1250, outer: Bind(name: "packs", value: 0, outer: Empty))
   )
-  const net = Op(arith: Times, a: Ref(name: "units"), b: Ref(name: "price"))
-  const tax = Op(arith: Over, a: Op(arith: Times, a: Ref(name: "net"), b: Num(value: 20)),
-    b: Num(value: 100)
+  const net = Op(arith: Times, left: Ref(name: "units"), right: Ref(name: "price"))
+  const tax = Op(arith: Over, left: Op(arith: Times, left: Ref(name: "net"), right: Num(value: 20)),
+    right: Num(value: 100)
   )
-  const gross = Let(name: "net", bound: net, body: Op(arith: Plus, a: Ref(name: "net"), b: tax))
-  const per_pack = Op(arith: Over, a: Ref(name: "units"), b: Ref(name: "packs"))
-  const coupon = Op(arith: Minus, a: net, b: Ref(name: "coupon"))
+  const gross = Let(name: "net", bound: net,
+    body: Op(arith: Plus, left: Ref(name: "net"), right: tax)
+  )
+  const per_pack = Op(arith: Over, left: Ref(name: "units"), right: Ref(name: "packs"))
+  const coupon = Op(arith: Minus, left: net, right: Ref(name: "coupon"))
   const formulas = [gross, per_pack, coupon]
   for formula in formulas
     @console.print(report(formula, scope: order))
@@ -113,12 +115,12 @@ test "a `let` hides an outer name of the same name"
   expect result == "let price = 1000 in price = 1000"
 
 test "division rounds down"
-  do report(Op(arith: Over, a: Num(value: -7), b: Num(value: 2)), scope: Empty)
+  do report(Op(arith: Over, left: Num(value: -7), right: Num(value: 2)), scope: Empty)
   expect result == "(-7 / 2) = -4"
 
 test "a division by a value that is zero is a failure"
-  do report(Op(arith: Over, a: Num(value: 5),
-      b: Op(arith: Minus, a: Num(value: 3), b: Num(value: 3))
+  do report(Op(arith: Over, left: Num(value: 5),
+      right: Op(arith: Minus, left: Num(value: 3), right: Num(value: 3))
     ), scope: Empty)
   expect result == "(5 / (3 - 3)): divided by zero"
 

@@ -1,11 +1,11 @@
 [U5001] Error: precondition `0 <= above and above < parent.len` of this call is refuted
-    ╭─[ src/network.una:25:9 ]
+    ╭─[ src/network.una:34:9 ]
     │
- 19 │   requires 0 <= site and site < parent.len
+ 27 │   requires 0 <= site and site < parent.len
     │            ───────────────┬───────────────
     │                           ╰───────────────── requires clause
     │
- 25 │         root_of(parent, site: above)
+ 34 │         root_of(parent, site: above)
     │         ──────────────┬─────────────
     │                       ╰─────────────── precondition `0 <= above and above < parent.len` of this call is refuted
     │
@@ -15,7 +15,7 @@
     │
     │ Note 1: obligation ob-04a5bfd713d2 (precondition) is refuted: 0 <= above and above < parent.len
     │
-    │ Note 2: counterexample: above = 1, parent = List#0, parent.len = 1, site = 0
+    │ Note 2: counterexample: above = 1, link = Link#0, link.above = 1, parent = List#0, parent.len = 1, site = 0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

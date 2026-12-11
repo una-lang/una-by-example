@@ -1,0 +1,11 @@
+--- a/src/counter.una
++++ b/src/counter.una
+@@ -7,7 +7,7 @@
+ =
+   var trays: Stack[Text] = empty_stack()
+   edit trays.push(item: "TRAY-1")
+-  edit trays.push(item: "TRAY-2")
++  trays.push(item: "TRAY-2")
+   edit trays.push(item: "TRAY-3")
+   @console.print("{trays} {trays.len} {trays.peek()}")
+   const taken = edit trays.pop()

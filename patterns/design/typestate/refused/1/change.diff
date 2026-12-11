@@ -1,0 +1,12 @@
+--- a/src/orders.una
++++ b/src/orders.una
+@@ -99,8 +99,7 @@
+   const draft = open(1)
+   const one = add_item(take draft, price: 2500)
+   const two = add_item(take one, price: 1999)
+-  const paid = pay(take two, receipt: "rcpt-0042")
+-  ship(take paid, tracking: "1Z-999-AA")
++  ship(take two, tracking: "1Z-999-AA")
+ 
+ --- Order 2: one item, paid, then refunded before it shipped.
+ pub cancelled() -> Order[Refunded]

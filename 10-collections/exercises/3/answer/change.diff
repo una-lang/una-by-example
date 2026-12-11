@@ -1,6 +1,6 @@
 --- a/src/report.una
 +++ b/src/report.una
-@@ -144,6 +144,8 @@
+@@ -151,6 +151,8 @@
    const summaries = by_category(lines).values()
    for summary in summaries
      @console.print("{summary.category}: {summary.units} units, {money(summary.cents)}")
@@ -9,7 +9,7 @@
    @console.print(headline(best_seller(units_by_sku(lines))))
    @console.print(totals_json(summaries, skipped: skipped))
  
-@@ -180,3 +182,25 @@
+@@ -191,3 +193,25 @@
  test "amounts keep two digits of cents"
    do money(1205)
    expect result == "12.05"

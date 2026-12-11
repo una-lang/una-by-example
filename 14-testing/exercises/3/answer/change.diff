@@ -1,6 +1,6 @@
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -41,15 +41,19 @@
+@@ -42,15 +42,19 @@
      subtotal = subtotal + line.quantity * line.unit_cents
    subtotal + shipping_fee(subtotal)
  
@@ -22,7 +22,7 @@
  
  --- Hands the units of every line back to the warehouse.
  release_all(lines: List[Line]) -> Unit
-@@ -178,3 +182,23 @@
+@@ -179,3 +183,23 @@
    do checkout([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)], email: "buyer@example.invalid")
    expect fails PaymentDown
    expect performed @inventory.release

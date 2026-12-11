@@ -1,0 +1,4 @@
+["order 1045", "order 1044", "order 1046"] 3 Some("order 1045") Some(1)
+Some("order 1045") then Some(Ranked(item: "order 1044", priority: 3)), left ["order 1046"]
+["order 1045", "order 1044", "order 1046"]
+question: Some("RUG-07") ["LAMP-01", "DESK-02"] 0

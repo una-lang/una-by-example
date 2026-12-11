@@ -1,17 +1,23 @@
 module report
 
+--- A number of units, never below zero.
+pub kind Units = Int where it >= 0
+
+--- An amount in cents, never below zero.
+pub kind Cents = Int where it >= 0
+
 --- One line of an order: a SKU, its category, how many units, and the price of one unit in cents.
 pub kind Line
   sku: Text
   category: Text
-  quantity: Int
-  cents: Int
+  quantity: Units
+  cents: Cents
 
 --- What one category sold: its units and its revenue in cents.
 pub kind Summary
   category: Text
-  units: Int
-  cents: Int
+  units: Units
+  cents: Cents
 
 --- The text in the field `name` of a JSON object, or `None` when it is missing or not a string.
 text_field(fields: Map[Text, Json], name: Text) -> Option[Text]
@@ -29,8 +35,8 @@ int_field(fields: Map[Text, Json], name: Text) -> Option[Int]
     is Number(value) -> Some(value)
     else -> None
 
---- An order line from one line of the export, or `None` when the line cannot be read.
---- A line without a category counts under "other".
+--- An order line from one line of the export, or `None` when the line cannot be read or
+--- holds a negative quantity or price. A line without a category counts under "other".
 pub read_line(text: Text) -> Option[Line]
 =
   const json = text.parse_json()
@@ -49,8 +55,8 @@ pub read_line(text: Text) -> Option[Line]
             is Some(units) ->
               when cents
                 is None -> None
-                is Some(price) -> Some(Line(sku: code, category: category, quantity: units,
-                    cents: price
+                is Some(price) -> if units < 0 or price < 0 then None else Some(Line(sku: code,
+                    category: category, quantity: units, cents: price
                   ))
     else -> None
 
@@ -104,6 +110,7 @@ pub headline(best: Option[Entry[Text, Int]]) -> Text
 
 --- Cents as a decimal amount: 13930 is "139.30".
 pub money(cents: Int) -> Text
+  requires cents >= 0
 =
   const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"
@@ -159,6 +166,10 @@ test "a line without a category counts under other"
 
 test "a line without a quantity is skipped"
   do read_line("\{\"sku\": \"CHAIR-09\", \"category\": \"furniture\"\}")
+  expect result == None
+
+test "a line with a negative quantity is skipped"
+  do read_line("\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": -2, \"cents\": 1990\}")
   expect result == None
 
 test "a line that is not JSON is skipped"

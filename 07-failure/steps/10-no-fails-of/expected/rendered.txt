@@ -1,18 +1,18 @@
 [U3009] Error: this function can fail with `PriceError`, which the expected function type does not allow
-    ╭─[ src/pricing.una:34:67 ]
+    ╭─[ src/pricing.una:34:75 ]
     │
- 34 │   const known = total_of_two("LAMP-01", second: "DESK-02", price: listed)
-    │                                                                   ───┬──
-    │                                                                      ╰──── this function can fail with `PriceError`, which the expected function type does not allow
+ 34 │   const known = attempt total_of_two("LAMP-01", second: "DESK-02", price: listed)
+    │                                                                           ───┬──
+    │                                                                              ╰──── this function can fail with `PriceError`, which the expected function type does not allow
     │
     │ Note: run `una explain U3009` for an explanation
 ────╯
 [U3009] Error: this function can fail with `PriceError`, which the expected function type does not allow
-    ╭─[ src/pricing.una:38:69 ]
+    ╭─[ src/pricing.una:37:77 ]
     │
- 38 │   const unknown = total_of_two("LAMP-01", second: "VASE-03", price: listed)
-    │                                                                     ───┬──
-    │                                                                        ╰──── this function can fail with `PriceError`, which the expected function type does not allow
+ 37 │   const unknown = attempt total_of_two("LAMP-01", second: "VASE-03", price: listed)
+    │                                                                             ───┬──
+    │                                                                                ╰──── this function can fail with `PriceError`, which the expected function type does not allow
     │
     │ Note: run `una explain U3009` for an explanation
 ────╯

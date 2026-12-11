@@ -1,7 +1,8 @@
 $ una test .
 test discount "30 percent off a lamp" ... FAILED
-  src/discount.una:47: expect result == 1390
+  src/discount.una:49: expect result == 1390
   it is false, with `result` = `1393`
 test discount "a typed percent above 90 is OutOfRange" ... ok
+test discount "a typed percent that is not a number is NotANumber" ... ok
 
-2 tests: 1 passed, 1 failed
+3 tests: 2 passed, 1 failed

@@ -1,0 +1,13 @@
+ask harbor - airport: not linked
+open harbor - rail yard: joined, 6 groups
+open airport - north depot: joined, 5 groups
+ask harbor - north depot: not linked
+open rail yard - north depot: joined, 4 groups
+ask harbor - airport: linked
+open south depot - cold store: joined, 3 groups
+open airport - harbor: already linked
+ask cold store - harbor: not linked
+open cold store - rail yard: joined, 2 groups
+ask south depot - airport: linked
+ask bonded store - harbor: not linked
+open bonded store - warehouse 9: not on the map

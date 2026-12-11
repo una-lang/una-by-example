@@ -1,0 +1,2 @@
+$ una obligations .
+proven   ob-49b9fc9f077d postcondition src/counter.una:16:11 result.has(item: sku)

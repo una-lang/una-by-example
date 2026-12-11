@@ -20,8 +20,6 @@ parse_quantity(raw: Text) -> Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const typed = parse_quantity(" 3 ")
-    if error use 0
-  const spelled = parse_quantity("three")
-    if error use 0
+  const typed = attempt parse_quantity(" 3 ")
+  const spelled = attempt parse_quantity("three")
   @console.print("{typed} and {spelled}")

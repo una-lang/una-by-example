@@ -1,0 +1,10 @@
+--- a/src/reorder.una
++++ b/src/reorder.una
+@@ -4,7 +4,6 @@
+ --- `per_week` units sell each week. The stock left is the measure: it gets smaller each week.
+ pub weeks_until_reorder(stock: Int, per_week: Int, reorder_point: Int) -> Int
+   requires per_week >= 1
+-  requires reorder_point >= 0
+ =
+   var left = stock
+   var weeks = 0
