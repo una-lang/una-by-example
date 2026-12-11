@@ -5,13 +5,13 @@
     │     ────────────────────────┬───────────────────────
     │                             ╰───────────────────────── lock
     │
-    ├─[ src/labels.una:41:26 ]
+    ├─[ src/labels.una:51:26 ]
     │
- 41 │   uses @printer: Printer[print_label]
+ 51 │   uses @printer: Printer[print_label]
     │                          ─────┬─────
     │                               ╰─────── the header of `print_labels` lets `@printer.print_label` run where `not dry_run` does not hold, which `ita.una` locks
     │
-    │ Help: repair 1: restore the locked condition: write `print_label where not dry_run` in the header of `print_labels`, or a condition that implies it; edit src/labels.una:41:37..41:37 to " where not dry_run"
+    │ Help: repair 1: restore the locked condition: write `print_label where not dry_run` in the header of `print_labels`, or a condition that implies it; edit src/labels.una:51:37..51:37 to " where not dry_run"
     │
     │ Note 1: obligation ob-35b380cf8520 (contract_lock) is refuted: not dry_run
     │
