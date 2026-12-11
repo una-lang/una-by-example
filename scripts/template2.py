@@ -469,15 +469,46 @@ def declarations(text):
     return out
 
 
+HEADER = ":header"
+FUNCTION_LINE = re.compile(r"^(?:pub\s+)?(?:trusted\s+)?[A-Za-z_][A-Za-z0-9_]*\s*[\[(]")
+CONTRACT_LINE = re.compile(r"^(?:pub\s+)?(?:kind|capability)\b")
+
+
+def header_end(lines, name, span):
+    """The last line index of the header of the declaration `name` at `span` in `lines`: its
+    doc comment, signature and clauses (`requires`, `ensures`, `uses`, `fails`, `diverges`,
+    `derived from`), up to the `=` at column 0 that opens a long-form function's body. A kind
+    or a capability has no body: its fields, variants or operations are its contract, so its
+    header is the whole declaration. Returns (index, None) or (None, why)."""
+    first, last = span
+    start = first
+    while lines[start].startswith("---"):
+        start += 1
+    if CONTRACT_LINE.match(lines[start]):
+        return last, None
+    if not FUNCTION_LINE.match(lines[start]):
+        return None, f"`{HEADER}` takes a function, a kind or a capability, and `{name}` is none; include `#{name}` whole"
+    for n in range(start + 1, last + 1):
+        if lines[n].rstrip() == "=":
+            end = n - 1
+            while end > start and not lines[end].strip():
+                end -= 1
+            return end, None
+    return None, f"`{name}` has its body on its header's line, with no `=` line of its own; include `#{name}` whole"
+
+
 def select(text, selector, several=True):
-    """The part of `text` that `selector` names: `name`, `first..last`, `L3-L9`, or with
-    `several`, ascending and disjoint lists such as `L1,L8-L9`. Returns (text, None) or
-    (None, why)."""
+    """The part of `text` that `selector` names: `name`, `first..last`, either followed by
+    `:header` to stop before the last declaration's body, `L3-L9`, or with `several`,
+    ascending and disjoint lists such as `L1,L8-L9`. Returns (text, None) or (None, why)."""
     lines = text.split("\n")
     if lines and lines[-1] == "":
         lines.pop()
+    heading = selector.endswith(HEADER)
+    if heading:
+        selector = selector[:-len(HEADER)]
     parts = selector.split(",")
-    if all(LINES.match(p) for p in parts):
+    if not heading and all(LINES.match(p) for p in parts):
         if len(parts) > 1 and not several:
             return None, "several line ranges are allowed only on an expected/ file"
         picked = []
@@ -498,6 +529,8 @@ def select(text, selector, several=True):
     spans = []
     for name in (first_name, last_name) if sep else (first_name,):
         if not NAME.match(name):
+            if heading:
+                return None, f"`#{selector}{HEADER}` names no declaration; write `#name{HEADER}` or `#first..last{HEADER}`"
             return None, f"`#{selector}` is neither a declaration's name nor lines such as `#L3-L9`"
         if name not in found:
             return None, f"no top-level declaration `{name}`"
@@ -507,6 +540,10 @@ def select(text, selector, several=True):
     first, last = spans[0][0], spans[-1][1]
     if last < first:
         return None, f"`{last_name}` comes before `{first_name}`"
+    if heading:
+        last, why = header_end(lines, last_name or first_name, spans[-1])
+        if last is None:
+            return None, why
     return "\n".join(lines[first:last + 1]) + "\n", None
 
 
