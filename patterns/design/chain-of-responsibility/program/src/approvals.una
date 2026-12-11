@@ -36,13 +36,29 @@ walk(chain: Chain, amount: Nat) -> Approver
         walk(rest, amount)
           if error pass
 
---- The shop's chain: a clerk, then a manager, then the director.
-pub shop() -> Chain
+--- Links a list of approvers into a chain, the first of the list asked first.
+pub chain_of(approvers: List[Approver]) -> Chain = link(approvers, position: 0)
+
+--- The chain of the approvers from `position` on: past the last one, the end.
+link(approvers: List[Approver], position: Nat) -> Chain
+=
+  when approvers.at(index: position)
+    is None -> End
+    is Some(approver) -> Next(approver, rest: link(approvers, position: position + 1))
+
+--- The shop's approvers, in the order a purchase goes to them.
+pub staff() -> List[Approver]
 =
   const clerk = Approver(title: "clerk", limit: 10000)
   const manager = Approver(title: "manager", limit: 100000)
   const director = Approver(title: "director", limit: 1000000)
-  Next(approver: clerk, rest: Next(approver: manager, rest: Next(approver: director, rest: End)))
+  [clerk, manager, director]
+
+--- The shop's chain: a clerk, then a manager, then the director.
+pub shop() -> Chain = chain_of(staff())
+
+--- The chain of a day when the clerk is away: the manager, then the director.
+pub away() -> Chain = chain_of(staff().filter(keep: fn(approver) -> approver.title != "clerk"))
 
 --- What happens to a purchase, in one line.
 pub decide(chain: Chain, amount: Nat) -> Text
@@ -63,8 +79,7 @@ pub main() -> Unit
   for amount in amounts
     @console.print(decide(chain, amount))
   @console.print("-- the clerk is away --")
-  const away = Next(approver: Approver(title: "manager", limit: 100000), rest: End)
-  @console.print(decide(away, amount: 2500))
+  @console.print(decide(away(), amount: 2500))
 
 test "a small purchase stops at the clerk"
   do decide(shop(), amount: 2500)
@@ -81,3 +96,19 @@ test "an empty chain approves nothing"
 test "an amount at a limit is approved there"
   do decide(shop(), amount: 100000)
   expect result == "100000: approved by the manager"
+
+test "a purchase above the manager's limit reaches the director"
+  do decide(shop(), amount: 300000)
+  expect result == "300000: approved by the director"
+
+test "without the clerk the chain starts at the manager"
+  do decide(away(), amount: 2500)
+  expect result == "2500: approved by the manager"
+
+test "without the clerk the chain still ends at the director"
+  do decide(away(), amount: 300000)
+  expect result == "300000: approved by the director"
+
+test "a chain built from no approvers is empty"
+  do decide(chain_of([]), amount: 1)
+  expect result == "1: the chain is empty"
