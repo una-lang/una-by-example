@@ -1,16 +1,21 @@
 module quotes
 
---- A price quote, as a tree: an item at a price, two quotes added up, or a quote with an
---- amount taken off. Cents throughout.
-pub kind Quote = Item(name: Text, cents: Nat) | Both(a: Quote, b: Quote) | Off(by: Nat, of: Quote)
+--- One line of a quote: what is sold, and its price in cents.
+pub kind Line
+  name: Text
+  cents: Nat
+
+--- A price quote, as a tree: a line, two quotes added up, or a quote with an amount, in cents,
+--- taken off.
+pub kind Quote = Item(line: Line) | Both(left: Quote, right: Quote) | Off(by: Nat, of: Quote)
 
 --- What the customer pays. A discount never takes a quote below zero.
 pub amount(quote: Quote) -> Int
   ensures result >= 0
 =
   when quote
-    is Item(cents) -> cents
-    is Both(a, b) -> amount(a) + amount(b)
+    is Item(line) -> line.cents
+    is Both(left, right) -> amount(left) + amount(right)
     is Off(by, of) -> amount(of) - by
 
 --- How many items the quote names.
@@ -19,33 +24,36 @@ pub items(quote: Quote) -> Int
 =
   when quote
     is Item -> 1
-    is Both(a, b) -> items(a) + items(b)
+    is Both(left, right) -> items(left) + items(right)
     is Off(of) -> items(of)
 
 --- The quote in one line, for a person to read.
 pub show(quote: Quote) -> Text
 =
   when quote
-    is Item(name, cents) -> "{name} {cents}"
-    is Both(a, b) -> "{show(a)} + {show(b)}"
-    is Off(by, of) -> "({show(of)}) - {by}"
+    is Item(line) -> "{line.name} {line.cents} cents"
+    is Both(left, right) -> "{show(left)} + {show(right)}"
+    is Off(by, of) -> "({show(of)}) - {by} cents"
+
+--- A quote of one line.
+pub item(name: Text, cents: Nat) -> Quote = Item(line: Line(name, cents))
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const desk = Both(a: Item(name: "desk", cents: 24900), b: Item(name: "lamp", cents: 1990))
-  const quote = Both(a: Off(by: 2500, of: desk), b: Item(name: "delivery", cents: 900))
+  const desk = Both(left: item("desk", cents: 24900), right: item("lamp", cents: 1990))
+  const quote = Both(left: Off(by: 2500, of: desk), right: item("delivery", cents: 900))
   @console.print(show(quote))
-  @console.print("{items(quote)} items, {amount(quote)} to pay")
+  @console.print("{items(quote)} items, {amount(quote)} cents to pay")
 
 test "a discount larger than the quote gives zero"
-  do amount(Off(by: 5000, of: Item(name: "mug", cents: 1200)))
+  do amount(Off(by: 5000, of: item("mug", cents: 1200)))
   expect result == 0
 
 test "a discount does not change the number of items"
-  do items(Off(by: 100, of: Both(a: Item(name: "a", cents: 1), b: Item(name: "b", cents: 2))))
+  do items(Off(by: 100, of: Both(left: item("mug", cents: 1200), right: item("tray", cents: 800))))
   expect result == 2
 
 test "two items are added up"
-  do amount(Both(a: Item(name: "a", cents: 300), b: Item(name: "b", cents: 200)))
-  expect result == 500
+  do amount(Both(left: item("mug", cents: 1200), right: item("tray", cents: 800)))
+  expect result == 2000

@@ -1,5 +1,7 @@
 $ una test .
 test shipping "a parcel of no weight still pays for one pound" ... ok
+test shipping "exactly one pound pays for one" ... ok
 test shipping "one gram over a pound pays for two" ... ok
+test shipping "two kilograms are billed as five pounds" ... ok
 
-2 tests: 2 passed, 0 failed
+4 tests: 4 passed, 0 failed

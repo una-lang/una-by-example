@@ -1,11 +1,11 @@
 --- a/src/formulas.una
 +++ b/src/formulas.una
 @@ -36,7 +36,7 @@
-     is Plus -> x + y
-     is Minus -> x - y
-     is Times -> x * y
--    is Over -> if y == 0 then fail DividedByZero else x / y
-+    is Over -> x / y
+     is Plus -> left + right
+     is Minus -> left - right
+     is Times -> left * right
+-    is Over -> if right == 0 then fail DividedByZero else left / right
++    is Over -> left / right
  
  --- The value of `formula`, with the names of `scope` in force.
  pub eval(formula: Formula, scope: Scope) -> Int

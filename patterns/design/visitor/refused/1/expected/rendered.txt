@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `amount` is refuted
-    ╭─[ src/quotes.una:14:23 ]
+    ╭─[ src/quotes.una:19:23 ]
     │
-  9 │   ensures result >= 0
+ 14 │   ensures result >= 0
     │           ─────┬─────
     │                ╰─────── ensures clause
     │
- 14 │     is Off(by, of) -> amount(of) - by
+ 19 │     is Off(by, of) -> amount(of) - by
     │                       ───────┬───────
     │                              ╰───────── postcondition of `amount` is refuted
     │
@@ -15,7 +15,7 @@
     │
     │ Note 1: obligation ob-d69263b2499f (postcondition) is refuted: result >= 0
     │
-    │ Note 2: counterexample: quote = Off, quote.by = 2, quote.of = Item, result = -2
+    │ Note 2: counterexample: line.cents = 0, quote = Off, quote.by = 2, quote.of = Item, result = -2
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

@@ -194,20 +194,20 @@ pub replay(actions: List[Action]) -> Editor = actions.fold(initial: opened(),
 )
 
 test "undo gives back the draft before the change"
-  do replay([Make(Typed(words: "a")), Make(Typed(words: "b")), Undo]).draft
-  expect result == Draft(text: "a", revision: 1)
+  do replay([Make(Typed(words: "Dear")), Make(Typed(words: " team")), Undo]).draft
+  expect result == Draft(text: "Dear", revision: 1)
 
 test "redo gives back the draft that undo left"
-  do replay([Make(Typed(words: "a")), Make(Typed(words: "b")), Undo, Redo]).draft
-  expect result == Draft(text: "ab", revision: 2)
+  do replay([Make(Typed(words: "Dear")), Make(Typed(words: " team")), Undo, Redo]).draft
+  expect result == Draft(text: "Dear team", revision: 2)
 
 test "a change after an undo leaves nothing to redo"
-  do replay([Make(Typed(words: "a")), Undo, Make(Typed(words: "c"))]).future.len
+  do replay([Make(Typed(words: "Dear")), Undo, Make(Typed(words: ","))]).future.len
   expect result == 0
 
 test "the history keeps only the newest drafts"
-  do replay([Make(Typed(words: "a")), Make(Typed(words: "b")), Make(Typed(words: "c")),
-      Make(Typed(words: "d")), Make(Typed(words: "e"))
+  do replay([Make(Typed(words: "Dear")), Make(Typed(words: " team")), Make(Typed(words: ",")),
+      Make(Typed(words: " hello")), Make(Typed(words: "."))
     ]).past.len
   expect result == 3
 

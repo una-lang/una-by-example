@@ -5,11 +5,20 @@ pub capability Store
   op save(name: Text, body: Text) -> Int
     ensures 0 <= result and result <= body.len
 
+--- One month of sales: what a report is made from.
+pub kind Sales
+  month: Text
+  orders: Nat
+  cents: Nat
+
+--- The month's report, as it is kept.
+pub report(sales: Sales) -> Text = "{sales.month}: {sales.orders} orders, {sales.cents} cents"
+
 --- Keeps the month's report. It knows only that a store is there.
-pub archive(month: Text) -> Int
+pub archive(sales: Sales) -> Int
   uses @store: Store[save]
 =
-  @store.save("report-{month}", body: "sales for {month}")
+  @store.save("report-{sales.month}", body: report(sales))
 
 --- The store itself: here it prints what it keeps.
 handler printed() for Store
@@ -36,29 +45,38 @@ handler capped(max: Nat) for Store
       @store.save(name, body)
 
 --- The store, with a log in front of it.
-pub archive_logged(month: Text) -> Int
+pub archive_logged(sales: Sales) -> Int
   uses @store: Store[save]
   uses @console: Console[print]
 =
-  archive(month) with @store = logged()
+  archive(sales) with @store = logged()
 
 --- The store, with a cap in front of it, and a log in front of the cap.
-pub archive_capped(month: Text, max: Nat) -> Int
+pub archive_capped(sales: Sales, max: Nat) -> Int
   uses @store: Store[save]
   uses @console: Console[print]
 =
-  archive_logged(month) with @store = capped(max)
+  archive_logged(sales) with @store = capped(max)
+
+--- The sales of May.
+pub may() -> Sales = Sales(month: "may", orders: 412, cents: 1834950)
+
+--- The sales of June.
+pub june() -> Sales = Sales(month: "june", orders: 388, cents: 1702310)
+
+--- The sales of July.
+pub july() -> Sales = Sales(month: "july", orders: 1287, cents: 5512040)
 
 pub main() -> Unit
   uses @console: Console[print]
 =
   @console.print("plain:")
-  const a = archive("may") with @store = logged()
+  const kept_may = archive(may()) with @store = logged()
   @console.print("logged:")
-  const b = archive_logged("june") with @store = printed()
-  @console.print("logged, then capped at 12:")
-  const c = archive_capped("july", max: 12) with @store = printed()
-  @console.print("characters kept: {a}, {b}, {c}")
+  const kept_june = archive_logged(june()) with @store = printed()
+  @console.print("logged, then capped at 30:")
+  const kept_july = archive_capped(july(), max: 30) with @store = printed()
+  @console.print("characters kept: {kept_may}, {kept_june}, {kept_july}")
 
 --- A store that keeps nothing and says nothing: for tests.
 handler counted() for Store
@@ -71,17 +89,17 @@ handler quiet() for Console
 test "a log in front changes nothing that is kept"
   given @store = counted()
   given @console = quiet()
-  do archive_logged("june")
-  expect result == 14
+  do archive_logged(june())
+  expect result == 31
 
 test "a cap in front keeps a long report out"
   given @store = counted()
   given @console = quiet()
-  do archive_capped("september", max: 12)
+  do archive_capped(july(), max: 30)
   expect result == 0
 
-test "a cap lets a short report through"
+test "a cap lets a report of exactly its size through"
   given @store = counted()
   given @console = quiet()
-  do archive_capped("may", max: 20)
-  expect result == 13
+  do archive_capped(may(), max: 30)
+  expect result == 30

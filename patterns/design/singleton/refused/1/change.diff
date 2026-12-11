@@ -1,10 +1,10 @@
 --- a/src/store.una
 +++ b/src/store.una
-@@ -13,7 +13,6 @@
- 
- --- A price with the store's tax added, rounded down to a cent.
- pub with_vat(cents: Nat) -> Int
+@@ -21,7 +21,6 @@
+ --- A price with the store's tax added, rounded to the nearest cent.
+ pub with_vat(cents: Nat) -> Nat
+   ensures result >= cents
 -  uses @settings: Settings[vat]
  =
    const rate = @settings.vat()
-   cents + cents * rate / 100
+   cents + (cents * rate + half) / basis
