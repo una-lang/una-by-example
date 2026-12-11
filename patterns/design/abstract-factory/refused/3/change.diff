@@ -1,0 +1,11 @@
+--- a/src/calendar.una
++++ b/src/calendar.una
+@@ -22,7 +22,7 @@
+   op date(year: Int, month: Int, day: Int) -> Text
+ 
+ --- Weekday names from Sunday on, two letters wide.
+-const english_days: List[Text] = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
++const english_days: List[Text] = ["Su", "Mo", "Tu", "We", "Th", "Fr"]
+ 
+ --- The name of a weekday the list does not hold. No call reaches it: the verifier must show
+ --- that every read of `english_days` is in range.

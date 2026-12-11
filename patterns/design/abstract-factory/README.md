@@ -38,7 +38,7 @@ The textbook form has a factory object that makes product objects; here there is
 
 ## Una's form
 
-The family is a capability with one operation for each part a page needs from it. The week's first day carries a promise, since the calendar computes columns from it:
+The family is a capability with one operation for each part a page needs from it. The week's first day carries a promise, since the calendar computes columns from it, and a weekday name is asked for only for a weekday from 0 to 6:
 
 ```una include="program/src/calendar.una#Locale"
 --- The conventions of one place for writing dates: one handler of it gives all of them, so
@@ -49,6 +49,7 @@ pub capability Locale
     ensures 0 <= result and result < 7
   --- The short name of a weekday, two letters wide.
   op weekday_name(weekday: Int) -> Text
+    requires 0 <= weekday and weekday < 7
   --- A date written out in full.
   op date(year: Int, month: Int, day: Int) -> Text
 ```
@@ -59,7 +60,7 @@ A family is a handler that gives every operation. Una checks that a handler impl
 --- Weeks from Monday, and dates as day/month/year.
 handler united_kingdom() for Locale
   op first_weekday() = 1
-  op weekday_name(weekday) = english_days.at(index: weekday).or_else(default: "??")
+  op weekday_name(weekday) = english_name(weekday)
   op date(year, month, day) = "{two_digits(day)}/{two_digits(month)}/{year}"
 ```
 
@@ -89,11 +90,27 @@ pub capability Locale
     ensures 0 <= result and result < 7
   --- The short name of a weekday, two letters wide.
   op weekday_name(weekday: Int) -> Text
+    requires 0 <= weekday and weekday < 7
   --- A date written out in full.
   op date(year: Int, month: Int, day: Int) -> Text
 
 --- Weekday names from Sunday on, two letters wide.
 const english_days: List[Text] = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+
+--- The name of a weekday the list does not hold. No call reaches it: the verifier must show
+--- that every read of `english_days` is in range.
+no_name(weekday: Int) -> Text
+  requires false
+=
+  "??"
+
+--- The short name of a weekday from the list.
+english_name(weekday: Int) -> Text
+  requires 0 <= weekday and weekday < 7
+=
+  when english_days.at(index: weekday)
+    is Some(name) -> name
+    is None -> no_name(weekday)
 
 --- A number written with two digits.
 two_digits(n: Int) -> Text = if n < 10 then "0{n}" else "{n}"
@@ -104,19 +121,19 @@ cell(day: Int) -> Text = if day < 10 then " {day}" else "{day}"
 --- Weeks from Sunday, and dates as month/day/year.
 handler united_states() for Locale
   op first_weekday() = 0
-  op weekday_name(weekday) = english_days.at(index: weekday).or_else(default: "??")
+  op weekday_name(weekday) = english_name(weekday)
   op date(year, month, day) = "{month}/{day}/{year}"
 
 --- Weeks from Monday, and dates as day/month/year.
 handler united_kingdom() for Locale
   op first_weekday() = 1
-  op weekday_name(weekday) = english_days.at(index: weekday).or_else(default: "??")
+  op weekday_name(weekday) = english_name(weekday)
   op date(year, month, day) = "{two_digits(day)}/{two_digits(month)}/{year}"
 
 --- ISO 8601: weeks from Monday, and dates as year-month-day.
 handler iso_8601() for Locale
   op first_weekday() = 1
-  op weekday_name(weekday) = english_days.at(index: weekday).or_else(default: "??")
+  op weekday_name(weekday) = english_name(weekday)
   op date(year, month, day) = "{year}-{two_digits(month)}-{two_digits(day)}"
 
 --- The days since 1970-01-01 of a date of the Gregorian calendar, counted in eras of 400 years
@@ -291,6 +308,7 @@ test calendar "a date in ISO 8601 is year first, with two digits for month and d
 | Every family gives every part | proven | A rule of the checker: a handler implements every operation of its capability. |
 | The parts of one page come from one family | by construction | One `with @locale` installs one handler for every operation that `page` and the functions it calls use. |
 | Every family's week starts on a weekday from 0 to 6 | proven | The `ensures` of `first_weekday`, against each handler. |
+| Every weekday name is read from inside the list | proven | `no_name` has `requires false`, so the verifier must show that the `None` arm of `english_name` is never reached: the list holds seven names, and the `requires` of `weekday_name` keeps the weekday from 0 to 6. `month_view` meets that `requires` by asking for `(first + k) mod 7`. |
 | The first of the month lands in a column from 0 to 6 | proven | The `ensures` of `column`. Its `requires` is proven at the call from the promises of `weekday` and `first_weekday`. |
 | A month has from 28 to 31 days | proven | The `ensures` of `days_in_month`. |
 | The day count and the weekdays are those of the Gregorian calendar | tested | Tests for 1970-01-01, 2000-01-01, three Februaries and four months of 2026. |
@@ -301,13 +319,13 @@ A family numbers Sunday the way ISO 8601 numbers it, 7:
 ```diff include="program..refused/1:src/calendar.una"
 --- a/src/calendar.una
 +++ b/src/calendar.una
-@@ -31,7 +31,7 @@
+@@ -47,7 +47,7 @@
  
  --- Weeks from Sunday, and dates as month/day/year.
  handler united_states() for Locale
 -  op first_weekday() = 0
 +  op first_weekday() = 7
-   op weekday_name(weekday) = english_days.at(index: weekday).or_else(default: "??")
+   op weekday_name(weekday) = english_name(weekday)
    op date(year, month, day) = "{month}/{day}/{year}"
  
 ```
@@ -316,13 +334,13 @@ A family numbers Sunday the way ISO 8601 numbers it, 7:
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: postcondition of `first_weekday` is refuted
-    ╭─[ src/calendar.una:34:24 ]
+    ╭─[ src/calendar.una:50:24 ]
     │
  17 │     ensures 0 <= result and result < 7
     │             ─────────────┬────────────
     │                          ╰────────────── ensures clause
     │
- 34 │   op first_weekday() = 7
+ 50 │   op first_weekday() = 7
     │                        ┬
     │                        ╰── postcondition of `first_weekday` is refuted
     │
@@ -343,15 +361,15 @@ A family that is not finished, with no way of writing a date:
 ```diff include="program..refused/2:src/calendar.una"
 --- a/src/calendar.una
 +++ b/src/calendar.una
-@@ -46,6 +46,11 @@
+@@ -62,6 +62,11 @@
    op first_weekday() = 1
-   op weekday_name(weekday) = english_days.at(index: weekday).or_else(default: "??")
+   op weekday_name(weekday) = english_name(weekday)
    op date(year, month, day) = "{year}-{two_digits(month)}-{two_digits(day)}"
 +
 +--- Weeks from Monday. The way of writing a date is not written yet.
 +handler australia() for Locale
 +  op first_weekday() = 1
-+  op weekday_name(weekday) = english_days.at(index: weekday).or_else(default: "??")
++  op weekday_name(weekday) = english_name(weekday)
  
  --- The days since 1970-01-01 of a date of the Gregorian calendar, counted in eras of 400 years
  --- of years that start in March (the method known as `days_from_civil`).
@@ -361,13 +379,49 @@ A family that is not finished, with no way of writing a date:
 
 ```text include="refused/2/expected/rendered.txt"
 [U3011] Error: handler `australia` does not implement the operation `date` of `Locale`
-    ╭─[ src/calendar.una:51:9 ]
+    ╭─[ src/calendar.una:67:9 ]
     │
- 51 │ handler australia() for Locale
+ 67 │ handler australia() for Locale
     │         ────┬────
     │             ╰────── handler `australia` does not implement the operation `date` of `Locale`
     │
     │ Note: run `una explain U3011` for an explanation
+────╯
+```
+
+A list of names that leaves out Saturday:
+
+```diff include="program..refused/3:src/calendar.una"
+--- a/src/calendar.una
++++ b/src/calendar.una
+@@ -22,7 +22,7 @@
+   op date(year: Int, month: Int, day: Int) -> Text
+ 
+ --- Weekday names from Sunday on, two letters wide.
+-const english_days: List[Text] = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
++const english_days: List[Text] = ["Su", "Mo", "Tu", "We", "Th", "Fr"]
+ 
+ --- The name of a weekday the list does not hold. No call reaches it: the verifier must show
+ --- that every read of `english_days` is in range.
+```
+
+`una check .` answers with [U5001](/docs/errors/U5001/), at the arm that was meant never to run. Weekday 6 now reads past the end of the list, so the `None` arm is reachable, and its call to `no_name` cannot meet `requires false`. Without that call, the arm would give a default name and the missing day would show up only in the printed calendar.
+
+```text include="refused/3/expected/rendered.txt"
+[U5001] Error: precondition `false` of this call is refuted
+    ╭─[ src/calendar.una:40:16 ]
+    │
+ 30 │   requires false
+    │            ──┬──
+    │              ╰──── requires clause
+    │
+ 40 │     is None -> no_name(weekday)
+    │                ────────┬───────
+    │                        ╰───────── precondition `false` of this call is refuted
+    │
+    │ Note 1: obligation ob-d79eabb914a8 (precondition) is refuted: false
+    │
+    │ Note 2: run `una explain U5001` for an explanation
 ────╯
 ```
 
@@ -382,4 +436,4 @@ In Una the factory is the handler and the products are the operations, so there 
 - A family is not a value. It cannot be stored with a customer's record or picked from a table; choosing a family from data is a branch with one `with` in each arm.
 - The parts are behavior. When the products of a family are data that lives on, such as widgets with their own state, the operations return values of a kind, and those values carry no mark of the family that made them.
 - A family can still be written wrong in ways no contract states: a date written day first in a family meant for the United States is accepted. Only the promises written as `ensures` are checked.
-- The weekday names are kept in a list and read with `at`, so a weekday outside 0 to 6 gives `??` instead of an error. The calendar only asks for weekdays modulo 7.
+- The weekday names are kept in a list and read with `at`, which returns an option. The read is proven in range only because the list is a constant whose length the verifier sees; names read from a file or passed in would need their count in a `requires`.

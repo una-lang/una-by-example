@@ -176,6 +176,10 @@ test "each distinct text gets the next index, in the order first seen"
 test "a shared column costs each text once and an index per cell"
   do shared_bytes(store(["Europe", "Europe", "Europe"]))
   expect result == 18
+
+test "every sampled row is one of the regions, never the default of a read that missed"
+  do sample(["North", "South", "East"], rows: 300).contains(item: "")
+  expect result == false
 ```
 
 `una run .` stores a column of a thousand regions, drawn by a fixed generator, and prints the shared strings, the first cells and what the column costs both ways:
@@ -200,8 +204,9 @@ test sheet "reading the column back gives the texts that were stored" ... ok
 test sheet "a text stored a hundred times is kept once" ... ok
 test sheet "each distinct text gets the next index, in the order first seen" ... ok
 test sheet "a shared column costs each text once and an index per cell" ... ok
+test sheet "every sampled row is one of the regions, never the default of a read that missed" ... ok
 
-4 tests: 4 passed, 0 failed
+5 tests: 5 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -212,6 +217,7 @@ test sheet "a shared column costs each text once and an index per cell" ... ok
 | Interning a text adds at most one entry to the table | proven | The second `ensures` of `intern`, with `old(pool)`. |
 | A text that is already in the table is not added again | tested | Two tests: five texts with repeats, and one text stored a hundred times. |
 | Reading the column back gives the texts that were stored | tested | One test, for the column it names. |
+| Every row `sample` draws is a region of the list | tested | The seed is never negative, so `seed mod regions.len` is a position of a list that is not empty. Una 0.5.5 does not prove a remainder by a value that varies, so the read keeps a default of `""`, and one test draws 300 rows from three regions and finds no `""` among them. |
 | Every cell of a stored column holds a position in its table | not checked | The cells are a `List[Int]`. A refinement of the element type could bound each cell by a number, but not by the length of another list. `values` reads each one with `at`, which answers `None` for a position outside the list. |
 | A cell costs four bytes | assumed | It is the size of an index in common spreadsheet files, not the memory of this program. |
 

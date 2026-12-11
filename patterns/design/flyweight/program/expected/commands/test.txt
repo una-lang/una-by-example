@@ -3,5 +3,6 @@ test sheet "reading the column back gives the texts that were stored" ... ok
 test sheet "a text stored a hundred times is kept once" ... ok
 test sheet "each distinct text gets the next index, in the order first seen" ... ok
 test sheet "a shared column costs each text once and an index per cell" ... ok
+test sheet "every sampled row is one of the regions, never the default of a read that missed" ... ok
 
-4 tests: 4 passed, 0 failed
+5 tests: 5 passed, 0 failed
