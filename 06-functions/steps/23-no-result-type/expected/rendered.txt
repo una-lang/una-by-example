@@ -1,7 +1,7 @@
 [U0101] Error: unexpected `=`, expected `->` and the result type
    ╭─[ src/restock.una:5:41 ]
    │
- 5 │ pub to_order(on_hand: Int, target: Int) = if on_hand >= target then 0 else target - on_hand
+ 5 │ pub to_order(on_hand: Int, target: Int) = max(target - on_hand, b: 0)
    │                                         ┬
    │                                         ╰── unexpected `=`, expected `->` and the result type
    │

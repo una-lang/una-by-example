@@ -1,7 +1,7 @@
 [U0103] Error: `return` is not a keyword in Una; the last expression is the result
-    ╭─[ src/fees.una:20:3 ]
+    ╭─[ src/fees.una:23:3 ]
     │
- 20 │   return 450 + extra * 250
+ 23 │   return 450 + extra * 250
     │   ───┬──
     │      ╰──── `return` is not a keyword in Una; the last expression is the result
     │

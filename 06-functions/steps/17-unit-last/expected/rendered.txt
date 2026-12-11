@@ -1,7 +1,7 @@
 [U2001] Error: `print_quote` returns `Unit`, found `Int`
-    ╭─[ src/fees.una:35:3 ]
+    ╭─[ src/fees.una:39:3 ]
     │
- 35 │   quote.cents
+ 39 │   quote.cents
     │   ─────┬─────
     │        ╰─────── `print_quote` returns `Unit`, found `Int`
     │

@@ -6,14 +6,15 @@ pub base_rate(grams: Int) -> Int
 =
   if grams <= 2_000 then 790 else 1_290
 
---- Half of an amount, rounded down. The amount must not be negative.
-pub half(cents: Int) -> Int
+--- The weekend price: half the price, rounded up to a whole cent. The price must not be
+--- negative.
+pub weekend_price(cents: Int) -> Int
   requires cents >= 0
 =
-  cents / 2
+  (cents + 1) / 2
 
 --- Prints the weekend rate of a light parcel: half the rate.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  @console.print("weekend rate: {half(base_rate(300))}")
+  @console.print("weekend rate: {weekend_price(base_rate(300))}")

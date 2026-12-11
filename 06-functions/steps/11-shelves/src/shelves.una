@@ -6,9 +6,7 @@ kind Shelf
   on_hand: Int
 
 --- How many units to order so that the shelf holds `target` units again.
-pub to_order(shelf: Shelf,
-  target: Int
-) -> Int = if shelf.on_hand >= target then 0 else target - shelf.on_hand
+pub to_order(shelf: Shelf, target: Int) -> Int = max(target - shelf.on_hand, b: 0)
 
 --- Prints what to order for one shelf, for three targets.
 pub main() -> Unit

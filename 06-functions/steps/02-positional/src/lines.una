@@ -6,17 +6,17 @@ pub line_total(unit_cents: Int, units: Int) -> Int = unit_cents * units
 --- A price with `off_cents` taken off.
 pub reduced(cents: Int, off_cents: Int) -> Int = cents - off_cents
 
---- Half of an amount, rounded down.
-pub half(cents: Int) -> Int = cents / 2
+--- The weekend price of an item: half its price, rounded up to a whole cent.
+pub weekend_price(cents: Int) -> Int = (cents + 1) / 2
 
 --- Prints one line for each form of a call.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  @console.print("one argument: {half(1_990)} and {half(cents: 1_990)}")
+  @console.print("one argument: {weekend_price(1_990)} and {weekend_price(cents: 1_990)}")
   @console.print("two arguments: {reduced(1_990, 200)}")
   @console.print("every argument labeled: {reduced(cents: 1_990, off_cents: 200)}")
   @console.print("labels in any order: {reduced(off_cents: 200, cents: 1_990)}")
   const units = 3
   @console.print("punning: {line_total(4_500, units)}")
-  @console.print("a call inside a call: {half(line_total(1_990, units: 2))}")
+  @console.print("a call inside a call: {weekend_price(line_total(1_990, units: 2))}")

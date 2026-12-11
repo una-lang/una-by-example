@@ -1,4 +1,4 @@
-half of 1990: 995
+weekend rate of 2300 g: 475
 500 g: 450, 2300 g: 950
 charge: 950 cents
 ships free: false

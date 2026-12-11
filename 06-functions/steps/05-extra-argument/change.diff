@@ -4,8 +4,8 @@
  pub main() -> Unit
    uses @console: Console[print]
  =
--  @console.print("one argument: {half(1_990)} and {half(cents: 1_990)}")
-+  @console.print("one argument: {half(1_990, units: 2)} and {half(cents: 1_990)}")
+-  @console.print("one argument: {weekend_price(1_990)} and {weekend_price(cents: 1_990)}")
++  @console.print("one argument: {weekend_price(1_990, units: 2)} and {weekend_price(cents: 1_990)}")
    @console.print("two arguments: {reduced(1_990, off_cents: 200)}")
    @console.print("every argument labeled: {reduced(cents: 1_990, off_cents: 200)}")
    @console.print("labels in any order: {reduced(off_cents: 200, cents: 1_990)}")

@@ -1,13 +1,13 @@
 [U5001] Error: precondition `base_rate(300) >= 0` of this call is refuted
-    ╭─[ src/rates.una:16:34 ]
+    ╭─[ src/rates.una:17:34 ]
     │
-  8 │   requires cents >= 0
+  9 │   requires cents >= 0
     │            ─────┬────
     │                 ╰────── requires clause
     │
- 16 │   @console.print("weekend rate: {half(base_rate(300))}")
-    │                                  ──────────┬─────────
-    │                                            ╰─────────── precondition `base_rate(300) >= 0` of this call is refuted
+ 17 │   @console.print("weekend rate: {weekend_price(base_rate(300))}")
+    │                                  ──────────────┬──────────────
+    │                                                ╰──────────────── precondition `base_rate(300) >= 0` of this call is refuted
     │
     │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `base_rate(300) >= 0` does not hold
     │
