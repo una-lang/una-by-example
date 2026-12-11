@@ -1,0 +1,9 @@
+[U2001] Error: expected `Step`, found `Pivot`
+    ╭─[ src/checkout.una:58:48 ]
+    │
+ 58 │ pub standard() -> Plan = Plan(steps: [Reserve, Ship, Charge], pivot: Ship)
+    │                                                ──┬─
+    │                                                  ╰─── expected `Step`, found `Pivot`
+    │
+    │ Note: run `una explain U2001` for an explanation
+────╯

@@ -1,0 +1,2 @@
+error U5001 at src/depots.una:17:20: postcondition of `through` is refuted
+  counterexample: first = "Some", first.value = 0, result = "Some", second = "None"

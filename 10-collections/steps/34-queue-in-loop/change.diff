@@ -1,0 +1,28 @@
+--- a/src/counter.una
++++ b/src/counter.una
+@@ -1,7 +1,7 @@
+ module counter
+ 
+-import std.collections (HashMap, PriorityQueue, Set, empty_hash_map, empty_set, highest_first,
+-  to_queue
++import std.collections (HashMap, PriorityQueue, Queue, Set, empty_hash_map, empty_queue, empty_set,
++  highest_first, to_queue
+ )
+ 
+ --- A customer at the pickup counter: the order, the SKU it collects, and how many minutes
+@@ -18,6 +18,15 @@
+   var marked = out
+   edit marked.add(item: sku)
+   marked
++
++--- The line at the counter, built by a loop, in the order the customers arrived.
++arrived(pickups: List[Pickup]) -> Queue[Pickup]
++  ensures result.len == pickups.len
++=
++  var line: Queue[Pickup] = empty_queue()
++  for pickup in pickups
++    edit line.push(item: pickup)
++  line
+ 
+ pub main() -> Unit
+   uses @console: Console[print]

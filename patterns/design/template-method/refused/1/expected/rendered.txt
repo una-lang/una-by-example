@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `withheld` is refuted
-    ╭─[ src/payroll.una:47:24 ]
+    ╭─[ src/payroll.una:41:24 ]
     │
  15 │     ensures 0 <= result and result <= gross
     │             ───────────────┬───────────────
     │                            ╰───────────────── ensures clause
     │
- 47 │   op withheld(gross) = fee
+ 41 │   op withheld(gross) = fee
     │                        ─┬─
     │                         ╰─── postcondition of `withheld` is refuted
     │

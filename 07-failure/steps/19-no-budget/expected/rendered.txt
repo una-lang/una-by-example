@@ -1,7 +1,7 @@
 [U7003] Error: module `sku` uses `checked` 1 time, and `checked per module` in the `escapes` section allows 0
-    ╭─[ src/sku.una:17:3 ]
+    ╭─[ src/sku.una:18:3 ]
     │
- 17 │   checked(raw.trim, well_formed(it)) else fail NotASku
+ 18 │   checked(raw.trim, well_formed(it)) else fail NotASku
     │   ──────────────────────────┬─────────────────────────
     │                             ╰─────────────────────────── module `sku` uses `checked` 1 time, and `checked per module` in the `escapes` section allows 0
     │

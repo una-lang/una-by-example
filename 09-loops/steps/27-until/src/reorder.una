@@ -1,0 +1,21 @@
+module reorder
+
+--- How many weeks pass before a shelf of `stock` units falls below its reorder point, when
+--- `per_week` units sell each week. The stock left is the measure: it gets smaller each week.
+pub weeks_until_reorder(stock: Int, per_week: Int, reorder_point: Int) -> Int
+  requires per_week >= 1
+  requires reorder_point >= 0
+=
+  var left = stock
+  var weeks = 0
+  for until left < reorder_point decreases left
+    left = left - per_week
+    weeks = weeks + 1
+  weeks
+
+--- Prints how long two shelves last before the store orders more.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  @console.print("14 units at 5 a week, reorder below 6: {weeks_until_reorder(14, per_week: 5, reorder_point: 6)} weeks")
+  @console.print("4 units at 5 a week, reorder below 6: {weeks_until_reorder(4, per_week: 5, reorder_point: 6)} weeks")

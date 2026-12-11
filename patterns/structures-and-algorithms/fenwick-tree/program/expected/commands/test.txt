@@ -1,0 +1,9 @@
+$ una test .
+test takings "every prefix of a fortnight matches the naive sum" ... ok
+test takings "every prefix of an odd-length period matches the naive sum" ... ok
+test takings "no day before day 1 took anything" ... ok
+test takings "a refund lowers every total that holds its day, and no other" ... ok
+test takings "a sale on the last day reaches only the last total" ... ok
+test takings "the takings of an empty period are 0" ... ok
+
+6 tests: 6 passed, 0 failed

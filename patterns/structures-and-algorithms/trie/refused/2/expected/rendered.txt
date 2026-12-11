@@ -1,0 +1,23 @@
+[U5001] Error: postcondition of `insert` is refuted
+     ╭─[ src/catalog.una:147:3 ]
+     │
+ 142 │       ensures trie.len >= old(trie).len and trie.len <= old(trie).len + code.len
+     │               ─────────────────────────────────┬────────────────────────────────
+     │                                                ╰────────────────────────────────── ensures clause
+     │
+ 147 │ ╭─▶   grow(edit trie, letters, position: reached.position, next: change.next, code,
+     ┆ ┆
+ 149 │ ├─▶   )
+     │ │
+     │ ╰───────── postcondition of `insert` is refuted
+     │
+     │     Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `trie.len >= old(trie).len and trie.len <= old(trie).len + code.len` holds
+     │
+     │     Help 2: repair 2: adjust the `ensures` clause
+     │
+     │     Note 1: obligation ob-619571dcd099 (postcondition) is refuted: trie.len >= old(trie).len and trie.len <= old(trie).len + code.len
+     │
+     │     Note 2: counterexample: change.next = Some, change.node = Some, change.target = 0, code = Text#0, code.len = 0, letters.len = 1, reached.node = 0, reached.position = 0, trie = List#0, trie.len = 2
+     │
+     │     Note 3: run `una explain U5001` for an explanation
+─────╯

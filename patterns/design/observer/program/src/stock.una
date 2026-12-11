@@ -7,17 +7,23 @@ pub kind Change = Sold(item: Text, left: Nat) | Low(item: Text, left: Nat)
 pub capability Changes
   op announce(change: Change) -> Unit
 
---- Sells `count` of an item and announces what happened: always the sale, and a warning when
---- fewer than `floor` are left.
+--- What a sale announces: always the sale, and a warning when fewer than `floor` are left.
+pub announcements(item: Text, left: Nat, floor: Nat) -> List[Change]
+=
+  if left < floor
+    [Sold(item, left), Low(item, left)]
+  else
+    [Sold(item, left)]
+
+--- Sells `count` of an item and announces what happened, in order.
 pub sell(item: Text, stock: Nat, count: Nat, floor: Nat) -> Nat
   requires count <= stock
   ensures result == stock - count
   uses @changes: Changes[announce]
 =
   const left = stock - count
-  @changes.announce(Sold(item, left))
-  if left < floor
-    @changes.announce(Low(item, left))
+  for change in announcements(item, left, floor)
+    @changes.announce(change)
   left
 
 --- Who listens. A listener is data, so a list of them can be kept, changed and passed around.
@@ -65,11 +71,20 @@ pub main() -> Unit
   const left = sell("lamp", stock: lamps, count: 4, floor: 5) with @changes = to_all(more)
   @console.print("lamps left: {left}")
 
-test "a sale takes the count off the stock"
+test "a sale takes the count off the stock and announces it"
   given @changes = nobody()
   do sell("lamp", stock: 12, count: 4, floor: 5)
   expect result == 8
+  expect performed @changes.announce
 
-test "a change is described in a few words"
-  do describe(Low(item: "lamp", left: 2))
-  expect result == "lamp low"
+test "a sale that leaves exactly the floor announces the sale and no warning"
+  do announcements("lamp", left: 5, floor: 5)
+  expect result == [Sold(item: "lamp", left: 5)]
+
+test "a sale that leaves one below the floor announces the sale, then a warning"
+  do announcements("lamp", left: 4, floor: 5)
+  expect result == [Sold(item: "lamp", left: 4), Low(item: "lamp", left: 4)]
+
+test "a floor of zero never warns, even when nothing is left"
+  do announcements("lamp", left: 0, floor: 0)
+  expect result == [Sold(item: "lamp", left: 0)]

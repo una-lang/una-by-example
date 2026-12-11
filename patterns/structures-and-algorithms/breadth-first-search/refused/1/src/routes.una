@@ -2,25 +2,26 @@ module routes
 
 import std.collections (Queue, empty_queue)
 
---- The number of hops from `start` to each stop of `graph`, or -1 for a stop it cannot reach.
+--- The number of hops from `start` to each stop of `graph`, or `None` for a stop it cannot reach.
 --- `graph` lists, for each stop, the stops one hop away.
-pub hops(graph: List[List[Int]], start: Int) -> List[Int]
+pub hops(graph: List[List[Int]], start: Int) -> List[Option[Int]]
   ensures result.len == graph.len
 =
-  var dist = graph.map(each: fn(edges) -> -1)
-  edit dist.set(index: start, item: 0)
+  var dist: List[Option[Int]] = graph.map(each: fn(edges) -> None)
+  edit dist.set(index: start, item: Some(0))
   var waiting: Queue[Int] = empty_queue()
   edit waiting.push(item: start)
   for turn in 0..<graph.len
     const next = edit waiting.pop()
     when next
       is Some(stop) ->
-        const here = dist.at(index: stop).or_else(default: 0)
-        const edges = graph.at(index: stop).or_else(default: [])
-        for other in edges
-          if dist.at(index: other) == Some(-1)
-            edit dist.set(index: other, item: here + 1)
-            edit waiting.push(item: other)
+        when dist.at(index: stop).or_else(default: None)
+          is Some(here) ->
+            for other in graph.at(index: stop).or_else(default: [])
+              if dist.at(index: other) == Some(None)
+                edit dist.set(index: other, item: Some(here + 1))
+                edit waiting.push(item: other)
+          is None -> unit
       is None -> unit
   dist
 
@@ -35,12 +36,16 @@ pub main() -> Unit
 
 test "a stop next to the start is one hop away"
   do hops([[1], [0]], start: 0)
-  expect result == [0, 1]
+  expect result == [Some(0), Some(1)]
 
-test "a stop off the network stays at -1"
+test "a stop two hops away is reached through the stop between"
+  do hops([[1], [2], []], start: 0)
+  expect result == [Some(0), Some(1), Some(2)]
+
+test "a stop off the network is not reached"
   do hops([[1], [0], []], start: 0)
-  expect result == [0, 1, -1]
+  expect result == [Some(0), Some(1), None]
 
 test "an edge to a stop that does not exist is ignored"
   do hops([[1, 9], [0]], start: 1)
-  expect result == [1, 0]
+  expect result == [Some(1), Some(0)]

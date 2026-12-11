@@ -31,10 +31,8 @@ flat(sku: Text) -> Int = 500
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const known = total_of_two("LAMP-01", second: "DESK-02", price: listed)
-    if error use -1
+  const known = attempt total_of_two("LAMP-01", second: "DESK-02", price: listed)
   const flat_total = total_of_two("LAMP-01", second: "VASE-03", price: flat)
   @console.print("{known} {flat_total}")
-  const unknown = total_of_two("LAMP-01", second: "VASE-03", price: listed)
-    if error use -1
+  const unknown = attempt total_of_two("LAMP-01", second: "VASE-03", price: listed)
   @console.print("{unknown}")

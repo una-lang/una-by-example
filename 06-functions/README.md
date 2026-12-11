@@ -849,7 +849,7 @@ Inference covers `uses` and `fails`, and never a type. Every parameter and every
 
 ### When a function should print
 
-Most functions should not print: they take values and give back a value. Such a pure function does the same thing every time you call it with the same arguments, so a test can check it ([section 14.1](/learn/testing/#s14-1)). Print in `main`, or in a few small functions whose only job is to print, and give each of them its `uses` line. The packing slip of [chapter 2](/learn/numbers/#s2-4) has that shape: pure functions build the lines, and `main` prints them.
+Most functions should not print: they take values and give back a value. Such a pure function does the same thing every time you call it with the same arguments, so a test can check it ([section 14.1](/learn/testing/#s14-1)). Print in `main`, or in a few small functions whose only job is to print, and give each of them its `uses` line. The packing slip of [chapter 2](/learn/numbers/#s2-6) has that shape: pure functions build the lines, and `main` prints them.
 
 ### Public or private
 
@@ -1008,8 +1008,12 @@ pub weekend_price(charge: Int) -> Int
 ### The report
 
 ```una include="day-to-day/src/shipping.una#money..main" title="day-to-day/src/shipping.una" caption="the report" verified="check, run"
---- Cents as an amount with two decimals, for an amount that is not negative.
-pub money(cents: Int) -> Text = "{cents / 100}.{cents mod 100 / 10}{cents mod 10}"
+--- Cents as an amount with two decimals: 1990 is "19.90", and a refund of -150 is "-1.50".
+pub money(cents: Int) -> Text
+=
+  const size = if cents < 0 then -cents else cents
+  const digits = "{size / 100}.{size mod 100 / 10}{size mod 10}"
+  if cents < 0 then "-{digits}" else digits
 
 --- The line of the report for one order.
 pub report_line(order: Order,
@@ -1038,7 +1042,7 @@ pub main() -> Unit
   show(mugs, charge: mugs.quote)
 ```
 
-`money` writes cents as an amount with two decimals, and `report_line` chooses the text of one line with a one-line `if`. Both are pure, so tests can check them. `show` prints one line, and is private. `main` builds five orders and prints a line for each.
+`money` writes cents as an amount with two decimals, and a refund with its sign, as in [chapter 3](/learn/text-and-conditions/#s3-5); `report_line` chooses the text of one line with a one-line `if`. Both are pure, so tests can check them. `show` prints one line, and is private. `main` builds five orders and prints a line for each.
 
 Every call in `main` that prints stands on a line of its own, and every argument only computes: `lamp.quote` and `weekend_price(chair.quote)` are evaluated before `show` runs. `weekend_price(chair.quote)` checks because of a header: `weekend_price` requires a charge that is not negative, and the verifier knows that `chair.quote` is not negative from `quote`'s `ensures`. The promise of one function is what makes the call of the next one safe.
 
@@ -1130,8 +1134,12 @@ pub weekend_price(charge: Int) -> Int
 =
   (charge + 1) / 2
 
---- Cents as an amount with two decimals, for an amount that is not negative.
-pub money(cents: Int) -> Text = "{cents / 100}.{cents mod 100 / 10}{cents mod 10}"
+--- Cents as an amount with two decimals: 1990 is "19.90", and a refund of -150 is "-1.50".
+pub money(cents: Int) -> Text
+=
+  const size = if cents < 0 then -cents else cents
+  const digits = "{size / 100}.{size mod 100 / 10}{size mod 10}"
+  if cents < 0 then "-{digits}" else digits
 
 --- The line of the report for one order.
 pub report_line(order: Order,
@@ -1204,7 +1212,7 @@ test "a free order says so"
 
 Each test calls one pure function and states its result, in the form of [section 1.7](/learn/hello/#s1-7). The first ones test the rates at their edges: the last weight at the lowest rate, the first weights of a started kilogram above it, and the far zone:
 
-```una include="day-to-day/src/shipping.una#L90-L100" title="day-to-day/src/shipping.una" caption="the rates"
+```una include="day-to-day/src/shipping.una#L94-L104" title="day-to-day/src/shipping.una" caption="the rates"
 test "a parcel up to 2 kg ships at the lowest rate"
   do base_rate(2_000)
   expect result == 790
@@ -1222,7 +1230,7 @@ test "the rest of the world adds 1800 cents"
 
 The quotes are the results the report depends on. One test ships a large order free within the country; the next sends the same order to a neighboring country, where it pays 6890 cents: 6290 for 24 kg and 600 for the zone. Each test builds its order in place, as the argument of `quote`:
 
-```una include="day-to-day/src/shipping.una#L102-L108" title="day-to-day/src/shipping.una" caption="the quotes"
+```una include="day-to-day/src/shipping.una#L106-L112" title="day-to-day/src/shipping.una" caption="the quotes"
 test "a large order within the country ships free"
   do quote(Order(number: 1, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home)))
   expect result == 0
@@ -1236,7 +1244,7 @@ test "a large order abroad pays shipping"
 
 The weekend offer has a test for its rounding, and one for a charge of nothing. `money` and `report_line` each have one for the case that is easiest to get wrong, an amount with a zero in its cents and an order that ships free:
 
-```una include="day-to-day/src/shipping.una#L110-L126" title="day-to-day/src/shipping.una" caption="the offer and the report"
+```una include="day-to-day/src/shipping.una#L114-L130" title="day-to-day/src/shipping.una" caption="the offer and the report"
 test "the weekend offer rounds up to a whole cent"
   do weekend_price(3_091)
   expect result == 1_546
@@ -1288,7 +1296,7 @@ Pass the charge without its label:
 ```diff include="day-to-day..mistakes/1:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -79,3 +79,3 @@
+@@ -83,3 +83,3 @@
    const lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))
 -  show(lamp, charge: lamp.quote)
 +  show(lamp, lamp.quote)
@@ -1297,7 +1305,7 @@ Pass the charge without its label:
 
 ```text include="mistakes/1/expected/rendered.txt#L1,L8"
 [U2004] Error: argument 2 of `show` needs a label; only the first argument may go without one
-    │ Help: repair 1: label it `charge`; edit src/shipping.una:80:14..80:24 to "charge: lamp.quote"
+    │ Help: repair 1: label it `charge`; edit src/shipping.una:84:14..84:24 to "charge: lamp.quote"
 ```
 
 *Why:* in many languages arguments are matched by their place, so this habit comes first. In Una only the first argument may go without a label. The message names the argument by its place, 2, and the marks point at it, `lamp.quote`: a call, not the name `charge`, so punning does not apply.
@@ -1313,7 +1321,7 @@ Give back the number itself when the order does not ship free:
 ```diff include="day-to-day..mistakes/2:src/shipping.una" context="2"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -65,5 +65,5 @@
+@@ -69,5 +69,5 @@
  pub report_line(order: Order,
    charge: Int
 -) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
@@ -1339,7 +1347,7 @@ Work out a quote on a line of its own, before printing it:
 ```diff include="day-to-day..mistakes/3:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -79,2 +79,3 @@
+@@ -83,2 +83,3 @@
    const lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))
 +  lamp.quote
    show(lamp, charge: lamp.quote)
@@ -1347,9 +1355,9 @@ Work out a quote on a line of its own, before printing it:
 
 ```text include="mistakes/3/expected/rendered.txt#L1-L6"
 [U2011] Error: this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `const`
-    ╭─[ src/shipping.una:80:3 ]
+    ╭─[ src/shipping.una:84:3 ]
     │
- 80 │   lamp.quote
+ 84 │   lamp.quote
     │   ─────┬────
     │        ╰────── this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `const`
 ```
@@ -1375,13 +1383,13 @@ Remove the postcondition of `quote`:
 
 ```text include="mistakes/4/expected/rendered.txt#L1-L10"
 [U5001] Error: precondition `chair.quote >= 0` of this call is refuted
-    ╭─[ src/shipping.una:85:23 ]
+    ╭─[ src/shipping.una:89:23 ]
     │
  55 │   requires charge >= 0
     │            ─────┬─────
     │                 ╰─────── requires clause
     │
- 85 │   show(chair, charge: weekend_price(chair.quote))
+ 89 │   show(chair, charge: weekend_price(chair.quote))
     │                       ─────────────┬────────────
     │                                    ╰────────────── precondition `chair.quote >= 0` of this call is refuted
 ```
@@ -1399,7 +1407,7 @@ Make `show` public, in the short form, without its `uses` line:
 ```diff include="day-to-day..mistakes/5:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -69,6 +69,3 @@
+@@ -73,6 +73,3 @@
  --- Prints one line of the report.
 -show(order: Order, charge: Int) -> Unit
 -  uses @console: Console[print]
@@ -1411,9 +1419,9 @@ Make `show` public, in the short form, without its `uses` line:
 
 ```text include="mistakes/5/expected/rendered.txt#L1-L6"
 [U3004] Error: `@console` is used here, but this code declares no `uses`, so it is pure
-    ╭─[ src/shipping.una:70:47 ]
+    ╭─[ src/shipping.una:74:47 ]
     │
- 70 │ pub show(order: Order, charge: Int) -> Unit = @console.print(report_line(order, charge))
+ 74 │ pub show(order: Order, charge: Int) -> Unit = @console.print(report_line(order, charge))
     │                                               ────┬───
     │                                                   ╰───── `@console` is used here, but this code declares no `uses`, so it is pure
 ```
@@ -1461,7 +1469,7 @@ The exercises come with the chapter's download, `06-functions.tar.gz`. Each one 
 ::::exercise
 Write `delivery_days(zone)`: 2 days within the country, 4 to a neighboring country, and 9 to the rest of the world. The start package ends with:
 
-```una include="exercises/1/start/src/shipping.una#L128-L138" title="exercises/1/start/src/shipping.una"
+```una include="exercises/1/start/src/shipping.una#L132-L142" title="exercises/1/start/src/shipping.una"
 --- The days an order takes to arrive: 2 within the country, 4 to a neighboring country, and 9
 --- to the rest of the world.
 pub delivery_days(zone: Zone) -> Int = 0
@@ -1483,10 +1491,10 @@ Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L11-L18"
 test shipping "an order within the country arrives in two days" ... FAILED
-  src/shipping.una:134: expect result == 2
+  src/shipping.una:138: expect result == 2
   it is false, with `result` = `0`
 test shipping "an order to the rest of the world takes nine days" ... FAILED
-  src/shipping.una:138: expect result == 9
+  src/shipping.una:142: expect result == 9
   it is false, with `result` = `0`
 
 11 tests: 9 passed, 2 failed
@@ -1498,7 +1506,7 @@ Give `delivery_days` a `when` with one arm per zone:
 ```diff include="exercises/1/start..exercises/1/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -129,3 +129,8 @@
+@@ -133,3 +133,8 @@
  --- to the rest of the world.
 -pub delivery_days(zone: Zone) -> Int = 0
 +pub delivery_days(zone: Zone) -> Int
@@ -1519,7 +1527,7 @@ The result type is `Int`, so each arm gives an `Int`, and the `when`, the functi
 ::::exercise
 Members pay 20 percent less for shipping, rounded down to a whole cent. Write `members_price(charge)`, with a header that promises, like `weekend_price`, that the price is never negative and never more than the charge. Then print order 1047 in `main`: 2500 cents of goods, 800 g, to a neighboring country, at the members' price. The start package ends with:
 
-```una include="exercises/2/start/src/shipping.una#L128-L133" title="exercises/2/start/src/shipping.una"
+```una include="exercises/2/start/src/shipping.una#L132-L137" title="exercises/2/start/src/shipping.una"
 --- The members' price: 20 percent off the charge, rounded down. It never raises the charge.
 pub members_price(charge: Int) -> Int = 0
 
@@ -1540,12 +1548,12 @@ Give `members_price` its clauses and its body, and print the new order:
 ```diff include="exercises/2/start..exercises/2/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -88,2 +88,4 @@
+@@ -92,2 +92,4 @@
    show(mugs, charge: mugs.quote)
 +  const member = Order(number: 1047, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor))
 +  show(member, charge: members_price(member.quote))
  
-@@ -128,3 +130,7 @@
+@@ -132,3 +134,7 @@
  --- The members' price: 20 percent off the charge, rounded down. It never raises the charge.
 -pub members_price(charge: Int) -> Int = 0
 +pub members_price(charge: Int) -> Int
@@ -1565,7 +1573,7 @@ The clauses take the long form. The verifier proves both promises for every char
 ::::exercise
 Two orders to the same customer are packed together, and pay the charge of each. Write `pair_quote(first, second)`, which gives back the sum of the two quotes, with a header that promises a result that is not negative. The start package ends with:
 
-```una include="exercises/3/start/src/shipping.una#L128-L135" title="exercises/3/start/src/shipping.una"
+```una include="exercises/3/start/src/shipping.una#L132-L139" title="exercises/3/start/src/shipping.una"
 --- What shipping costs for two orders packed together, in cents: the charge of each.
 pub pair_quote(first: Order, second: Order) -> Int = 0
 
@@ -1588,7 +1596,7 @@ Require a weight for each parcel, and promise a sum that is not negative:
 ```diff include="exercises/3/start..exercises/3/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -128,3 +128,8 @@
+@@ -132,3 +132,8 @@
  --- What shipping costs for two orders packed together, in cents: the charge of each.
 -pub pair_quote(first: Order, second: Order) -> Int = 0
 +pub pair_quote(first: Order, second: Order) -> Int
@@ -1630,7 +1638,7 @@ authority:
 U3004, as the agent reads it in `una --json check .`:
 
 ```json include="mistakes/5/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3004","severity":"error","domain":"authority","message":"`@console` is used here, but this code declares no `uses`, so it is pure","primary":{"file":"src/shipping.una","start":{"line":70,"col":47},"end":{"line":70,"col":55}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"widens":{"kind":"authority","cost":"the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job"},"description":"declare `uses @console: ...` in the header, with the capability and the operations used","edit":null}],"explain":"una explain U3004"}],"fixable":0}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3004","severity":"error","domain":"authority","message":"`@console` is used here, but this code declares no `uses`, so it is pure","primary":{"file":"src/shipping.una","start":{"line":74,"col":47},"end":{"line":74,"col":55}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"widens":{"kind":"authority","cost":"the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job"},"description":"declare `uses @console: ...` in the header, with the capability and the operations used","edit":null}],"explain":"una explain U3004"}],"fixable":0}
 ```
 :::
 

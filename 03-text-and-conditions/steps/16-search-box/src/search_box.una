@@ -8,8 +8,8 @@ pub tidy(typed: Text) -> Text = typed.trim.to_lower
 --- Whether a product name holds what the customer typed, whatever the case of its letters.
 pub matches(name: Text, typed: Text) -> Bool = name.to_lower.contains_text(part: tidy(typed))
 
---- The last part of a product's web address: the name in small letters, with dashes for the
---- comma and the spaces.
+--- The last part of a product's web address: the name in small letters, without its comma,
+--- with a dash for each space.
 pub web_name(name: Text) -> Text = name.trim.to_lower.replace(pattern: ",",
   by: ""
 ).replace(pattern: " ", by: "-")

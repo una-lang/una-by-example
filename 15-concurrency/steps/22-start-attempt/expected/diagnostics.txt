@@ -1,0 +1,1 @@
+error U2011 at src/slips.una:38:13: this statement has type `Result[Unit, FileError]`, and only `Unit` values can be discarded; bind the value with `const`

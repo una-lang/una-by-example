@@ -1,6 +1,6 @@
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -150,3 +150,11 @@
+@@ -160,3 +160,11 @@
  test "an amount below 10 cents keeps its zero"
    do money(1905)
    expect result == "19.05"

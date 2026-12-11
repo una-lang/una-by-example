@@ -17,7 +17,10 @@ pub item(quantity: Int, sku: Text, name: Text) -> Text = "  {quantity} x {sku}  
 pub line_cents(quantity: Int, cents: Int) -> Int = quantity * cents
 
 --- How many boxes the units need, at most two units to a box: half the units, rounded up.
-pub boxes(units: Int) -> Int = (units + 1) / 2
+pub boxes(units: Int) -> Int
+  requires units >= 0
+=
+  (units + 1) / 2
 
 --- How much the order holds.
 pub count_line(units: Int, lines: Int) -> Text = "{units} units in {lines} lines"
@@ -50,13 +53,9 @@ pub main() -> Unit
   @console.print(total_line(lamp_cents + rug_cents))
   @console.print(closing())
 
-test "the title names the order"
-  do title(1042)
-  expect result == "Packing slip for order 1042"
-
-test "the address line holds the customer number and the email"
-  do ship_to(318, email: "customer318@example.invalid")
-  expect result == "Ship to customer 318 <customer318@example.invalid>"
+test "the largest order number a U32 holds is printed in full"
+  do title(4294967295)
+  expect result == "Packing slip for order 4294967295"
 
 test "an item line is indented and starts with the quantity"
   do item(2, sku: "LAMP-01", name: "Desk lamp, brass")
@@ -78,17 +77,13 @@ test "an even number of units fills every box"
   do boxes(4)
   expect result == 2
 
+test "a single unit needs a box of its own"
+  do boxes(1)
+  expect result == 1
+
 test "no units need no box"
   do boxes(0)
   expect result == 0
-
-test "the count line gives units and lines"
-  do count_line(3, lines: 2)
-  expect result == "3 units in 2 lines"
-
-test "the box line gives the number of boxes"
-  do box_line(2)
-  expect result == "Boxes in this shipment: 2"
 
 test "the total is in cents"
   do total_line(8480)

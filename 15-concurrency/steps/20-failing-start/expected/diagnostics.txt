@@ -1,0 +1,1 @@
+error U3029 at src/slips.una:38:13: `write_slip` can fail, and a started task must not fail, since no code receives its failure; handle it with `if error use`, or wrap the call in `attempt`

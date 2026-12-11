@@ -1,0 +1,19 @@
+module store.app
+
+import parcels.label (print_label)
+import parcels.rates (Grams)
+
+--- A parcel ready to ship: the order it belongs to, and its weight.
+kind Shipment
+  order: Text
+  grams: Grams
+
+--- Prints the label of each parcel of the day.
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const shipments = [Shipment(order: "A-1001", grams: 350), Shipment(order: "A-1002", grams: 501),
+    Shipment(order: "A-1003", grams: 1200)
+  ]
+  for shipment in shipments
+    print_label(shipment.order, grams: shipment.grams) with @console = @console[print]

@@ -1,5 +1,7 @@
 module payments
 
+import std.collections (HashSet, empty_hash_set)
+
 --- A request to charge an order. Every copy of one request has the same key.
 pub kind Charge
   key: Text
@@ -10,24 +12,27 @@ pub capability Bank
   op debit(key: Text, cents: Int) -> Unit
 
 --- Handles one request: debits it the first time its key arrives, and only then.
---- `seen` is the receiver's ledger of keys, and it grows by the key it debits.
-pub receive(charge: Charge, edit seen: List[Text]) -> Bool
+--- `seen` is the receiver's ledger of keys. The bank may be debited only for a key that
+--- was not in it, and the key is in it when `receive` returns.
+pub receive(charge: Charge, edit seen: HashSet[Text]) -> Bool
+  ensures old(seen).has(item: charge.key) implies not result
+  ensures seen.has(item: charge.key)
   ensures result implies seen.len == old(seen).len + 1
   ensures not result implies seen.len == old(seen).len
-  uses @bank: Bank[debit]
+  uses @bank: Bank[debit where not seen.has(item: charge.key)]
 =
-  if seen.contains(item: charge.key)
+  if seen.has(item: charge.key)
     false
   else
     @bank.debit(charge.key, cents: charge.cents)
-    seen = seen.append(item: charge.key)
+    edit seen.add(item: charge.key)
     true
 
 --- Handles every request of `inbox` in order, and gives the cents debited.
 pub total_of(inbox: List[Charge]) -> Int
   uses @bank: Bank[debit]
 =
-  var seen: List[Text] = []
+  var seen: HashSet[Text] = empty_hash_set()
   var total = 0
   for charge in inbox
     const charged = receive(charge, edit seen)
@@ -56,7 +61,7 @@ pub handler quiet() for Bank
 pub main() -> Unit
   uses @console: Console[print]
 =
-  var seen: List[Text] = []
+  var seen: HashSet[Text] = empty_hash_set()
   for charge in inbox()
     const charged = receive(charge, edit seen) with @bank = printing()
     if not charged

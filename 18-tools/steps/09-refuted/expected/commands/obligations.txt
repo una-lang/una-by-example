@@ -1,13 +1,16 @@
 $ una obligations .
-proven   ob-a1f2aa4dc27a refinement    src/discount.una:19:5 result >= 0
-refuted  ob-8a05af02a5f7 postcondition src/discount.una:20:11 result >= cost
-proven   ob-ab12d15138b8 refinement    src/discount.una:27:1 result in 0..90
-proven   ob-973036ad50b4 refinement    src/discount.una:41:27 1990 >= 0
-proven   ob-d4bc9c2cf5f2 refinement    src/discount.una:41:39 1200 >= 0
-proven   ob-a1fc2815567e refinement    src/discount.una:41:50 off in 0..90
-proven   ob-f4b448300879 refinement    src/discount.una:42:27 12900 >= 0
-proven   ob-118790a80d6d refinement    src/discount.una:42:40 11000 >= 0
-proven   ob-a1fc2815567e refinement    src/discount.una:42:52 off in 0..90
-proven   ob-137e92ab9da5 refinement    src/discount.una:46:17 1990 >= 0
-proven   ob-0caf0fdf4ae2 refinement    src/discount.una:46:29 1200 >= 0
-proven   ob-19a992643c96 refinement    src/discount.una:46:40 30 in 0..90
+proven   ob-a1f2aa4dc27a refinement    src/discount.una:20:5 result >= 0
+refuted  ob-90f61f27ce01 postcondition src/discount.una:22:11 result >= cost and result <= price
+proven   ob-ab12d15138b8 refinement    src/discount.una:29:1 result in 0..90
+proven   ob-53810a464f8b precondition  src/discount.una:43:16 1200 <= 1990
+proven   ob-973036ad50b4 refinement    src/discount.una:43:27 1990 >= 0
+proven   ob-d4bc9c2cf5f2 refinement    src/discount.una:43:39 1200 >= 0
+proven   ob-a1fc2815567e refinement    src/discount.una:43:50 off in 0..90
+proven   ob-551ebbbbd947 precondition  src/discount.una:44:16 11000 <= 12900
+proven   ob-f4b448300879 refinement    src/discount.una:44:27 12900 >= 0
+proven   ob-118790a80d6d refinement    src/discount.una:44:40 11000 >= 0
+proven   ob-a1fc2815567e refinement    src/discount.una:44:52 off in 0..90
+proven   ob-c249c97de760 precondition  src/discount.una:48:6 1200 <= 1990
+proven   ob-137e92ab9da5 refinement    src/discount.una:48:17 1990 >= 0
+proven   ob-0caf0fdf4ae2 refinement    src/discount.una:48:29 1200 >= 0
+proven   ob-19a992643c96 refinement    src/discount.una:48:40 30 in 0..90

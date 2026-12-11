@@ -1,0 +1,6 @@
+from harbor: harbor 0 min, market 12 min, rail yard 21 min, airport 36 min, north store 43 min
+from market: harbor 49 min, market 0 min, rail yard 9 min, airport 24 min, north store 31 min
+from rail yard: harbor 40 min, market 52 min, rail yard 0 min, airport 15 min, north store 22 min
+from airport: harbor 25 min, market 37 min, rail yard 46 min, airport 0 min, north store 7 min
+from north store: harbor no route, market no route, rail yard no route, airport no route, north store 0 min
+refused: a leg from depot 4 to depot 7, which does not exist

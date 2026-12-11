@@ -12,18 +12,28 @@ pub kind LineError = Malformed(text: Text) | BadUnits(text: Text)
 pub capability Printer
   op print_label(sku: Text, units: Int) -> Unit
 
---- Reads `"SKU, units"`.
+--- Reads `"SKU, units"`: exactly two fields, a SKU that is not empty, and units that are not
+--- negative.
 pub parse_line(text: Text) -> Line
+  ensures result.sku.len > 0
+  ensures result.units >= 0
   fails LineError
 =
   const parts = text.split(on: ",")
-  const sku = parts.at(index: 0)
+  if parts.len != 2
+    fail Malformed(text)
+  const field = parts.at(index: 0)
     if none fail Malformed(text)
+  const sku = field.trim
+  if sku.len == 0
+    fail Malformed(text)
   const raw = parts.at(index: 1)
     if none fail Malformed(text)
   const units = raw.trim.to_int()
     if none fail BadUnits(text)
-  Line(sku: sku.trim, units: units)
+  if units < 0
+    fail BadUnits(text)
+  Line(sku: sku, units: units)
 
 --- Reads every line of an export; a line that does not parse is left out.
 pub read_lines(export: List[Text]) -> List[Line]
@@ -71,6 +81,26 @@ pub main() -> Unit
 test "a line that does not parse is left out"
   do read_lines(export()).len
   expect result == 3
+
+test "a line without a comma is Malformed"
+  do parse_line("LAMP-01")
+  expect fails Malformed
+
+test "a line whose units are not a number is BadUnits"
+  do parse_line("LAMP-01, two")
+  expect fails BadUnits
+
+test "a line with a third field is Malformed"
+  do parse_line("LAMP-01, 4, 2")
+  expect fails Malformed
+
+test "a line without a SKU is Malformed"
+  do parse_line(", 4")
+  expect fails Malformed
+
+test "a line whose units are negative is BadUnits"
+  do parse_line("LAMP-01, -3")
+  expect fails BadUnits
 
 test "a dry run counts the labels and prints none"
   given @printer = silent()

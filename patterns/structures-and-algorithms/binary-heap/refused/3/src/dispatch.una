@@ -1,0 +1,276 @@
+module dispatch
+
+--- A repair call that waits for a crew: its ticket, numbered in the order calls arrive, the
+--- minute of the day by which a crew must be on site, and the site.
+pub kind Call
+  ticket: Nat
+  due: Nat
+  site: Text
+
+--- Whether `call` goes out before `other`: the earlier deadline, and on equal deadlines the
+--- earlier ticket.
+pub before(call: Call, other: Call) -> Bool
+=
+  const same_due = call.due == other.due
+  call.due < other.due or (same_due and call.ticket < other.ticket)
+
+--- The slot of the parent of slot `child`. The heap keeps its calls level by level in one
+--- list: the root in slot 0, and the children of slot `p` in slots `2p + 1` and `2p + 2`.
+parent_of(child: Int) -> Int
+  requires child > 0
+  ensures 0 <= result and result < child
+  ensures child == 2 * result + 1 or child == 2 * result + 2
+=
+  (child - 1) / 2
+
+--- Of the two children of one parent, the slot of the one that goes out first: `left`, or the
+--- slot after it when that slot is in the heap and its call goes out first.
+earlier_child(slots: List[Call], left: Int, count: Int) -> Int
+  requires 0 <= left and left < count
+  ensures result == left or result == left + 1
+  ensures result < count
+=
+  const right = left + 1
+  if right >= count
+    left
+  else
+    when slots.at(index: right)
+      is None -> left
+      is Some(right_call) ->
+        when slots.at(index: left)
+          is None -> left
+          is Some(left_call) -> if before(right_call, other: left_call) then right else left
+
+--- Puts `call` in the hole at `slot` and moves the hole up: each parent that `call` goes
+--- out before moves down into it.
+sift_up(edit slots: List[Call], call: Call, slot: Nat) -> Unit
+  requires slot < slots.len
+  ensures slots.len == old(slots).len
+=
+  var hole: Nat = slot
+  for until hole == 0 or hole >= slots.len decreases hole
+    const parent = parent_of(hole)
+    when slots.at(index: parent)
+      is None ->
+        stop
+      is Some(above) ->
+        stop when not before(call, other: above)
+        edit slots.set(index: hole, item: above)
+        hole = parent
+  if hole < slots.len
+    edit slots.set(index: hole, item: call)
+
+--- Puts `call` in the hole at `slot` and moves the hole down, within the first `count`
+--- slots: the child that goes out first moves up into it, while that child goes out before `call`.
+sift_down(edit slots: List[Call], call: Call, slot: Nat, count: Nat) -> Unit
+  requires slot < count
+  ensures slots.len == old(slots).len
+=
+  var hole: Nat = slot
+  for until 2 * hole + 1 >= count decreases hole
+    const child = earlier_child(slots, left: 2 * hole + 1, count)
+    when slots.at(index: child)
+      is None ->
+        stop
+      is Some(below) ->
+        stop when not before(below, other: call)
+        edit slots.set(index: hole, item: below)
+        hole = child
+  if hole < slots.len
+    edit slots.set(index: hole, item: call)
+
+--- Adds `call` to the heap held in the first `count` slots of `slots`. A slot freed by an
+--- earlier call of `dispatch_next` is used again before the list grows.
+pub enqueue(edit slots: List[Call], edit count: Nat, call: Call) -> Unit
+  requires count <= slots.len
+  ensures count == old(count) + 1
+  ensures count <= slots.len
+=
+  const hole = count
+  count = count + 1
+  if hole == slots.len
+    slots = slots.append(item: call)
+    sift_up(edit slots, call, slot: hole)
+  else
+    sift_up(edit slots, call, slot: hole)
+
+--- The call that goes out next, left in the heap, or `None` when no call waits.
+pub next_due(slots: List[Call], count: Nat) -> Option[Call]
+  requires count <= slots.len
+  ensures (result is None) == (count == 0)
+=
+  if count == 0 then None else slots.at(index: 0)
+
+--- Takes the call that goes out next out of the heap, or gives `None` when no call waits. The
+--- freed slot stays in `slots`, past the first `count`, for the next `enqueue`.
+pub dispatch_next(edit slots: List[Call], edit count: Nat) -> Option[Call]
+  requires count <= slots.len
+  ensures (result is None) == (old(count) == 0)
+  ensures old(count) > 0 implies count == old(count) - 1
+  ensures old(count) == 0 implies count == 0
+  ensures count <= slots.len
+  ensures slots.len == old(slots).len
+=
+  if count == 0
+    None
+  else
+    when slots.at(index: 0)
+      is None -> None
+      is Some(first_out) ->
+        when slots.at(index: count - 1)
+          is None -> None
+          is Some(last) ->
+            count = count - 1
+            if count > 0
+              sift_down(edit slots, call: last, slot: 0, count)
+            Some(first_out)
+
+--- `calls` arranged as a heap, in O(n): each parent, from the last one up to the root, moves
+--- down past the children that go out before it.
+pub heap_of(calls: List[Call]) -> List[Call]
+  ensures result.len == calls.len
+=
+  const total = calls.len
+  var slots = calls
+  const parents = total / 2
+  for step in 0..<parents
+    const parent = parents - 1 - step
+    when slots.at(index: parent)
+      is None -> unit
+      is Some(call) ->
+        sift_down(edit slots, call, slot: parent, count: total)
+  slots
+
+--- A minute of the day as a 24-hour clock reading: 545 is "09:05".
+pub clock(minute: Nat) -> Text = "{two_digits(minute / 60)}:{two_digits(minute mod 60)}"
+
+--- `number` with a leading zero when it has one digit.
+two_digits(number: Nat) -> Text = if number < 10 then "0{number}" else "{number}"
+
+--- One line of the dispatch board for `call`.
+pub describe(call: Call) -> Text = "#{call.ticket} {call.site}, due {clock(call.due)}"
+
+--- Sends the call that goes out next to a crew, and prints it on the dispatch board.
+send_crew(edit slots: List[Call], edit count: Nat) -> Unit
+  requires count <= slots.len
+  ensures old(count) > 0 implies count == old(count) - 1
+  ensures count <= slots.len
+  uses @console: Console[print]
+=
+  const next = dispatch_next(edit slots, edit count)
+  when next
+    is Some(call) -> @console.print("crew out: {describe(call)}")
+    is None -> @console.print("no call waits")
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const overnight = [Call(ticket: 1, due: 660, site: "Harbor pump station"),
+    Call(ticket: 2, due: 540, site: "Mill Road signal box"),
+    Call(ticket: 3, due: 720, site: "Elm Street substation"),
+    Call(ticket: 4, due: 495, site: "Riverside water main"),
+    Call(ticket: 5, due: 540, site: "Depot lift 2"),
+    Call(ticket: 6, due: 600, site: "School boiler")
+  ]
+  var slots = heap_of(overnight)
+  var count: Nat = overnight.len
+  @console.print("07:00, {count} calls waiting")
+  send_crew(edit slots, edit count)
+  send_crew(edit slots, edit count)
+  const leak = Call(ticket: 7, due: 480, site: "North Gate gas leak")
+  const barrier = Call(ticket: 8, due: 540, site: "Canal bridge barrier")
+  enqueue(edit slots, edit count, call: leak)
+  enqueue(edit slots, edit count, call: barrier)
+  @console.print("07:20, in: {describe(leak)}; {describe(barrier)}")
+  for until count == 0 or count > slots.len decreases count
+    send_crew(edit slots, edit count)
+
+--- The next state of a linear congruential generator, with the constants of the C standard's
+--- example `rand`.
+next_seed(seed: Nat) -> Nat = (seed * 1103515245 + 12345) mod 2147483648
+
+--- `total` calls with tickets 1 up and pseudo-random deadlines from 06:00 to 17:59.
+random_calls(total: Nat, seed: Nat) -> List[Call]
+=
+  var calls: List[Call] = []
+  var state: Nat = seed
+  for ticket in 1..total
+    state = next_seed(state)
+    calls = calls.append(item: Call(ticket, due: 360 + state mod 720, site: "test site"))
+  calls
+
+--- The deadlines of the first `count` slots of `heap`, in the order the heap gives them out.
+drain(heap: List[Call], count: Nat) -> List[Int]
+=
+  var slots = heap
+  var left: Nat = count
+  var dues: List[Int] = []
+  for until left == 0 or left > slots.len decreases left
+    const next = dispatch_next(edit slots, count: edit left)
+    when next
+      is Some(call) ->
+        dues = dues.append(item: call.due)
+      is None -> unit
+  dues
+
+--- The deadlines of `calls` in the order the heap gives them out, after one `enqueue` each.
+pushed_one_by_one(calls: List[Call]) -> List[Int]
+=
+  var slots: List[Call] = []
+  var count: Nat = 0
+  for call in calls
+    stop when count > slots.len
+    enqueue(edit slots, edit count, call)
+  drain(slots, count)
+
+--- The deadlines of `calls` in the order the heap gives them out, after `heap_of`.
+arranged_at_once(calls: List[Call]) -> List[Int] = drain(heap_of(calls), count: calls.len)
+
+--- The deadlines of `calls`.
+dues_of(calls: List[Call]) -> List[Int] = calls.map(each: fn(call) -> call.due)
+
+--- The deadline of `call` on the clock, or "none".
+shown(call: Option[Call]) -> Text
+=
+  when call
+    is Some(out) -> clock(out.due)
+    is None -> "none"
+
+--- Three calls in and out, then two more: what the heap gives out each time, and how many
+--- slots its list holds at the end.
+second_round() -> Text
+=
+  var slots: List[Call] = []
+  var count: Nat = 0
+  enqueue(edit slots, edit count, call: Call(ticket: 1, due: 600, site: "Depot lift 1"))
+  enqueue(edit slots, edit count, call: Call(ticket: 2, due: 540, site: "Depot lift 2"))
+  enqueue(edit slots, edit count, call: Call(ticket: 3, due: 720, site: "Depot lift 3"))
+  const first = dispatch_next(edit slots, edit count)
+  const second = dispatch_next(edit slots, edit count)
+  const third = dispatch_next(edit slots, edit count)
+  enqueue(edit slots, edit count, call: Call(ticket: 4, due: 900, site: "Depot lift 4"))
+  enqueue(edit slots, edit count, call: Call(ticket: 5, due: 840, site: "Depot lift 5"))
+  const before_refill = "{shown(first)} {shown(second)} {shown(third)}"
+  "{before_refill}, then {drain(slots, count)} from {slots.len} slots"
+
+test "three hundred random deadlines, pushed one by one, come out in order"
+  do pushed_one_by_one(random_calls(total: 300, seed: 2026))
+  expect result == sort(dues_of(random_calls(total: 300, seed: 2026)))
+
+test "three hundred random deadlines, arranged at once, come out in order"
+  do arranged_at_once(random_calls(total: 300, seed: 7))
+  expect result == sort(dues_of(random_calls(total: 300, seed: 7)))
+
+test "equal deadlines go out in ticket order"
+  do heap_of([Call(ticket: 9, due: 540, site: "Canal bridge barrier"),
+      Call(ticket: 3, due: 540, site: "Mill Road signal box")
+    ])
+  expect next_due(result, count: 2) == Some(Call(ticket: 3, due: 540, site: "Mill Road signal box"))
+
+test "a freed slot is used again, and its old call never comes back"
+  do second_round()
+  expect result == "09:00 10:00 12:00, then [840, 900] from 3 slots"
+
+test "an empty heap has no call due"
+  do next_due([], count: 0)
+  expect result == None

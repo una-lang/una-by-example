@@ -1,13 +1,13 @@
 [U2008] Error: this literal is already matched by an earlier arm
     ╭─[ src/aisles.una:23:5 ]
     │
- 21 │     is "LAMP-01" -> "lamps"
-    │     ──────┬─────
-    │           ╰─────── the earlier arm
+ 21 │     is "count" -> "start a stock count"
+    │     ─────┬────
+    │          ╰────── the earlier arm
     │
- 23 │     is "LAMP-01" -> "lighting"
-    │     ──────┬─────
-    │           ╰─────── this literal is already matched by an earlier arm
+ 23 │     is "count" -> "count again"
+    │     ─────┬────
+    │          ╰────── this literal is already matched by an earlier arm
     │
     │ Note: run `una explain U2008` for an explanation
 ────╯

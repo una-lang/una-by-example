@@ -8,6 +8,7 @@ pub format(cents: Int) -> Text = if cents < 0 then "-{digits(0 - cents)}" else d
 
 --- The digits of an amount of 0 or more, with two after the point.
 digits(cents: Int) -> Text
+  requires cents >= 0
 =
   const rest = cents mod 100
   if rest < 10 then "{cents / 100}.0{rest}" else "{cents / 100}.{rest}"

@@ -1,0 +1,141 @@
+module standby
+
+import std.drive (Tick)
+import std.time (Millisecond, millisecond)
+
+--- The ticks in a row without a newer heartbeat after which the standby takes over.
+const silence_limit: Nat = 3
+
+--- The period of the ticks: the same 500 ms as `ticks` in the `drive` section of ita.una.
+const period: Int of Millisecond = 500 * millisecond
+
+--- What the standby knows of its primary: the newest heartbeat it has seen, the ticks in a
+--- row since then, whether it has taken over, and the reads that failed.
+pub kind Standby
+  last: Int
+  silent: Nat
+  promoted: Bool
+  failed_reads: Nat
+
+--- The link to the primary, which reports the sequence number of its newest heartbeat.
+pub capability Heartbeats
+  op latest() -> Int
+    fails LinkDown
+
+--- The link did not answer.
+pub kind LinkDown = | NoAnswer
+
+--- The standby before its first tick: no heartbeat seen yet.
+pub init() -> Standby = Standby(last: 0, silent: 0, promoted: false, failed_reads: 0)
+
+--- The standby after a read that gave heartbeat `beat`. Only a newer heartbeat counts: a
+--- repeated or older one is silence.
+pub heard(state: Standby, beat: Int) -> Standby
+  ensures beat > state.last implies result.silent == 0 and result.last == beat
+  ensures beat <= state.last implies result.silent == state.silent + 1
+  ensures result.last >= state.last
+  ensures state.promoted implies result.promoted
+  ensures result.promoted == (state.promoted or result.silent >= silence_limit)
+=
+  if beat > state.last
+    Standby(last: beat, silent: 0, promoted: state.promoted, failed_reads: state.failed_reads)
+  else
+    const silent = state.silent + 1
+    Standby(last: state.last, silent: silent, promoted: state.promoted or silent >= silence_limit,
+      failed_reads: state.failed_reads
+    )
+
+--- The standby after a read that failed: one more tick of silence.
+pub unheard(state: Standby) -> Standby
+  ensures result.silent == state.silent + 1
+  ensures result.last == state.last
+  ensures state.promoted implies result.promoted
+  ensures result.promoted == (state.promoted or result.silent >= silence_limit)
+=
+  const silent = state.silent + 1
+  Standby(last: state.last, silent: silent, promoted: state.promoted or silent >= silence_limit,
+    failed_reads: state.failed_reads + 1
+  )
+
+--- A stand-in for the link: the primary's heartbeats as recorded at each tick of `period`, with
+--- `None` where the link did not answer. Past the end of the recording, it does not answer.
+pub handler recorded(at: Int of Millisecond, trace: List[Option[Int]]) for Heartbeats
+  op latest() =
+    when trace.at(index: at / period)
+      is Some(entry) ->
+        when entry
+          is Some(beat) -> beat
+          is None -> fail NoAnswer
+      is None -> fail NoAnswer
+
+--- A primary that beats, loses its link, falls silent, then comes back.
+pub morning() -> List[Option[Int]] = [Some(41), None, Some(41), Some(41), Some(42)]
+
+--- What one tick did, in a line: `before` and `after` are the standby on each side of it.
+pub report(before: Standby, after: Standby) -> Text
+=
+  if after.failed_reads > before.failed_reads
+    "no answer, silent {after.silent} of {silence_limit}"
+  else if after.silent > 0
+    "nothing newer than heartbeat {after.last}, silent {after.silent} of {silence_limit}"
+  else if before.promoted
+    "heartbeat {after.last}: the old primary is back and must be fenced"
+  else
+    "heartbeat {after.last}, primary alive"
+
+--- Reads the primary's newest heartbeat once for each tick, and takes over after
+--- `silence_limit` ticks of silence.
+pub step(edit state: Standby, input: Tick) -> Unit
+  requires input.missed == 0
+  ensures old(state).promoted implies state.promoted
+  ensures state.last >= old(state).last
+  uses @console: Console[print]
+=
+  const before = state
+  const reading = attempt @beats.latest() with @beats = recorded(at: input.at, trace: morning())
+  state = when reading
+    is Ok(beat) -> heard(before, beat: beat)
+    is Err -> unheard(before)
+  @console.print("{input.at} ms: {report(before, after: state)}")
+  if state.promoted and not before.promoted
+    @console.print("{input.at} ms: primary silent too long, the standby takes over")
+
+--- Says where the standby stopped.
+pub on_stop(state: Standby) -> Unit
+  uses @console: Console[print]
+=
+  const role = if state.promoted then "primary" else "standby"
+  @console.print("stopped as {role} after heartbeat {state.last}; reads that failed: {state.failed_reads}")
+
+test "a newer heartbeat ends the silence"
+  do heard(Standby(last: 41, silent: 2, promoted: false, failed_reads: 1), beat: 42)
+  expect result.silent == 0 and result.last == 42
+
+test "a repeated or older heartbeat is silence"
+  do heard(heard(Standby(last: 41, silent: 0, promoted: false, failed_reads: 0), beat: 41),
+    beat: 40
+  )
+  expect result.silent == 2 and result.last == 41
+
+test "a failed read is silence too, and is counted"
+  do unheard(init())
+  expect result.silent == 1 and result.failed_reads == 1
+
+test "the third silent tick promotes the standby, and a heartbeat after it does not demote it"
+  do heard(unheard(heard(heard(heard(init(), beat: 7), beat: 7), beat: 7)), beat: 8)
+  expect result.promoted and result.silent == 0
+
+test "two silent ticks do not promote it"
+  do unheard(unheard(heard(init(), beat: 7)))
+  expect not result.promoted
+
+test "the recorded link has no answer at 500 ms"
+  given @beats = recorded(at: 500 * millisecond, trace: morning())
+  do @beats.latest()
+  expect fails NoAnswer
+
+test "the line of a tick says what happened"
+  do report(Standby(last: 41, silent: 2, promoted: false, failed_reads: 1),
+    after: Standby(last: 41, silent: 3, promoted: true, failed_reads: 1)
+  )
+  expect result == "nothing newer than heartbeat 41, silent 3 of 3"

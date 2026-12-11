@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `shortfall` is refuted
+    ╭─[ src/covenant.una:42:3 ]
+    │
+ 39 │   ensures (subordinated + result - 1) * 10000 < 1800 * net_assets
+    │           ───────────────────────────┬───────────────────────────
+    │                                      ╰───────────────────────────── ensures clause
+    │
+ 42 │   required_cents(net_assets) - subordinated + 1
+    │   ──────────────────────┬──────────────────────
+    │                         ╰──────────────────────── postcondition of `shortfall` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `(subordinated + result - 1) * 10000 < 1800 * net_assets` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-81c67caae060 (postcondition) is refuted: (subordinated + result - 1) * 10000 < 1800 * net_assets
+    │
+    │ Note 2: counterexample: net_assets = 39, result = 2, subordinated = 7
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

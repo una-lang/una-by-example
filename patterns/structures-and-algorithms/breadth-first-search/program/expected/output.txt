@@ -1,2 +1,2 @@
-hops from stop 0: [0, 1, 1, 2, 3, -1, -1]
-hops from stop 5: [-1, -1, -1, -1, -1, 0, 1]
+hops from stop 0: [Some(0), Some(1), Some(1), Some(2), Some(3), None, None]
+hops from stop 5: [None, None, None, None, None, Some(0), Some(1)]

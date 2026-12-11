@@ -1,1 +1,1 @@
-error U7003 at src/sku.una:17:3: module `sku` uses `checked` 1 time, and `checked per module` in the `escapes` section allows 0
+error U7003 at src/sku.una:18:3: module `sku` uses `checked` 1 time, and `checked per module` in the `escapes` section allows 0

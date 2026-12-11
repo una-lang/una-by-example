@@ -1,0 +1,10 @@
+$ una test .
+test links "the flood day leaves two groups, under harbor and bonded store" ... ok
+test links "a road inside one group joins nothing and leaves the count of groups alone" ... ok
+test links "a warehouse not on the map is answered, and the table is left as it was" ... ok
+test links "a line of eight warehouses stays one step deep" ... ok
+test links "the same line, joined from its other end, stays one step deep" ... ok
+test links "two groups of equal rank join under the root of the first, whose rank grows" ... ok
+test links "a question points every warehouse on its way straight at the root" ... ok
+
+7 tests: 7 passed, 0 failed

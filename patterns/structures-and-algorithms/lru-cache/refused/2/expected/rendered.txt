@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `put` is refuted
+     ╭─[ src/resolver.una:165:11 ]
+     │
+ 127 │   ensures fits(slot_of, names, addresses, next, prev, capacity)
+     │           ──────────────────────────┬──────────────────────────
+     │                                     ╰──────────────────────────── ensures clause
+     │
+ 165 │           Some(old_name)
+     │           ───────┬──────
+     │                  ╰──────── postcondition of `put` is refuted
+     │
+     │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `fits(slot_of, names, addresses, next, prev, capacity)` holds
+     │
+     │ Help 2: repair 2: adjust the `ensures` clause
+     │
+     │ Note 1: obligation ob-52df7c5c8f56 (postcondition) is refuted: fits(slot_of, names, addresses, next, prev, capacity)
+     │
+     │ Note 2: counterexample: addresses = List#6, addresses.len = 4, capacity = 1, name = Text#1, names = List#5, names.len = 4, next = List#0, next.len = 4, prev = List#9, prev.len = 4, slot_of = HashMap#1, slot_of.len = 2
+     │
+     │ Note 3: run `una explain U5001` for an explanation
+─────╯

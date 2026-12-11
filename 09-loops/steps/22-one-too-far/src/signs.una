@@ -9,15 +9,18 @@ pub spaced(sku: Text) -> Text
     sign = "{sign}{sku.slice(start: position, end: position + 1)} "
   sign.trim
 
---- The boxes needed over `weeks` weeks, when each week `units` units arrive in boxes of
+--- The boxes needed over `weeks` weeks, when `first_week` units arrive in the first week, a
+--- tenth more each week after it, rounded down, and each week's units are packed in boxes of
 --- `per_box`. The division is proved in every turn by the `requires`, a fact from before the
 --- loop.
-pub boxes(weeks: Int, units: Int, per_box: Int) -> Int
+pub boxes(weeks: Int, first_week: Int, per_box: Int) -> Int
   requires per_box >= 1
 =
   var count = 0
+  var units = first_week
   for week in 1..weeks
     count = count + (units + per_box - 1) / per_box
+    units = units + units / 10
   count
 
 --- Prints a sign and a count of boxes.
@@ -26,4 +29,4 @@ pub main() -> Unit
 =
   const rug = "RUG-07"
   @console.print("[{spaced(rug)}]")
-  @console.print("{boxes(3, units: 25, per_box: 12)} boxes")
+  @console.print("{boxes(4, first_week: 30, per_box: 12)} boxes")

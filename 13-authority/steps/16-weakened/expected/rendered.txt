@@ -1,22 +1,22 @@
 [U3023] Error: the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
-   ╭─[ ita.una:8:5 ]
-   │
- 8 │     @prices: PriceList[set_price where not dry_run]
-   │     ───────────────────────┬───────────────────────
-   │                            ╰───────────────────────── lock
-   │
-   ├─[ src/store/sale.una:9:27 ]
-   │
- 9 │   uses @prices: PriceList[set_price]
-   │                           ────┬────
-   │                               ╰────── the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
-   │
-   │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it; edit src/store/sale.una:9:36..9:36 to " where not dry_run"
-   │
-   │ Note 1: obligation ob-941d8a411eef (contract_lock) is refuted: not dry_run
-   │
-   │ Note 2: counterexample: dry_run = true
-   │
-   │ Note 3: run `una explain U3023` for an explanation
-───╯
+    ╭─[ ita.una:8:5 ]
+    │
+  8 │     @prices: PriceList[set_price where not dry_run]
+    │     ───────────────────────┬───────────────────────
+    │                            ╰───────────────────────── lock
+    │
+    ├─[ src/store/sale.una:12:27 ]
+    │
+ 12 │   uses @prices: PriceList[set_price]
+    │                           ────┬────
+    │                               ╰────── the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
+    │
+    │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it; edit src/store/sale.una:12:36..12:36 to " where not dry_run"
+    │
+    │ Note 1: obligation ob-941d8a411eef (contract_lock) is refuted: not dry_run
+    │
+    │ Note 2: counterexample: dry_run = true, percent = 4
+    │
+    │ Note 3: run `una explain U3023` for an explanation
+────╯
 1 of 1 diagnostics have an edit that `una fix` applies (`una fix --dry-run` lists them)

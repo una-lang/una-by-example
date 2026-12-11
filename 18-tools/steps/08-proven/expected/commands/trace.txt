@@ -4,6 +4,7 @@ requirement PRICING_1 (active)
   source human
   owner pricing
 discount.sale_price
-  ensures result >= cost
+  requires cost <= price
+  ensures result >= cost and result <= price
   proven   ob-a1f2aa4dc27a refinement    result >= 0
-  proven   ob-8a05af02a5f7 postcondition result >= cost
+  proven   ob-90f61f27ce01 postcondition result >= cost and result <= price
