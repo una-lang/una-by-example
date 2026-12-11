@@ -1,0 +1,13 @@
+office root 613975721, store root 974803427
+compared 17 of 31 node hashes
+bucket 0 sends TEA-06 at 495 cents
+bucket 0 sends OIL-03 at 990 cents
+bucket 0 sends PAS-04 at 199 cents
+bucket 0 sends SUG-05 at 265 cents
+bucket 0 sends RIC-07 at 345 cents
+bucket 9 sends COF-05 at 940 cents
+bucket 10 sends OIL-04 at 1375 cents
+bucket 10 sends PAS-05 at 305 cents
+bucket 11 sends COF-02 at 1150 cents
+pulled 4 of 16 buckets
+store root after the repair 613975721

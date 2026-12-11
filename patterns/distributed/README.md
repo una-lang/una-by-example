@@ -19,3 +19,4 @@ The problems of programs that talk to other programs over a network: calls that 
 - [Backpressure](/patterns/distributed/backpressure/): a bounded buffer that tells its producer to slow down, and a rate that halves and recovers.
 - [Dead-letter queue](/patterns/distributed/dead-letter-queue/): bounded tries, then the message set aside with its reason, and a count that loses none.
 - [Hedged requests](/patterns/distributed/hedged-requests/): a second request after a percentile delay, the first answer taken, and a budget on hedges.
+- [Anti-entropy with a Merkle tree](/patterns/distributed/merkle-anti-entropy/): two replicas compare trees of hashes from the root down, and exchange only the buckets that differ.

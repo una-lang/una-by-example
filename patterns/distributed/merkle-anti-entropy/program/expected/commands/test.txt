@@ -1,0 +1,10 @@
+$ una test .
+test catalogue "replicas that agree compare only their roots" ... ok
+test catalogue "one changed price costs the root and two hashes on each level below it" ... ok
+test catalogue "the store's five changes fall in four buckets" ... ok
+test catalogue "after the repair the store's root is the office's" ... ok
+test catalogue "a product the office dropped leaves the store with its bucket" ... ok
+test catalogue "an empty store pulls every bucket that holds a product" ... ok
+test catalogue "the order of the products does not change the tree" ... ok
+
+7 tests: 7 passed, 0 failed

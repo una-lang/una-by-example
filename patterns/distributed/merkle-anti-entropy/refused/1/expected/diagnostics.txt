@@ -1,0 +1,2 @@
+error U5001 at src/catalogue.una:156:11: precondition `mine != theirs and node < 16 - 1` of this call is refuted
+  counterexample: compared = 1, frontier = "List#1", frontier.len = 1, mine = 0, next = "List#2", next.len = 0, node = 15, theirs = 1, tree = "List#0", tree.len = 31, wanted = "BitSet#0", wanted.len = 0, width = 1
