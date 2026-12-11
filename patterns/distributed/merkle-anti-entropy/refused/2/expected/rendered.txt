@@ -1,11 +1,11 @@
 [U5001] Error: precondition `mine != theirs and node < 16 - 1` of this call is refuted
-     ╭─[ src/catalogue.una:156:11 ]
+     ╭─[ src/catalogue.una:169:11 ]
      │
- 123 │   requires mine != theirs and node < leaves - 1
+ 136 │   requires mine != theirs and node < leaves - 1
      │            ──────────────────┬─────────────────
      │                              ╰─────────────────── requires clause
      │
- 156 │           expand(edit next, node: node, mine: mine, theirs: theirs)
+ 169 │           expand(edit next, node: node, mine: mine, theirs: theirs)
      │           ────────────────────────────┬────────────────────────────
      │                                       ╰────────────────────────────── precondition `mine != theirs and node < 16 - 1` of this call is refuted
      │
@@ -20,13 +20,13 @@
      │ Note 3: run `una explain U5001` for an explanation
 ─────╯
 [U5001] Error: precondition `mine != theirs and node >= 16 - 1` of this call is refuted
-     ╭─[ src/catalogue.una:158:11 ]
+     ╭─[ src/catalogue.una:171:11 ]
      │
- 133 │   requires mine != theirs and node >= leaves - 1
+ 146 │   requires mine != theirs and node >= leaves - 1
      │            ──────────────────┬──────────────────
      │                              ╰──────────────────── requires clause
      │
- 158 │           mark(edit wanted, node: node, mine: mine, theirs: theirs)
+ 171 │           mark(edit wanted, node: node, mine: mine, theirs: theirs)
      │           ────────────────────────────┬────────────────────────────
      │                                       ╰────────────────────────────── precondition `mine != theirs and node >= 16 - 1` of this call is refuted
      │

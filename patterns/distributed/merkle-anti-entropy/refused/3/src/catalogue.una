@@ -9,18 +9,14 @@ pub const leaves: Int = 16
 --- The number of nodes of the tree: the leaves and the `leaves - 1` nodes above them.
 pub const size: Int = 2 * leaves - 1
 
---- The prime 2^31 - 1. Every hash is a remainder modulo it, a number of 31 bits.
-pub const modulus: Int = 2147483647
+--- The offset basis of 64-bit FNV-1a: the hash of no bytes.
+pub const basis: U64 = 14695981039346656037
 
---- The base of the polynomial hash of a text.
-pub const base: Int = 31
+--- The 64-bit FNV prime.
+pub const prime: U64 = 1099511628211
 
---- The prime times the fraction of the golden ratio, rounded to an odd number. Multiplying a
---- hash by it spreads SKUs that differ only in their last characters over the buckets.
-pub const spread: Int = 1327217885
-
---- A hash: a number from 0 to 2^31 - 2.
-pub kind Digest = Int where it >= 0 and it < modulus
+--- A hash: 64 bits.
+pub kind Digest = U64
 
 --- The place of a node in the tree. The root is 0, and the children of node `i` are `2i + 1`
 --- and `2i + 2`.
@@ -38,31 +34,48 @@ pub kind Wanted = BitSet where it.size == leaves
 --- The number of nodes on one level of the tree: 1 at the root, doubling down to `leaves`.
 pub kind Width = Int where it >= 1
 
+--- A price in cents, below 1,000,000,000, so that it fits in 64 bits.
+pub kind Cents = Int where it >= 0 and it < 1000000000
+
 --- A product of the catalogue, and its price in cents.
 pub kind Product
   sku: Text
-  cents: Nat
+  cents: Cents
 
---- One step of a polynomial hash: the hash so far times the base, plus the next number.
-pub step(hash: Digest, next: Nat) -> Digest = (hash * base + next) mod modulus
+--- One step of FNV-1a: fold `next` into the hash, then multiply by the prime, modulo 2^64.
+pub absorb(hash: Digest, next: Digest) -> Digest = hash.bit_xor(mask: next).wrapping_mul(by: prime)
 
---- The hash of a text: Horner's rule over its bytes.
+--- The finalizer of SplitMix64. Its shifts and multiplications make each bit of the input
+--- change about half the bits of the result, so that small changes do not cancel in a sum.
+pub mixed(value: Digest) -> Digest
+=
+  const first = value.bit_xor(mask: value.shift_right(by: 30)).wrapping_mul(by: 13787848793156543929)
+  const second = first.bit_xor(mask: first.shift_right(by: 27)).wrapping_mul(by: 10723151780598845931)
+  second.bit_xor(mask: second.shift_right(by: 31))
+
+--- The FNV-1a hash of a text, over its bytes.
 pub text_hash(text: Text) -> Digest
 =
-  var hash: Digest = 0
+  var hash: Digest = basis
   for byte in text.bytes()
-    hash = step(hash, next: byte.to_int())
+    hash = absorb(hash, next: byte.to_u64())
   hash
 
---- The bucket of a SKU: its hash, spread, then scaled to the number of buckets. Both replicas
---- compute it from the SKU alone, so they agree on it.
-pub bucket_of(sku: Text) -> Bucket = (text_hash(sku) * spread) mod modulus * leaves / modulus
+--- The bucket of a SKU, from its mixed hash. Both replicas compute it from the SKU alone, so they
+--- agree on it.
+pub bucket_of(sku: Text) -> Bucket = mixed(text_hash(sku)).to_int() mod leaves
 
---- The hash of one product: its SKU, then its price.
-pub product_hash(product: Product) -> Digest = step(text_hash(product.sku), next: product.cents)
+--- The hash of one product: its SKU, then its price, then mixed.
+pub product_hash(product: Product) -> Digest
+=
+  const named = text_hash(product.sku)
+  mixed(absorb(named, next: product.cents.to_u64()))
 
---- The hash of an inner node, from the hashes of its two children.
-pub joined(left: Digest, right: Digest) -> Digest = step(step(left, next: right), next: 1)
+--- The hash of an inner node: the left child folded in and mixed, then the right one.
+pub joined(left: Digest, right: Digest) -> Digest
+=
+  const half = mixed(absorb(basis, next: left))
+  mixed(absorb(half, next: right))
 
 --- A tree that is still being built: never more nodes than a whole tree.
 pub kind Partial = List[Digest] where it.len <= size
@@ -89,15 +102,15 @@ outside(node: Int) -> Digest
 =
   0
 
---- The tree of a catalogue. A leaf is the sum of the hashes of its bucket's products, so the
---- order of the products does not matter. The inner nodes are filled from the last one up to
+--- The tree of a catalogue. A leaf is the sum, modulo 2^64, of the hashes of its bucket's
+--- products, so the order of the products does not matter. The inner nodes are filled from the last one up to
 --- the root, each from its two children. O(n + leaves) for n products.
 pub tree_of(products: List[Product]) -> Tree
 =
   var tree: Tree = blank()
   for product in products
     const node: NodeIndex = leaves - 1 + bucket_of(product.sku)
-    const sum: Digest = (part(tree, node: node) + product_hash(product)) mod modulus
+    const sum = part(tree, node: node).wrapping_add(by: product_hash(product))
     edit tree.set(index: node, item: sum)
   for place in 1..<leaves
     const node: NodeIndex = leaves - 1 - place
@@ -270,15 +283,15 @@ test "one changed price costs the root and two hashes on each level below it"
   do differing(tree_of([Product(sku: "COF-02", cents: 1090)]))
   expect result.compared == 9
   expect result.wanted.len == 1
-  expect result.wanted.has(item: 11)
+  expect result.wanted.has(item: 4)
 
 test "the store's five changes fall in four buckets"
   given @peer = replica(office(), tree: tree_of(office()))
   do differing(tree_of(store()))
-  expect result.compared == 17
+  expect result.compared == 21
   expect result.wanted.len == 4
-  expect result.wanted.has(item: 0) and result.wanted.has(item: 9)
-  expect result.wanted.has(item: 10) and result.wanted.has(item: 11)
+  expect result.wanted.has(item: 3) and result.wanted.has(item: 4)
+  expect result.wanted.has(item: 6) and result.wanted.has(item: 10)
 
 test "after the repair the store's root is the office's"
   do synced(store(), remote: office())
@@ -299,3 +312,28 @@ test "an empty store pulls every bucket that holds a product"
 test "the order of the products does not change the tree"
   do tree_of([Product(sku: "TEA-01", cents: 450), Product(sku: "TEA-02", cents: 520)])
   expect result == tree_of([Product(sku: "TEA-02", cents: 520), Product(sku: "TEA-01", cents: 450)])
+
+test "two prices swapped inside one bucket are found and repaired"
+  do synced([Product(sku: "TEA-06", cents: 940), Product(sku: "COF-05", cents: 495)],
+    remote: [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-05", cents: 940)]
+  )
+  expect result == [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-05", cents: 940)]
+
+test "a rise and an equal cut inside one bucket are found and repaired"
+  do synced([Product(sku: "TEA-06", cents: 545), Product(sku: "COF-05", cents: 890)],
+    remote: [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-05", cents: 940)]
+  )
+  expect result == [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-05", cents: 940)]
+
+test "changes in two sibling buckets do not cancel at their parent"
+  given @peer = replica([Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)],
+    tree: tree_of([Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)])
+  )
+  do differing(tree_of([Product(sku: "TEA-06", cents: 496), Product(sku: "COF-01", cents: 868)]))
+  expect result.wanted.has(item: 0) and result.wanted.has(item: 1)
+
+test "after changes in two sibling buckets the store holds the office's prices"
+  do synced([Product(sku: "TEA-06", cents: 496), Product(sku: "COF-01", cents: 868)],
+    remote: [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)]
+  )
+  expect result == [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)]

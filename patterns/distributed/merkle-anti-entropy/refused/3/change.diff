@@ -1,6 +1,6 @@
 --- a/src/catalogue.una
 +++ b/src/catalogue.una
-@@ -78,7 +78,7 @@
+@@ -91,7 +91,7 @@
  --- The hash at node `node` of the tree.
  pub part(tree: Tree, node: NodeIndex) -> Digest
  =

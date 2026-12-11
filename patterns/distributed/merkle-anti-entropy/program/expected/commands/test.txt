@@ -6,5 +6,9 @@ test catalogue "after the repair the store's root is the office's" ... ok
 test catalogue "a product the office dropped leaves the store with its bucket" ... ok
 test catalogue "an empty store pulls every bucket that holds a product" ... ok
 test catalogue "the order of the products does not change the tree" ... ok
+test catalogue "two prices swapped inside one bucket are found and repaired" ... ok
+test catalogue "a rise and an equal cut inside one bucket are found and repaired" ... ok
+test catalogue "changes in two sibling buckets do not cancel at their parent" ... ok
+test catalogue "after changes in two sibling buckets the store holds the office's prices" ... ok
 
-7 tests: 7 passed, 0 failed
+11 tests: 11 passed, 0 failed

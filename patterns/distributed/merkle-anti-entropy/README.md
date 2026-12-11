@@ -18,7 +18,7 @@ A chain of shops keeps its product catalogue, the SKUs and their prices, at the 
 
 Both replicas split their products into the same fixed number of buckets, by a hash of the SKU, so that a product lands in the same bucket on both sides. Each replica hashes each bucket, and then builds a binary tree over the bucket hashes: each inner node is a hash of its two children, up to one root. That tree is a Merkle tree, and the exchange that uses it to repair replicas is called anti-entropy.
 
-Two replicas whose roots are equal hold the same catalogue, unless the hash collides. When the roots differ, the replicas compare the two children of the root, then go below only the children that differ, one level at a time, down to the buckets. A bucket that differs is sent over whole. For d buckets that differ among n, the descent compares at most 1 + 2d log2(n) node hashes, instead of n leaf hashes, and moves d buckets instead of n.
+Two replicas whose roots are equal hold the same catalogue, unless two different contents of some node give the same hash. When the roots differ, the replicas compare the two children of the root, then go below only the children that differ, one level at a time, down to the buckets. A bucket that differs is sent over whole. For d buckets that differ among n, the descent compares at most 1 + 2d log2(n) node hashes, instead of n leaf hashes, and moves d buckets instead of n.
 
 Reach for it when two copies of a large, slowly changing data set must be brought back in line now and then: replicas of a key-value store after a partition, a backup against its source, two caches of a catalogue. When the copies differ in most of their buckets, sending every leaf hash, or the whole data set, is cheaper than the descent. When every change can be logged and replayed in order, replaying the log is cheaper still, and the tree is the repair for when the log is lost or too long.
 
@@ -26,23 +26,27 @@ This is the descent the program runs: the store's tree against the office's, six
 
 ```mermaid
 flowchart TD
-    accTitle: The descent compares the root, then the children of every node whose hashes differ. It compares 17 of the 31 nodes and finds buckets 0, 9, 10 and 11
+    accTitle: The descent compares the root, then the children of every node whose hashes differ. It compares 21 of the 31 nodes and finds buckets 3, 4, 6 and 10
     N0["node 0, the root: differs"] --> N1["node 1: differs"]
     N0 --> N2["node 2: differs"]
     N1 --> N3["node 3: differs"]
-    N1 --> N4["node 4: equal, stop"]
+    N1 --> N4["node 4: differs"]
     N2 --> N5["node 5: differs"]
     N2 --> N6["node 6: equal, stop"]
-    N3 --> N7["node 7: differs"]
-    N3 --> N8["node 8: equal, stop"]
-    N5 --> N11["node 11: differs"]
+    N3 --> N7["node 7: equal, stop"]
+    N3 --> N8["node 8: differs"]
+    N4 --> N9["node 9: differs"]
+    N4 --> N10["node 10: differs"]
+    N5 --> N11["node 11: equal, stop"]
     N5 --> N12["node 12: differs"]
-    N7 --> N15["leaf 15, bucket 0: differs, pull it"]
-    N7 --> N16["leaf 16, bucket 1: equal"]
-    N11 --> N23["leaf 23, bucket 8: equal"]
-    N11 --> N24["leaf 24, bucket 9: differs, pull it"]
+    N8 --> N17["leaf 17, bucket 2: equal"]
+    N8 --> N18["leaf 18, bucket 3: differs, pull it"]
+    N9 --> N19["leaf 19, bucket 4: differs, pull it"]
+    N9 --> N20["leaf 20, bucket 5: equal"]
+    N10 --> N21["leaf 21, bucket 6: differs, pull it"]
+    N10 --> N22["leaf 22, bucket 7: equal"]
     N12 --> N25["leaf 25, bucket 10: differs, pull it"]
-    N12 --> N26["leaf 26, bucket 11: differs, pull it"]
+    N12 --> N26["leaf 26, bucket 11: equal"]
 ```
 
 ## Una's form
@@ -50,8 +54,8 @@ flowchart TD
 The tree is one list of hashes in heap order: the root at 0, and the children of node `i` at `2i + 1` and `2i + 2`. Its length is part of its type, and so is the range of a node's index ([Kinds](/learn/kinds/)):
 
 ```una include="program/src/catalogue.una#Digest..Wanted"
---- A hash: a number from 0 to 2^31 - 2.
-pub kind Digest = Int where it >= 0 and it < modulus
+--- A hash: 64 bits.
+pub kind Digest = U64
 
 --- The place of a node in the tree. The root is 0, and the children of node `i` are `2i + 1`
 --- and `2i + 2`.
@@ -147,7 +151,22 @@ Three things make the form Una's own:
 - **A step down is tied to a difference.** `expand` and `mark` take the two hashes that were compared, and their `requires` says they differ. The descent cannot go below a node, or want a bucket, whose two hashes are equal, and the verifier proves that at each call.
 - **The network is a capability.** `differing` uses only `hash_at` and `repaired` only `bucket`, and each says so in its header ([Capabilities](/learn/capabilities/)). The program reaches the office through a stand-in written in Una, with no ambient authority to reach anything else.
 
-Every hash is a remainder modulo the prime 2^31 - 1, so it has 31 bits, and its type, `Digest`, says so. Edition 0.5 offers SHA-256 only as an HMAC through the host's `Keys` capability, and the `Hashed` value it gives can only be compared, not hashed again into a parent node. So the tree here is built from a polynomial hash that the program computes itself. Limits says what that costs.
+Every hash is a `U64`, and every operation on it wraps modulo 2^64 by name: `wrapping_mul`, `wrapping_add`, `bit_xor` ([Numbers](/learn/numbers/)). A product's hash is FNV-1a over the bytes of its SKU, then its price, then the finalizer of SplitMix64. A leaf adds up its products' hashes, so the order of the products does not matter. A parent folds in its left child, mixes, folds in its right child and mixes again. The mixing step is what matters: without it a hash is linear in the prices, and a swap of two prices, or a rise on one product and an equal cut on another, leaves the root unchanged. The tests show three such drifts found and repaired.
+
+```una include="program/src/catalogue.una#absorb..mixed"
+--- One step of FNV-1a: fold `next` into the hash, then multiply by the prime, modulo 2^64.
+pub absorb(hash: Digest, next: Digest) -> Digest = hash.bit_xor(mask: next).wrapping_mul(by: prime)
+
+--- The finalizer of SplitMix64. Its shifts and multiplications make each bit of the input
+--- change about half the bits of the result, so that small changes do not cancel in a sum.
+pub mixed(value: Digest) -> Digest
+=
+  const first = value.bit_xor(mask: value.shift_right(by: 30)).wrapping_mul(by: 13787848793156543929)
+  const second = first.bit_xor(mask: first.shift_right(by: 27)).wrapping_mul(by: 10723151780598845931)
+  second.bit_xor(mask: second.shift_right(by: 31))
+```
+
+Edition 0.5 offers SHA-256 only as an HMAC through the host's `Keys` capability, and the `Hashed` value it gives can only be compared, not hashed again into a parent node. So the tree here is built from a hash that the program computes itself. Limits says what that costs.
 
 ## The program
 
@@ -163,18 +182,14 @@ pub const leaves: Int = 16
 --- The number of nodes of the tree: the leaves and the `leaves - 1` nodes above them.
 pub const size: Int = 2 * leaves - 1
 
---- The prime 2^31 - 1. Every hash is a remainder modulo it, a number of 31 bits.
-pub const modulus: Int = 2147483647
+--- The offset basis of 64-bit FNV-1a: the hash of no bytes.
+pub const basis: U64 = 14695981039346656037
 
---- The base of the polynomial hash of a text.
-pub const base: Int = 31
+--- The 64-bit FNV prime.
+pub const prime: U64 = 1099511628211
 
---- The prime times the fraction of the golden ratio, rounded to an odd number. Multiplying a
---- hash by it spreads SKUs that differ only in their last characters over the buckets.
-pub const spread: Int = 1327217885
-
---- A hash: a number from 0 to 2^31 - 2.
-pub kind Digest = Int where it >= 0 and it < modulus
+--- A hash: 64 bits.
+pub kind Digest = U64
 
 --- The place of a node in the tree. The root is 0, and the children of node `i` are `2i + 1`
 --- and `2i + 2`.
@@ -192,31 +207,48 @@ pub kind Wanted = BitSet where it.size == leaves
 --- The number of nodes on one level of the tree: 1 at the root, doubling down to `leaves`.
 pub kind Width = Int where it >= 1
 
+--- A price in cents, below 1,000,000,000, so that it fits in 64 bits.
+pub kind Cents = Int where it >= 0 and it < 1000000000
+
 --- A product of the catalogue, and its price in cents.
 pub kind Product
   sku: Text
-  cents: Nat
+  cents: Cents
 
---- One step of a polynomial hash: the hash so far times the base, plus the next number.
-pub step(hash: Digest, next: Nat) -> Digest = (hash * base + next) mod modulus
+--- One step of FNV-1a: fold `next` into the hash, then multiply by the prime, modulo 2^64.
+pub absorb(hash: Digest, next: Digest) -> Digest = hash.bit_xor(mask: next).wrapping_mul(by: prime)
 
---- The hash of a text: Horner's rule over its bytes.
+--- The finalizer of SplitMix64. Its shifts and multiplications make each bit of the input
+--- change about half the bits of the result, so that small changes do not cancel in a sum.
+pub mixed(value: Digest) -> Digest
+=
+  const first = value.bit_xor(mask: value.shift_right(by: 30)).wrapping_mul(by: 13787848793156543929)
+  const second = first.bit_xor(mask: first.shift_right(by: 27)).wrapping_mul(by: 10723151780598845931)
+  second.bit_xor(mask: second.shift_right(by: 31))
+
+--- The FNV-1a hash of a text, over its bytes.
 pub text_hash(text: Text) -> Digest
 =
-  var hash: Digest = 0
+  var hash: Digest = basis
   for byte in text.bytes()
-    hash = step(hash, next: byte.to_int())
+    hash = absorb(hash, next: byte.to_u64())
   hash
 
---- The bucket of a SKU: its hash, spread, then scaled to the number of buckets. Both replicas
---- compute it from the SKU alone, so they agree on it.
-pub bucket_of(sku: Text) -> Bucket = (text_hash(sku) * spread) mod modulus * leaves / modulus
+--- The bucket of a SKU, from its mixed hash. Both replicas compute it from the SKU alone, so they
+--- agree on it.
+pub bucket_of(sku: Text) -> Bucket = mixed(text_hash(sku)).to_int() mod leaves
 
---- The hash of one product: its SKU, then its price.
-pub product_hash(product: Product) -> Digest = step(text_hash(product.sku), next: product.cents)
+--- The hash of one product: its SKU, then its price, then mixed.
+pub product_hash(product: Product) -> Digest
+=
+  const named = text_hash(product.sku)
+  mixed(absorb(named, next: product.cents.to_u64()))
 
---- The hash of an inner node, from the hashes of its two children.
-pub joined(left: Digest, right: Digest) -> Digest = step(step(left, next: right), next: 1)
+--- The hash of an inner node: the left child folded in and mixed, then the right one.
+pub joined(left: Digest, right: Digest) -> Digest
+=
+  const half = mixed(absorb(basis, next: left))
+  mixed(absorb(half, next: right))
 
 --- A tree that is still being built: never more nodes than a whole tree.
 pub kind Partial = List[Digest] where it.len <= size
@@ -243,15 +275,15 @@ outside(node: Int) -> Digest
 =
   0
 
---- The tree of a catalogue. A leaf is the sum of the hashes of its bucket's products, so the
---- order of the products does not matter. The inner nodes are filled from the last one up to
+--- The tree of a catalogue. A leaf is the sum, modulo 2^64, of the hashes of its bucket's
+--- products, so the order of the products does not matter. The inner nodes are filled from the last one up to
 --- the root, each from its two children. O(n + leaves) for n products.
 pub tree_of(products: List[Product]) -> Tree
 =
   var tree: Tree = blank()
   for product in products
     const node: NodeIndex = leaves - 1 + bucket_of(product.sku)
-    const sum: Digest = (part(tree, node: node) + product_hash(product)) mod modulus
+    const sum = part(tree, node: node).wrapping_add(by: product_hash(product))
     edit tree.set(index: node, item: sum)
   for place in 1..<leaves
     const node: NodeIndex = leaves - 1 - place
@@ -424,15 +456,15 @@ test "one changed price costs the root and two hashes on each level below it"
   do differing(tree_of([Product(sku: "COF-02", cents: 1090)]))
   expect result.compared == 9
   expect result.wanted.len == 1
-  expect result.wanted.has(item: 11)
+  expect result.wanted.has(item: 4)
 
 test "the store's five changes fall in four buckets"
   given @peer = replica(office(), tree: tree_of(office()))
   do differing(tree_of(store()))
-  expect result.compared == 17
+  expect result.compared == 21
   expect result.wanted.len == 4
-  expect result.wanted.has(item: 0) and result.wanted.has(item: 9)
-  expect result.wanted.has(item: 10) and result.wanted.has(item: 11)
+  expect result.wanted.has(item: 3) and result.wanted.has(item: 4)
+  expect result.wanted.has(item: 6) and result.wanted.has(item: 10)
 
 test "after the repair the store's root is the office's"
   do synced(store(), remote: office())
@@ -453,33 +485,59 @@ test "an empty store pulls every bucket that holds a product"
 test "the order of the products does not change the tree"
   do tree_of([Product(sku: "TEA-01", cents: 450), Product(sku: "TEA-02", cents: 520)])
   expect result == tree_of([Product(sku: "TEA-02", cents: 520), Product(sku: "TEA-01", cents: 450)])
+
+test "two prices swapped inside one bucket are found and repaired"
+  do synced([Product(sku: "TEA-06", cents: 940), Product(sku: "COF-05", cents: 495)],
+    remote: [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-05", cents: 940)]
+  )
+  expect result == [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-05", cents: 940)]
+
+test "a rise and an equal cut inside one bucket are found and repaired"
+  do synced([Product(sku: "TEA-06", cents: 545), Product(sku: "COF-05", cents: 890)],
+    remote: [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-05", cents: 940)]
+  )
+  expect result == [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-05", cents: 940)]
+
+test "changes in two sibling buckets do not cancel at their parent"
+  given @peer = replica([Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)],
+    tree: tree_of([Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)])
+  )
+  do differing(tree_of([Product(sku: "TEA-06", cents: 496), Product(sku: "COF-01", cents: 868)]))
+  expect result.wanted.has(item: 0) and result.wanted.has(item: 1)
+
+test "after changes in two sibling buckets the store holds the office's prices"
+  do synced([Product(sku: "TEA-06", cents: 496), Product(sku: "COF-01", cents: 868)],
+    remote: [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)]
+  )
+  expect result == [Product(sku: "TEA-06", cents: 495), Product(sku: "COF-01", cents: 899)]
 ```
 
 `una run .` prints:
 
 ```text include="program/expected/output.txt"
-office root 613975721, store root 974803427
-compared 17 of 31 node hashes
-bucket 0 sends TEA-06 at 495 cents
-bucket 0 sends OIL-03 at 990 cents
-bucket 0 sends PAS-04 at 199 cents
-bucket 0 sends SUG-05 at 265 cents
-bucket 0 sends RIC-07 at 345 cents
-bucket 9 sends COF-05 at 940 cents
-bucket 10 sends OIL-04 at 1375 cents
+office root 13016155048629437269, store root 3435772147128529952
+compared 21 of 31 node hashes
+bucket 3 sends OIL-04 at 1375 cents
+bucket 4 sends TEA-01 at 450 cents
+bucket 4 sends COF-02 at 1150 cents
+bucket 4 sends OIL-02 at 845 cents
+bucket 6 sends PAS-01 at 189 cents
+bucket 6 sends RIC-07 at 345 cents
+bucket 10 sends OIL-01 at 1199 cents
+bucket 10 sends OIL-03 at 990 cents
 bucket 10 sends PAS-05 at 305 cents
-bucket 11 sends COF-02 at 1150 cents
+bucket 10 sends SUG-03 at 230 cents
 pulled 4 of 16 buckets
-store root after the repair 613975721
+store root after the repair 13016155048629437269
 ```
 
 Points worth reading in it:
 
-- The roots differ, so the store descends. It compares 17 of the 31 nodes: the root, two nodes on the next level, four on the next, four, then six leaves. The nodes it leaves out, such as the whole subtree under node 4, cover only buckets that agree.
-- The office changed five products, and they fall in four buckets. OIL-04 and PAS-05 both changed and both live in bucket 10, so one pull carries both. SUG-06 was dropped by the office: the store's bucket 9 holds it, the office's does not, and replacing the bucket removes it.
-- A bucket travels whole. Bucket 0 sends five products to deliver one new one, RIC-07: the cost of a pull is the size of a bucket, which is why the number of buckets is chosen with the catalogue's size in mind.
-- After the repair, the store's root is the office's root, 613975721.
-- A leaf is the sum of its products' hashes, modulo the prime, so the two replicas may hold a bucket's products in any order. The inner nodes are built from the last one up to the root, so both children of a node are done before it.
+- The roots differ, so the store descends. It compares 21 of the 31 nodes: the root, two nodes on the next level, four on the next, six, then eight leaves. The nodes it leaves out, such as the whole subtree under node 6, cover only buckets that agree.
+- The office changed five products, and they fall in four buckets. RIC-07, which the office added, and SUG-06, which it dropped, both live in bucket 6, so one pull adds the one and removes the other: the store's bucket 6 holds SUG-06, the office's holds RIC-07, and replacing the bucket does both.
+- A bucket travels whole. Bucket 10 sends four products to deliver one new price, PAS-05's: the cost of a pull is the size of a bucket, which is why the number of buckets is chosen with the catalogue's size in mind.
+- After the repair, the store's root is the office's root, 13016155048629437269.
+- A leaf is the sum of its products' hashes, modulo 2^64, so the two replicas may hold a bucket's products in any order. The inner nodes are built from the last one up to the root, so both children of a node are done before it.
 - Each loop turn updates a list at most once: one `set`, one append, or one `edit` call. Two updates of one list in one turn can copy the list in una 0.5.5 and make a loop O(n^2) (una#3026). The measurements in Limits show linear growth.
 - `logged` is the stand-in that prints what the office sends; `replica` is the same stand-in without the printing, and `synced` exists for the tests.
 
@@ -494,15 +552,20 @@ test catalogue "after the repair the store's root is the office's" ... ok
 test catalogue "a product the office dropped leaves the store with its bucket" ... ok
 test catalogue "an empty store pulls every bucket that holds a product" ... ok
 test catalogue "the order of the products does not change the tree" ... ok
+test catalogue "two prices swapped inside one bucket are found and repaired" ... ok
+test catalogue "a rise and an equal cut inside one bucket are found and repaired" ... ok
+test catalogue "changes in two sibling buckets do not cancel at their parent" ... ok
+test catalogue "after changes in two sibling buckets the store holds the office's prices" ... ok
 
-7 tests: 7 passed, 0 failed
+11 tests: 11 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
 
 | Claim | Status | How |
 | --- | --- | --- |
-| Every hash is from 0 to 2^31 - 2 | proven | The refinement of `Digest`, an obligation at the result of `step`, at each leaf sum and at each node the build writes. |
+| Every hash is a 64-bit value, and every operation on it wraps modulo 2^64 by name | proven | A rule of the checker: `Digest` is `U64`, and a plain `+` on two of them carries an overflow obligation. |
+| Every price fits in the 64 bits it is hashed into | proven | The refinement of `Cents`, at the conversion `to_u64` in `product_hash`. |
 | The tree always has `2 · leaves - 1` nodes | proven | The refinement of `Tree`: at the end of `blank`, whose loop the bound of `Partial` keeps from growing past it, and at each `set`, which keeps the length. |
 | Every node index that the build, the descent and the peer's stand-in read is inside the tree | proven | The refinement of `NodeIndex` at every child index and leaf index the code computes, and the `requires false` of `outside`, which the contract of `at` and the length of `Tree` prove unreachable. |
 | Every call to the peer names a node or a bucket that exists | proven | The parameters of `hash_at` and `bucket` are a `NodeIndex` and a `Bucket`. In `repaired`, the range of the loop bounds the bucket. |
@@ -511,8 +574,8 @@ test catalogue "the order of the products does not change the tree" ... ok
 | The repair pulls each wanted bucket once, and no other | by construction | `repaired` calls `bucket` in a `for` over the bucket numbers, once for each member of `wanted`. |
 | The descent ends | proven | The measure `leaves - width`, with `Width` at least 1 and doubled every level. |
 | A descent over d differing buckets compares at most 1 + 2d log2(leaves) node hashes | tested | Two tests, at 1 and at 4 differing buckets, and the measurements in Limits. The verifier does not count what a loop does. |
-| After the repair, the store's root equals the office's | tested | A test on the page's catalogues. Outside the package, 1,003 random drifts of prices, added and dropped products, on trees of 1 to 1,024 buckets and catalogues of up to 4,000 products, all ended with equal roots, and every number they printed matched a model written separately in Python. |
-| Equal roots mean equal catalogues | assumed | It holds unless two different buckets give the same 31-bit hash. See Limits. |
+| After the repair, the store holds the office's catalogue | tested | Tests on the page's catalogues, and on three drifts that a linear hash misses: two prices swapped in one bucket, a rise and an equal cut in one bucket, and changes of +1 and -31 cents in two sibling buckets. Outside the package, a model written separately in Python matched every number of 1,003 random runs in Una, with swaps, offsetting changes, added and dropped products, on trees of 1 to 1,024 buckets and up to 4,000 products, and compared the repaired catalogue with the office's product by product: no difference was left. A further 159,068 drifts of the page's catalogue in the model, pairs of random changes, swaps and offsetting changes, left none either. |
+| Equal roots mean equal catalogues | assumed | It holds unless, at some node, two different contents give the same 64-bit hash. See Limits. |
 | The office's catalogue does not change during the exchange | assumed | A fact about the shop's operations. |
 | The peer answers with its true hashes and products | assumed | A fact about the real office, played here by a stand-in. |
 
@@ -521,7 +584,7 @@ The descent stops at the leaves. Test one place too far down, and it goes below 
 ```diff include="program..refused/1:src/catalogue.una"
 --- a/src/catalogue.una
 +++ b/src/catalogue.una
-@@ -152,7 +152,7 @@
+@@ -165,7 +165,7 @@
        const theirs = @peer.hash_at(node)
        compared = compared + 1
        if mine != theirs
@@ -536,13 +599,13 @@ The descent stops at the leaves. Test one place too far down, and it goes below 
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: precondition `mine != theirs and node < 16 - 1` of this call is refuted
-     ╭─[ src/catalogue.una:156:11 ]
+     ╭─[ src/catalogue.una:169:11 ]
      │
- 123 │   requires mine != theirs and node < leaves - 1
+ 136 │   requires mine != theirs and node < leaves - 1
      │            ──────────────────┬─────────────────
      │                              ╰─────────────────── requires clause
      │
- 156 │           expand(edit next, node: node, mine: mine, theirs: theirs)
+ 169 │           expand(edit next, node: node, mine: mine, theirs: theirs)
      │           ────────────────────────────┬────────────────────────────
      │                                       ╰────────────────────────────── precondition `mine != theirs and node < 16 - 1` of this call is refuted
      │
@@ -563,7 +626,7 @@ Flip the comparison, and the descent would go below the nodes that agree and sto
 ```diff include="program..refused/2:src/catalogue.una"
 --- a/src/catalogue.una
 +++ b/src/catalogue.una
-@@ -151,7 +151,7 @@
+@@ -164,7 +164,7 @@
        const mine = part(tree, node: node)
        const theirs = @peer.hash_at(node)
        compared = compared + 1
@@ -578,13 +641,13 @@ Flip the comparison, and the descent would go below the nodes that agree and sto
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: precondition `mine != theirs and node < 16 - 1` of this call is refuted
-     ╭─[ src/catalogue.una:156:11 ]
+     ╭─[ src/catalogue.una:169:11 ]
      │
- 123 │   requires mine != theirs and node < leaves - 1
+ 136 │   requires mine != theirs and node < leaves - 1
      │            ──────────────────┬─────────────────
      │                              ╰─────────────────── requires clause
      │
- 156 │           expand(edit next, node: node, mine: mine, theirs: theirs)
+ 169 │           expand(edit next, node: node, mine: mine, theirs: theirs)
      │           ────────────────────────────┬────────────────────────────
      │                                       ╰────────────────────────────── precondition `mine != theirs and node < 16 - 1` of this call is refuted
      │
@@ -599,13 +662,13 @@ Flip the comparison, and the descent would go below the nodes that agree and sto
      │ Note 3: run `una explain U5001` for an explanation
 ─────╯
 [U5001] Error: precondition `mine != theirs and node >= 16 - 1` of this call is refuted
-     ╭─[ src/catalogue.una:158:11 ]
+     ╭─[ src/catalogue.una:171:11 ]
      │
- 133 │   requires mine != theirs and node >= leaves - 1
+ 146 │   requires mine != theirs and node >= leaves - 1
      │            ──────────────────┬──────────────────
      │                              ╰──────────────────── requires clause
      │
- 158 │           mark(edit wanted, node: node, mine: mine, theirs: theirs)
+ 171 │           mark(edit wanted, node: node, mine: mine, theirs: theirs)
      │           ────────────────────────────┬────────────────────────────
      │                                       ╰────────────────────────────── precondition `mine != theirs and node >= 16 - 1` of this call is refuted
      │
@@ -626,7 +689,7 @@ Read one place too far, and the `None` arm becomes reachable:
 ```diff include="program..refused/3:src/catalogue.una"
 --- a/src/catalogue.una
 +++ b/src/catalogue.una
-@@ -78,7 +78,7 @@
+@@ -91,7 +91,7 @@
  --- The hash at node `node` of the tree.
  pub part(tree: Tree, node: NodeIndex) -> Digest
  =
@@ -641,20 +704,20 @@ Read one place too far, and the `None` arm becomes reachable:
 
 ```text include="refused/3/expected/rendered.txt"
 [U5001] Error: precondition `false` of this call is refuted
-    ╭─[ src/catalogue.una:83:16 ]
-    │
- 83 │     is None -> outside(node)
-    │                ──────┬──────
-    │                      ╰──────── precondition `false` of this call is refuted
-    │
- 88 │   requires false
-    │            ──┬──
-    │              ╰──── requires clause
-    │
-    │ Note 1: obligation ob-1c1e4459d73d (precondition) is refuted: false
-    │
-    │ Note 2: run `una explain U5001` for an explanation
-────╯
+     ╭─[ src/catalogue.una:96:16 ]
+     │
+  96 │     is None -> outside(node)
+     │                ──────┬──────
+     │                      ╰──────── precondition `false` of this call is refuted
+     │
+ 101 │   requires false
+     │            ──┬──
+     │              ╰──── requires clause
+     │
+     │ Note 1: obligation ob-1c1e4459d73d (precondition) is refuted: false
+     │
+     │ Note 2: run `una explain U5001` for an explanation
+─────╯
 ```
 
 ## What it replaces elsewhere
@@ -665,25 +728,27 @@ In Una the length of the tree and the range of every index are types the verifie
 
 ## Limits
 
-- **The hash.** A polynomial hash modulo 2^31 - 1, 31 bits, with a leaf as the sum of its products' hashes. For two buckets that differ by chance, the hashes agree with a probability near 2^-31, and then the descent misses that bucket. That is acceptable for repairs that run again later, and not for data that an adversary can choose: the hash is not cryptographic, and a sum lets anyone build two buckets with the same hash. A real tree uses a cryptographic hash of 128 bits or more, which edition 0.5 does not let a program compute over its own data.
-- **When the tree pays.** Measured on 4,096 buckets and 32,768 products, with the comparisons counted by `differing`:
+- **The hash.** FNV-1a and the SplitMix64 finalizer, 64 bits, with a leaf as the sum of its products' hashes modulo 2^64. A difference is missed only when two different contents of a node give the same 64-bit hash. If the hash behaves like a random function, which is a belief and not a proof, that happens with a probability near 2^-64 per differing node, about 5 · 10^-20. A miss does not heal: the same contents give the same hash, so running the repair again finds nothing, and only a write to that bucket brings it back to light. The hash has no key, and both functions are public and easy to invert, so anyone who can choose products can build two buckets with the same hash. A real tree uses a keyed or cryptographic hash of 128 bits or more, which edition 0.5 does not let a program compute over its own data.
+- **When the tree pays.** Measured on 4,096 buckets and 32,768 products, with drifts of swaps, offsetting changes, single changes, added and dropped products, and the comparisons counted by `differing`:
 
   | Buckets that differ, d | Nodes compared | 1 + 2d log2(4,096) |
   | --- | --- | --- |
-  | 1 | 25 | 25 |
-  | 3 | 59 | 73 |
-  | 7 | 129 | 169 |
-  | 17 | 269 | 409 |
-  | 54 | 703 | 1,297 |
-  | 226 | 1,973 | 5,425 |
-  | 456 | 3,177 | 10,945 |
-  | 902 | 4,775 | 21,649 |
-  | 3,661 | 8,163 | 87,865 |
+  | 2 | 45 | 49 |
+  | 8 | 151 | 193 |
+  | 14 | 237 | 337 |
+  | 33 | 467 | 793 |
+  | 85 | 989 | 2,041 |
+  | 202 | 1,807 | 4,849 |
+  | 373 | 2,739 | 8,953 |
+  | 666 | 3,967 | 15,985 |
+  | 1,224 | 5,595 | 29,377 |
+  | 3,173 | 7,973 | 76,153 |
+  | 4,088 | 8,191 | 98,113 |
 
-  The comparisons follow d log n while d is small, and never exceed the 8,191 nodes of the tree. Somewhere between 456 and 902 differing buckets, sending the 4,096 leaf hashes becomes cheaper than the descent.
+  The comparisons follow d log n while d is small, and never exceed the 8,191 nodes of the tree. Somewhere between 666 and 1,224 differing buckets, sending the 4,096 leaf hashes becomes cheaper than the descent.
 - **One call per node.** The stand-in answers one node per call, so the descent makes one call per comparison. A real protocol sends the hashes of a whole level, or of a subtree, in one message, and takes log2(leaves) + 1 round trips.
 - **A fixed number of buckets.** Both replicas must use the same `leaves` and the same hash. Changing either changes every bucket, and the first exchange after it moves everything. The program has 16 buckets for a catalogue of 36 products; a real catalogue chooses the number so that a bucket holds a few dozen products.
-- **The local work is O(n).** Building a tree costs O(n + leaves) for n products, and the repair filters the whole local catalogue. Measured in una 0.5.5 on a loaded machine, user time of a whole run, start-up and checking included, on 1,024 buckets: 1.10 s for 4,096 products, 1.27 s for 8,192, 1.64 s for 16,384, 2.41 s for 32,768 and 3.94 s for 65,536. Each doubling adds about twice the time of the doubling before, so the build is linear. On 8,192 products, 1,024, 4,096, 16,384 and 65,536 buckets took 1.28, 1.31, 1.47 and 2.07 s. A replica that keeps its tree up to date on each write, rather than rebuilding it, pays O(log leaves) per write instead.
+- **The local work is O(n).** Building a tree costs O(n + leaves) for n products, and the repair filters the whole local catalogue. Measured in una 0.5.5 on a loaded machine, user time of a whole run, start-up and checking included, on 1,024 buckets: 1.15 s for 4,096 products, 1.46 s for 8,192, 2.05 s for 16,384, 3.30 s for 32,768 and 5.86 s for 65,536. Each doubling adds about twice the time of the doubling before, so the build is linear. On 8,192 products, 1,024, 4,096, 16,384 and 65,536 buckets took 1.45, 1.53, 1.85 and 3.12 s. A replica that keeps its tree up to date on each write, rather than rebuilding it, pays O(log leaves) per write instead.
 - **The stand-in scans.** `in_bucket` finds a bucket's products by scanning the office's whole catalogue, so each pull costs O(n) in the stand-in. A real replica keeps its products by bucket.
 - **One direction, no versions.** The store adopts the office's copy of each bucket. Two replicas that both accept writes need a version per product, a merge rule, and an exchange in both directions.
 - **No writes during the exchange.** A product that changes between the descent and the pull is repaired to its new value, or missed until the next exchange. Nothing here checks for it.
