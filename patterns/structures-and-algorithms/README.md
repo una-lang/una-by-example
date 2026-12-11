@@ -18,3 +18,4 @@ The classic algorithms and data structures, and the form each takes in Una. The 
 - [Bloom filter](/patterns/structures-and-algorithms/bloom-filter/): "certainly not seen" or "maybe seen" from a fixed array of bits, with every bit position proven inside it and the false-positive rate measured.
 - [Trie](/patterns/structures-and-algorithms/trie/): every product code that starts with what a clerk typed, in order, with every node the insertion steps to proven inside the trie.
 - [Fenwick tree](/patterns/structures-and-algorithms/fenwick-tree/): takings to any day and refunds on past days, both in O(log n), with every place the loops touch proven inside the list.
+- [Portfolio covariance](/patterns/structures-and-algorithms/portfolio-covariance/): the risk of a mix of assets from matrix kernels, with the shape of every product proven and the order of every sum fixed.

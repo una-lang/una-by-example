@@ -1,0 +1,62 @@
+--- a/src/risk.una
++++ b/src/risk.una
+@@ -17,14 +17,14 @@
+   centered.transpose().multiply(by: centered) / (days - 1).to_f64()
+ 
+ --- The variance of a portfolio's daily return, w'Cw, for weights that add up to one.
+-pub variance(covariance: Matrix[F64], weights: Array[F64]) -> F64
+-  requires covariance.rows == weights.len and covariance.columns == weights.len
++pub variance(covariance: Matrix[F64], with: Array[F64]) -> F64
++  requires covariance.rows == with.len and covariance.columns == with.len
+   fails Allocation
+ =
+-  const total = weights.sum()
++  const total = with.sum()
+   if (total - 1.0).abs() > 1.0e-9
+     fail NotFullyInvested(total: total)
+-  weights.dot(with: covariance.multiply_array(by: weights))
++  with.dot(with: covariance.multiply_array(by: with))
+ 
+ --- One line about a portfolio: its variance and its volatility, or why it has none.
+ report(name: Text, measured: Result[F64, Allocation]) -> Text
+@@ -50,9 +50,9 @@
+   for i in 0..<c.rows
+     const name = assets.at(index: i).or_else(default: "?")
+     @console.print("{name}: {c.row(index: i)}, volatility {c.get(row: i, column: i).sqrt()}")
+-  const balanced = attempt variance(c, weights: array([0.5, 0.25, 0.25]))
++  const balanced = attempt variance(c, with: array([0.5, 0.25, 0.25]))
+   @console.print(report("50/25/25", measured: balanced))
+-  const overweight = attempt variance(c, weights: array([0.5, 0.25, 0.5]))
++  const overweight = attempt variance(c, with: array([0.5, 0.25, 0.5]))
+   @console.print(report("50/25/50", measured: overweight))
+ 
+ test "two assets that move together"
+@@ -61,24 +61,24 @@
+ 
+ test "one asset alone keeps its own variance"
+   do variance(matrix(rows: 2, columns: 2, elements: [4.0, 8.0, 8.0, 16.0]),
+-    weights: array([1.0, 0.0])
++    with: array([1.0, 0.0])
+   )
+   expect result == 4.0
+ 
+ test "two assets that move against each other cancel out"
+   do variance(matrix(rows: 2, columns: 2, elements: [4.0, -4.0, -4.0, 4.0]),
+-    weights: array([0.5, 0.5])
++    with: array([0.5, 0.5])
+   )
+   expect result.is_zero()
+ 
+ test "weights that miss one by a rounding error are accepted"
+   do variance(matrix(rows: 3, columns: 3, elements: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]),
+-    weights: array([0.2, 0.1, 0.7])
++    with: array([0.2, 0.1, 0.7])
+   )
+   expect result.ieee_gt(other: 0.0)
+ 
+ test "weights that add up to more than one fail"
+   do variance(matrix(rows: 2, columns: 2, elements: [4.0, 8.0, 8.0, 16.0]),
+-    weights: array([1.0, 0.5])
++    with: array([1.0, 0.5])
+   )
+   expect fails NotFullyInvested
