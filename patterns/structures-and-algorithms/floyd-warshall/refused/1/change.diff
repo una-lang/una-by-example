@@ -1,0 +1,11 @@
+--- a/src/depots.una
++++ b/src/depots.una
+@@ -13,7 +13,7 @@
+   when first
+     is Some(head) ->
+       when second
+-        is Some(tail) -> Some(head + tail)
++        is Some(tail) -> Some(head + tail - 1)
+         is None -> None
+     is None -> None
+ 

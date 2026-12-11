@@ -1,2 +1,2 @@
-error U5001 at src/shipping.una:43:5: postcondition of `cost` is refuted
+error U5001 at src/shipping.una:46:5: postcondition of `cost` is refuted
   counterexample: grams = 0, result = -50

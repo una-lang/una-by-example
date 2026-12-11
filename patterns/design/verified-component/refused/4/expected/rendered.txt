@@ -1,0 +1,9 @@
+[U2014] Error: `*` of two operands that are not literals is outside the refinement language
+    ╭─[ src/covenant.una:65:46 ]
+    │
+ 65 │   ensures result == (subordinated * 10000 >= floor_bps * net_assets)
+    │                                              ───────────┬──────────
+    │                                                         ╰──────────── `*` of two operands that are not literals is outside the refinement language
+    │
+    │ Note: run `una explain U2014` for an explanation
+────╯

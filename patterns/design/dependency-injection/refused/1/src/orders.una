@@ -1,14 +1,16 @@
 module orders
 
 import logging (Log)
-import payments (Gateway)
+import payments (Gateway, PaymentError, Receipt)
 
 --- Places an order and charges for it. It names the two services it needs, and neither provider.
-pub place(item: Text, cents: Nat) -> Nat
-  ensures result == cents
+pub place(item: Text, cents: Nat) -> Receipt
+  ensures result.cents == cents
   uses @gateway: Gateway[pay]
+  fails PaymentError
 =
   @log.info("order: {item}")
-  const paid = @gateway.pay(cents)
-  @log.info("charged: {paid}")
-  paid
+  const receipt = @gateway.pay(cents)
+    if error pass
+  @log.info("charged: {receipt.reference}")
+  receipt

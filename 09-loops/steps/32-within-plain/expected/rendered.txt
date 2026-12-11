@@ -1,0 +1,11 @@
+[U2028] Error: the deadline of `for ever within` is an `Int of Millisecond` from `std.time`, found `Int`
+    ╭─[ src/watcher.una:27:19 ]
+    │
+ 27 │   for ever within 120_000
+    │                   ───┬───
+    │                      ╰───── the deadline of `for ever within` is an `Int of Millisecond` from `std.time`, found `Int`
+    │
+    │ Help: repair 1: write the deadline in milliseconds, as `100 * millisecond` with `import std.time (millisecond)`
+    │
+    │ Note: run `una explain U2028` for an explanation
+────╯

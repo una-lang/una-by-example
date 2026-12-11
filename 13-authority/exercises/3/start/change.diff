@@ -1,6 +1,6 @@
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -82,3 +82,34 @@
+@@ -86,3 +86,34 @@
  test "the line of a dry run names the old and the new price"
    do planned_line(Item(sku: "RUG-07", name: "Wool rug", cents: 4500), sale: 3600)
    expect result == "  RUG-07 would go from 4500 to 3600"

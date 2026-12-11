@@ -1,0 +1,28 @@
+[U5001] Error: refinement `0 in 1..1000` is refuted
+   ╭─[ src/shelf.una:7:39 ]
+   │
+ 7 │ pub const max_units: Int in 1..1000 = 0
+   │                             ───┬───   ┬
+   │                                ╰───────── range
+   │                                       │
+   │                                       ╰── refinement `0 in 1..1000` is refuted
+   │
+   │ Note 1: obligation ob-5f1944dd7efa (refinement) is refuted: 0 in 1..1000
+   │
+   │ Note 2: run `una explain U5001` for an explanation
+───╯
+[U5001] Error: refinement `1 in 1..0` is refuted
+    ╭─[ src/shelf.una:33:61 ]
+    │
+ 22 │ kind Quantity = Int in 1..max_units
+    │                        ──────┬─────
+    │                              ╰─────── range
+    │
+ 33 │ pub const first_line: Line = Line(sku: "LAMP-01", quantity: 1)
+    │                                                             ┬
+    │                                                             ╰── refinement `1 in 1..0` is refuted
+    │
+    │ Note 1: obligation ob-914df6dc9039 (refinement) is refuted: 1 in 1..0
+    │
+    │ Note 2: run `una explain U5001` for an explanation
+────╯

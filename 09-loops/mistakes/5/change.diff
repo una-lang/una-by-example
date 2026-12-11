@@ -1,11 +1,11 @@
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -58,7 +58,7 @@
+@@ -73,7 +73,7 @@
+   ensures result.sold + result.left == stock
+   ensures result.sold <= product.weekly_sales
  =
-   var stock: Units = product.on_hand
-   for week in 1..weeks
--    stock = sell_week(stock, sales: product.weekly_sales)
-+    stock = stock - product.weekly_sales
-     stock = stock + order_for(product, stock: stock)
-   stock
+-  const left: Units = sell_week(stock, sales: product.weekly_sales)
++  const left: Units = stock - product.weekly_sales
+   Week(number: number, sold: stock - left, left: left, order: order_for(product, stock: left))
  
+ --- The stock at the end of `weeks` weeks. Each week sells, then the week's order arrives.

@@ -2,12 +2,12 @@
 learn: "15"
 title: Concurrency and parallelism
 editions: ["0.5"]
-codes: [U0101, U0103, U1001, U2023, U2024, U3007]
-time: 50
+codes: [U0101, U0103, U1001, U2011, U2023, U2024, U2035, U3007, U3029, U5001]
+time: 65
 builds: A stock check that asks three warehouses at once about every line of an order
 prerequisites: ["7", "10", "12", "14"]
 template: 2
-nav: ["together", "together for", "Failures and order", "Day-to-day: every warehouse", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
+nav: ["together", "together for", "Failures and order", "tasks and start", "Day-to-day: every warehouse", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
 ---
 
 # 15 Concurrency and parallelism
@@ -380,7 +380,7 @@ The line after the block runs only when all its tasks have ended. A task cannot 
 
 #### `together` is a step, not a value
 
-`together` with branches is a statement: it binds names and gives no value of its own. So it cannot stand after `const` or `var`, and it cannot be the last line of a body, the line that gives the function's result. Both are U0101, and [Common mistakes](#s15-6) shows each one. To build a list of results, use `together for` ([section 15.2](#s15-2)).
+`together` with branches is a statement: it binds names and gives no value of its own. So it cannot stand after `const` or `var`, and it cannot be the last line of a body, the line that gives the function's result. Both are U0101, and [Common mistakes](#s15-7) shows each one. To build a list of results, use `together for` ([section 15.2](#s15-2)).
 
 #### Edition `0.2` and later
 
@@ -455,8 +455,7 @@ pub main() -> Unit
   const north = empty_map().with(key: "LAMP-01", value: 4)
   const rough = estimate("LAMP-01") with @north = shelves(north), @south = offline("south")
   @console.print("estimate: {rough}")
-  const exact = total("LAMP-01") with @north = shelves(north), @south = offline("south")
-    if error use -1
+  const exact = attempt total("LAMP-01") with @north = shelves(north), @south = offline("south")
   @console.print("total: {exact}")
 ```
 
@@ -465,10 +464,10 @@ What does `una run .` print?
 :::answer Show the answer
 ```text include="steps/06-estimate/expected/output.txt"
 estimate: 4
-total: -1
+total: Err(Offline("south"))
 ```
 
-In `estimate`, each branch handles its own failure, so the south branch gives 0 and the block ends normally: 4 + 0. In `total`, the south branch passes its failure on, so the block fails, `total` fails with it, and the clause of `main`, `if error use -1`, gives -1. Running the branches at the same time changes neither answer.
+In `estimate`, each branch handles its own failure, so the south branch gives 0 and the block ends normally: 4 + 0. In `total`, the south branch passes its failure on, so the block fails, `total` fails with it, and `main` keeps that failure with `attempt` ([section 7.4](/learn/failure/#s7-4)): `Err(Offline("south"))` names the warehouse that did not answer. Running the branches at the same time changes neither answer.
 :::
 
 ## 15.2 Building a list at the same time: `together for`
@@ -506,13 +505,14 @@ last_days(weeks: Int) -> List[Int]
   together for week in 1..weeks
     week * 7
 
---- A body of several lines: its last line is the task's value.
-sizes(skus: List[Text]) -> List[Text]
+--- A body of several lines, the sale price of each price at 15 percent off: its last line is
+--- the task's value.
+sale_prices(prices: List[Int]) -> List[Text]
 =
-  together for sku in skus
-    const size = sku.len
-    const word = if size == 1 then "character" else "characters"
-    "{sku}: {size} {word}"
+  together for cents in prices
+    const off = cents * 15 / 100
+    const sale = cents - off
+    "{sale} cents, {off} off"
 
 --- A `together for` inside a `together for`: the label of each SKU of each order.
 order_labels(orders: List[List[Text]]) -> List[List[Text]]
@@ -528,7 +528,7 @@ pub main() -> Unit
   @console.print("{labels([])}")
   @console.print("{last_days(3)}")
   @console.print("{last_days(0)}")
-  @console.print("{sizes(skus)}")
+  @console.print("{sale_prices([1_990, 15_900, 4_500])}")
   const lamps = ["LAMP-01"]
   const desks = ["DESK-02", "DESK-05"]
   @console.print("{order_labels([lamps, desks])}")
@@ -545,7 +545,7 @@ pub main() -> Unit
 []
 [7, 14, 21]
 []
-["LAMP-01: 7 characters", "DESK-02: 7 characters", "RUG-07: 6 characters"]
+["1692 cents, 298 off", "13515 cents, 2385 off", "3825 cents, 675 off"]
 [["label LAMP-01"], ["label DESK-02", "label DESK-05"]]
 ["shelf DESK-02", "shelf DESK-05"]
 ```
@@ -560,14 +560,14 @@ pub main() -> Unit
 
 #### A body of several lines
 
-The body of `sizes` has three lines. The first two are `const` lines of the task's own, and the last line is the task's value. A name made in the body is the task's own: each task has its own `size` and its own `word`.
+The body of `sale_prices` has three lines. The first two are `const` lines of the task's own, and the last line is the task's value. A name made in the body is the task's own: each task has its own `off` and its own `sale`.
 
 #### Where it stands: after `const`, as the last line, or in an assignment
 
 `together for` gives a value, so it stands where a value goes:
 
 - after `const`, as in `labels`: `const made = together for sku in skus`, or after `var`;
-- as the last line of a body, as in `last_days` and `sizes`, where it is the function's result;
+- as the last line of a body, as in `last_days` and `sale_prices`, where it is the function's result;
 - after `=` in an assignment to a `var` name ([chapter 9](/learn/loops/#s9-2)), as `shelf = together for sku in desks` in `main`.
 
 #### One inside another
@@ -709,6 +709,7 @@ A task cannot change a name declared outside it, so a `together for` cannot add 
 | A running total, or a turn that reads what the turn before it left | a `for` loop with `var` ([chapter 9](/learn/loops/#s9-2)) |
 | A few different pieces of work, each with its own name | `together` with branches ([section 15.1](#s15-1)) |
 | A step for each element that only prints | a `for` loop: printing in order is what you want |
+| A step for each element that only has effects, a few at a time | `tasks` and `start` ([section 15.4](#s15-4)) |
 :::
 
 In an executable, the tasks run on a pool of threads ([The interpreter and an executable](#the-interpreter-and-an-executable)), and starting a task, and copying in what it reads, is work too. So `together for` pays off when each task waits for something, such as a service. For a short computation that waits for nothing, such as building a label, `map` reads more simply.
@@ -914,19 +915,19 @@ What the record cannot fix is the moment each effect reaches the outside world. 
 ```una include="steps/14-printing-tasks/src/announce.una" title="steps/14-printing-tasks/src/announce.una" verified="check, run"
 module announce
 
---- Prints a line for each SKU from its own task, and gives back the length of each SKU.
-announce(skus: List[Text]) -> List[Int]
+--- Prints a line for each SKU from its own task, and gives back the shelf label of each SKU.
+announce(skus: List[Text]) -> List[Text]
   uses @console: Console[print]
 =
   together for sku in skus
     @console.print("checking {sku}")
-    sku.len
+    "label {sku}"
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const lengths = announce(["LAMP-01", "RUG-07", "DESK-02"])
-  @console.print("lengths: {lengths}")
+  const labels = announce(["LAMP-01", "RUG-07", "DESK-02"])
+  @console.print("labels: {labels}")
 ```
 
 `una run .` prints:
@@ -935,10 +936,10 @@ pub main() -> Unit
 checking LAMP-01
 checking RUG-07
 checking DESK-02
-lengths: [7, 6, 7]
+labels: ["label LAMP-01", "label RUG-07", "label DESK-02"]
 ```
 
-`una run` gives the lines in task order every time, for the reason of [The interpreter and an executable](#the-interpreter-and-an-executable). But tasks that run at the same time may print in any order: a program built into an executable may print `checking RUG-07` first. Each task's own lines keep their order, and the result, `lengths: [7, 6, 7]`, is always the same. When the order of the lines matters, print after the block, from the results, as every other program of this chapter does.
+`una run` gives the lines in task order every time, for the reason of [The interpreter and an executable](#the-interpreter-and-an-executable). But tasks that run at the same time may print in any order: a program built into an executable may print `checking RUG-07` first. Each task's own lines keep their order, and the result, the list of labels in the order of the SKUs, is always the same. When the order of the lines matters, print after the block, from the results, as every other program of this chapter does.
 
 ### The interpreter and an executable
 
@@ -948,7 +949,7 @@ lengths: [7, 6, 7]
 
 ### What Una leaves out
 
-This chapter teaches `together` and `together for`, which exist from edition `0.2` and are the whole of concurrency there. Edition `0.4` adds tasks that only have effects (`tasks` and `start`), a time limit (`within`) and a race to take the first answer (`first of`), and edition `0.5`, the edition of this chapter's packages, keeps them; this chapter does not use them ([chapter 19](/learn/editions/)). No value stands for a task, to keep and wait for later, no task runs on after the code that started it, and there is no channel for tasks to send each other messages. `async` and `await`, which some languages use for waiting on a service, are not part of Una: `una check` answers U0103, "not supported; use `tasks` and `start`, or `together`" ([Writing `await` (U0103)](#writing-await-u0103)). A task that never ends keeps its block from ending: Una does not check that a task ends.
+This chapter teaches `together` and `together for`, which exist from edition `0.2` and are the whole of concurrency there, and tasks that only have effects, `tasks` and `start`, which edition `0.4` adds ([section 15.4](#s15-4)). Edition `0.4` also adds a time limit (`within`) and a race to take the first answer (`first of`), and edition `0.5`, the edition of this chapter's packages, keeps them; this chapter does not use them ([Tasks and time](/docs/guides/tasks-and-time/), [chapter 19](/learn/editions/)). No value stands for a task, to keep and wait for later, no task runs on after the code that started it, and there is no channel for tasks to send each other messages. `async` and `await`, which some languages use for waiting on a service, are not part of Una: `una check` answers U0103, "not supported; use `tasks` and `start`, or `together`" ([Writing `await` (U0103)](#writing-await-u0103)). A task that never ends keeps its block from ending: Una does not check that a task ends.
 
 ### Code whose result does not depend on timing
 
@@ -1006,7 +1007,481 @@ Err(NotCounted("south"))
 The block fails with the failure of the first task, in list order, that fails: `south`, as a run one after another would. In an executable the `east` task may fail first, and the answer is the same.
 :::
 
-## 15.4 Day-to-day: asking every warehouse at once
+## 15.4 Tasks that only have effects: `tasks` and `start`
+
+### What a started task is
+
+Picture the packing tables of a store at the end of the day. A supervisor hands each order to the next free packer and goes on to the next order at once, without waiting for the first box to be closed. There are two tables, so at most two orders are packed at the same time; an order that comes up while both tables are busy waits for one to free up. No packer brings anything back to the supervisor: the work is the packed box. The supervisor leaves only when every order handed out is done.
+
+In Una, `start` is the supervisor handing out an order. It starts a task and goes on at once, without waiting for it. A started task gives nothing back: no value and no failure, since no code receives either. Every `start` stands in the block of a `tasks` statement, and the statement ends only when its block has ended and every task it started has ended, so, as with `together`, no task outlives the code that started it. `tasks at most 2 at once` says how many of its tasks may run at the same time: two tables. That number is the statement's **bound**.
+
+`tasks` and `start` exist from edition `0.4`, and edition `0.5`, the edition of this chapter's packages, keeps them.
+
+### Why some work gives nothing back
+
+At the end of the day, the store writes a packing slip for each order, one file per order, and then checks which slips are on file. Writing a slip is an effect: it changes the world outside the program, and gives the program nothing back. The orders do not depend on each other, so their slips can be written at the same time.
+
+`together for` runs one task per element, but it builds a list, so it must stand where a list is used. In this version of `pack`, the function that writes the slips and then reports which are on file, each task of a `together for` writes one slip, and the `together for` stands as a statement. It is refused:
+
+```diff include="steps/17-packing-slips..steps/16-slips-together-for:src/slips.una" title="src/slips.una"
+--- a/src/slips.una
++++ b/src/slips.una
+@@ -51,7 +51,9 @@
+ pack(orders: List[Order]) -> List[Text]
+   uses @files: Files[read, write]
+ =
+-  write_slips(orders)
++  together for order in orders
++    write_slip(order)
++      if error use unit
+   slip_states(orders)
+ 
+ --- A disk that is full: every write fails, so no file is ever there to read.
+```
+
+```text include="steps/16-slips-together-for/expected/rendered.txt"
+[U0101] Error: a `together for` must be the last line of its block or the value of a `const` or of an assignment
+    ╭─[ src/slips.una:54:3 ]
+    │
+ 54 │   together for order in orders
+    │   ────┬───
+    │       ╰───── a `together for` must be the last line of its block or the value of a `const` or of an assignment
+    │
+    │ Note: run `una explain U0101` for an explanation
+────╯
+```
+
+The message is the one of [section 15.2](#s15-2): a `together for` stands last in its block, or as the value of a `const` or of an assignment. Naming the list with a `const` would make it check, but the list would hold one `unit` per order, which nothing reads. And it would give you no say in how many files are written at once: an executable starts the tasks of a `together for` a group at a time, of a size it chooses. A disk, a printer or a service often allows only a few requests at once. `tasks` and `start` say what you mean: one task per order, at most so many at once, wait for them all, and expect nothing back.
+
+### How to write `tasks` and `start`
+
+The step `packing-slips` writes the slips of three orders with a `tasks` statement, then reports which slips are on file. `Files` is the capability of the files a package's grant opens, here `src/`, read and written ([chapter 12](/learn/capabilities/)):
+
+```una include="steps/17-packing-slips/ita.una" title="steps/17-packing-slips/ita.una"
+ita slips
+  version 0.1.0
+  edition 0.5
+
+run
+  entry slips
+  grants
+    console
+    files "src" read, write
+```
+
+:::steps
+```una include="steps/17-packing-slips/src/slips.una" title="steps/17-packing-slips/src/slips.una" verified="check, run, test"
+module slips
+
+--- One line of an order: a SKU and how many units the customer wants.
+kind OrderLine
+  sku: Text
+  quantity: Int
+
+--- An order to pack: its number and its lines.
+kind Order
+  number: Int
+  lines: List[OrderLine]
+
+--- The packing slip of an order: its lines, then the units in all.
+slip(order: Order) -> Text
+=
+  const items = order.lines.map(each: fn(line) -> "{line.sku} x{line.quantity}")
+  const units = order.lines.fold(initial: 0, step: fn(sum, line) -> sum + line.quantity)
+  "order {order.number}: {items}, {units} units"
+
+--- The file that holds the packing slip of order `number`.
+slip_file(number: Int) -> Text = "slip-{number}.txt"
+
+--- Writes the packing slip of an order to a file of its own.
+write_slip(order: Order) -> Unit
+  uses @files: Files[write]
+  fails FileError
+=
+  @files.write(slip_file(order.number), content: slip(order))
+    if error pass
+
+--- Writes the slip of every order, at most two at a time. A slip that cannot be written is
+--- left out, and `slip_states` reports it missing.
+write_slips(orders: List[Order]) -> Unit
+  uses @files: Files[write]
+=
+  tasks at most 2 at once
+    for order in orders
+      start write_slip(order)
+        if error use unit
+
+--- Whether the slip of each order is on file, in the order of the orders.
+slip_states(orders: List[Order]) -> List[Text]
+  uses @files: Files[read]
+=
+  together for order in orders
+    const found = attempt @files.read(slip_file(order.number))
+    const state = if found.is_ok() then "written" else "missing"
+    "slip of order {order.number}: {state}"
+
+--- Writes the slips of a batch of orders, then reports which are on file.
+pack(orders: List[Order]) -> List[Text]
+  uses @files: Files[read, write]
+=
+  write_slips(orders)
+  slip_states(orders)
+
+--- A disk that is full: every write fails, so no file is ever there to read.
+handler full_disk() for Files
+  op read(path) = fail NotFound
+  op write(path, content) = fail Io
+
+pub main() -> Unit
+  uses @console: Console[print]
+  uses @files: Files[read, write]
+=
+  const lamps = Order(number: 1042,
+    lines: [OrderLine(sku: "LAMP-01", quantity: 5), OrderLine(sku: "DESK-02", quantity: 2)]
+  )
+  const rugs = Order(number: 1043, lines: [OrderLine(sku: "RUG-07", quantity: 6)])
+  const desk = Order(number: 1044, lines: [OrderLine(sku: "DESK-02", quantity: 1)])
+  const report = pack([lamps, rugs, desk])
+  for line in report
+    @console.print(line)
+
+test "a slip that cannot be written is reported missing"
+  given @files = full_disk()
+  do pack([Order(number: 1042, lines: []), Order(number: 1043, lines: [])])
+  expect result == ["slip of order 1042: missing", "slip of order 1043: missing"]
+  expect performed @files.write
+
+test "an empty batch writes no slip"
+  given @files = full_disk()
+  do pack([])
+  expect result == []
+  expect not performed @files.write
+```
+
+1. **`tasks at most 2 at once`.** The keyword `tasks` opens the statement, and `at most 2 at once` gives its bound. The statement is a step of the body, like a `for` loop; it gives no value.
+2. **`for order in orders`.** The block of the statement is an ordinary block. It runs in the task that runs `write_slips`, here a `for` loop over the orders.
+3. **`start write_slip(order)`.** Each turn of the loop starts a task for one call of `write_slip`, and goes on to the next turn without waiting for it. At the third order, two tasks may still be running; the `start` then waits until one of them ends.
+4. **`if error use unit`.** `write_slip` can fail with `FileError`, and a started task must not fail, so the clause stands under the `start`. A slip that cannot be written is left out.
+5. **`slip_states(orders)`.** The line after the call of `write_slips` in `pack` runs only once every slip task has ended. `slip_states` asks for one answer per order, so it uses `together for`, and it reports a slip that was left out as missing.
+:::
+
+`una run .` prints:
+
+```text include="steps/17-packing-slips/expected/output.txt"
+slip of order 1042: written
+slip of order 1043: written
+slip of order 1044: written
+```
+
+None of these lines comes from a started task: the tasks print nothing. `slip_states` reads the files after the `tasks` statement has ended, in the order of the orders, so the lines are the same whichever task wrote its file first.
+
+The two tests install `full_disk`, a handler of `Files` whose every write fails. In the first, both started tasks fail, the clause drops each failure, and the report says that both slips are missing; `expect performed @files.write` states that the tasks did try. In the second, an empty batch starts no task, so nothing is written. `una test .` prints:
+
+```text include="steps/17-packing-slips/expected/commands/test.txt#L2-L5"
+test slips "a slip that cannot be written is reported missing" ... ok
+test slips "an empty batch writes no slip" ... ok
+
+2 tests: 2 passed, 0 failed
+```
+
+### The forms of `tasks` and `start`
+
+The module `stations` has one function for each form, and a `main` that runs each one and then reports which files are on file:
+
+```una include="steps/18-tasks-forms/src/stations.una" title="steps/18-tasks-forms/src/stations.una" verified="check, run"
+module stations
+
+--- One line of an order: a SKU and how many units the customer wants.
+kind OrderLine
+  sku: Text
+  quantity: Int
+
+--- An order to pack: its number and its lines.
+kind Order
+  number: Int
+  lines: List[OrderLine]
+
+--- The file that holds the packing slip of order `number`.
+slip_file(number: Int) -> Text = "slip-{number}.txt"
+
+--- Writes the packing slip of an order to a file of its own.
+write_slip(order: Order) -> Unit
+  uses @files: Files[write]
+  fails FileError
+=
+  const units = order.lines.fold(initial: 0, step: fn(sum, line) -> sum + line.quantity)
+  @files.write(slip_file(order.number), content: "order {order.number}: {units} units")
+    if error pass
+
+--- No bound: the statement chooses how many tasks run at once.
+write_all(orders: List[Order]) -> Unit
+  uses @files: Files[write]
+=
+  tasks
+    for order in orders
+      start write_slip(order)
+        if error use unit
+
+--- A bound from a parameter: one task per packing station.
+write_at_stations(orders: List[Order], stations: Int) -> Unit
+  requires stations >= 1
+  uses @files: Files[write]
+=
+  tasks at most stations at once
+    for order in orders
+      start write_slip(order)
+        if error use unit
+
+--- A `start` of its own beside a loop of them: the summary of the batch, and a slip per order.
+write_with_summary(batch: Int, orders: List[Order]) -> Unit
+  uses @files: Files[write]
+=
+  tasks at most 4 at once
+    start @files.write("batch-{batch}.txt", content: "batch {batch}: {orders.len} orders")
+      if error use unit
+    for order in orders
+      start write_slip(order)
+        if error use unit
+
+--- A `start` under an `if`: an order with no lines gets no slip.
+write_packable(orders: List[Order]) -> Unit
+  uses @files: Files[write]
+=
+  tasks
+    for order in orders
+      if not order.lines.is_empty
+        start write_slip(order)
+          if error use unit
+
+--- Whether each file is there, in the order of the paths.
+on_file(paths: List[Text]) -> List[Text]
+  uses @files: Files[read]
+=
+  together for path in paths
+    const found = attempt @files.read(path)
+    if found.is_ok() then "{path} written" else "{path} missing"
+
+pub main() -> Unit
+  uses @console: Console[print]
+  uses @files: Files[read, write]
+=
+  const lamp = [OrderLine(sku: "LAMP-01", quantity: 2)]
+  write_all([Order(number: 2001, lines: lamp), Order(number: 2002, lines: lamp)])
+  const unbounded = on_file(["slip-2001.txt", "slip-2002.txt"])
+  @console.print("no bound: {unbounded}")
+  write_at_stations([Order(number: 3001, lines: lamp), Order(number: 3002, lines: lamp),
+      Order(number: 3003, lines: lamp)
+    ], stations: 2)
+  const at_stations = on_file(["slip-3001.txt", "slip-3002.txt", "slip-3003.txt"])
+  @console.print("two stations: {at_stations}")
+  write_with_summary(7, orders: [Order(number: 4001, lines: lamp)])
+  const batch = on_file(["batch-7.txt", "slip-4001.txt"])
+  @console.print("with a summary: {batch}")
+  write_packable([Order(number: 5001, lines: lamp), Order(number: 5002, lines: [])])
+  const packable = on_file(["slip-5001.txt", "slip-5002.txt"])
+  @console.print("packable only: {packable}")
+```
+
+`una run .` prints:
+
+```text include="steps/18-tasks-forms/expected/output.txt"
+no bound: ["slip-2001.txt written", "slip-2002.txt written"]
+two stations: ["slip-3001.txt written", "slip-3002.txt written", "slip-3003.txt written"]
+with a summary: ["batch-7.txt written", "slip-4001.txt written"]
+packable only: ["slip-5001.txt written", "slip-5002.txt missing"]
+```
+
+#### Without a bound
+
+`write_all` writes `tasks` alone. The statement still has a bound: the larger of 64 and the run's memory limit in MiB, the value of `--max-memory`, and on Linux at most a limit that the system sets. Write a bound of your own when the work needs one.
+
+#### A bound from a value
+
+`write_at_stations` takes its bound from a parameter, one task per packing station. The bound is any `Int` expression, computed once, before the block runs, and it must be at least 1. The verifier proves that from `requires stations >= 1`, as it proves any condition of [chapter 5](/learn/contracts/).
+
+#### Several `start` lines in one statement
+
+`write_with_summary` starts a task of its own for the summary of the batch, then one per order in a loop. A `start` may stand before a call of your own function or of an operation, such as `@files.write`. All the tasks of one statement count against its one bound, here 4.
+
+#### A `start` under an `if`
+
+`write_packable` starts a task only for an order that has lines, so order 5002, which has none, gets no slip. A `start` may stand at any depth of `for`, `if` and `when` inside the block, and it belongs to the innermost `tasks` statement around it.
+
+### How `tasks` behaves
+
+#### The statement waits for every task
+
+The line after a `tasks` statement runs only when its block has ended and every task it started has ended. That is why `slip_states` finds every slip on file, and why the report can be printed in order. An empty list starts no task, and the statement ends at once.
+
+#### A `start` waits at the bound
+
+When as many tasks of the statement run as its bound, a `start` first waits until one of them ends, then starts its task. The bound is computed once, before the block runs. It must be at least 1, and a bound that the verifier cannot prove to be at least 1 is U5001:
+
+```diff include="steps/17-packing-slips..steps/19-zero-bound:src/slips.una" title="src/slips.una"
+--- a/src/slips.una
++++ b/src/slips.una
+@@ -33,7 +33,7 @@
+ write_slips(orders: List[Order]) -> Unit
+   uses @files: Files[write]
+ =
+-  tasks at most 2 at once
++  tasks at most 0 at once
+     for order in orders
+       start write_slip(order)
+         if error use unit
+```
+
+```text include="steps/19-zero-bound/expected/rendered.txt"
+[U5001] Error: refinement `0 >= 1` is refuted
+    ╭─[ src/slips.una:36:17 ]
+    │
+ 36 │   tasks at most 0 at once
+    │                 ┬
+    │                 ╰── refinement `0 >= 1` is refuted
+    │
+    │ Note 1: obligation ob-1c9ad71c00c9 (refinement) is refuted: 0 >= 1
+    │
+    │ Note 2: run `una explain U5001` for an explanation
+────╯
+```
+
+The mark points at the bound, `0`. The message gives the condition every bound must meet, `0 >= 1`, with the bound in place, and says that it is **refuted**: the verifier found it false. A bound below 1 would let no task run. Write a bound of 1 or more, or take it from a parameter with a `requires`, as `write_at_stations` does; without the `requires`, a parameter could be 0, and the bound is U5001 too.
+
+#### A started task must not fail (U3029)
+
+No code receives what a started task gives, so a failure of one would be lost. Una refuses a started call that can fail:
+
+```diff include="steps/17-packing-slips..steps/20-failing-start:src/slips.una" title="src/slips.una"
+--- a/src/slips.una
++++ b/src/slips.una
+@@ -36,7 +36,6 @@
+   tasks at most 2 at once
+     for order in orders
+       start write_slip(order)
+-        if error use unit
+ 
+ --- Whether the slip of each order is on file, in the order of the orders.
+ slip_states(orders: List[Order]) -> List[Text]
+```
+
+```text include="steps/20-failing-start/expected/rendered.txt"
+[U3029] Error: `write_slip` can fail, and a started task must not fail, since no code receives its failure; handle it with `if error use`, or wrap the call in `attempt`
+    ╭─[ src/slips.una:38:13 ]
+    │
+ 38 │       start write_slip(order)
+    │             ────────┬────────
+    │                     ╰────────── `write_slip` can fail, and a started task must not fail, since no code receives its failure; handle it with `if error use`, or wrap the call in `attempt`
+    │
+    │ Note: run `una explain U3029` for an explanation
+────╯
+```
+
+The mark points at the started call, `write_slip(order)`. The message says why it is refused, a failure that no code receives, and names the repair that fits at a `start`, `if error use`. `if error pass` and `if error fail` are U3029 too, since each passes a failure on to a caller that does not wait. Choose what the clause gives with care: it decides what happens to the work the task stood for. Here a slip is left out, and the report shows it missing.
+
+#### A `start` stands in the block of a `tasks` statement (U2035)
+
+A started task must have a statement that waits for it. Without the `tasks` line, the `start` is refused:
+
+```diff include="steps/17-packing-slips..steps/21-start-outside:src/slips.una" title="src/slips.una"
+--- a/src/slips.una
++++ b/src/slips.una
+@@ -33,10 +33,9 @@
+ write_slips(orders: List[Order]) -> Unit
+   uses @files: Files[write]
+ =
+-  tasks at most 2 at once
+-    for order in orders
+-      start write_slip(order)
+-        if error use unit
++  for order in orders
++    start write_slip(order)
++      if error use unit
+ 
+ --- Whether the slip of each order is on file, in the order of the orders.
+ slip_states(orders: List[Order]) -> List[Text]
+```
+
+```text include="steps/21-start-outside/expected/rendered.txt"
+[U2035] Error: `start` stands outside the block of a `tasks` statement, which waits for the tasks it starts; start tasks from the block of a `tasks` statement
+    ╭─[ src/slips.una:37:5 ]
+    │
+ 37 │     start write_slip(order)
+    │     ──┬──
+    │       ╰──── `start` stands outside the block of a `tasks` statement, which waits for the tasks it starts; start tasks from the block of a `tasks` statement
+    │
+    │ Note: run `una explain U2035` for an explanation
+────╯
+```
+
+The mark points at `start`. A `start` inside a task of `together` or `together for`, or inside a lambda, is U2035 too, since each can run when no `tasks` statement waits for it. So is a `with` clause on a `start`: a `with` covers its own statement, and the task runs on after it. Install the handler around the call of the function that holds the `tasks` statement instead, as `main` does with `@files`.
+
+#### A started task shares nothing that changes
+
+A started task follows the rules of a `together` task ([section 15.3](#s15-3)). It captures the values of the names it reads as they are when it starts, and it cannot assign a name declared outside it, or pass one as `edit` or `take` (U2023). The block itself is not a task: it runs in the task that runs the statement.
+
+#### A block that fails cancels its tasks
+
+When the block of a `tasks` statement fails, every task the statement started is canceled at its next call, operation or loop turn, as the tasks after a failing one are in a `together` block. An operation already in progress completes, and what it did stays done. The statement fails once they have all stopped.
+
+#### The order of effects: under `una run` and in an executable
+
+The checker verifies each started call on its own, as it does a branch of `together`, and the interpreter of `una run` and `una test` runs the started tasks one at a time, on one thread, in the order they were started: each runs until it waits, ends, or has passed 1024 check points while another task is ready. So under `una run`, the slips of this section are written in the order of the orders. In an executable that `una build` makes, started tasks run on several threads, and the order of the effects of different tasks can differ from run to run; each task's own effects keep their order. That is why this section shows no output that a started task makes: every line it shows is printed after the `tasks` statement has ended, from what is on file.
+
+### `tasks` or `together for`
+
+:::decide
+**Which to use:**
+
+| You want… | Use |
+| --- | --- |
+| One result per element, which the code needs next | `together for` ([section 15.2](#s15-2)) |
+| One piece of work per element that only has effects, such as writing a file | `tasks` and `start` |
+| At most so many pieces of work running at once | `tasks at most n at once` |
+| A failure of one element to fail the whole step | `together for` with `if error pass`: a started task must not fail |
+| A few different pieces of work, each with its own result | `together` ([section 15.1](#s15-1)) |
+| Effects in a fixed order, such as the lines of a report | a `for` loop, or printing after the statement |
+:::
+
+### Check yourself: the second repair of U3029
+
+The message of U3029 names two repairs: handle the failure with `if error use`, or wrap the call in `attempt`. This version tries the second one:
+
+```diff include="steps/17-packing-slips..steps/22-start-attempt:src/slips.una" title="src/slips.una"
+--- a/src/slips.una
++++ b/src/slips.una
+@@ -35,8 +35,7 @@
+ =
+   tasks at most 2 at once
+     for order in orders
+-      start write_slip(order)
+-        if error use unit
++      start attempt write_slip(order)
+ 
+ --- Whether the slip of each order is on file, in the order of the orders.
+ slip_states(orders: List[Order]) -> List[Text]
+```
+
+Does it check?
+
+:::answer Show the answer
+No:
+
+```text include="steps/22-start-attempt/expected/rendered.txt"
+[U2011] Error: this statement has type `Result[Unit, FileError]`, and only `Unit` values can be discarded; bind the value with `const`
+    ╭─[ src/slips.una:38:13 ]
+    │
+ 38 │       start attempt write_slip(order)
+    │             ────────────┬────────────
+    │                         ╰────────────── this statement has type `Result[Unit, FileError]`, and only `Unit` values can be discarded; bind the value with `const`
+    │
+    │ Note: run `una explain U2011` for an explanation
+────╯
+```
+
+`attempt` turns the failure into a value, a `Result[Unit, FileError]` ([chapter 7](/learn/failure/#s7-4)), and a started task gives no value: its expression must have the type `Unit`. So the `attempt` fails the check of the type, U2011, as a `Result` left on a line of its own would. At a `start`, the repair that fits is `if error use`. `attempt` belongs inside the function you start, where the code can read its `Result`.
+:::
+
+## 15.5 Day-to-day: asking every warehouse at once
 
 ### What the program must do
 
@@ -1379,7 +1854,7 @@ test "the reason names the warehouse"
   expect result == "the east warehouse did not answer; check again later"
 ```
 
-## 15.5 Testing it
+## 15.6 Testing it
 
 ### Fakes for each warehouse
 
@@ -1467,7 +1942,7 @@ test availability "the reason names the warehouse" ... ok
 10 tests: 10 passed, 0 failed
 ```
 
-## 15.6 Common mistakes
+## 15.7 Common mistakes
 
 Each mistake is a small change to `day-to-day/src/availability.una`, followed by what `una check .` reports. None of these diagnostics carries an edit that `una fix` can apply: each repair depends on what you meant.
 
@@ -1666,12 +2141,12 @@ Wait for the warehouse with `await`, as some other languages do:
 ────╯
 ```
 
-*Why:* in Una, every call already waits for its answer, and work that should wait at the same time goes in a `together` block. `await` and `async` are reserved words that Una does not use, so the check reports them and names the constructs to use: `together`, and `tasks` and `start`, which this chapter does not cover.
+*Why:* in Una, every call already waits for its answer, and work that should wait at the same time goes in a `together` block. `await` and `async` are reserved words that Una does not use, so the check reports them and names the constructs to use: `together`, and `tasks` and `start`, which [section 15.4](#s15-4) teaches.
 
 *Fix:* remove `await`. The branch already runs at the same time as its siblings. See [U0103](/docs/errors/U0103/).
 :::
 
-## 15.7 Exercises
+## 15.8 Exercises
 
 The exercises come with the chapter's download, `15-concurrency.tar.gz`. Each one starts from `exercises/N/start`: the day-to-day program with the exercise's test added, and a stub of the function to write, a header with a placeholder body. `una test .` fails there until the exercise is done. Check your work with `una check .` and `una test .`.
 
@@ -1839,12 +2314,12 @@ The first order wants 5 lamps, and the warehouses hold 6: it ships. The second w
 :::
 ::::
 
-## 15.8 Recap and reference
+## 15.9 Recap and reference
 
 ### With your agent
 
 :::agents
-The loop for this chapter: `una --json check .`, then `una test .`. No diagnostic of this chapter carries an edit: U2023, U2024, U0101, U0103, U1001 and U3007 come with `fixable` 0, so `una fix .` changes nothing, and the agent writes every change.
+The loop for this chapter: `una --json check .`, then `una test .`. No diagnostic of this chapter carries an edit: all ten codes come with `fixable` 0, so `una fix .` changes nothing, and the agent writes every change.
 
 A rule to paste into the agent's instructions: *a `together` block or a `together for` gives the result of running its tasks one after another, in order, stopping at the first failure; a task reads outer names and never assigns them; never add a `uses` line without asking.*
 
@@ -1852,6 +2327,7 @@ Not for the agent to decide alone:
 
 - How a branch handles a failure, U3007 in [A branch without its clause](#a-branch-without-its-clause-u3007). A clause that passes the failure on stops the block at the first failure; a default records a silent warehouse as holding none, which changes the report.
 - A `uses` line added so that a branch can ask another service, as in [Three branches or more](#three-branches-or-more): the function, and every caller, then hold it.
+- The clause under a `start` (U3029, [A started task must not fail](#a-started-task-must-not-fail-u3029)): `if error use` leaves the task's work undone.
 
 What you review: the clause of each branch, and the header of each function that runs tasks; `una report .` lists what each function may do. The diagnostic, as the agent reads it:
 
@@ -1870,13 +2346,16 @@ What you review: the clause of each branch, and the header of each function that
 - A task never assigns an outer name (U2023): return a value, and combine the list after the block.
 - The first failure in order wins; later tasks are canceled, earlier ones run on.
 - Effects are recorded in task order, but printed lines may appear in any order: print after the block.
+- A `tasks` statement waits for every task it starts; a started call is `Unit` and must not fail.
 :::
 
 ### Reference
 
 :::reference
+- Guide: [Tasks and time](/docs/guides/tasks-and-time/)
 - Construct pages: [`together`](/docs/language/control-flow/together/), [`for`](/docs/language/control-flow/for/), [`var` and `edit` parameters](/docs/language/control-flow/let-edit/), [`if error`](/docs/language/errors/if-error/), [`uses`](/docs/language/capabilities/uses/), [`test`](/docs/language/examples/test/)
 - Commands: [`una run`](/docs/cli/run/), [`una test`](/docs/cli/test/), [`una build`](/docs/cli/build/)
-- Diagnostics: [U0101](/docs/errors/U0101/), [U0103](/docs/errors/U0103/), [U1001](/docs/errors/U1001/), [U2023](/docs/errors/U2023/), [U2024](/docs/errors/U2024/), [U3007](/docs/errors/U3007/)
-- Specification: [structured concurrency](/docs/spec/19-structured-concurrency/), [dynamic semantics](/docs/spec/11-dynamic-semantics/), [the native backend](/docs/spec/16-native-backend/), [capabilities and effects](/docs/spec/05-capabilities-and-effects/), [errors](/docs/spec/06-errors/)
+- Standard library: [`Files` and the prelude](/docs/std/)
+- Diagnostics: [U0101](/docs/errors/U0101/), [U0103](/docs/errors/U0103/), [U1001](/docs/errors/U1001/), [U2011](/docs/errors/U2011/), [U2023](/docs/errors/U2023/), [U2024](/docs/errors/U2024/), [U2035](/docs/errors/U2035/), [U3007](/docs/errors/U3007/), [U3029](/docs/errors/U3029/), [U5001](/docs/errors/U5001/)
+- Specification: [structured concurrency](/docs/spec/19-structured-concurrency/), [tasks and time](/docs/spec/27-tasks-and-time/), [dynamic semantics](/docs/spec/11-dynamic-semantics/), [the native backend](/docs/spec/16-native-backend/), [capabilities and effects](/docs/spec/05-capabilities-and-effects/), [errors](/docs/spec/06-errors/)
 :::

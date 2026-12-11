@@ -1,0 +1,11 @@
+--- a/src/invoice.una
++++ b/src/invoice.una
+@@ -39,7 +39,7 @@
+ =
+   const lamp: Decimal[2] = 19.90
+   const rug: Decimal[2] = 89.90
+-  const net = line(lamp, quantity: 2) + line(rug, quantity: 1)
++  const net = 2.0 * lamp + rug
+   const sales_tax = tax(net, rate: 0.0825)
+   const total = net + sales_tax
+   @console.print("net {net}, tax {sales_tax}, total {total}")

@@ -1,0 +1,18 @@
+module rates
+
+--- A parcel's weight in grams: at least 1.
+pub kind Grams = Int where it >= 1
+
+--- The postage of a parcel, in cents: 450 for the first 500 g, and 120 for each 500 g or part of it after that.
+pub postage(grams: Grams) -> Int
+  ensures result >= 450
+=
+  450 + 120 * ((grams - 1) / 500)
+
+test "the first 500 g cost the base fee"
+  do postage(500)
+  expect result == 450
+
+test "one gram more starts the next step"
+  do postage(501)
+  expect result == 570

@@ -26,11 +26,11 @@ sequenceDiagram
     participant M as main
     participant A as archive
     participant L as logged
-    participant C as capped at 12
+    participant C as capped at 30
     participant P as printed
-    Note over M,P: archive_capped installs capped(12) over printed, and archive_logged installs logged over capped
+    Note over M,P: archive_capped installs capped(30) over printed, and archive_logged installs logged over capped
     M->>A: archive(july), through archive_capped and archive_logged
-    A->>L: save(report-july, sales for july)
+    A->>L: save(report-july, the July report of 32 characters)
     L->>L: print the log line for report-july
     L->>C: save(name, body)
     alt body longer than max, as in the July save
@@ -65,16 +65,16 @@ Inside `logged`, `@store` is the store that was in force where `logged` was inst
 
 ```una include="program/src/storage.una#archive_logged"
 --- The store, with a log in front of it.
-pub archive_logged(month: Text) -> Int
+pub archive_logged(sales: Sales) -> Int
   uses @store: Store[save]
   uses @console: Console[print]
 =
-  archive(month) with @store = logged()
+  archive(sales) with @store = logged()
 ```
 
 Decorators stack the same way: each `with` puts one more in front. The [Strategy](/patterns/design/strategy/) page shows a handler made of another rule under another name; here the name is the same, so a decorator can be added or removed without touching any header below it.
 
-What makes the form Una's own is the contract of the capability. `save` promises to answer a count between 0 and the length of the body, and every handler is verified against it, decorators included. A decorator that changes the answer must keep the promise, and one that relies on the store around it gets the promise for free. [Capabilities](/learn/capabilities/) and [contracts](/learn/contracts/) are the chapters behind this page.
+What makes the form Una's own is the contract of the capability. `save` promises to answer a count between 0 and the length of the body, and every handler is proven against it, decorators included. A decorator that changes the answer must keep the promise, and one that relies on the store around it gets the promise for free. [Capabilities](/learn/capabilities/) and [contracts](/learn/contracts/) are the chapters behind this page.
 
 ## The program
 
@@ -86,11 +86,20 @@ pub capability Store
   op save(name: Text, body: Text) -> Int
     ensures 0 <= result and result <= body.len
 
+--- One month of sales: what a report is made from.
+pub kind Sales
+  month: Text
+  orders: Nat
+  cents: Nat
+
+--- The month's report, as it is kept.
+pub report(sales: Sales) -> Text = "{sales.month}: {sales.orders} orders, {sales.cents} cents"
+
 --- Keeps the month's report. It knows only that a store is there.
-pub archive(month: Text) -> Int
+pub archive(sales: Sales) -> Int
   uses @store: Store[save]
 =
-  @store.save("report-{month}", body: "sales for {month}")
+  @store.save("report-{sales.month}", body: report(sales))
 
 --- The store itself: here it prints what it keeps.
 handler printed() for Store
@@ -117,29 +126,38 @@ handler capped(max: Nat) for Store
       @store.save(name, body)
 
 --- The store, with a log in front of it.
-pub archive_logged(month: Text) -> Int
+pub archive_logged(sales: Sales) -> Int
   uses @store: Store[save]
   uses @console: Console[print]
 =
-  archive(month) with @store = logged()
+  archive(sales) with @store = logged()
 
 --- The store, with a cap in front of it, and a log in front of the cap.
-pub archive_capped(month: Text, max: Nat) -> Int
+pub archive_capped(sales: Sales, max: Nat) -> Int
   uses @store: Store[save]
   uses @console: Console[print]
 =
-  archive_logged(month) with @store = capped(max)
+  archive_logged(sales) with @store = capped(max)
+
+--- The sales of May.
+pub may() -> Sales = Sales(month: "may", orders: 412, cents: 1834950)
+
+--- The sales of June.
+pub june() -> Sales = Sales(month: "june", orders: 388, cents: 1702310)
+
+--- The sales of July.
+pub july() -> Sales = Sales(month: "july", orders: 1287, cents: 5512040)
 
 pub main() -> Unit
   uses @console: Console[print]
 =
   @console.print("plain:")
-  const a = archive("may") with @store = printed()
+  const kept_may = archive(may()) with @store = printed()
   @console.print("logged:")
-  const b = archive_logged("june") with @store = printed()
-  @console.print("logged, then capped at 12:")
-  const c = archive_capped("july", max: 12) with @store = printed()
-  @console.print("characters kept: {a}, {b}, {c}")
+  const kept_june = archive_logged(june()) with @store = printed()
+  @console.print("logged, then capped at 30:")
+  const kept_july = archive_capped(july(), max: 30) with @store = printed()
+  @console.print("characters kept: {kept_may}, {kept_june}, {kept_july}")
 
 --- A store that keeps nothing and says nothing: for tests.
 handler counted() for Store
@@ -152,33 +170,33 @@ handler quiet() for Console
 test "a log in front changes nothing that is kept"
   given @store = counted()
   given @console = quiet()
-  do archive_logged("june")
-  expect result == 14
+  do archive_logged(june())
+  expect result == 31
 
 test "a cap in front keeps a long report out"
   given @store = counted()
   given @console = quiet()
-  do archive_capped("september", max: 12)
+  do archive_capped(july(), max: 30)
   expect result == 0
 
-test "a cap lets a short report through"
+test "a cap lets a report of exactly its size through"
   given @store = counted()
   given @console = quiet()
-  do archive_capped("may", max: 20)
-  expect result == 13
+  do archive_capped(may(), max: 30)
+  expect result == 30
 ```
 
 `una run .` prints three saves of the same report function. The first goes to the store directly, the second through the log, and the third through the log and then the cap, which keeps the report out:
 
 ```text include="program/expected/output.txt"
 plain:
-  kept report-may: sales for may
+  kept report-may: may: 412 orders, 1834950 cents
 logged:
   log: saving report-june
-  kept report-june: sales for june
-logged, then capped at 12:
+  kept report-june: june: 388 orders, 1702310 cents
+logged, then capped at 30:
   log: saving report-july
-characters kept: 13, 14, 0
+characters kept: 30, 31, 0
 ```
 
 Three things to read in it:
@@ -193,7 +211,7 @@ Three things to read in it:
 $ una test .
 test storage "a log in front changes nothing that is kept" ... ok
 test storage "a cap in front keeps a long report out" ... ok
-test storage "a cap lets a short report through" ... ok
+test storage "a cap lets a report of exactly its size through" ... ok
 
 3 tests: 3 passed, 0 failed
 ```
@@ -206,7 +224,7 @@ test storage "a cap lets a short report through" ... ok
 | A decorator is installed only where a store is already in force | proven | A rule of the checker: a handler's own `uses` must be in scope at its `with`. |
 | `archive` can only save, whatever is stacked around the store | proven | Its header declares `Store[save]` and nothing else. |
 | The log comes before the cap in `archive_capped` | by construction | The order of the two `with`; no contract states it. |
-| A log does not change what is kept, and the cap keeps out long reports | tested | Three tests, for the inputs they name. |
+| A log does not change what is kept, and the cap keeps out a report longer than it and lets one of exactly its size through | tested | Three tests, for the inputs they name. |
 | The real store keeps the text | not checked | `printed` stands in for it; a real store would be a handler over a service of the host. |
 
 A decorator that changes the answer must keep the promise. This one counts a character it did not keep:
@@ -214,7 +232,7 @@ A decorator that changes the answer must keep the promise. This one counts a cha
 ```diff include="program..refused/1:src/storage.una"
 --- a/src/storage.una
 +++ b/src/storage.una
-@@ -34,6 +34,13 @@
+@@ -43,6 +43,13 @@
        0
      else
        @store.save(name, body)
@@ -227,20 +245,20 @@ A decorator that changes the answer must keep the promise. This one counts a cha
 +    kept + 1
  
  --- The store, with a log in front of it.
- pub archive_logged(month: Text) -> Int
+ pub archive_logged(sales: Sales) -> Int
 ```
 
 `una check .` answers with [U5001](/docs/errors/U5001/). The counterexample is an empty body, for which the decorator answers 1:
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: postcondition of `save` is refuted
-    ╭─[ src/storage.una:43:5 ]
+    ╭─[ src/storage.una:52:5 ]
     │
   6 │     ensures 0 <= result and result <= body.len
     │             ─────────────────┬────────────────
     │                              ╰────────────────── ensures clause
     │
- 43 │     kept + 1
+ 52 │     kept + 1
     │     ────┬───
     │         ╰───── postcondition of `save` is refuted
     │
@@ -261,28 +279,28 @@ A decorator needs something to decorate. Install the log where no store is in fo
 ```diff include="program..refused/2:src/storage.una"
 --- a/src/storage.una
 +++ b/src/storage.una
-@@ -53,7 +53,7 @@
+@@ -71,7 +71,7 @@
    uses @console: Console[print]
  =
    @console.print("plain:")
--  const a = archive("may") with @store = printed()
-+  const a = archive("may") with @store = logged()
+-  const kept_may = archive(may()) with @store = printed()
++  const kept_may = archive(may()) with @store = logged()
    @console.print("logged:")
-   const b = archive_logged("june") with @store = printed()
-   @console.print("logged, then capped at 12:")
+   const kept_june = archive_logged(june()) with @store = printed()
+   @console.print("logged, then capped at 30:")
 ```
 
 `una check .` answers with [U3001](/docs/errors/U3001/). Its repair would make `main` need a store from its own caller, and it says that this widens authority:
 
 ```text include="refused/2/expected/rendered.txt"
 [U3001] Error: handler `logged` needs `@store: Store[save]`, which is not in scope here
-    ╭─[ src/storage.una:56:42 ]
+    ╭─[ src/storage.una:74:49 ]
     │
- 56 │   const a = archive("may") with @store = logged()
-    │                                          ────┬───
-    │                                              ╰───── handler `logged` needs `@store: Store[save]`, which is not in scope here
+ 74 │   const kept_may = archive(may()) with @store = logged()
+    │                                                 ────┬───
+    │                                                     ╰───── handler `logged` needs `@store: Store[save]`, which is not in scope here
     │
-    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @store: Store[save]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold; edit src/storage.una:53:32..53:32 to "\n  uses @store: Store[save]"
+    │ Help: repair 1 (widens authority: the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job): declare `uses @store: Store[save]` in the header; this is an authority change of the public header of `main`, which every caller in every module must then hold; edit src/storage.una:71:32..71:32 to "\n  uses @store: Store[save]"
     │
     │ Note: run `una explain U3001` for an explanation
 ────╯
@@ -292,7 +310,7 @@ A decorator needs something to decorate. Install the log where no store is in fo
 
 The Decorator pattern is usually a class that implements an interface and holds another object of the same interface in a field, passed to its constructor. Each method does its own step and calls the one inside. Stacking is building objects inside objects, and what each layer must keep is a comment on the interface. Functional code often does the same with a function that takes a function and returns a wrapped one.
 
-In Una there is no field and no wrapped value: the layer is a handler, the thing inside it is whatever handler was in force, and the stack is the nesting of `with`. The interface's promise is an `ensures` that every layer is verified against.
+In Una there is no field and no wrapped value: the layer is a handler, the thing inside it is whatever handler was in force, and the stack is the nesting of `with`. The interface's promise is an `ensures` that every layer is proven against.
 
 ## Limits
 

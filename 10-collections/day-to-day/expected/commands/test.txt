@@ -2,10 +2,11 @@ $ una test .
 test report "a line with every field is read" ... ok
 test report "a line without a category counts under other" ... ok
 test report "a line without a quantity is skipped" ... ok
+test report "a line with a negative quantity is skipped" ... ok
 test report "a line that is not JSON is skipped" ... ok
 test report "two lines of one category add up" ... ok
 test report "on a tie, the first SKU in order is the best seller" ... ok
 test report "a day without sales has no best seller" ... ok
 test report "amounts keep two digits of cents" ... ok
 
-8 tests: 8 passed, 0 failed
+9 tests: 9 passed, 0 failed

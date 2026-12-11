@@ -275,11 +275,11 @@ Each `if` decides on its own. For 3 units only `units < 10` holds. For 30, both 
 
 [Section 4.3](/learn/kinds/#s4-3) taught `when` over a sum kind: the subject after `when`, one arm per variant, the fields an arm binds, the `else` arm, arms of several lines, and the rule that every variant needs an arm. That is the core of `when`, and most `when`s in a program are of that kind.
 
-A `when` can also choose by a plain value: an `Int`, a `Text` or a `Bool`. Think of the aisle signs in a store. Aisle 1 is lighting, aisle 2 is rugs, and every other aisle is shown by its number. Or of the shelf a delivery goes to: one to four units on the low shelf, five to ten on the middle one, more on the floor. Each sign matches either one exact value or a range of values. This section teaches those arms, then every rule the checker and the verifier hold a `when` to.
+A `when` can also choose by a plain value: an `Int`, a `Text` or a `Bool`. Think of the stock note on a shelf tag. With 0 units it says "sold out", with 1 "last one", and with any other count the number left. Or of the shelf a delivery goes to: one to four units on the low shelf, five to ten on the middle one, more on the floor. Each sign matches either one exact value or a range of values. This section teaches those arms, then every rule the checker and the verifier hold a `when` to.
 
 ### Why `when` chooses by value
 
-An `else if` chain can choose by a number, as `zone_name` of section 3.4 does: `if zone == 1 then "home" else if zone == 2 then "neighbors" else "world"`. Each condition repeats `zone ==`, and nothing stops a later condition from testing another value, or a value an earlier one already took. With ten values, the chain is hard to read and easy to get wrong.
+An `else if` chain can choose by a number: `if units == 0 then "sold out" else if units == 1 then "last one" else "{units} left"`. Each condition repeats `units ==`, and nothing stops a later condition from testing another value, or a value an earlier one already took. With ten values, the chain is hard to read and easy to get wrong.
 
 A `when` names the subject once, and each arm says only the value it matches. The checker then sees the whole choice at once. It reports an arm that repeats a value. And when there is no `else`, the verifier proves that the arms cover every value the subject can have, or shows you one they miss.
 
@@ -287,41 +287,41 @@ A `when` names the subject once, and each arm says only the value it matches. Th
 
 The step of this section has one function for each form, and its `main` prints one line for each:
 
-```una include="steps/10-when-values/src/aisles.una#aisle_name" title="src/aisles.una"
+```una include="steps/10-when-values/src/aisles.una#stock_note" title="src/aisles.una"
 --- Literal arms: whole numbers, then `else` for every other value.
-aisle_name(aisle: Int) -> Text
+stock_note(units: Int) -> Text
 =
-  when aisle
-    is 1 -> "lighting"
-    is 2 -> "rugs"
-    else -> "aisle {aisle}"
+  when units
+    is 0 -> "sold out"
+    is 1 -> "last one"
+    else -> "{units} left"
 ```
 
 #### Literal arms
 
-A **literal** is a value written out in the code, such as `2` or `"RUG-07"`. An arm `is 2` matches the value 2, and nothing else:
+A **literal** is a value written out in the code, such as `1` or `"count"`. An arm `is 1` matches the value 1, and nothing else:
 
-- **`is 1 -> "lighting"`.** The pattern is `is` and a literal, then `->` and the arm's value, as for a variant.
-- **`else -> "aisle {aisle}"`.** Every other aisle. A whole number can be any of infinitely many values, so a `when` with literal arms over an `Int` ends with an `else`.
+- **`is 1 -> "last one"`.** The pattern is `is` and a literal, then `->` and the arm's value, as for a variant.
+- **`else -> "{units} left"`.** Every other count. A whole number can be any of infinitely many values, so a `when` with literal arms over an `Int` ends with an `else`.
 
 ```text include="steps/10-when-values/expected/output.txt#L1"
-rugs; aisle 7
+last one; 7 left
 ```
 
-A text works the same way:
+Literal arms fit a few values that each need their own words or their own work, as here. They do not fit a table of data, such as the name of every aisle or the price of every SKU, which changes as the store does: keep such data in a map ([section 10.4](/learn/collections/#s10-4)), not in arms. A text works the same way, here over the few commands that a handheld scanner sends:
 
-```una include="steps/10-when-values/src/aisles.una#family" title="src/aisles.una"
---- Literal arms over a text.
-family(sku: Text) -> Text
+```una include="steps/10-when-values/src/aisles.una#action" title="src/aisles.una"
+--- Literal arms over a text: the commands a handheld scanner sends.
+action(command: Text) -> Text
 =
-  when sku
-    is "LAMP-01" -> "lamps"
-    is "RUG-07" -> "rugs"
-    else -> "other"
+  when command
+    is "count" -> "start a stock count"
+    is "move" -> "move units to another shelf"
+    else -> "unknown command: {command}"
 ```
 
 ```text include="steps/10-when-values/expected/output.txt#L2"
-rugs; other
+start a stock count; unknown command: sell
 ```
 
 The literal of an arm is a plain value: a text with interpolation braces, such as `"{sku}"`, cannot be a pattern.
@@ -424,20 +424,20 @@ kind Zone = Local | National | Abroad
 kind Delivery = AtDoor | AtStore(store: Text)
 
 --- Literal arms: whole numbers, then `else` for every other value.
-aisle_name(aisle: Int) -> Text
+stock_note(units: Int) -> Text
 =
-  when aisle
-    is 1 -> "lighting"
-    is 2 -> "rugs"
-    else -> "aisle {aisle}"
+  when units
+    is 0 -> "sold out"
+    is 1 -> "last one"
+    else -> "{units} left"
 
---- Literal arms over a text.
-family(sku: Text) -> Text
+--- Literal arms over a text: the commands a handheld scanner sends.
+action(command: Text) -> Text
 =
-  when sku
-    is "LAMP-01" -> "lamps"
-    is "RUG-07" -> "rugs"
-    else -> "other"
+  when command
+    is "count" -> "start a stock count"
+    is "move" -> "move units to another shelf"
+    else -> "unknown command: {command}"
 
 --- Literal arms over a `Bool`: `true` and `false` are all its values, so no `else` is needed.
 gift_note(gift: Bool) -> Text
@@ -502,10 +502,10 @@ shelf(units: Int) -> Text
 pub main() -> Unit
   uses @console: Console[print]
 =
-  @console.print("{aisle_name(2)}; {aisle_name(7)}")
-  const rug = family("RUG-07")
-  const mug = family("MUG-03")
-  @console.print("{rug}; {mug}")
+  @console.print("{stock_note(1)}; {stock_note(7)}")
+  const count = action("count")
+  const sell = action("sell")
+  @console.print("{count}; {sell}")
   @console.print("{gift_note(true)}; {gift_note(false)}")
   @console.print("{box_size(9)}; {box_size(10)}; {box_size(50)}")
   @console.print("{fill(0)}; {fill(7)}; {fill(450)}")
@@ -518,21 +518,21 @@ pub main() -> Unit
   @console.print("{shelf(0)}; {shelf(5)}; {shelf(12)}")
 ```
 
-1. **`aisle_name` and `family`.** Literal arms over an `Int` and a `Text`, each ending with `else`.
+1. **`stock_note` and `action`.** Literal arms over an `Int` and a `Text`, each ending with `else`.
 2. **`gift_note`.** Literal arms over a `Bool`, with no `else`.
 3. **`box_size`.** Range arms, then `else` for the values they leave out.
 4. **`fill`.** A literal arm and two range arms that cover the parameter's whole range.
 5. **`rate`.** Two ranges that overlap. [How `when` behaves](#how-when-behaves) explains which one wins.
 6. **`postage`.** An `if` in one arm, and a `when` in another.
 7. **`pickup`.** A field bound under another name, `store: other`, as in section 4.3, since the parameter is already called `store`.
-8. **`const rug = family("RUG-07")`.** A text literal cannot stand inside the braces of an interpolation, so `main` names each result first, as [A text inside an interpolation](/learn/text-and-conditions/#a-text-inside-an-interpolation-u0006) showed.
+8. **`const count = action("count")`.** A text literal cannot stand inside the braces of an interpolation, so `main` names each result first, as [A text inside an interpolation](/learn/text-and-conditions/#a-text-inside-an-interpolation-u0006) showed.
 :::
 
 `una run .` prints:
 
 ```text include="steps/10-when-values/expected/output.txt#L1-L8"
-rugs; aisle 7
-rugs; other
+last one; 7 left
+start a stock count; unknown command: sell
 wrap it; no wrapping
 small box; large box; pallet
 empty; almost empty; stocked
@@ -602,17 +602,17 @@ The first line quotes what the verifier tried to prove: that `units` is in one o
 
 #### `else` comes last
 
-An `else` matches every value, so an arm after it can never run. Move the `else` of `aisle_name` to the top:
+An `else` matches every value, so an arm after it can never run. Move the `else` of `stock_note` to the top:
 
 ```diff include="steps/10-when-values..steps/12-else-first:src/aisles.una" title="src/aisles.una" context="1"
 --- a/src/aisles.una
 +++ b/src/aisles.una
 @@ -12,5 +12,5 @@
-   when aisle
-+    else -> "aisle {aisle}"
-     is 1 -> "lighting"
-     is 2 -> "rugs"
--    else -> "aisle {aisle}"
+   when units
++    else -> "{units} left"
+     is 0 -> "sold out"
+     is 1 -> "last one"
+-    else -> "{units} left"
  
 ```
 
@@ -620,10 +620,10 @@ An `else` matches every value, so an arm after it can never run. Move the `else`
 [U2008] Error: this arm follows the `else` arm, so no value reaches it; `else` must be the last arm
     ╭─[ src/aisles.una:14:5 ]
     │
- 13 │     else -> "aisle {aisle}"
+ 13 │     else -> "{units} left"
     │     ──┬─
     │       ╰─── the `else` arm
- 14 │     is 1 -> "lighting"
+ 14 │     is 0 -> "sold out"
     │     ──┬─
     │       ╰─── this arm follows the `else` arm, so no value reaches it; `else` must be the last arm
     │
@@ -635,7 +635,7 @@ The first mark shows the `else`, and the second an arm after it. The checker rep
 
 #### Every arm can be reached
 
-The same code, U2008, reports every other arm that no value can reach. This version of the step repeats a literal in `family`, repeats a variant in `postage`, and ends `postage` with an `else` after arms for every zone:
+The same code, U2008, reports every other arm that no value can reach. This version of the step repeats a literal in `action`, repeats a variant in `postage`, and ends `postage` with an `else` after arms for every zone:
 
 ```text include="steps/13-repeated-arms/expected/diagnostics.txt"
 error U2008 at src/aisles.una:23:5: this literal is already matched by an earlier arm
@@ -1221,7 +1221,7 @@ pub kind Zone = Local | National | Abroad
 --- A parcel ready to ship. `order` is the number on the customer's receipt.
 pub kind Parcel
   order: Text
-  grams: Int
+  grams: Nat
   zone: Zone
 
 --- An amount of money in cents. It is never negative.
@@ -1255,7 +1255,7 @@ pub kind Change[T]
 Read them in order:
 
 - **`Zone`, `Carrier` and `ReturnReason`** are sums without fields: fixed lists of names.
-- **`Parcel`** is a record of three fields, one of which is a `Zone`. **`Cents`** is the refined kind of [section 5.3](/learn/contracts/#s5-3), for amounts that are never negative.
+- **`Parcel`** is a record of three fields, one of which is a `Zone`. Its weight, `grams`, is a `Nat`, the prelude's whole number of 0 or more ([section 5.3](/learn/contracts/#s5-3)), so no parcel can have a negative weight. **`Cents`** is the refined kind of [section 5.3](/learn/contracts/#s5-3), for amounts that are never negative.
 - **`Status`** is the heart of the program. Each variant carries what is known in that state: nothing while packed, a carrier and a tracking number while in transit, a day once delivered, a reason and a day once returned. A delivered status without a day cannot be written.
 - **`Event`** is what the outside world reports, and its variants mirror the transitions.
 - **`History`** is a recursive kind. `Start` is a history with no event yet. `After(event, earlier)` is the history `earlier` with one more event, the latest. So the latest event is on the outside, and `Start` is at the bottom, where every history ends.
@@ -1276,7 +1276,7 @@ zone_cents(zone: Zone) -> Int
     is National -> 450
     is Abroad -> 1200
 
-weight_cents(grams: Int) -> Int
+weight_cents(grams: Nat) -> Int
 =
   when grams
     in 0..500 -> 0
@@ -1284,7 +1284,7 @@ weight_cents(grams: Int) -> Int
     else -> 400
 ```
 
-`zone_cents` has no `else`, so a new zone stops the program from checking until it has a price. `weight_cents` has an `else`, since weights never run out: it is what makes the bands cover every `Int`, negative weights included.
+`zone_cents` has no `else`, so a new zone stops the program from checking until it has a price. `weight_cents` has an `else`, since weights never run out: it is what makes the bands cover every weight above the last band. A negative weight needs no arm, since `grams` is a `Nat`.
 
 ### Following a history
 
@@ -1420,7 +1420,7 @@ pub kind Zone = Local | National | Abroad
 --- A parcel ready to ship. `order` is the number on the customer's receipt.
 pub kind Parcel
   order: Text
-  grams: Int
+  grams: Nat
   zone: Zone
 
 --- An amount of money in cents. It is never negative.
@@ -1460,7 +1460,7 @@ zone_cents(zone: Zone) -> Int
     is National -> 450
     is Abroad -> 1200
 
-weight_cents(grams: Int) -> Int
+weight_cents(grams: Nat) -> Int
 =
   when grams
     in 0..500 -> 0
@@ -1709,12 +1709,12 @@ Replace the `else` of `weight_cents` with a last band:
 ```text include="mistakes/2/expected/rendered.txt#L1,L8,L12"
 [U5001] Error: exhaustiveness of this `when`, `grams in 0..500 or grams in 501..2000 or grams in 2001..30000`, is refuted
     │ Help: repair 1: add an `else` arm, or arms for the values the others miss
-    │ Note 2: counterexample: grams = -1
+    │ Note 2: counterexample: grams = 30001
 ```
 
-*Why:* without an `else`, the verifier must prove that the ranges cover every `Int`, and the first line quotes what it tried to prove. `Note 2` is the counterexample: no arm matches `grams = -1`, nor anything above 30,000. An `Int` can be any whole number, negative ones included.
+*Why:* without an `else`, the verifier must prove that the ranges cover every value `grams` can hold, and the first line quotes what it tried to prove. `grams` is a `Nat`, so the verifier does not look below 0. `Note 2` is the counterexample: no arm matches `grams = 30001`, nor anything above it.
 
-*Fix:* end with an `else` arm, as the help says. To rule out negative weights for good, give the field a refined kind, as [section 5.3](/learn/contracts/#s5-3) shows. See [U5001](/docs/errors/U5001/).
+*Fix:* end with an `else` arm, as the help says. See [U5001](/docs/errors/U5001/).
 :::
 
 ### An `else` before the other arms (U2008)
@@ -2060,14 +2060,14 @@ A rule to paste into the agent's instructions: *an `if` with `else` gives a valu
 
 Not for the agent to decide alone:
 
-- Which arm takes the values a `when` misses, as in [Ranges that leave a gap](#ranges-that-leave-a-gap-u5001): an `else` prices `grams = -1` and every weight above 30,000.
+- Which arm takes the values a `when` misses, as in [Ranges that leave a gap](#ranges-that-leave-a-gap-u5001): an `else` prices every weight above 30,000.
 - The value a guard gives where the rule breaks, such as the refund of 0 in [A guard that does not rule out the bad value](#a-guard-that-does-not-rule-out-the-bad-value-u5001). It is the program's answer.
 - An `else` for a missing variant (U2007), which also takes every variant added to the kind later.
 
 What you review: every new `else`, each guard against its counterexample, and the value of each new arm; `una report .` counts the obligations proven, refuted and unknown. U5001, as the agent reads it in `una --json check .`:
 
 ```json include="mistakes/2/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U5001","severity":"error","domain":"verification","message":"exhaustiveness of this `when`, `grams in 0..500 or grams in 501..2000 or grams in 2001..30000`, is refuted","primary":{"file":"src/tracking.una","start":{"line":51,"col":3},"end":{"line":51,"col":7}},"related":[],"obligation":{"id":"ob-31ae02a5c7a2","kind":"exhaustive","goal":"grams in 0..500 or grams in 501..2000 or grams in 2001..30000","status":"refuted"},"counterexample":{"bindings":[{"name":"grams","value":-1}]},"repairs":[{"rank":1,"escape_cost":0,"description":"add an `else` arm, or arms for the values the others miss","edit":null}],"explain":"una explain U5001"}],"fixable":0}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U5001","severity":"error","domain":"verification","message":"exhaustiveness of this `when`, `grams in 0..500 or grams in 501..2000 or grams in 2001..30000`, is refuted","primary":{"file":"src/tracking.una","start":{"line":51,"col":3},"end":{"line":51,"col":7}},"related":[],"obligation":{"id":"ob-31ae02a5c7a2","kind":"exhaustive","goal":"grams in 0..500 or grams in 501..2000 or grams in 2001..30000","status":"refuted"},"counterexample":{"bindings":[{"name":"grams","value":30001}]},"repairs":[{"rank":1,"escape_cost":0,"description":"add an `else` arm, or arms for the values the others miss","edit":null}],"explain":"una explain U5001"}],"fixable":0}
 ```
 :::
 
@@ -2076,7 +2076,7 @@ What you review: every new `else`, each guard against its counterexample, and th
 :::recap
 - An `if` without `else` runs its lines only when its condition holds; it gives no value.
 - An `if` with `else`, over several lines, is the last line of its block, or the value of a `const` or of an assignment.
-- `when` takes literal arms (`is 2`, `is "RUG-07"`, `is true`) and range arms (`in 1..<10`, `in 10..49`); end them with `else` unless they cover every value.
+- `when` takes literal arms (`is 1`, `is "count"`, `is true`) and range arms (`in 1..<10`, `in 10..49`); end them with `else` unless they cover every value.
 - The arms are tried in order; prefer ranges that do not overlap, and put `else` last.
 - A pattern holds no condition: put an `if` inside the arm.
 - Inside a branch, the verifier knows its condition; after an `if` whose branch fails, it knows the opposite. Elsewhere, it knows neither.

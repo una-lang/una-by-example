@@ -1,16 +1,15 @@
-cache-a at 294
-cache-b at 927
-cache-c at 536
+cache-a at 294 759 192 705, owns 345 of 1024
+cache-b at 927 40 745 546, owns 355 of 1024
+cache-c at 536 345 274 387, owns 324 of 1024
 cart:1013 at 835 on cache-b
 cart:1014 at 444 on cache-c
 cart:1015 at 53 on cache-a
-cart:1016 at 686 on cache-b
+cart:1016 at 686 on cache-a
 cart:1017 at 295 on cache-c
-cart:1018 at 928 on cache-a
+cart:1018 at 928 on cache-b
 cart:1019 at 537 on cache-b
 cart:1020 at 127 on cache-a
-cache-d joins at 145
+cache-d at 145 650 827 228 joins, owns 313 of 1024
 move cart:1015 from cache-a to cache-d
-move cart:1018 from cache-a to cache-d
 move cart:1020 from cache-a to cache-d
-3 of 8 keys moved
+2 of 8 keys moved

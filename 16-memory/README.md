@@ -3,7 +3,7 @@ learn: "16"
 title: Memory
 editions: ["0.5"]
 codes: [U2001, U2012, U2017, U2018, U2019, U2020, U3013]
-time: 35
+time: 38
 builds: An end-of-day stock count that replays each site's movements and closes every site at once
 prerequisites: ["9", "10", "15"]
 template: 2
@@ -21,12 +21,12 @@ A store's day ends with a count. Every site replays the sales and deliveries its
 An end-of-day stock count for a store with two sites. Each site's ledger takes its movements one by one, a movement that does not add up leaves the ledger as it was, and both sites are closed at the same time, as in chapter 15:
 
 ```text include="day-to-day/expected/output.txt"
-north: 2 applied, 1 rejected
+north: 2 of 3 movements applied
   LAMP-01 4 -> 3
   rejected: 2 of DESK-02 sold, 1 counted
   LAMP-01 3 -> 9
   closing {"DESK-02": 1, "LAMP-01": 9}
-south: 1 applied, 1 rejected
+south: 1 of 2 movements applied
   rejected: no product has the SKU CHAIR-09
   LAMP-01 2 -> 0
   closing {"LAMP-01": 0}
@@ -358,8 +358,10 @@ A call can be written as a method on its first argument ([chapter 6](/learn/func
 #### Several `edit` parameters
 
 ```una include="steps/05-edit-forms/src/transfer.una#move" title="steps/05-edit-forms/src/transfer.una"
---- Moves `units` from one shelf to another: two parameters passed in and out.
+--- Moves `units` from one shelf to another: two parameters passed in and out. The caller
+--- proves the source holds them, so no shelf goes below zero.
 move(edit source: Shelf, edit target: Shelf, units: Int) -> Unit
+  requires units >= 0 and units <= source.units
   ensures source.units == old(source).units - units
   ensures target.units == old(target).units + units
 =
@@ -369,6 +371,8 @@ move(edit source: Shelf, edit target: Shelf, units: Int) -> Unit
 
 A function may have several `edit` parameters, each passed in and out. The call writes `edit` at each: `move(edit back, target: edit front, units: 3)`. The two arguments must be different bindings.
 
+The `requires` ([section 5.1](/learn/contracts/#s5-1)) keeps both shelves at zero or above: a move takes a number of units that is not negative, and no more than the source holds. Like every `requires`, it reads the values on entry, so `source.units` there is the count before the move. At the call above, the checker proves that `back` holds at least 3, since it was made with 10 and nothing has changed it since. A move of 11 would be U5001, with the counterexample `back.units = 10`.
+
 #### A field as the argument
 
 An `edit` argument may be a field of an editable binding: `receive(edit spot.back, units: 5)` changes the `back` field of `spot`, and leaves `front` as it was.
@@ -377,7 +381,7 @@ An `edit` argument may be a field of an editable binding: `receive(edit spot.bac
 
 `main` makes two shelves and calls each form in turn:
 
-```una include="steps/05-edit-forms/src/transfer.una#L48-L61" title="steps/05-edit-forms/src/transfer.una" caption="main"
+```una include="steps/05-edit-forms/src/transfer.una#L50-L63" title="steps/05-edit-forms/src/transfer.una" caption="main"
 pub main() -> Unit
   uses @console: Console[print]
 =
@@ -478,15 +482,15 @@ The third rule holds even for two different fields. Move stock between the two s
 ```diff include="steps/05-edit-forms..steps/07-two-fields:src/transfer.una" context="0" title="src/transfer.una"
 --- a/src/transfer.una
 +++ b/src/transfer.una
-@@ -59,0 +60 @@
+@@ -61,0 +62 @@
 +  move(edit spot.back, target: edit spot.front, units: 2)
 ```
 
 ```text include="steps/07-two-fields/expected/rendered.txt"
 [U2018] Error: `spot` is passed as `edit` in this call, so the call cannot use it again
-    ╭─[ src/transfer.una:60:37 ]
+    ╭─[ src/transfer.una:62:37 ]
     │
- 60 │   move(edit spot.back, target: edit spot.front, units: 2)
+ 62 │   move(edit spot.back, target: edit spot.front, units: 2)
     │             ────┬────               ─────┬────
     │                 ╰─────────────────────────────── passed as `edit` here
     │                                          │
@@ -522,7 +526,7 @@ A call with an `edit` argument, or a `take` argument ([section 16.3](#s16-3)), i
 
 ### Check yourself: a failed call
 
-`pick` takes units off a shelf, and fails when the shelf holds fewer:
+`pick` takes units off a shelf, and fails when the shelf holds fewer. It checks when it runs, where `move` asks its caller to prove the count: an order can ask for any number of units, so no caller can prove it fits.
 
 ```una include="steps/05-edit-forms/src/transfer.una#pick..after_picks" title="steps/05-edit-forms/src/transfer.una"
 --- Takes `units` off a shelf for an order. It fails when the shelf holds fewer.
@@ -611,14 +615,14 @@ redeem_text(take voucher: Voucher) -> Text
   const cents = redeem(take voucher)
   "{code}: {cents} off"
 
---- Redeems one voucher for each code: each turn makes its own voucher and takes it.
-redeem_codes(codes: List[Text]) -> Int
+--- Redeems one gift voucher for each amount: each turn makes its own voucher and takes it.
+redeem_amounts(amounts: List[Int]) -> Int
 =
   var total = 0
-  for code in codes
-    const voucher = Voucher(code: code, cents: 200)
-    const cents = redeem(take voucher)
-    total = total + cents
+  for cents in amounts
+    const voucher = Voucher(code: "GIFT-{cents / 100}", cents: cents)
+    const taken = redeem(take voucher)
+    total = total + taken
   total
 
 pub main() -> Unit
@@ -632,14 +636,14 @@ pub main() -> Unit
   spare = Voucher(code: "SUMMER-5", cents: 500)
   const third = redeem_text(take spare)
   @console.print("second: {second} off, then {third}")
-  const codes = ["A-1", "A-2", "A-3"]
-  @console.print("three codes: {redeem_codes(codes)} off")
+  const amounts = [1_000, 2_500, 500]
+  @console.print("three vouchers: {redeem_amounts(amounts)} off")
 ```
 
 ```text include="steps/09-take-forms/expected/output.txt"
 first: 1000 off
 second: 500 off, then SUMMER-5: 500 off
-three codes: 600 off
+three vouchers: 4000 off
 ```
 
 #### The `take` parameter and the call
@@ -656,7 +660,7 @@ A `const` (`gift`), a `var` (`spare`) and a parameter can each be taken. `redeem
 
 #### A binding declared inside a loop
 
-`redeem_codes` makes a new voucher at each turn of its loop, and takes it in the same turn. Each turn has its own `voucher`, so nothing is taken twice.
+`redeem_amounts` makes a new voucher at each turn of its loop, from that turn's amount, and takes it in the same turn. Each turn has its own `voucher`, so nothing is taken twice.
 
 ### Checking out a cart
 
@@ -756,7 +760,7 @@ The first mark is where the binding was taken, and the second where it is used. 
 
 #### In a loop
 
-A binding taken in a loop body is taken in every turn after the first. So a binding taken in a loop body must get a new value before the body ends, which only a `var` declared before the loop can, or be declared inside it, as in `redeem_codes`.
+A binding taken in a loop body is taken in every turn after the first. So a binding taken in a loop body must get a new value before the body ends, which only a `var` declared before the loop can, or be declared inside it, as in `redeem_amounts`.
 
 #### What `take` means at run time
 
@@ -779,22 +783,22 @@ Three ways compete for a function that turns one value into another:
 
 ### Check yourself: taking in a loop
 
-This version of `redeem_codes` makes one voucher before the loop:
+This version of `redeem_amounts` makes one voucher before the loop:
 
 ```diff include="steps/09-take-forms..steps/12-taken-loop:src/vouchers.una" context="1" title="src/vouchers.una"
 --- a/src/vouchers.una
 +++ b/src/vouchers.una
 @@ -17,8 +17,8 @@
  
----- Redeems one voucher for each code: each turn makes its own voucher and takes it.
-+--- Redeems a voucher for each code.
- redeem_codes(codes: List[Text]) -> Int
+---- Redeems one gift voucher for each amount: each turn makes its own voucher and takes it.
++--- Redeems a voucher for each amount.
+ redeem_amounts(amounts: List[Int]) -> Int
  =
-+  const voucher = Voucher(code: "A-1", cents: 200)
++  const voucher = Voucher(code: "GIFT-10", cents: 1000)
    var total = 0
-   for code in codes
--    const voucher = Voucher(code: code, cents: 200)
-     const cents = redeem(take voucher)
+   for cents in amounts
+-    const voucher = Voucher(code: "GIFT-{cents / 100}", cents: cents)
+     const taken = redeem(take voucher)
 ```
 
 Does it check? If not, which line does `una check .` point at?
@@ -806,7 +810,7 @@ It does not:
 [U2017] Error: `voucher` is taken in every iteration of this loop; give it a new value before the end of the body, or declare it inside the loop
     ╭─[ src/vouchers.una:24:31 ]
     │
- 24 │     const cents = redeem(take voucher)
+ 24 │     const taken = redeem(take voucher)
     │                               ───┬───
     │                                  ╰───── `voucher` is taken in every iteration of this loop; give it a new value before the end of the body, or declare it inside the loop
     │
@@ -853,7 +857,7 @@ $ una --json run .
 {"schema":"una.run/1","tier":1,"status":"aborted","output":["12 units at 3 a week: 4 weeks"],"failure":null,"diagnostics":[{"schema":"una.diagnostic/1","code":"U6003","severity":"error","domain":"runtime","message":"this call exceeds the maximum call depth of 10000","primary":{"file":"src/restock.una","start":{"line":7,"col":42},"end":{"line":7,"col":80}},"related":[],"repairs":[],"explain":"una explain U6003"}],"trace":[{"seq":1,"instance":"host:Console","capability":"Console","op":"print","args":{"line":"\"12 units at 3 a week: 4 weeks\""},"outcome":{"kind":"ok","value":"unit"}}]}
 ```
 
-The first line was printed, and then `status` is `aborted`, with U6003 at the call that went one level too deep. Without the limit, the program would use memory until the machine ran out. The limit turns that into a clear stop, at the line that caused it. The fix is the base case of [chapter 9](/learn/loops/#una-has-no-while): `if stock < per_week then 0`, with the `requires per_week >= 1` that keeps every call moving toward it.
+The first line was printed, and then `status` is `aborted`, with U6003 at the call that went one level too deep. Without the limit, the program would use memory until the machine ran out. The limit turns that into a clear stop, at the line that caused it. The fix is a base case like the one of [chapter 9](/learn/loops/#una-has-no-while), written for this function: `if stock < per_week then 0`, with the `requires per_week >= 1` that keeps every call moving toward it.
 
 ### How the limits are set
 
@@ -864,7 +868,33 @@ Every run has both limits, and crossing either stops it with U6003:
 | Call depth | 10,000 calls in progress | `--max-depth <n>` |
 | Memory budget | 4096 MiB | `--max-memory <MiB>`, at least 1 |
 
+#### For one run: the flags
+
 The flags work on `una run`, `una test` and a built executable, for one run. `--max-depth` can go up to what a stack of 1 GiB (1,024 MiB) holds.
+
+#### For every run: `max_memory`
+
+A flag is easy to forget: the next person who runs the program, or the service that starts it, gets the default of 4096 MiB again. When a program must fit in a known amount of memory, such as a till with 64 MiB to spare, the package declares its budget once, in its manifest. In `ita.una`, the line `max_memory 64` goes in the `run` section, after `entry`, and gives the budget in MiB. Every run of the package then has that budget: `una run`, `una test`, and the executable `una build` makes, which carries it.
+
+The rules:
+
+- The value is a whole number from 1 to 4096. Any other value is U7008 at the value, with the message `` `run max_memory` is a number of MiB from 1 to 4096, not 8192 `` for `max_memory 8192`. While the edition is a preview, a declared budget is never above the default, so declaring one never lets a run hold more than it could without it.
+- A flag may lower a declared budget, never raise it. With `max_memory 64`, `--max-memory 32` runs with 32 MiB, and `--max-memory 128` stops before the program starts, with exit code 2 and `--max-memory 128 is above the package's declared max_memory of 64 MiB; it may lower the budget, never raise it`.
+- `una report .` prints the budget under the package's name, as `max memory: 64 MiB`.
+
+#### A program with a hard cap: `profile systems`
+
+A package's **profile** says what kind of program it is. It is a line of the head of `ita.una`, after `edition`: `profile app` or `profile systems`. A package without the line is `app`, the language as every chapter of this book uses it. `systems` is for a program that must stay within fixed machine limits, such as a service with a hard memory cap. It adds obligations and never removes a check, so every check of an `app` package holds in a `systems` package too.
+
+It adds two things:
+
+- **A budget, when the package runs.** A `systems` package with a `run` section and an `entry` must declare `max_memory`. Without it, the manifest fails with U7008 at the `entry` line: `` a `systems` package with a `run entry` declares `run max_memory`, its memory budget in MiB ``. A library, a package with no entry, needs no budget.
+- **`Int` arithmetic that fits a machine word.** In an `app` package, an `Int` grows as large as its value needs. In a `systems` package, each `+`, `-`, `*`, `/` and `mod` on `Int` carries an `overflow` obligation: its exact result lies between -2^62 and 2^62 - 1, and the checker must prove it. `a + b` on two parameters with no bounds is refuted with U5001 and a counterexample, `a = 4611686018427387904, b = 0`, which is 2^62. A guard such as `if a in 0..1000 and b in 0..1000`, a refined kind, or a fixed-width type ([chapter 2](/learn/numbers/)) proves it or replaces it.
+
+`una report .` names the profile on its second line, as `profile: systems`.
+
+> [!NOTE]
+> The packages of this book declare neither line, so this section shows them in prose. The configuration pages for [`profile`](/docs/configure/package/profile/) and [`max_memory`](/docs/configure/run/max_memory/) show each in a whole package.
 
 ### A loop is not a call
 
@@ -1035,12 +1065,14 @@ A `Movement` holds a signed change, so a sale and a delivery are one kind. `Coun
 
 ### Applying one movement
 
-`apply` takes the ledger with `edit` and fails with `CountError`. Its `ensures` promises one more applied movement, which holds only when it returns: a rejected movement is a failure, and then the ledger is left as it was.
+`apply` takes the ledger with `edit` and fails with `CountError`. Its three `ensures` clauses promise one more applied movement, a count for the movement's SKU, and no new SKU in the map. They hold only when it returns: a rejected movement is a failure, and then the ledger is left as it was.
 
 ```una include="day-to-day/src/stockcount.una#apply" title="day-to-day/src/stockcount.una"
 --- Applies one movement to the ledger. On failure the ledger is left as it was.
 pub apply(edit ledger: Ledger, movement: Movement) -> Text
   ensures ledger.applied == old(ledger).applied + 1
+  ensures ledger.counts.has(key: movement.sku)
+  ensures ledger.counts.len == old(ledger).counts.len
   fails CountError
 =
   const left = ledger.counts.get(key: movement.sku)
@@ -1054,6 +1086,8 @@ pub apply(edit ledger: Ledger, movement: Movement) -> Text
 ```
 
 The function changes two fields, `counts` and `applied`, and returns a line for the report, such as `LAMP-01 4 -> 3`. The checks come first, so a movement that fails changes nothing, but the guarantee does not depend on that order: a failure after the assignments would discard them too.
+
+The two clauses on `counts` use what a contract may ask of a map: `has` and `len` ([section 10.4](/learn/collections/#s10-4)). `ledger.counts.len == old(ledger).counts.len` is the rule that a movement never adds a SKU. Replace `if none fail UnknownSku(…)` with `if none use 0`, and the check refutes it: a sale of a SKU the site does not stock would add an entry. What a contract may not do is read the value at a key: `get` is outside the refinement language (U2014). So no clause states the new count itself, `left + movement.change`, and the test "a sale lowers the count of its SKU" checks it, for one sale.
 
 ### Replaying a day
 
@@ -1070,8 +1104,7 @@ pub reason(failure: CountError) -> Text
 --- Closes the ledger: the report keeps its counts, and nothing can update the ledger after.
 pub close(take ledger: Ledger, lines: List[Text]) -> Report
 =
-  const rejected = lines.len - ledger.applied
-  const summary = "{ledger.site}: {ledger.applied} applied, {rejected} rejected"
+  const summary = "{ledger.site}: {ledger.applied} of {lines.len} movements applied"
   Report(summary: summary, lines: lines, closing: ledger.counts)
 
 --- Replays one site's day, movement by movement.
@@ -1086,7 +1119,7 @@ pub close_day(day: Day) -> Report
   close(take ledger, lines: lines)
 ```
 
-`close` takes the ledger. After `close(take ledger, lines: lines)`, no later line of `close_day` can apply another movement to a closed day: the checker would report U2017 ([Using a value after `take`](#using-a-value-after-take-u2017) shows it). The number of rejected movements is the number of lines minus the applied ones, since every movement gives one line.
+`close` takes the ledger. After `close(take ledger, lines: lines)`, no later line of `close_day` can apply another movement to a closed day: the checker would report U2017 ([Using a value after `take`](#using-a-value-after-take-u2017) shows it). Every movement gives one line, so `lines.len` is the number of movements, and the summary says how many of them applied. It does not subtract to count the rejected ones. `lines.len - ledger.applied` checks as it is, but nothing proves the result is not negative. That needs `requires ledger.applied <= lines.len` on `close`, and the verifier cannot prove it at the call: a loop keeps no fact about the bindings it updates beyond their types ([section 9.3](/learn/loops/#s9-3)), so after the loop `ledger.applied` and `lines` could be any values of their types. The check reports U5002, "could not be proven", and the package does not check.
 
 ### Why an `edit` parameter, not a new ledger
 
@@ -1186,6 +1219,8 @@ pub kind Report
 --- Applies one movement to the ledger. On failure the ledger is left as it was.
 pub apply(edit ledger: Ledger, movement: Movement) -> Text
   ensures ledger.applied == old(ledger).applied + 1
+  ensures ledger.counts.has(key: movement.sku)
+  ensures ledger.counts.len == old(ledger).counts.len
   fails CountError
 =
   const left = ledger.counts.get(key: movement.sku)
@@ -1207,8 +1242,7 @@ pub reason(failure: CountError) -> Text
 --- Closes the ledger: the report keeps its counts, and nothing can update the ledger after.
 pub close(take ledger: Ledger, lines: List[Text]) -> Report
 =
-  const rejected = lines.len - ledger.applied
-  const summary = "{ledger.site}: {ledger.applied} applied, {rejected} rejected"
+  const summary = "{ledger.site}: {ledger.applied} of {lines.len} movements applied"
   Report(summary: summary, lines: lines, closing: ledger.counts)
 
 --- Replays one site's day, movement by movement.
@@ -1283,12 +1317,16 @@ test "selling more than is counted is Oversold"
   do applied(lamps(4), movement: sale("LAMP-01", units: 9))
   expect fails Oversold
 
+test "a SKU the ledger does not count is UnknownSku"
+  do applied(lamps(4), movement: sale("DESK-02", units: 1))
+  expect fails UnknownSku
+
 test "a rejected movement leaves the counts as they were"
   do close_day(Day(site: "south", opening: empty_map().with(key: "LAMP-01", value: 2),
       movements: [sale("LAMP-01", units: 5)]
     ))
   expect result.closing == empty_map().with(key: "LAMP-01", value: 2)
-  expect result.summary == "south: 0 applied, 1 rejected"
+  expect result.summary == "south: 0 of 1 movements applied"
 
 test "closing every day at once gives the reports in site order"
   do close_all([north_day(), south_day()])
@@ -1301,7 +1339,7 @@ test "closing every day at once gives the reports in site order"
 
 A test's `do` line cannot pass `edit`: it is not a statement, and it has no editable binding of its own. So the tests reach `apply` through a small private function, `applied`, which copies the ledger into a `var` binding, applies the movement and returns the copy. `lamps` builds the ledger the tests start from.
 
-```una include="day-to-day/src/stockcount.una#L106-L138" title="day-to-day/src/stockcount.una" caption="the tests"
+```una include="day-to-day/src/stockcount.una#L107-L143" title="day-to-day/src/stockcount.una" caption="the tests"
 --- A north ledger that counts `units` of LAMP-01 and nothing else, for the examples.
 lamps(units: Int) -> Ledger = Ledger(site: "north",
   counts: empty_map().with(key: "LAMP-01", value: units), applied: 0
@@ -1325,12 +1363,16 @@ test "selling more than is counted is Oversold"
   do applied(lamps(4), movement: sale("LAMP-01", units: 9))
   expect fails Oversold
 
+test "a SKU the ledger does not count is UnknownSku"
+  do applied(lamps(4), movement: sale("DESK-02", units: 1))
+  expect fails UnknownSku
+
 test "a rejected movement leaves the counts as they were"
   do close_day(Day(site: "south", opening: empty_map().with(key: "LAMP-01", value: 2),
       movements: [sale("LAMP-01", units: 5)]
     ))
   expect result.closing == empty_map().with(key: "LAMP-01", value: 2)
-  expect result.summary == "south: 0 applied, 1 rejected"
+  expect result.summary == "south: 0 of 1 movements applied"
 
 test "closing every day at once gives the reports in site order"
   do close_all([north_day(), south_day()])
@@ -1341,8 +1383,9 @@ test "closing every day at once gives the reports in site order"
 
 Each test checks one fact of the chapter:
 
-- **"a sale lowers the count of its SKU"** checks `apply` through `applied`: the count and the number of applied movements.
+- **"a sale lowers the count of its SKU"** checks `apply` through `applied`: the count, which no `ensures` can state, and the number of applied movements.
 - **"selling more than is counted is Oversold"** expects the failure with `expect fails Oversold`. `applied` passes the failure on with `if error pass`, so the test sees it.
+- **"a SKU the ledger does not count is UnknownSku"** sells a SKU the ledger has no count for, and expects the other failure, `UnknownSku`.
 - **"a rejected movement leaves the counts as they were"** closes a day whose only movement fails, and checks that the closing counts are the opening counts.
 - **"closing every day at once gives the reports in site order"** compares `close_all` with closing the days one after another. This is the guarantee of `together for` ([section 15.3](/learn/concurrency/#s15-3)), stated as a test.
 
@@ -1354,13 +1397,14 @@ None of the tests needs a fake service: the program has no capability but the co
 
 `una test .` prints:
 
-```text include="day-to-day/expected/commands/test.txt#L2-L7"
+```text include="day-to-day/expected/commands/test.txt#L2-L8"
 test stockcount "a sale lowers the count of its SKU" ... ok
 test stockcount "selling more than is counted is Oversold" ... ok
+test stockcount "a SKU the ledger does not count is UnknownSku" ... ok
 test stockcount "a rejected movement leaves the counts as they were" ... ok
 test stockcount "closing every day at once gives the reports in site order" ... ok
 
-4 tests: 4 passed, 0 failed
+5 tests: 5 passed, 0 failed
 ```
 
 ## 16.7 Common mistakes
@@ -1375,7 +1419,7 @@ Write `apply(ledger, …)` in `close_day`:
 ```diff include="day-to-day..mistakes/1:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -62,3 +62,3 @@
+@@ -63,3 +63,3 @@
    for movement in day.movements
 -    const line = apply(edit ledger, movement: movement)
 +    const line = apply(ledger, movement: movement)
@@ -1384,13 +1428,13 @@ Write `apply(ledger, …)` in `close_day`:
 
 ```text include="mistakes/1/expected/rendered.txt"
 [U2020] Error: parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`
-    ╭─[ src/stockcount.una:63:24 ]
+    ╭─[ src/stockcount.una:64:24 ]
     │
- 63 │     const line = apply(ledger, movement: movement)
+ 64 │     const line = apply(ledger, movement: movement)
     │                        ───┬──
     │                           ╰──── parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`
     │
-    │ Help: repair 1: write `edit ledger`; edit src/stockcount.una:63:24..63:30 to "edit ledger"
+    │ Help: repair 1: write `edit ledger`; edit src/stockcount.una:64:24..64:30 to "edit ledger"
     │
     │ Note: run `una explain U2020` for an explanation
 ────╯
@@ -1412,7 +1456,7 @@ Declare the ledger with `const` instead of `var`:
 ```diff include="day-to-day..mistakes/2:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -59,3 +59,3 @@
+@@ -60,3 +60,3 @@
  =
 -  var ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
 +  const ledger = Ledger(site: day.site, counts: day.opening, applied: 0)
@@ -1421,9 +1465,9 @@ Declare the ledger with `const` instead of `var`:
 
 ```text include="mistakes/2/expected/rendered.txt"
 [U2019] Error: `ledger` is not editable; declare it `var ledger`, or the parameter `edit ledger`
-    ╭─[ src/stockcount.una:63:29 ]
+    ╭─[ src/stockcount.una:64:29 ]
     │
- 63 │     const line = apply(edit ledger, movement: movement)
+ 64 │     const line = apply(edit ledger, movement: movement)
     │                             ───┬──
     │                                ╰──── `ledger` is not editable; declare it `var ledger`, or the parameter `edit ledger`
     │
@@ -1446,7 +1490,7 @@ Read the ledger's counts after closing it:
 ```diff include="day-to-day..mistakes/3:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -65,3 +65,4 @@
+@@ -66,3 +66,4 @@
      lines = lines.append(item: line)
 -  close(take ledger, lines: lines)
 +  const report = close(take ledger, lines: lines)
@@ -1456,12 +1500,12 @@ Read the ledger's counts after closing it:
 
 ```text include="mistakes/3/expected/rendered.txt"
 [U2017] Error: `ledger` was passed by `take`, so it cannot be used afterwards
-    ╭─[ src/stockcount.una:67:65 ]
+    ╭─[ src/stockcount.una:68:65 ]
     │
- 66 │   const report = close(take ledger, lines: lines)
+ 67 │   const report = close(take ledger, lines: lines)
     │                             ───┬──
     │                                ╰──── passed by `take` here
- 67 │   Report(summary: report.summary, lines: report.lines, closing: ledger.counts)
+ 68 │   Report(summary: report.summary, lines: report.lines, closing: ledger.counts)
     │                                                                 ───┬──
     │                                                                    ╰──── `ledger` was passed by `take`, so it cannot be used afterwards
     │
@@ -1484,7 +1528,7 @@ Keep the outcome of `apply` as a `Result`:
 ```diff include="day-to-day..mistakes/4:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -62,4 +62,4 @@
+@@ -63,4 +63,4 @@
    for movement in day.movements
 -    const line = apply(edit ledger, movement: movement)
 -      if error use "rejected: {reason(error)}"
@@ -1495,9 +1539,9 @@ Keep the outcome of `apply` as a `Result`:
 
 ```text include="mistakes/4/expected/rendered.txt"
 [U3013] Error: `apply` is called with `edit` or `take`, so the call must be the whole expression of a statement, or of a `const` or `var`; `attempt` cannot wrap it, so make the call itself the whole expression of a statement, or of a `const` or `var`, and handle a failure with `if error`
-    ╭─[ src/stockcount.una:63:29 ]
+    ╭─[ src/stockcount.una:64:29 ]
     │
- 63 │     const outcome = attempt apply(edit ledger, movement: movement)
+ 64 │     const outcome = attempt apply(edit ledger, movement: movement)
     │                             ───────────────────┬──────────────────
     │                                                ╰──────────────────── `apply` is called with `edit` or `take`, so the call must be the whole expression of a statement, or of a `const` or `var`; `attempt` cannot wrap it, so make the call itself the whole expression of a statement, or of a `const` or `var`, and handle a failure with `if error`
     │
@@ -1520,7 +1564,7 @@ Use `old(ledger)` in the body of `apply`:
 ```diff include="day-to-day..mistakes/5:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -39,3 +39,3 @@
+@@ -41,3 +41,3 @@
    ledger.counts = ledger.counts.with(key: movement.sku, value: next)
 -  ledger.applied = ledger.applied + 1
 +  ledger.applied = old(ledger).applied + 1
@@ -1529,9 +1573,9 @@ Use `old(ledger)` in the body of `apply`:
 
 ```text include="mistakes/5/expected/rendered.txt"
 [U2012] Error: `old` is allowed only in `ensures` clauses
-    ╭─[ src/stockcount.una:40:20 ]
+    ╭─[ src/stockcount.una:42:20 ]
     │
- 40 │   ledger.applied = old(ledger).applied + 1
+ 42 │   ledger.applied = old(ledger).applied + 1
     │                    ─────┬─────
     │                         ╰─────── `old` is allowed only in `ensures` clauses
     │
@@ -1571,7 +1615,7 @@ recounted(ledger: Ledger, sku: Text, units: Int) -> Ledger
   copy
 ```
 
-```una include="exercises/1/start/src/stockcount.una#L154-L159" title="exercises/1/start/src/stockcount.una"
+```una include="exercises/1/start/src/stockcount.una#L159-L164" title="exercises/1/start/src/stockcount.una"
 test "a recount sets the count and is not a movement"
   do recounted(Ledger(site: "north", counts: empty_map().with(key: "LAMP-01", value: 4),
       applied: 2
@@ -1586,12 +1630,12 @@ test "a recount sets the count and is not a movement"
 
 Check your answer with `una test .`. On the start package it reports:
 
-```text include="exercises/1/start/expected/commands/test.txt#L6-L10"
+```text include="exercises/1/start/expected/commands/test.txt#L7-L11"
 test stockcount "a recount sets the count and is not a movement" ... FAILED
-  src/stockcount.una:158: expect result.counts.get(key: "LAMP-01") == Some(7)
+  src/stockcount.una:163: expect result.counts.get(key: "LAMP-01") == Some(7)
   it is false, with `result` = `Ledger(site: "north", counts: {"LAMP-01": 4}, applied: 2)`
 
-5 tests: 4 passed, 1 failed
+6 tests: 5 passed, 1 failed
 ```
 
 :::answer Answer (*check, run, test*; `exercises/1/answer`).
@@ -1600,12 +1644,12 @@ Replace the body:
 ```diff include="exercises/1/start..exercises/1/answer:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -140,3 +140,3 @@
+@@ -145,3 +145,3 @@
  --- A stocktake correction: sets the count of `sku` to the `units` counted on the shelf.
 ---- It is not a movement, so `applied` does not change. Exercise 1: write the body.
 +--- It is not a movement, so `applied` does not change.
  pub recount(edit ledger: Ledger, sku: Text, units: Int) -> Unit
-@@ -144,3 +144,3 @@
+@@ -149,3 +149,3 @@
  =
 -  unit
 +  ledger.counts = ledger.counts.with(key: sku, value: units)
@@ -1636,7 +1680,7 @@ after_note(ledger: Ledger, movements: List[Movement]) -> Ledger
   copy
 ```
 
-```una include="exercises/2/start/src/stockcount.una#L155-L163" title="exercises/2/start/src/stockcount.una"
+```una include="exercises/2/start/src/stockcount.una#L160-L168" title="exercises/2/start/src/stockcount.una"
 test "a note whose movements all apply applies all of them"
   do after_note(lamps(4), movements: [delivery("LAMP-01", units: 6), sale("LAMP-01", units: 2)])
   expect result.counts.get(key: "LAMP-01") == Some(8)
@@ -1662,11 +1706,11 @@ Replace the body:
 ```diff include="exercises/2/start..exercises/2/answer:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -140,3 +140,2 @@
+@@ -145,3 +145,2 @@
  --- Applies a delivery note, every movement or none, and gives one line per movement.
 ---- Exercise 2: write the body.
  pub apply_note(edit ledger: Ledger, movements: List[Movement]) -> List[Text]
-@@ -144,3 +143,8 @@
+@@ -149,3 +148,8 @@
  =
 -  []
 +  var lines: List[Text] = []
@@ -1723,7 +1767,7 @@ site_of(failure: CloseError) -> Text
     is Short(site, cause) -> site
 ```
 
-```una include="exercises/3/start/src/stockcount.una#L174-L182" title="exercises/3/start/src/stockcount.una"
+```una include="exercises/3/start/src/stockcount.una#L179-L187" title="exercises/3/start/src/stockcount.una"
 test "a strict close blames the first short site in list order"
   do blamed([Day(site: "east", opening: empty_map(), movements: []), south_day(), north_day()])
   expect result == "south"
@@ -1749,12 +1793,12 @@ Replace the body:
 ```diff include="exercises/3/start..exercises/3/answer:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -154,3 +154,3 @@
+@@ -159,3 +159,3 @@
  
 ---- Closes every day at once, strictly. Exercise 3: use `strict_day`, one task per day.
 +--- Closes every day at once, strictly: one task per day.
  pub close_strict(days: List[Day]) -> List[Report]
-@@ -158,3 +158,5 @@
+@@ -163,3 +163,5 @@
  =
 -  close_all(days)
 +  together for day in days
@@ -1780,12 +1824,13 @@ Not for the agent to decide alone: this chapter shows no escape, so the decision
 
 - Making a parameter of a public function `edit` or `take`, as U2019's message offers: every caller must then pass its binding that way.
 - Changing the `ensures` of `apply`, the promise that `old(ledger)` states ([section 16.2](#s16-2)).
-- Raising `--max-depth` or `--max-memory` after U6003, where the repair is a base case ([section 16.4](#s16-4)).
+- Raising a limit, a flag or `max_memory`, after U6003, where the repair is a base case ([section 16.4](#s16-4)).
+- Removing `profile systems` to clear a U5001.
 
-What you review: every header that gains `edit` or `take`, and every changed `ensures`; `una report .` counts the obligations proven. The diagnostic, as the agent reads it:
+What you review: every header that gains `edit` or `take`, and every changed `ensures` or `ita.una` line; `una report .` counts the obligations proven and prints the `profile:` and `max memory:` lines. The diagnostic, as the agent reads it:
 
 ```json include="mistakes/1/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2020","severity":"error","domain":"types","message":"parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`","primary":{"file":"src/stockcount.una","start":{"line":63,"col":24},"end":{"line":63,"col":30}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `edit ledger`","edit":{"file":"src/stockcount.una","start":{"line":63,"col":24},"end":{"line":63,"col":30},"replacement":"edit ledger"}}],"explain":"una explain U2020"}],"fixable":1}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U2020","severity":"error","domain":"types","message":"parameter `ledger` of `apply` is declared `edit`, so its argument is written `edit ledger`","primary":{"file":"src/stockcount.una","start":{"line":64,"col":24},"end":{"line":64,"col":30}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `edit ledger`","edit":{"file":"src/stockcount.una","start":{"line":64,"col":24},"end":{"line":64,"col":30},"replacement":"edit ledger"}}],"explain":"una explain U2020"}],"fixable":1}
 ```
 :::
 
@@ -1799,6 +1844,7 @@ What you review: every header that gains `edit` or `take`, and every changed `en
 - After `take x`, `x` is not used again until it is assigned.
 - A loop's turns are not calls: only calls in progress count toward the call depth.
 - U6003 stops a run at the call depth or the memory budget. Build long lists with loops.
+- `max_memory` in the `run` section of `ita.una` fixes a package's budget for every run; a flag may lower it, never raise it.
 :::
 
 ### Reference
@@ -1806,7 +1852,8 @@ What you review: every header that gains `edit` or `take`, and every changed `en
 :::reference
 - Construct pages: [`var` and `edit` parameters](/docs/language/control-flow/let-edit/), [`take`](/docs/language/control-flow/take/), [`for`](/docs/language/control-flow/for/), [`ensures`](/docs/language/functions/ensures/), [`attempt`](/docs/language/errors/attempt/), [`capability` and `op`](/docs/language/capabilities/capability/), [`handler`](/docs/language/capabilities/handler/), [`test`](/docs/language/examples/test/)
 - Prelude: [`set`, `append`, `Map` and `with`](/docs/std/)
-- Diagnostics: [U2012](/docs/errors/U2012/), [U2017](/docs/errors/U2017/), [U2018](/docs/errors/U2018/), [U2019](/docs/errors/U2019/), [U2020](/docs/errors/U2020/), [U2021](/docs/errors/U2021/), [U3013](/docs/errors/U3013/), and at run time [U6003](/docs/errors/U6003/) (call depth or memory)
+- Diagnostics: [U2012](/docs/errors/U2012/), [U2017](/docs/errors/U2017/), [U2018](/docs/errors/U2018/), [U2019](/docs/errors/U2019/), [U2020](/docs/errors/U2020/), [U2021](/docs/errors/U2021/), [U3013](/docs/errors/U3013/), and at run time [U6003](/docs/errors/U6003/) (call depth or memory); in the manifest [U7008](/docs/errors/U7008/), and in a `systems` package [U5001](/docs/errors/U5001/)
+- Configuration: [`profile`](/docs/configure/package/profile/), [`max_memory`](/docs/configure/run/max_memory/)
 - Command line: [`una run`](/docs/cli/run/), [`una test`](/docs/cli/test/), [`una build`](/docs/cli/build/)
 - Specification: [memory model](/docs/spec/17-memory-model/), [dynamic semantics, limits](/docs/spec/11-dynamic-semantics/), [native backend](/docs/spec/16-native-backend/)
 :::

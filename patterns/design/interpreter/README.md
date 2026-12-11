@@ -24,15 +24,15 @@ The first formula the run prices is this tree, each node with the value `eval` g
 flowchart TD
     accTitle: The tree of the first formula, let net be units times price in net plus net times 20 over 100, with the value of each node, and the scope chain the bound part and the body read, the body with net bound in front of the order
     L["Let net: 18000"] -->|bound| T1["Op Times: 15000"]
-    T1 -->|a| U1["Ref units: 12"]
-    T1 -->|b| P1["Ref price: 1250"]
+    T1 -->|left| U1["Ref units: 12"]
+    T1 -->|right| P1["Ref price: 1250"]
     L -->|body| PL["Op Plus: 18000"]
-    PL -->|a| N1["Ref net: 15000"]
-    PL -->|b| OV["Op Over: 3000"]
-    OV -->|a| T2["Op Times: 300000"]
-    OV -->|b| C100["Num 100"]
-    T2 -->|a| N2["Ref net: 15000"]
-    T2 -->|b| C20["Num 20"]
+    PL -->|left| N1["Ref net: 15000"]
+    PL -->|right| OV["Op Over: 3000"]
+    OV -->|left| T2["Op Times: 300000"]
+    OV -->|right| C100["Num 100"]
+    T2 -->|left| N2["Ref net: 15000"]
+    T2 -->|right| C20["Num 20"]
     PL -.->|"names from"| S1["Bind net 15000"]
     T1 -.->|"names from"| S2["Bind units 12"]
     S1 -->|outer| S2
@@ -53,8 +53,8 @@ pub kind Arith = Plus | Minus | Times | Over
 
 --- A pricing formula, as a tree: a number, a value of the order read by its name, one
 --- operation on two formulas, or `let`, which names a value for the formula under it.
-pub kind Formula = Num(value: Int) | Ref(name: Text) | Op(arith: Arith, a: Formula,
-  b: Formula
+pub kind Formula = Num(value: Int) | Ref(name: Text) | Op(arith: Arith, left: Formula,
+  right: Formula
 ) | Let(name: Text, bound: Formula, body: Formula)
 
 --- The names a formula can read, each bound to a value; the newest binding first.
@@ -68,17 +68,17 @@ Running a sentence is the function `eval`, which decides by `when` on the node a
 
 ```una include="program/src/formulas.una#apply"
 --- One operation on two values. Dividing by zero is a failure, never a crash.
-pub apply(arith: Arith, x: Int, y: Int) -> Int
+pub apply(arith: Arith, left: Int, right: Int) -> Int
   fails EvalError
 =
   when arith
-    is Plus -> x + y
-    is Minus -> x - y
-    is Times -> x * y
-    is Over -> if y == 0 then fail DividedByZero else x / y
+    is Plus -> left + right
+    is Minus -> left - right
+    is Times -> left * right
+    is Over -> if right == 0 then fail DividedByZero else left / right
 ```
 
-What makes the form Una's own is that `/` carries an obligation, `y != 0`, which the verifier must prove at every division. Here the `if` in front of it proves it. Take the `if` away and `una check` refuses the interpreter, so a formula that divides by zero is a failure the code handles, not a crash in front of a customer. The other half is the same as [Visitor](/patterns/design/visitor/): a `when` with no `else` must name every rule of the grammar, so a new rule is reported in every function that does not know it yet ([Choices](/learn/choices/)).
+What makes the form Una's own is that `/` carries an obligation, `right != 0`, which the verifier must prove at every division. Here the `if` in front of it proves it. Take the `if` away and `una check` refuses the interpreter, so a formula that divides by zero is a failure the code handles, not a crash in front of a customer. The other half is the same as [Visitor](/patterns/design/visitor/): a `when` with no `else` must name every rule of the grammar, so a new rule is reported in every function that does not know it yet ([Choices](/learn/choices/)).
 
 ## The program
 
@@ -90,8 +90,8 @@ pub kind Arith = Plus | Minus | Times | Over
 
 --- A pricing formula, as a tree: a number, a value of the order read by its name, one
 --- operation on two formulas, or `let`, which names a value for the formula under it.
-pub kind Formula = Num(value: Int) | Ref(name: Text) | Op(arith: Arith, a: Formula,
-  b: Formula
+pub kind Formula = Num(value: Int) | Ref(name: Text) | Op(arith: Arith, left: Formula,
+  right: Formula
 ) | Let(name: Text, bound: Formula, body: Formula)
 
 --- The names a formula can read, each bound to a value; the newest binding first.
@@ -114,14 +114,14 @@ pub lookup(scope: Scope, name: Text) -> Int
           if error pass
 
 --- One operation on two values. Dividing by zero is a failure, never a crash.
-pub apply(arith: Arith, x: Int, y: Int) -> Int
+pub apply(arith: Arith, left: Int, right: Int) -> Int
   fails EvalError
 =
   when arith
-    is Plus -> x + y
-    is Minus -> x - y
-    is Times -> x * y
-    is Over -> if y == 0 then fail DividedByZero else x / y
+    is Plus -> left + right
+    is Minus -> left - right
+    is Times -> left * right
+    is Over -> if right == 0 then fail DividedByZero else left / right
 
 --- The value of `formula`, with the names of `scope` in force.
 pub eval(formula: Formula, scope: Scope) -> Int
@@ -132,12 +132,12 @@ pub eval(formula: Formula, scope: Scope) -> Int
     is Ref(name) ->
       lookup(scope, name)
         if error pass
-    is Op(arith, a, b) ->
-      const x = eval(a, scope)
+    is Op(arith, left, right) ->
+      const left_value = eval(left, scope)
         if error pass
-      const y = eval(b, scope)
+      const right_value = eval(right, scope)
         if error pass
-      apply(arith, x, y)
+      apply(arith, left: left_value, right: right_value)
         if error pass
     is Let(name, bound, body) ->
       const value = eval(bound, scope)
@@ -151,7 +151,7 @@ pub show(formula: Formula) -> Text
   when formula
     is Num(value) -> "{value}"
     is Ref(name) -> name
-    is Op(arith, a, b) -> "({show(a)} {symbol(arith)} {show(b)})"
+    is Op(arith, left, right) -> "({show(left)} {symbol(arith)} {show(right)})"
     is Let(name, bound, body) -> "let {name} = {show(bound)} in {show(body)}"
 
 --- The sign of an operation.
@@ -180,13 +180,15 @@ pub main() -> Unit
   const order = Bind(name: "units", value: 12,
     outer: Bind(name: "price", value: 1250, outer: Bind(name: "packs", value: 0, outer: Empty))
   )
-  const net = Op(arith: Times, a: Ref(name: "units"), b: Ref(name: "price"))
-  const tax = Op(arith: Over, a: Op(arith: Times, a: Ref(name: "net"), b: Num(value: 20)),
-    b: Num(value: 100)
+  const net = Op(arith: Times, left: Ref(name: "units"), right: Ref(name: "price"))
+  const tax = Op(arith: Over, left: Op(arith: Times, left: Ref(name: "net"), right: Num(value: 20)),
+    right: Num(value: 100)
   )
-  const gross = Let(name: "net", bound: net, body: Op(arith: Plus, a: Ref(name: "net"), b: tax))
-  const per_pack = Op(arith: Over, a: Ref(name: "units"), b: Ref(name: "packs"))
-  const coupon = Op(arith: Minus, a: net, b: Ref(name: "coupon"))
+  const gross = Let(name: "net", bound: net,
+    body: Op(arith: Plus, left: Ref(name: "net"), right: tax)
+  )
+  const per_pack = Op(arith: Over, left: Ref(name: "units"), right: Ref(name: "packs"))
+  const coupon = Op(arith: Minus, left: net, right: Ref(name: "coupon"))
   const formulas = [gross, per_pack, coupon]
   for formula in formulas
     @console.print(report(formula, scope: order))
@@ -198,12 +200,12 @@ test "a `let` hides an outer name of the same name"
   expect result == "let price = 1000 in price = 1000"
 
 test "division rounds down"
-  do report(Op(arith: Over, a: Num(value: -7), b: Num(value: 2)), scope: Empty)
+  do report(Op(arith: Over, left: Num(value: -7), right: Num(value: 2)), scope: Empty)
   expect result == "(-7 / 2) = -4"
 
 test "a division by a value that is zero is a failure"
-  do report(Op(arith: Over, a: Num(value: 5),
-      b: Op(arith: Minus, a: Num(value: 3), b: Num(value: 3))
+  do report(Op(arith: Over, left: Num(value: 5),
+      right: Op(arith: Minus, left: Num(value: 3), right: Num(value: 3))
     ), scope: Empty)
   expect result == "(5 / (3 - 3)): divided by zero"
 
@@ -242,7 +244,7 @@ test formulas "a name the scope does not bind is a failure" ... ok
 
 | Claim | Status | How |
 | --- | --- | --- |
-| The interpreter never divides by zero, whatever the formula | proven | The division obligation `y != 0` in `apply`, discharged under its `if`. |
+| The interpreter never divides by zero, whatever the formula | proven | The division obligation `right != 0` in `apply`, discharged under its `if`. |
 | A formula with no value gives an `EvalError`, and every caller handles it | proven | A rule of the checker: `eval` declares `fails EvalError`, and a call of it passes the failure on or catches it with `attempt`. |
 | `eval`, `show` and `apply` handle every rule of the grammar | proven | A rule of the checker: each `when` over `Formula` and `Arith` has no `else` and names every variant. |
 | The interpreter only reads and computes | proven | `eval` is public and declares no `uses`. |
@@ -255,11 +257,11 @@ Divide without looking at the divisor:
 --- a/src/formulas.una
 +++ b/src/formulas.una
 @@ -36,7 +36,7 @@
-     is Plus -> x + y
-     is Minus -> x - y
-     is Times -> x * y
--    is Over -> if y == 0 then fail DividedByZero else x / y
-+    is Over -> x / y
+     is Plus -> left + right
+     is Minus -> left - right
+     is Times -> left * right
+-    is Over -> if right == 0 then fail DividedByZero else left / right
++    is Over -> left / right
  
  --- The value of `formula`, with the names of `scope` in force.
  pub eval(formula: Formula, scope: Scope) -> Int
@@ -268,18 +270,18 @@ Divide without looking at the divisor:
 `una check .` answers with [U5001](/docs/errors/U5001/). The counterexample is the solver's model, not a run: an `Over` node whose divisor is 0.
 
 ```text include="refused/1/expected/rendered.txt"
-[U5001] Error: division obligation `y != 0` is refuted
+[U5001] Error: division obligation `right != 0` is refuted
     ╭─[ src/formulas.una:39:16 ]
     │
- 39 │     is Over -> x / y
-    │                ──┬──
-    │                  ╰──── division obligation `y != 0` is refuted
+ 39 │     is Over -> left / right
+    │                ──────┬─────
+    │                      ╰─────── division obligation `right != 0` is refuted
     │
-    │ Help: repair 1: guard the division with `if y != 0`
+    │ Help: repair 1: guard the division with `if right != 0`
     │
-    │ Note 1: obligation ob-4cc605cac8ce (division) is refuted: y != 0
+    │ Note 1: obligation ob-03627632d0a2 (division) is refuted: right != 0
     │
-    │ Note 2: counterexample: arith = Over, y = 0
+    │ Note 2: counterexample: arith = Over, right = 0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

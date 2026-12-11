@@ -1,0 +1,9 @@
+[U2001] Error: argument `order` of `ship` must be `Order[Paid]`, found `Order[Draft]`
+     ╭─[ src/orders.una:102:13 ]
+     │
+ 102 │   ship(take two, tracking: "1Z-999-AA")
+     │             ─┬─
+     │              ╰─── argument `order` of `ship` must be `Order[Paid]`, found `Order[Draft]`
+     │
+     │ Note: run `una explain U2001` for an explanation
+─────╯

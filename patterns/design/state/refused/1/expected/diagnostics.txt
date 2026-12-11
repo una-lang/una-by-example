@@ -1,2 +1,2 @@
-error U2007 at src/orders.una:14:3: `when` does not match variant `Returned` of `Order`
-error U2007 at src/orders.una:35:3: `when` does not match variant `Returned` of `Order`
+error U2007 at src/orders.una:24:3: `when` does not match variant `Returned` of `Order`
+error U2007 at src/orders.una:58:3: `when` does not match variant `Returned` of `Order`

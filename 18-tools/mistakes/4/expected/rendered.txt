@@ -1,7 +1,7 @@
 [U1006] Error: requirement `PRICING_2` is not declared in this package
-    ╭─[ src/pricetags.una:28:16 ]
+    ╭─[ src/pricetags.una:30:16 ]
     │
- 28 │   derived from PRICING_2
+ 30 │   derived from PRICING_2
     │                ────┬────
     │                    ╰────── requirement `PRICING_2` is not declared in this package
     │

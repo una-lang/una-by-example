@@ -1,7 +1,7 @@
 [U1001] Error: cannot find variant `Refused` in `CheckoutError`
-     ╭─[ src/checkout.una:170:16 ]
+     ╭─[ src/checkout.una:171:16 ]
      │
- 170 │   expect fails Refused
+ 171 │   expect fails Refused
      │                ───┬───
      │                   ╰───── cannot find variant `Refused` in `CheckoutError`
      │

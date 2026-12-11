@@ -1,13 +1,13 @@
 --- a/src/aisles.una
 +++ b/src/aisles.una
 @@ -10,9 +10,9 @@
- aisle_name(aisle: Int) -> Text
+ stock_note(units: Int) -> Text
  =
-   when aisle
-+    else -> "aisle {aisle}"
-     is 1 -> "lighting"
-     is 2 -> "rugs"
--    else -> "aisle {aisle}"
+   when units
++    else -> "{units} left"
+     is 0 -> "sold out"
+     is 1 -> "last one"
+-    else -> "{units} left"
  
- --- Literal arms over a text.
- family(sku: Text) -> Text
+ --- Literal arms over a text: the commands a handheld scanner sends.
+ action(command: Text) -> Text

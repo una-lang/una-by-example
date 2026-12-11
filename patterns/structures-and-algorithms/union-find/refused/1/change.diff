@@ -1,0 +1,11 @@
+--- a/src/links.una
++++ b/src/links.una
+@@ -36,7 +36,7 @@
+ =
+   when parent.at(index: site)
+     is Some(above) ->
+-      if above != site and is_site(above, count: parent.len)
++      if above != site
+         root_of(parent, site: above)
+       else
+         site

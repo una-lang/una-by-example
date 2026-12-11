@@ -1,0 +1,9 @@
+[U3029] Error: `write_slip` can fail, and a started task must not fail, since no code receives its failure; handle it with `if error use`, or wrap the call in `attempt`
+    ╭─[ src/slips.una:38:13 ]
+    │
+ 38 │       start write_slip(order)
+    │             ────────┬────────
+    │                     ╰────────── `write_slip` can fail, and a started task must not fail, since no code receives its failure; handle it with `if error use`, or wrap the call in `attempt`
+    │
+    │ Note: run `una explain U3029` for an explanation
+────╯

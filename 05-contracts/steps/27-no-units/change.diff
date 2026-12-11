@@ -1,0 +1,11 @@
+--- a/src/shelf.una
++++ b/src/shelf.una
+@@ -4,7 +4,7 @@
+ kind Cents = Int where it >= 0
+ 
+ --- The most units of one SKU that a line may order.
+-pub const max_units: Int in 1..1000 = 99
++pub const max_units: Int in 1..1000 = 0
+ 
+ --- A line of at least this many units is a bulk line: a tenth of the limit, and one more.
+ pub const bulk_from: Int = max_units / 10 + 1

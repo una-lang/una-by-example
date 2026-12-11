@@ -5,13 +5,13 @@
     │     ───────────────────────┬───────────────────────
     │                            ╰───────────────────────── lock
     │
-    ├─[ src/store/sale.una:24:27 ]
+    ├─[ src/store/sale.una:28:27 ]
     │
- 24 │   uses @prices: PriceList[set_price]
+ 28 │   uses @prices: PriceList[set_price]
     │                           ────┬────
     │                               ╰────── the header of `apply_sale` lets `@prices.set_price` run where `not dry_run` does not hold, which `ita.una` locks
     │
-    │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it; edit src/store/sale.una:24:36..24:36 to " where not dry_run"
+    │ Help: repair 1: restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it; edit src/store/sale.una:28:36..28:36 to " where not dry_run"
     │
     │ Note 1: obligation ob-941d8a411eef (contract_lock) is refuted: not dry_run
     │
@@ -20,13 +20,13 @@
     │ Note 3: run `una explain U3023` for an explanation
 ────╯
 [U5001] Error: `@prices.set_price` may run where `not dry_run` is not proven
-    ╭─[ src/store/sale.una:44:18 ]
+    ╭─[ src/store/sale.una:48:18 ]
     │
- 39 │   uses @prices: PriceList[set_price where not dry_run]
+ 43 │   uses @prices: PriceList[set_price where not dry_run]
     │                                           ─────┬─────
     │                                                ╰─────── condition
     │
- 44 │     const sale = apply_sale(item, percent, dry_run)
+ 48 │     const sale = apply_sale(item, percent, dry_run)
     │                  ─────────────────┬────────────────
     │                                   ╰────────────────── `@prices.set_price` may run where `not dry_run` is not proven
     │

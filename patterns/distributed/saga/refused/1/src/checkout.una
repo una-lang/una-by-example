@@ -1,5 +1,7 @@
 module checkout
 
+import std.collections (Stack, empty_stack)
+
 --- Why a step of an order failed.
 pub kind StepError = | Refused
 
@@ -25,37 +27,147 @@ pub capability Carrier
 pub capability Log
   op line(text: Text) -> Unit
 
+--- An amount of money, in cents, never below zero.
+pub kind Cents = Int where it >= 0
+
+--- A number of units of a product, at least one.
+pub kind Units = Int where it >= 1
+
 --- An order of `units` of `sku`, for `cents`.
 pub kind Order
   key: Text
   sku: Text
-  units: Int
-  cents: Int
+  units: Units
+  cents: Cents
 
---- Places an order in three remote steps. When a step fails, the steps already done are
---- undone, the latest first. Undoing cannot fail: its operations declare no failure.
-pub place(order: Order) -> Text
+--- A remote step that can be undone, and so may come anywhere before the pivot.
+pub kind Step = Reserve | Charge
+
+--- The step that cannot be undone: once the carrier has the parcel, the order is done. It is the
+--- saga's pivot, and a plan has it last.
+pub kind Pivot = | Ship
+
+--- The plan of an order: the steps that can be undone, in the order they run, then the pivot.
+pub kind Plan
+  steps: List[Step]
+  pivot: Pivot
+
+--- What undoes a step that went through: the hold to release, or the charge to refund.
+pub kind Undo = Release(hold: Int) | Refund(receipt: Int)
+
+--- The plan of every order: hold the units, charge the card, then ship.
+pub standard() -> Plan = Plan(steps: [Reserve, Charge], pivot: Ship)
+
+--- Why an order stopped at `step`, as a reader of the shop's log would put it.
+pub reason(step: Step) -> Text
+=
+  when step
+    is Reserve -> "no stock"
+    is Charge -> "payment refused"
+
+--- Runs one step of `order`, and gives what undoes it.
+pub perform(step: Step, order: Order) -> Undo
+  uses @warehouse: Warehouse[reserve]
+  uses @payments: Payments[charge]
+  fails StepError
+=
+  when step
+    is Reserve ->
+      const hold = @warehouse.reserve(order.sku, units: order.units)
+        if error pass
+      Release(hold)
+    is Charge ->
+      const receipt = @payments.charge(order.key, cents: order.cents)
+        if error pass
+      Refund(receipt)
+
+--- Runs the pivot of `order`, and says how the order ended.
+pub conclude(pivot: Pivot, order: Order) -> Text
+  uses @carrier: Carrier[ship]
+  fails StepError
+=
+  when pivot
+    is Ship ->
+      const tracking = @carrier.ship(order.key)
+        if error pass
+      "{order.key}: shipped as {tracking}"
+
+--- Why an order stopped at its pivot.
+pub missed(pivot: Pivot) -> Text
+=
+  when pivot
+    is Ship -> "no carrier"
+
+--- Undoes one step, and says what it did.
+pub compensate(undo: Undo) -> Text
+  uses @warehouse: Warehouse[release]
+  uses @payments: Payments[refund]
+=
+  when undo
+    is Release(hold) ->
+      @warehouse.release(hold)
+      "released hold {hold}"
+    is Refund(receipt) ->
+      @payments.refund(receipt)
+      "refunded receipt {receipt}"
+
+--- Runs the undo of every step on `pending`, the latest pushed first, until none is left, and
+--- gives what each did, in that order. Undoing cannot fail: its operations declare no failure.
+pub unwind(edit pending: Stack[Undo]) -> List[Text]
+  ensures pending.len == 0
+  uses @warehouse: Warehouse[release]
+  uses @payments: Payments[refund]
+=
+  var done: List[Text] = []
+  for until pending.len == 0 decreases pending.len
+    const top = edit pending.pop()
+    when top
+      is Some(undo) ->
+        const said = compensate(undo)
+        done = done.append(item: said)
+      is None -> unit
+  done
+
+--- Unwinds `pending`, and reports why `order` stopped and what was undone.
+pub abandon(order: Order, why: Text, edit pending: Stack[Undo]) -> Text
+  uses @warehouse: Warehouse[release]
+  uses @payments: Payments[refund]
+=
+  const undone = unwind(edit pending)
+  var said = "{order.key}: {why}"
+  for line in undone
+    said = "{said}; {line}"
+  if undone.len == 0 then "{said}; nothing to undo" else said
+
+--- Places `order` by `plan`: each step that goes through pushes its undo, and when one fails,
+--- the undos on the stack run, the latest first. The pivot runs only once every step before it
+--- went through; if it fails, every step is undone.
+pub place(order: Order, plan: Plan) -> Text
   uses @warehouse: Warehouse[reserve, release]
   uses @payments: Payments[charge, refund]
   uses @carrier: Carrier[ship]
 =
-  const reserved = attempt @warehouse.reserve(order.sku, units: order.units)
-  when reserved
-    is Err(failure) -> "{order.key}: no stock; nothing to undo"
-    is Ok(hold) ->
-      const charged = attempt @payments.charge(order.key, cents: order.cents)
-      when charged
+  var pending: Stack[Undo] = empty_stack()
+  var failed: Option[Step] = None
+  for step in plan.steps
+    const outcome = attempt perform(step, order: order)
+    when outcome
+      is Err(failure) ->
+        failed = Some(step)
+        stop
+      is Ok(undo) ->
+        edit pending.push(item: undo)
+  when failed
+    is Some(step) ->
+      const said = abandon(order, why: reason(step), edit pending)
+      said
+    is None ->
+      const finished = attempt conclude(plan.pivot, order: order)
+      when finished
+        is Ok(said) -> said
         is Err(failure) ->
-          @warehouse.release(hold)
-          "{order.key}: payment refused; released the stock"
-        is Ok(receipt) ->
-          const shipped = attempt @carrier.ship(order.key)
-          when shipped
-            is Err(failure) ->
-              @payments.refund(receipt)
-              @warehouse.release(hold)
-              "{order.key}: no carrier; refunded, then released the stock"
-            is Ok(tracking) -> "{order.key}: shipped as {tracking}"
+          const said = abandon(order, why: missed(plan.pivot), edit pending)
+          said
 
 --- A stand-in for the warehouse, with or without stock.
 pub handler warehouse(stocked: Bool) for Warehouse
@@ -98,11 +210,13 @@ pub handler printed() for Log
 pub handler silent() for Log
   op line(text) = unit
 
---- Places one order with services in the states given.
-pub run_order(order: Order, stocked: Bool, approves: Bool, up: Bool) -> Text
+--- Places one order by `plan`, with services in the states given.
+pub run_order(order: Order, plan: Plan, stocked: Bool, approves: Bool, up: Bool) -> Text
   uses @log: Log[line]
 =
-  const said = place(order) with @warehouse = warehouse(stocked: stocked), @payments = payments(approves: approves), @carrier = carrier(up: up)
+  const said = place(order,
+    plan: plan
+  ) with @warehouse = warehouse(stocked: stocked), @payments = payments(approves: approves), @carrier = carrier(up: up)
   said
 
 --- Three orders: one that goes through, one whose payment is refused, one with no carrier.
@@ -110,42 +224,52 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const lamp = Order(key: "order-17", sku: "LAMP-01", units: 2, cents: 3980)
-  const first = run_order(lamp, stocked: true, approves: true, up: true) with @log = printed()
+  const first = run_order(lamp, plan: standard(), stocked: true, approves: true,
+    up: true
+  ) with @log = printed()
   @console.print(first)
   const desk = Order(key: "order-18", sku: "DESK-02", units: 1, cents: 15900)
-  const second = run_order(desk, stocked: true, approves: false, up: true) with @log = printed()
+  const second = run_order(desk, plan: standard(), stocked: true, approves: false,
+    up: true
+  ) with @log = printed()
   @console.print(second)
   const rug = Order(key: "order-19", sku: "RUG-07", units: 1, cents: 8900)
-  const third = run_order(rug, stocked: true, approves: true, up: false) with @log = printed()
+  const third = run_order(rug, plan: standard(), stocked: true, approves: true,
+    up: false
+  ) with @log = printed()
   @console.print(third)
+
+--- A lamp order for the tests, under `key`.
+pub lamp(key: Text) -> Order = Order(key: key, sku: "LAMP-01", units: 1, cents: 1990)
 
 test "an order whose steps all succeed is shipped"
   given @log = silent()
-  do run_order(Order(key: "o-1", sku: "LAMP-01", units: 1, cents: 1990), stocked: true,
-    approves: true, up: true
-  )
+  do run_order(lamp("o-1"), plan: standard(), stocked: true, approves: true, up: true)
   expect result == "o-1: shipped as TRK-o-1"
 
 test "no stock fails first, with nothing to undo"
   given @log = silent()
-  do run_order(Order(key: "o-2", sku: "LAMP-01", units: 1, cents: 1990), stocked: false,
-    approves: true, up: true
-  )
+  do run_order(lamp("o-2"), plan: standard(), stocked: false, approves: true, up: true)
   expect result == "o-2: no stock; nothing to undo"
 
 test "no carrier undoes the charge, then the hold"
   given @log = silent()
-  do run_order(Order(key: "o-3", sku: "LAMP-01", units: 1, cents: 1990), stocked: true,
+  do run_order(lamp("o-3"), plan: standard(), stocked: true, approves: true, up: false)
+  expect result == "o-3: no carrier; refunded receipt 41; released hold 7"
+
+test "a plan with no charge has only the hold to undo"
+  given @log = silent()
+  do run_order(lamp("o-4"), plan: Plan(steps: [Reserve], pivot: Ship), stocked: true,
     approves: true, up: false
   )
-  expect result == "o-3: no carrier; refunded, then released the stock"
+  expect result == "o-4: no carrier; released hold 7"
 
 test "no carrier performs the refund and the release"
   given @log = silent()
   given @warehouse = warehouse(stocked: true)
   given @payments = payments(approves: true)
   given @carrier = carrier(up: false)
-  do place(Order(key: "o-4", sku: "LAMP-01", units: 1, cents: 1990))
-  expect result == "o-4: no carrier; refunded, then released the stock"
+  do place(lamp("o-5"), plan: standard())
+  expect result == "o-5: no carrier; refunded receipt 41; released hold 7"
   expect performed @payments.refund
   expect performed @warehouse.release

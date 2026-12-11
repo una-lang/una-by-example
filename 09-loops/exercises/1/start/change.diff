@@ -1,24 +1,27 @@
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -86,6 +86,9 @@
-     stock = stock + order_for(product, stock: stock)
+@@ -109,6 +109,10 @@
+     stock = week.left + week.order
    short
  
-+--- The units customers ask for over `weeks` weeks, at the product's weekly sales.
-+pub demand(product: Product, weeks: Int) -> Units = 0
++--- The units the shelf sells over `weeks` weeks: each week sells the product's weekly sales,
++--- or the whole stock when it holds fewer, and the week's order arrives after its sales.
++pub units_sold(product: Product, weeks: Int) -> Units = 0
 +
  --- One line of the plan: the week, the units left after its sales, and its order, if any.
- pub plan_line(week: Int, left: Units, order: Units) -> Text
+ pub plan_line(week: Week) -> Text
  =
-@@ -166,3 +169,11 @@
+@@ -192,3 +196,13 @@
  test "a week with an order says how many units"
-   do plan_line(2, left: 4, order: 10)
+   do plan_line(Week(number: 2, sold: 5, left: 4, order: 10))
    expect result == "  week 2: 4 left, order 10"
 +
-+test "the lamp is asked for 20 times in four weeks"
-+  do demand(lamp(), weeks: 4)
-+  expect result == 20
++test "a shelf that runs short in its third week sells 9 of the 12 units asked for"
++  do units_sold(Product(sku: "VASE-03", on_hand: 7, weekly_sales: 3, reorder_at: 1, batch: 2),
++    weeks: 4
++  )
++  expect result == 9
 +
-+test "no weeks, no demand"
-+  do demand(lamp(), weeks: 0)
++test "no weeks, no sales"
++  do units_sold(lamp(), weeks: 0)
 +  expect result == 0

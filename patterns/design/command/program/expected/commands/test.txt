@@ -1,6 +1,6 @@
 $ una test .
 test home "undoing a dimming goes back to the level it started from" ... ok
 test home "undoing twice gives the command back" ... ok
-test home "a scene is plain data" ... ok
+test home "carrying out a dimming dims the lights and switches none" ... ok
 
 3 tests: 3 passed, 0 failed

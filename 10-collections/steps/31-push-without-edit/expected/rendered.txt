@@ -1,0 +1,9 @@
+[U2020] Error: `push` updates the stack, so the call is written `edit trays.push(...)`
+    ╭─[ src/counter.una:10:3 ]
+    │
+ 10 │   trays.push(item: "TRAY-2")
+    │   ──┬──
+    │     ╰──── `push` updates the stack, so the call is written `edit trays.push(...)`
+    │
+    │ Note: run `una explain U2020` for an explanation
+────╯

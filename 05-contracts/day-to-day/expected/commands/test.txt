@@ -4,8 +4,9 @@ test billing "a coupon worth more than the invoice takes the whole invoice" ... 
 test billing "ten percent is rounded down" ... ok
 test billing "store credit pays first" ... ok
 test billing "credit larger than the total leaves nothing for the card" ... ok
-test billing "a refund within what was paid pays back what was asked" ... ok
+test billing "a refund goes back to the card first" ... ok
+test billing "what the card did not pay comes back as store credit" ... ok
 test billing "a refund of more than was paid is refused" ... ok
 test billing "an amount below 10 cents keeps its zero" ... ok
 
-8 tests: 8 passed, 0 failed
+9 tests: 9 passed, 0 failed
