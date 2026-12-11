@@ -39,12 +39,15 @@ pub main() -> Unit
     "\{\"sku\": \"LAMP-01\", \"cents\": 1990\}"
   ]
   for text in inputs
-    const value = text.parse_json()
-      if error use Null
-    @console.print(describe(value))
-  const record = "\{\"sku\": \"LAMP-01\", \"tags\": [\"new\", 7, \"sale\"]\}".parse_json()
-    if error use Null
-  @console.print("tags: {tags(record)} and {tags(Null)}")
+    const outcome = attempt text.parse_json()
+    when outcome
+      is Ok(value) -> @console.print(describe(value))
+      is Err(failure) -> @console.print("not JSON: {failure}")
+  const tagged = attempt "\{\"sku\": \"LAMP-01\", \"tags\": [\"new\", 7, \"sale\"]\}".parse_json()
+  const tag_line = when tagged
+    is Ok(record) -> "tags: {tags(record)} and {tags(Null)}"
+    is Err(failure) -> "not JSON: {failure}"
+  @console.print(tag_line)
   const trailing = parsed("[1, 2,]")
   const twice = parsed("\{\"sku\": \"LAMP-01\", \"sku\": \"RUG-07\"\}")
   const empty = parsed("")
@@ -57,6 +60,8 @@ pub main() -> Unit
   const note = "a \"bright\" lamp"
   @console.print(note.quote_json())
   const input = "\{\"sku\": \"RUG-07\", \"cents\": 4500, \"active\": true\}"
-  const product = input.parse_json()
-    if error use Null
-  @console.print(product.to_json())
+  const product = attempt input.parse_json()
+  const written = when product
+    is Ok(record) -> record.to_json()
+    is Err(failure) -> "not JSON: {failure}"
+  @console.print(written)

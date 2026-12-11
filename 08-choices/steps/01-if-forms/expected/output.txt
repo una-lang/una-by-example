@@ -7,7 +7,7 @@ LAMP-01: counted
 RUG-07: order 5 more
 RUG-07: hide it from the shop
 RUG-07: counted
-12, 0
+Ok(12), Err(TooMany(140))
 carton of 3
   fits on a shelf
   this side up

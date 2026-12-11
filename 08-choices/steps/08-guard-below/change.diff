@@ -1,11 +1,16 @@
 --- a/src/guards.una
 +++ b/src/guards.una
-@@ -5,7 +5,7 @@
- 
- --- The price of one unit of a pack, or 0 for an empty pack. The division is in the branch
- --- where `units > 0` holds.
--per_unit(pack_cents: Int, units: Int) -> Int = if units > 0 then pack_cents / units else 0
-+per_unit(pack_cents: Int, units: Int) -> Int = if units < 0 then 0 else pack_cents / units
+@@ -7,10 +7,10 @@
+ --- division is in the branch where `units > 0` holds.
+ per_unit(pack_cents: Int, units: Int) -> Option[Int]
+ =
+-  if units > 0
++  if units < 0
++    None
++  else
+     Some(pack_cents / units)
+-  else
+-    None
  
  --- The same price, failing for an empty pack. The branch that fails never reaches the
  --- division, so after the `if`, `units == 0` is false.

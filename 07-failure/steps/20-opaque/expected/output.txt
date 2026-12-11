@@ -1,2 +1,3 @@
 4006381333931: 1990 cents
+not a barcode: 4006381833931
 not a barcode: 12-34

@@ -277,7 +277,7 @@ pub main() -> Unit
   @console.print("{typed} and {dash}")
 ```
 
-1. **`find_product(sku: Text) -> Option[Product]`.** A function of your own that returns an `Option`: `Some` with the product for the two SKUs the store sells, and `None` for any other. Each branch of the `if` ([section 3.4](/learn/text-and-conditions/#s3-4)) gives an `Option[Product]`.
+1. **`find_product(sku: Text) -> Option[Product]`.** A function of your own that returns an `Option`: `Some` with the product for the two SKUs the store sells, and `None` for any other. Each branch of the `if` ([section 3.4](/learn/text-and-conditions/#s3-4)) gives an `Option[Product]`. The catalog is a chain of `if` on the SKU only because this chapter has no table yet: [section 10.4](/learn/collections/#s10-4) keeps such a catalog in a `Map`, which finds a SKU in one lookup, and a new product is then an entry, not a branch.
 2. **`when found`.** One arm per case, `is Some(product)` and `is None`. The name in `Some(product)` binds the value inside.
 3. **`Some(product.cents)`.** `price_of` itself returns an `Option`, so its caller decides what a missing price means. `label` decides: it prints "not sold here".
 4. **`missing.or_else(default: 0)`.** The short form when a default is right: the value inside `Some`, or the default for `None`.
@@ -1218,7 +1218,7 @@ pub main() -> Unit
   @console.print(report("3x"))
   const count = accepted("12") + accepted("") + accepted("-") + accepted("3x")
   const last = parse_typed("7")
-  @console.print("{count} of 4 accepted, then {last}")
+  @console.print("{count} accepted, then {last}")
 ```
 
 1. **`parse_typed(raw: Text) -> Result[Int, ParseError] = attempt raw.parse_int()`.** The whole body is `attempt`, so the function returns the outcome and cannot fail itself.
@@ -1234,7 +1234,7 @@ pub main() -> Unit
 '': nothing was typed
 '-': a sign with no digits
 '3x': not a digit at position 1
-1 of 4 accepted, then Ok(7)
+1 accepted, then Ok(7)
 ```
 
 Every quantity gets its line, with its own reason. The last value is printed as `Ok(7)`: a `Result` is printed like any other value of a sum kind.
@@ -1449,14 +1449,32 @@ not a sku: lamp 1
 
 ### How a value gets an opaque fact
 
-The verifier can never prove an opaque predicate, since it cannot read the body. So in code, a value gets its fact from `checked`, at run time. Here is a second rule of this kind, a barcode scanned at the till:
+The verifier can never prove an opaque predicate, since it cannot read the body. So in code, a value gets its fact from `checked`, at run time. Here is a second rule of this kind, a barcode scanned at the till. A store barcode (EAN-13) has 13 digits, and its last digit is a check digit: weight the digits 1, 3, 1, 3 and so on from the last one, and the sum is a multiple of 10. `weighted_sum` walks the number one digit at a time by recursion ([section 6.1](/learn/functions/#a-function-may-call-itself)), and the predicate calls it, which an opaque predicate may do, since its body is any pure expression that does not fail:
 
 ```una include="steps/20-opaque/src/barcodes.una" title="steps/20-opaque/src/barcodes.una" verified="check, run"
 module barcodes
 
---- A barcode as the store prints it: 13 digits. Only a run can tell, so the verifier sees only
---- the predicate's name.
-predicate opaque is_barcode(t: Text) -> Bool = t.len == 13 and is_digits(t)
+--- The digits of `number` weighted from its last digit: the last counts once, the one before it
+--- three times, and so on, alternating. A barcode's last digit is chosen to make this sum a
+--- multiple of 10, so a single misread digit always shows.
+weighted_sum(number: Int, weight: Int) -> Int
+=
+  if number <= 0
+    0
+  else
+    const next = if weight == 1 then 3 else 1
+    number mod 10 * weight + weighted_sum(number / 10, weight: next)
+
+--- Whether the digits of `t` add up, weighted, to a multiple of 10.
+check_digit_fits(t: Text) -> Bool
+=
+  when t.to_int()
+    is Some(number) -> weighted_sum(number, weight: 1) mod 10 == 0
+    is None -> false
+
+--- A barcode as the store prints it: 13 digits, the last one a check digit. Only a run can tell,
+--- so the verifier sees only the predicate's name.
+predicate opaque is_barcode(t: Text) -> Bool = t.len == 13 and is_digits(t) and check_digit_fits(t)
 
 --- A text that passed the barcode check.
 kind Barcode = Text where is_barcode(it)
@@ -1481,20 +1499,22 @@ describe(raw: Text) -> Text
     is Ok(code) -> price_tag(code, cents: 1990)
     is Err -> "not a barcode: {raw}"
 
---- Shows two scans.
+--- Shows three scans: a good one, one with a misread digit, and one that is not a barcode.
 pub main() -> Unit
   uses @console: Console[print]
 =
   @console.print(describe("4006381333931"))
+  @console.print(describe("4006381833931"))
   @console.print(describe("12-34"))
 ```
 
 ```text include="steps/20-opaque/expected/output.txt"
 4006381333931: 1990 cents
+not a barcode: 4006381833931
 not a barcode: 12-34
 ```
 
-`read_barcode` is the only way to make a `Barcode` from a text, and `price_tag` takes a `Barcode`, so a price tag is never printed for a scan that failed the test. The predicate runs once, inside `checked`, and the type carries its answer from there.
+The second scan has one digit misread, 8 for 3, so its weighted sum is no longer a multiple of 10 and the till refuses it: one wrong digit always changes the sum by an amount that 10 does not divide. `read_barcode` is the only way to make a `Barcode` from a text, and `price_tag` takes a `Barcode`, so a price tag is never printed for a scan that failed the test. The predicate runs once, inside `checked`, and the type carries its answer from there.
 
 ### The escape budget
 
@@ -1553,7 +1573,7 @@ Call `is_barcode` in an `if`, and `una check .` refuses:
 ```diff include="steps/20-opaque..steps/21-opaque-call:src/barcodes.una" context="1" title="src/barcodes.una"
 --- a/src/barcodes.una
 +++ b/src/barcodes.una
-@@ -22,8 +22,3 @@
+@@ -40,8 +40,3 @@
  --- What the till shows for a scan.
 -describe(raw: Text) -> Text
 -=
@@ -1567,9 +1587,9 @@ Call `is_barcode` in an `if`, and `una check .` refuses:
 
 ```text include="steps/21-opaque-call/expected/rendered.txt"
 [U2016] Error: opaque predicate `is_barcode` is called outside `checked`, so its fact would bypass the escape budget
-    ╭─[ src/barcodes.una:23:34 ]
+    ╭─[ src/barcodes.una:41:34 ]
     │
- 23 │ describe(raw: Text) -> Text = if is_barcode(raw) then "a barcode: {raw}" else "not a barcode: {raw}"
+ 41 │ describe(raw: Text) -> Text = if is_barcode(raw) then "a barcode: {raw}" else "not a barcode: {raw}"
     │                                  ───────┬───────
     │                                         ╰───────── opaque predicate `is_barcode` is called outside `checked`, so its fact would bypass the escape budget
     │

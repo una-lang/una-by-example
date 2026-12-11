@@ -1043,10 +1043,10 @@ The three loops of [Why the prelude walks the list for you](#why-the-prelude-wal
 Each one has a plain answer for an empty list. `map` gives `[]`, `fold` gives its `initial` value, `first_where` gives `None`, and `sum` gives 0:
 
 ```una include="steps/14-list-functions/src/prices.una#L27-L30" title="steps/14-list-functions/src/prices.una"
-  const doubled = empty.map(each: fn(cents) -> cents * 2)
+  const taxed = empty.map(each: with_tax)
   const counted = empty.fold(initial: 0, step: fn(sum, cents) -> sum + cents)
   const first_big = empty.first_where(keep: fn(cents) -> cents > 0)
-  @console.print("empty: {doubled} {counted} {first_big}")
+  @console.print("empty: {taxed} {counted} {first_big}")
 ```
 
 ```text include="steps/14-list-functions/expected/output.txt#L8"
@@ -1129,18 +1129,20 @@ The rows with two answers have two right answers. Choose the one a reader follow
 
 Predict what this prints before you open the answer:
 
-```una include="steps/14-list-functions/src/prices.una#L31-L33" title="steps/14-list-functions/src/prices.una"
-  const picked = [5, 12, 8].filter(keep: fn(units) -> units > 6).map(each: fn(units) -> units * 2)
+```una include="steps/14-list-functions/src/prices.una#L31-L35" title="steps/14-list-functions/src/prices.una"
+  const target = 10
+  const short = [5, 12, 8].filter(keep: fn(units) -> units < target)
+  const top_ups = short.map(each: fn(units) -> target - units)
   const longest = skus.fold(initial: 0, step: fn(best, sku) -> max(best, b: sku.len))
-  @console.print("question: {picked} {longest}")
+  @console.print("question: {top_ups} {longest}")
 ```
 
 :::answer Show the answer
 ```text include="steps/14-list-functions/expected/output.txt#L9"
-question: [24, 16] 7
+question: [5, 2] 7
 ```
 
-`filter` keeps 12 and 8, the units above 6, in their order, and `map` doubles each: `[24, 16]`. The `fold` keeps the longest length seen so far: `LAMP-01` has 7 characters, `RUG-07` 6 and `MUG-11` 6, so the result is 7.
+`filter` keeps 5 and 8, the shelf counts below the target of 10, in their order, and `map` gives the units that top each one up to the target: `[5, 2]`. The `fold` keeps the longest length seen so far: `LAMP-01` has 7 characters, `RUG-07` 6 and `MUG-11` 6, so the result is 7.
 :::
 
 ## 10.4 Maps
@@ -1542,18 +1544,19 @@ describe(json: Json) -> Text
     is Object(fields) -> "an object with the fields {fields.keys()}"
 ```
 
-#### Parsing: `parse_json` and its clause
+#### Parsing: `parse_json` and `attempt`
 
-`text.parse_json()` parses a text. The text may not be JSON at all, so the call can fail with `JsonError`, and it takes a clause on the line under it, as every call that can fail does ([section 7.3](/learn/failure/#s7-3)). `if error use Null` carries on with `Null` in place of the value.
+`text.parse_json()` parses a text. The text may not be JSON at all, so the call can fail with `JsonError`. `attempt` keeps the outcome as a value ([section 7.4](/learn/failure/#s7-4)), and a `when` handles both cases: `Ok` with the parsed value, `Err` with the failure. A clause of [section 7.3](/learn/failure/#s7-3) would also handle it, but `if error use Null` would turn a broken text into JSON `null`, a value the text never held, and the program could no longer tell the two apart.
 
-```una include="steps/22-json-forms/src/records.una#L38-L44" title="steps/22-json-forms/src/records.una"
+```una include="steps/22-json-forms/src/records.una#L38-L45" title="steps/22-json-forms/src/records.una"
   const inputs = ["null", "true", "1990", "19.90", "\"LAMP-01\"", "[1, 2, 3]",
     "\{\"sku\": \"LAMP-01\", \"cents\": 1990\}"
   ]
   for text in inputs
-    const value = text.parse_json()
-      if error use Null
-    @console.print(describe(value))
+    const outcome = attempt text.parse_json()
+    when outcome
+      is Ok(value) -> @console.print(describe(value))
+      is Err(failure) -> @console.print("not JSON: {failure}")
 ```
 
 ```text include="steps/22-json-forms/expected/output.txt#L1-L7"
@@ -1591,10 +1594,12 @@ tags(record: Json) -> List[Text]
   found
 ```
 
-```una include="steps/22-json-forms/src/records.una#L45-L47" title="steps/22-json-forms/src/records.una"
-  const record = "\{\"sku\": \"LAMP-01\", \"tags\": [\"new\", 7, \"sale\"]\}".parse_json()
-    if error use Null
-  @console.print("tags: {tags(record)} and {tags(Null)}")
+```una include="steps/22-json-forms/src/records.una#L46-L50" title="steps/22-json-forms/src/records.una"
+  const tagged = attempt "\{\"sku\": \"LAMP-01\", \"tags\": [\"new\", 7, \"sale\"]\}".parse_json()
+  const tag_line = when tagged
+    is Ok(record) -> "tags: {tags(record)} and {tags(Null)}"
+    is Err(failure) -> "not JSON: {failure}"
+  @console.print(tag_line)
 ```
 
 ```text include="steps/22-json-forms/expected/output.txt#L8"
@@ -1603,7 +1608,7 @@ tags: ["new", "sale"] and []
 
 The `7` in the array is a `Number`, not a `Str`, so the `else` arm skips it: it gives `unit`, the only value of the type `Unit`, which does nothing. `Null`, which is not an object, has no tags.
 
-#### Keeping the failure: `attempt` and `JsonError`
+#### What a failure says: `JsonError`
 
 When a text is not JSON, the failure is a value of the kind `JsonError`, and each variant carries `at`, the position where reading stopped, counted in characters from 0:
 
@@ -1612,14 +1617,14 @@ When a text is not JSON, the failure is a value of the kind `JsonError`, and eac
 - `TooDeep(at)`: arrays and objects nest more than 512 levels deep;
 - `NumberTooLong(at)`: a whole number of more than 4300 digits.
 
-`attempt` keeps the outcome as a value instead of handling it on the spot ([section 7.4](/learn/failure/#s7-4)): `Ok` with the `Json`, or `Err` with the `JsonError`.
+A function whose whole body is `attempt` hands the outcome to its caller: `Ok` with the `Json`, or `Err` with the `JsonError`.
 
 ```una include="steps/22-json-forms/src/records.una#parsed" title="steps/22-json-forms/src/records.una"
 --- A text read as JSON, kept as a value: `Ok` with the JSON, or `Err` with where it broke.
 parsed(text: Text) -> Result[Json, JsonError] = attempt text.parse_json()
 ```
 
-```una include="steps/22-json-forms/src/records.una#L48-L51" title="steps/22-json-forms/src/records.una"
+```una include="steps/22-json-forms/src/records.una#L51-L54" title="steps/22-json-forms/src/records.una"
   const trailing = parsed("[1, 2,]")
   const twice = parsed("\{\"sku\": \"LAMP-01\", \"sku\": \"RUG-07\"\}")
   const empty = parsed("")
@@ -1636,7 +1641,7 @@ In `[1, 2,]`, position 6 is the `]` after the comma, where JSON wants another va
 
 To write JSON, build a `Json` value with the variants, and call `to_json`. An object is a `Map[Text, Json]` wrapped in `Object`:
 
-```una include="steps/22-json-forms/src/records.una#L52-L58" title="steps/22-json-forms/src/records.una"
+```una include="steps/22-json-forms/src/records.una#L55-L61" title="steps/22-json-forms/src/records.una"
   var fields: Map[Text, Json] = empty_map()
   edit fields.set(key: "sku", value: Str(value: "LAMP-01"))
   edit fields.set(key: "tags", value: Array(items: [Str(value: "new"), Null]))
@@ -1672,17 +1677,25 @@ price(record: Json) -> Option[Int]
         else -> None
     else -> None
 
+--- The feed's line for one parsed record: its price, or why the text was not JSON.
+shown(outcome: Result[Json, JsonError]) -> Text
+=
+  when outcome
+    is Ok(record) -> "{price(record)}"
+    is Err(failure) -> "not JSON: {failure}"
+
 pub main() -> Unit
   uses @console: Console[print]
 =
   const text = "\{\"sku\": \"LAMP-01\", \"cents\": 1990, \"tags\": [\"new\"]\}"
-  const record = text.parse_json()
-    if error use Null
-  @console.print("{record}")
-  @console.print("{price(record)}")
-  const broken = "\{\"sku\": \"LAMP-01\",\}".parse_json()
-    if error use Null
-  @console.print("{price(broken)}")
+  const parsed = attempt text.parse_json()
+  const value = when parsed
+    is Ok(record) -> "{record}"
+    is Err(failure) -> "not JSON: {failure}"
+  @console.print(value)
+  @console.print(shown(parsed))
+  const broken = attempt "\{\"sku\": \"LAMP-01\",\}".parse_json()
+  @console.print(shown(broken))
   var fields: Map[Text, Json] = empty_map()
   edit fields.set(key: "sku", value: Str(value: "LAMP-01"))
   edit fields.set(key: "in_stock", value: Boolean(value: true))
@@ -1692,7 +1705,7 @@ pub main() -> Unit
 
 1. **`when record` with `is Object(fields)`.** Reading JSON is reading a sum kind: one arm for the variant you expect, and `else` for the rest. Then `fields.get(key: "cents")` is an ordinary map lookup, and `or_else(default: Null)` treats a missing field like a `null` one.
 2. **`\{`, `\}` and `\"`.** JSON in a text literal: a literal brace is written `\{` and `\}`, and a quote is `\"`.
-3. **`text.parse_json()` and `if error use Null`.** Parsing can fail, and the line under the call says what to do then: here, carry on with `Null`.
+3. **`attempt text.parse_json()` and `shown`.** Parsing can fail, so `main` keeps each outcome, parsing each text once, and `shown` gives one line for `Ok` and one for `Err`. A broken record is reported as broken, not as a record without a price.
 4. **`Object(fields).to_json()`.** Writing. `to_json` writes one canonical text: no spaces, and the keys of each object in order.
 :::
 
@@ -1701,11 +1714,11 @@ pub main() -> Unit
 ```text include="steps/23-json/expected/output.txt"
 Object({"cents": Number(1990), "sku": Str("LAMP-01"), "tags": Array([Str("new")])})
 Some(1990)
-None
+not JSON: Syntax(18)
 {"cents":1990,"in_stock":true,"sku":"LAMP-01"}
 ```
 
-The first line is the interpolation of a `Json`, which shows the Una value, not JSON text. The keys come out sorted: a JSON object is a map, so the order of the input is not kept. The second record has a comma after its last field, which JSON does not allow, so it parses as `Null` and has no price.
+The first line is the interpolation of a `Json`, which shows the Una value, not JSON text. The keys come out sorted: a JSON object is a map, so the order of the input is not kept. The second record has a comma after its last field, which JSON does not allow, so parsing fails with `Syntax(18)`, the position of the `}` after that comma, and the line says why instead of showing no price.
 
 ### How JSON behaves
 
@@ -1748,11 +1761,13 @@ A misspelt field name, such as `"cent"`, still checks: no checker knows which fi
 
 These lines read a record and write it back. Predict the line they print:
 
-```una include="steps/22-json-forms/src/records.una#L59-L62" title="steps/22-json-forms/src/records.una"
+```una include="steps/22-json-forms/src/records.una#L62-L67" title="steps/22-json-forms/src/records.una"
   const input = "\{\"sku\": \"RUG-07\", \"cents\": 4500, \"active\": true\}"
-  const product = input.parse_json()
-    if error use Null
-  @console.print(product.to_json())
+  const product = attempt input.parse_json()
+  const written = when product
+    is Ok(record) -> record.to_json()
+    is Err(failure) -> "not JSON: {failure}"
+  @console.print(written)
 ```
 
 :::answer Show the answer

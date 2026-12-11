@@ -38,6 +38,6 @@ pub main() -> Unit
   @console.print(report("3x"))
   const count = accepted("12") + accepted("") + accepted("-") + accepted("3x")
   const last = parse_typed("7")
-  @console.print("{count} of 4 accepted, then {last}")
+  @console.print("{count} accepted, then {last}")
   const padded = parse_typed(" 5")
   @console.print("{padded}")

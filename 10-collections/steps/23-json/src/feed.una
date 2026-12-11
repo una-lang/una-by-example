@@ -11,17 +11,25 @@ price(record: Json) -> Option[Int]
         else -> None
     else -> None
 
+--- The feed's line for one parsed record: its price, or why the text was not JSON.
+shown(outcome: Result[Json, JsonError]) -> Text
+=
+  when outcome
+    is Ok(record) -> "{price(record)}"
+    is Err(failure) -> "not JSON: {failure}"
+
 pub main() -> Unit
   uses @console: Console[print]
 =
   const text = "\{\"sku\": \"LAMP-01\", \"cents\": 1990, \"tags\": [\"new\"]\}"
-  const record = text.parse_json()
-    if error use Null
-  @console.print("{record}")
-  @console.print("{price(record)}")
-  const broken = "\{\"sku\": \"LAMP-01\",\}".parse_json()
-    if error use Null
-  @console.print("{price(broken)}")
+  const parsed = attempt text.parse_json()
+  const value = when parsed
+    is Ok(record) -> "{record}"
+    is Err(failure) -> "not JSON: {failure}"
+  @console.print(value)
+  @console.print(shown(parsed))
+  const broken = attempt "\{\"sku\": \"LAMP-01\",\}".parse_json()
+  @console.print(shown(broken))
   var fields: Map[Text, Json] = empty_map()
   edit fields.set(key: "sku", value: Str(value: "LAMP-01"))
   edit fields.set(key: "in_stock", value: Boolean(value: true))

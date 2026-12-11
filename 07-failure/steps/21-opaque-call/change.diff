@@ -1,6 +1,6 @@
 --- a/src/barcodes.una
 +++ b/src/barcodes.una
-@@ -20,12 +20,7 @@
+@@ -38,12 +38,7 @@
  price_tag(code: Barcode, cents: Int) -> Text = "{code}: {cents} cents"
  
  --- What the till shows for a scan.
@@ -12,5 +12,5 @@
 -    is Err -> "not a barcode: {raw}"
 +describe(raw: Text) -> Text = if is_barcode(raw) then "a barcode: {raw}" else "not a barcode: {raw}"
  
- --- Shows two scans.
+ --- Shows three scans: a good one, one with a misread digit, and one that is not a barcode.
  pub main() -> Unit
