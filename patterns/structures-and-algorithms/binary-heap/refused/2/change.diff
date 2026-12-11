@@ -1,0 +1,11 @@
+--- a/src/dispatch.una
++++ b/src/dispatch.una
+@@ -31,7 +31,7 @@
+   ensures result < count
+ =
+   const right = left + 1
+-  if right >= count
++  if right >= slots.len
+     left
+   else
+     when slots.at(index: right)

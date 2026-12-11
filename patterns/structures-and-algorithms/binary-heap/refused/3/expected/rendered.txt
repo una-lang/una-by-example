@@ -1,0 +1,17 @@
+[U5001] Error: the measure `hole` may not decrease in this iteration
+    ╭─[ src/dispatch.una:70:35 ]
+    │
+ 70 │   for until 2 * hole + 1 >= count decreases hole
+    │                                   ────┬────
+    │                                       ╰────── the measure `hole` may not decrease in this iteration
+    │
+    │ Help 1: repair 1: make every iteration that goes on decrease `hole`, or end it with `stop`
+    │
+    │ Help 2: repair 2: choose a measure that each iteration decreases
+    │
+    │ Note 1: obligation ob-15fd686e20b1 (decreases_step) is refuted: hole
+    │
+    │ Note 2: counterexample: count = 2, hole = 0, slot = 0, slots = List#0, slots.len = 2
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
