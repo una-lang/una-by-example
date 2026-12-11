@@ -15,6 +15,12 @@ may hold one loopback serve grant (check.ITA_SERVE_GRANT), `client.py` and
 `expected/client.txt`, and instead of `expected/output.txt` it is built, started by the check and
 called by its client with the URL only (scripts/served.py). No two served entries share a port. Its overlays are checked as any other's.
 
+A program whose ita.una has a `drive` section is driven (una-by-example#161): it holds one `drive`
+section and no `run entry` (check.ITA_DRIVE_LINE), and runs as `una run . --virtual-time
+--stop-after-iterations 5` under a hard time limit, its output compared with expected/output.txt.
+A program that grants `http` (una-by-example#172, check.ITA_HTTP_GRANT) is never run: its
+expected/ holds an empty diagnostics.txt and a `$ una test .` command instead of output.txt.
+
 `patterns/README.md` and each `patterns/<group>/README.md` are index pages: prose and links
 only, and a group's page links every entry of the group.
 
@@ -59,6 +65,11 @@ EDITION = re.compile(r'^(?:edition = "([0-9]+\.[0-9]+)"|  edition ([0-9]+\.[0-9]
 # check.ITA_SERVE_GRANT, and the program to scripts/served.py.
 SERVE_SECTION = re.compile(r"^serve[ \t]*(--.*)?$", re.M)
 SERVE_GRANT_LINE = re.compile(r'^ +serve +"http://127\.0\.0\.1:([0-9]+)"', re.M)
+# A program is driven when its ita.una opens a `drive` section; its manifest is then held to
+# check.ITA_DRIVE_LINE, and its run to check.DRIVE_RUN.
+DRIVE_SECTION = re.compile(r"^drive[ \t]*(--.*)?$", re.M)
+# The command that stands for the run of a program that grants `http`.
+TEST_COMMAND = "$ una test ."
 
 
 def serves(directory):
@@ -69,6 +80,18 @@ def serves(directory):
         return False
     try:
         return bool(SERVE_SECTION.search(base.read(path)))
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def drives(directory):
+    """Whether the package in `directory` is a driven program: its ita.una, a plain file, opens a
+    `drive` section."""
+    path = os.path.join(directory, "ita.una")
+    if not plain_file(path):
+        return False
+    try:
+        return bool(DRIVE_SECTION.search(base.read(path)))
     except (OSError, UnicodeDecodeError):
         return False
 
@@ -153,6 +176,10 @@ def entry_packages(entry_dir, where, failures):
         program_package.extra = served.FILES
         for package in found.values():
             package.served = True
+    elif program_package is not None and not program_package.overlay and drives(program_package.directory):
+        # A driven program, and every overlay over it, are held to the drive form.
+        for package in found.values():
+            package.driven = True
     template2.package_rules(found, where, failures, home="entry")
     for ref, package in found.items():
         here = f"{where}/{ref}"
@@ -165,6 +192,16 @@ def entry_packages(entry_dir, where, failures):
                         failures.add(here, f"a served program has {name}: the client, what it prints, and `una build .`")
                 if os.path.lexists(os.path.join(expected, "output.txt")):
                     failures.add(here, "a served program is not run with `una run .`: its expected/ holds no output.txt")
+            elif not package.overlay and base.http_granted(package.directory):
+                expected = os.path.join(package.directory, "expected")
+                listed = os.path.join(expected, "diagnostics.txt")
+                commands = os.path.join(expected, "commands")
+                shown = [base.read(os.path.join(commands, n)).partition("\n")[0] for n in sorted(os.listdir(commands))
+                         if n.endswith(".txt")] if os.path.isdir(commands) else []
+                if os.path.lexists(os.path.join(expected, "output.txt")) or not os.path.isfile(listed) \
+                        or base.read(listed).strip() or TEST_COMMAND not in shown:
+                    failures.add(here, "a program that grants `http` is never run: its expected/ holds an empty diagnostics.txt "
+                                 f"and a command `{TEST_COMMAND}`, and no output.txt")
             elif not package.overlay and not os.path.isfile(os.path.join(package.directory, "expected", "output.txt")):
                 failures.add(here, "the program checks clean and runs: its expected/ holds output.txt")
             continue
@@ -360,7 +397,7 @@ def check_patterns(root, una_path, failures, scratch):
                 if port in ports:
                     failures.add(f"{where}/{PROGRAM}", f"the port {port} is already served by {ports[port]}; each served entry has a port of its own")
                 ports.setdefault(port, where)
-        if program is not None and not program.overlay and (program.runs or program.served):
+        if program is not None and not program.overlay and (program.runs or program.served or program.networked):
             code = template2.tested(una_path, program, room)
             if code != 0:
                 failures.add(f"{where}/{PROGRAM}", f"the program passes its tests, but `una test .` {template2.exits(code)}")

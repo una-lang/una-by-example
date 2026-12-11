@@ -561,6 +561,10 @@ class Package:
         self.copies = 0
         # A served entry of patterns/ (scripts/served.py): its program and the overlays over it.
         self.served = False
+        # A driven entry of patterns/ (check.ITA_DRIVE_LINE): its program and the overlays over it.
+        self.driven = False
+        # The package grants `http` (check.http_granted): it is checked and tested, never run.
+        self.networked = False
         # Files this package may hold and show beyond PACKAGE_FILE and INCLUDABLE: served.FILES
         # for the program of a served entry, nothing anywhere else.
         self.extra = ()
@@ -738,7 +742,7 @@ def tested(una_path, package, scratch):
     target = package.outcome_of()
     if target.tested is None:
         copy = fresh(target, scratch)
-        if not base.manifest(copy, target.ref, base.Failures(), served=target.served):
+        if not base.manifest(copy, target.ref, base.Failures(), served=target.served, driven=target.driven):
             target.tested = -1
         else:
             target.tested = una(una_path, ["test", "."], copy).returncode
@@ -766,15 +770,20 @@ def check_packages(una_path, packages, where, failures, scratch):
             codes |= served.outcome(una_path, fresh(package, scratch), package.directory, expected, here, failures)
             skip, count = (served.BUILD,), count + 1
         else:
-            codes |= base.outcome(una_path, fresh(package, scratch), expected, here, failures, served=package.served)
+            copy = fresh(package, scratch)
+            package.networked = base.http_granted(copy)
+            codes |= base.outcome(una_path, copy, expected, here, failures, served=package.served, driven=package.driven)
         count += base.commands(una_path, None, expected, here, failures, fresh=lambda: fresh(package, scratch),
-                               served=package.served, skip=skip)
+                               served=package.served, skip=skip, driven=package.driven)
         package.runs = os.path.isfile(os.path.join(expected, "output.txt"))
-        package.clean = (package.runs or (package.served and not package.overlay)) and len(failures.items) == before
+        # A package with an `http` grant and an empty diagnostics.txt checks clean and is never run.
+        quiet = package.networked and os.path.isfile(os.path.join(expected, "diagnostics.txt")) \
+            and not base.read(os.path.join(expected, "diagnostics.txt")).strip()
+        package.clean = (package.runs or (package.served and not package.overlay) or quiet) and len(failures.items) == before
         shown = os.path.join(expected, "rendered.txt")
         if os.path.isfile(shown):
             copy = fresh(package, scratch)
-            printed = rendered(una_path, copy) if base.manifest(copy, here, base.Failures(), served=package.served) else ""
+            printed = rendered(una_path, copy) if base.manifest(copy, here, base.Failures(), served=package.served, driven=package.driven) else ""
             if printed != base.read(shown):
                 failures.add(f"{here}/expected/rendered.txt", "is not what `una --color never check .` prints on stderr (normalized):\n" + printed)
     for ref, package in packages.items():

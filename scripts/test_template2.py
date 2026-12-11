@@ -743,7 +743,7 @@ class Units(unittest.TestCase):
                 (ITA.replace("    console\n", "    env\n"), False),
                 (ITA.replace("    console\n", '    files "/" read\n'), False),
                 (ITA.replace("    console\n", '    files "src/../.." read\n'), False),
-                (ITA.replace("    console\n", '    http "https://collector.example.invalid" get\n'), False),
+                (ITA.replace("    console\n", '    http "https://collector.example.com" get\n'), False),
                 (ITA.replace("    console\n", "    console\n      limit 1\n"), False),
                 (ITA.replace('"deps/tags"', '"../tags"'), False),
                 (ITA.replace('from path "deps/tags"', "2.1"), False),
