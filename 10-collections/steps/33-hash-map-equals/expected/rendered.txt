@@ -1,0 +1,9 @@
+[U2001] Error: hash maps have no `==`; use `same_entries(as:)`
+    ╭─[ src/tally.una:34:28 ]
+    │
+ 34 │   @console.print("{again} {sold == again}")
+    │                            ──────┬──────
+    │                                  ╰──────── hash maps have no `==`; use `same_entries(as:)`
+    │
+    │ Note: run `una explain U2001` for an explanation
+────╯

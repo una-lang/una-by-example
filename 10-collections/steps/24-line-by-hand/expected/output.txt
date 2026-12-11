@@ -1,0 +1,2 @@
+serving Some(1041), waiting [1042, 1043]
+out of stock: ["RUG-07", "LAMP-01"]

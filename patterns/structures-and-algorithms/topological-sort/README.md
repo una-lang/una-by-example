@@ -87,7 +87,7 @@ pub order_of(unlocks: List[List[Int]]) -> List[Int]
   done
 ```
 
-A function that `fails` can only be called where its failure is handled, with an `if error` clause or by `attempt`, which turns it into a `Result`. The check at the end, `if done.len != unlocks.len`, is what makes `ensures result.len == unlocks.len` hold on every normal return. [Failure](/learn/failure/) teaches `fails`, `fail` and `attempt`; [loops](/learn/loops/) and [collections](/learn/collections/) teach the rest.
+A function that `fails` can only be called where its failure is handled, with an `if error` clause or by `attempt`, which turns it into a `Result`. The check at the end, `if done.len != unlocks.len`, is what makes `ensures result.len == unlocks.len` hold on every normal return. [Failure](/learn/failure/) teaches `fails`, `fail` and `attempt`; [loops](/learn/loops/) and [collections](/learn/collections/) teach the rest, and `std.collections` is in [section 10.6](/learn/collections/#s10-6).
 
 ## The program
 

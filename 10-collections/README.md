@@ -2,17 +2,17 @@
 learn: "10"
 title: Collections
 editions: ["0.5"]
-codes: [U0007, U0101, U2001, U2007, U2010, U2020, U2025, U3001, U3003, U3007, U3009]
-time: 70
+codes: [U0007, U0101, U1001, U2001, U2007, U2010, U2011, U2020, U2025, U3001, U3003, U3007, U3009, U5002]
+time: 90
 builds: A daily sales report that reads order lines from JSON, groups them by category and sums them up
 prerequisites: ["4", "5", "6", "7", "8", "9"]
 template: 2
-nav: ["Lists", "Functions as values", "map, filter and fold", "Maps", "JSON", "Day-to-day: a daily sales report", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
+nav: ["Lists", "Functions as values", "map, filter and fold", "Maps", "JSON", "The collections module", "Day-to-day: a daily sales report", "Testing it", "Common mistakes", "Exercises", "Recap and reference"]
 ---
 
 # 10 Collections
 
-Most of a working program handles data in groups: the lines of an order, the products of a catalog, the stock of each SKU, a batch of records that arrives as JSON text. A group of values held as one value is a **collection**. This chapter teaches the two collections that every module has without an import, the list and the map. It also shows how to pass a function as a value, so that one call can apply a rule to every element of a list, and how to read and write JSON. It ends with a report that a store runs at the end of each day.
+Most of a working program handles data in groups: the lines of an order, the products of a catalog, the stock of each SKU, a batch of records that arrives as JSON text. A group of values held as one value is a **collection**. This chapter teaches the two collections that every module has without an import, the list and the map. It also shows how to pass a function as a value, so that one call can apply a rule to every element of a list, how to read and write JSON, and the collections of `std.collections`. It ends with a report that a store runs at the end of each day.
 
 ## What you'll build
 
@@ -34,7 +34,7 @@ You will learn to:
 - build lists, and visit each of their elements with `for`;
 - pass functions as values, and write lambdas, functions without a name;
 - transform lists with `map`, `filter`, `fold` and `first_where`, and choose between them and a loop;
-- count and group with a `Map`, whose keys come out in order;
+- count and group with a `Map`, whose keys come out in order, and choose a stack, a queue, a set, a hash map or a priority queue of `std.collections` when the shape of the data asks for one;
 - read fields from parsed JSON, and write JSON back.
 :::
 
@@ -1433,7 +1433,7 @@ Each lookup, insertion and removal takes time in proportion to the logarithm of 
 | Values sorted by something a record holds | a map keyed by that field, then `values()` |
 :::
 
-The list and the map need no import, and they cover the programs of this book. Edition `0.5` adds more collections, such as stacks, queues, sets and hash maps, in the module `std.collections`, which a module imports to use them. This chapter does not use it.
+The list and the map need no import, and they cover most programs. Edition `0.5` adds more collections, such as stacks, queues, sets and hash maps, in the module `std.collections`, which a module imports to use them. [Section 10.6](#s10-6) teaches it.
 
 ### Check yourself: maps
 
@@ -1754,7 +1754,650 @@ These lines read a record and write it back. Predict the line they print:
 The record parses as an `Object`, whose fields form a map, so `to_json` writes them in key order, `active`, `cents`, `sku`, and with no spaces. The order of the input is not kept.
 :::
 
-## 10.6 Day-to-day: a daily sales report
+## 10.6 The collections module
+
+### What the collections module is
+
+A store keeps more than shelves and a ledger. It keeps a pile of trays, where the clerk takes the tray put down last. It keeps a line at the pickup counter, where the customer who came first is served first. It keeps a list of SKUs out of stock, where writing a SKU twice changes nothing. It keeps a board of shipments, where the most urgent one goes out next. A list and a map can stand in for each, but only with code that walks or copies them. The module `std.collections` gives each shape a type of its own:
+
+- A **stack**, `Stack[T]`, gives back the item pushed last first, like a pile of trays.
+- A **queue**, `Queue[T]`, gives back the item pushed first first, like a line at a counter, and its two ends are open.
+- A **set**, `Set[T]`, holds each item at most once, in ascending order.
+- A **hash map**, `HashMap[K, V]`, holds values under keys, as a map does, and lists its keys in the order they were first added.
+- A **priority queue**, `PriorityQueue[T, P]`, gives back the item of the first priority: the lowest, or the highest.
+
+A **module** of the standard library is code that comes with Una, as the prelude does, but that a module of yours takes only when it asks for it, with `import` ([section 11.2](/learn/packages/#s11-2) teaches `import` for your own modules). The module also has `HashSet[T]`, a set in the order its items were added, and `BitSet`, a set of small integers, which the reference covers.
+
+`std.collections` and `update` on a map exist only in edition `0.5`, the edition of every package of this chapter. Edition `0.5` is a preview: what this section shows may still change before that edition is stable. The edition's ledger lists no open question about the module today.
+
+### Why a list and a map are not always enough
+
+Here is a pickup line kept in a list, and a list of SKUs out of stock:
+
+```una include="steps/24-line-by-hand/src/pickups.una" title="steps/24-line-by-hand/src/pickups.una" verified="check, run"
+module pickups
+
+--- The pickup line after the first order is served. A list has no way to take its first
+--- element off, so every order behind it is copied into a new list.
+after_first(line: List[Int]) -> List[Int]
+=
+  var rest: List[Int] = []
+  var position = 0
+  for order in line
+    if position > 0
+      rest = rest.append(item: order)
+    position = position + 1
+  rest
+
+--- The SKUs out of stock, each once: the list is searched before each append.
+mark_out(out: List[Text], sku: Text) -> List[Text]
+=
+  if out.contains(item: sku)
+    out
+  else
+    out.append(item: sku)
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const line = [1041, 1042, 1043]
+  const first = line.first()
+  @console.print("serving {first}, waiting {after_first(line)}")
+  const out = mark_out(mark_out(mark_out([], sku: "RUG-07"), sku: "LAMP-01"), sku: "RUG-07")
+  @console.print("out of stock: {out}")
+```
+
+```text include="steps/24-line-by-hand/expected/output.txt"
+serving Some(1041), waiting [1042, 1043]
+out of stock: ["RUG-07", "LAMP-01"]
+```
+
+The output is right, and the code is wrong for a store. `after_first` serves one customer by copying every order behind them into a new list, so a line of a thousand orders costs a thousand appends for each customer served. `mark_out` searches the whole list before each append, so that `RUG-07` is not written twice. Most of the code keeps the shape by hand, and none of it names the shape. A `Queue` serves its front in constant time, and a `Set` refuses a repeat in O(log n) steps, with no code of yours.
+
+### How to import the module
+
+A module of yours names what it takes from `std.collections` on an `import` line, after its `module` line:
+
+```una include="steps/25-stacks-and-queues/src/counter.una#L1-L3" title="steps/25-stacks-and-queues/src/counter.una"
+module counter
+
+import std.collections (Queue, Stack, empty_queue, empty_stack)
+```
+
+The names between the parentheses are of two sorts: the types you write, such as `Stack` and `Queue`, and the functions you call by name, such as `empty_stack` and `empty_queue`, which make an empty collection. The operations of a collection, such as `push` and `pop`, are called with method syntax on the collection, and need no import, as a map's `set` and `get` need none. Leave out the import line, and the checker does not know the names:
+
+```text include="steps/30-no-import/expected/rendered.txt#L1-L8"
+[U1001] Error: cannot find type `Stack` in this module, its imports or the prelude
+   ╭─[ src/counter.una:6:14 ]
+   │
+ 6 │   var trays: Stack[Text] = empty_stack()
+   │              ──┬──
+   │                ╰──── cannot find type `Stack` in this module, its imports or the prelude
+   │
+   │ Note: run `una explain U1001` for an explanation
+```
+
+The message says that `Stack` is in none of the places a name can come from: the module, its imports, the prelude. The same error follows for `empty_stack` and for each name of the module the code uses. The fix is the import line. A module that does not import `Queue` may declare a `Queue` of its own; one that imports the name and declares it too gets U1002, as for any import.
+
+### Stacks and queues
+
+The step of this part has one stack of trays and one pickup line. Each group of lines prints one line.
+
+#### A stack: `push`, `pop` and `peek`
+
+```una include="steps/25-stacks-and-queues/src/counter.una#L8-L14" title="steps/25-stacks-and-queues/src/counter.una"
+  var trays: Stack[Text] = empty_stack()
+  edit trays.push(item: "TRAY-1")
+  edit trays.push(item: "TRAY-2")
+  edit trays.push(item: "TRAY-3")
+  @console.print("{trays} {trays.len} {trays.peek()}")
+  const taken = edit trays.pop()
+  @console.print("took {taken}, left {trays.items()}")
+```
+
+```text include="steps/25-stacks-and-queues/expected/output.txt#L1-L2"
+["TRAY-3", "TRAY-2", "TRAY-1"] 3 Some("TRAY-3")
+took Some("TRAY-3"), left ["TRAY-2", "TRAY-1"]
+```
+
+- `empty_stack()` makes an empty stack. It takes its item type from the name it is given to, as `empty_map()` does, so you write the type there: `Stack[Text]`.
+- `edit trays.push(item: "TRAY-1")` puts an item on top. It changes the stack, so the name is a `var`, and the call starts with `edit`, as `edit stock.set(...)` does for a map.
+- `trays.peek()` reads the top item without taking it, as an `Option`; `trays.len` is the number of items.
+- `const taken = edit trays.pop()` takes the top item off and gives it back, as an `Option`. It changes the stack, so it is written with `edit`, and it gives a value, so you bind that value with `const`.
+- `trays.items()` gives the items as a list, the top first. A stack in an interpolation is written the same way.
+
+#### A queue: `push` at the back, `pop` from the front
+
+```una include="steps/25-stacks-and-queues/src/counter.una#L15-L21" title="steps/25-stacks-and-queues/src/counter.una"
+  var line: Queue[Int] = empty_queue()
+  edit line.push(item: 1041)
+  edit line.push(item: 1042)
+  edit line.push(item: 1043)
+  @console.print("{line} front {line.peek()} back {line.peek_back()}")
+  const served = edit line.pop()
+  @console.print("served {served}, waiting {line}")
+```
+
+```text include="steps/25-stacks-and-queues/expected/output.txt#L3-L4"
+[1041, 1042, 1043] front Some(1041) back Some(1043)
+served Some(1041), waiting [1042, 1043]
+```
+
+`push` adds an order at the back, and `pop` takes the order at the front: 1041 came first, so it is served first. `peek` reads the front, and `peek_back` the back.
+
+#### The other end of a queue: `push_front` and `pop_back`
+
+```una include="steps/25-stacks-and-queues/src/counter.una#L22-L24" title="steps/25-stacks-and-queues/src/counter.una"
+  edit line.push_front(item: 1040)
+  const left = edit line.pop_back()
+  @console.print("{left} left the line, waiting {line}")
+```
+
+```text include="steps/25-stacks-and-queues/expected/output.txt#L5"
+Some(1043) left the line, waiting [1040, 1042]
+```
+
+`push_front` puts order 1040 at the front, ahead of the line, and `pop_back` takes the order at the back, 1043, whose customer left.
+
+#### An empty stack or queue
+
+```una include="steps/25-stacks-and-queues/src/counter.una#L25-L27" title="steps/25-stacks-and-queues/src/counter.una"
+  var empty: Queue[Int] = empty_queue()
+  const nobody = edit empty.pop()
+  @console.print("{nobody} {empty.len} {empty.peek()}")
+```
+
+```text include="steps/25-stacks-and-queues/expected/output.txt#L6"
+None 0 None
+```
+
+`pop`, `pop_back`, `peek` and `peek_back` give `None` on an empty collection, and a `pop` leaves it empty. None of them stops the program.
+
+### Sets
+
+A set holds each item once, and keeps its items in ascending order, so the item type needs an order, the constraint `Ord`, as a map's key does. The step of this part keeps SKUs out of stock and shoe sizes:
+
+#### Adding and asking: `add`, `remove` and `has`
+
+```una include="steps/26-sets/src/catalog.una#L8-L13" title="steps/26-sets/src/catalog.una"
+  var out: Set[Text] = empty_set()
+  edit out.add(item: "RUG-07")
+  edit out.add(item: "LAMP-01")
+  edit out.add(item: "RUG-07")
+  const lamps_out = out.has(item: "LAMP-01")
+  @console.print("{out} {out.len} {lamps_out}")
+```
+
+```text include="steps/26-sets/expected/output.txt#L1"
+{"LAMP-01", "RUG-07"} 2 true
+```
+
+`edit out.add(item: "RUG-07")` adds the SKU, and adding it again changes nothing: the set has 2 items, not 3. `has` answers whether the set holds an item. A set in an interpolation is written between braces, in ascending order, so `LAMP-01` comes first.
+
+#### New sets: `with` and `without`
+
+```una include="steps/26-sets/src/catalog.una#L14-L17" title="steps/26-sets/src/catalog.una"
+  edit out.remove(item: "LAMP-01")
+  const restocked = out.without(item: "RUG-07")
+  const vases_out = out.with(item: "VASE-03")
+  @console.print("{out} {restocked} {vases_out}")
+```
+
+```text include="steps/26-sets/expected/output.txt#L2"
+{"RUG-07"} {} {"RUG-07", "VASE-03"}
+```
+
+`edit out.remove(item: "LAMP-01")` takes an item out of `out`. `with` and `without` give a new set, and leave `out` as it is, as a map's `with` and `without` do. The empty set prints as `{}`.
+
+#### In order: `to_set`, `first`, `last`, `between` and `items`
+
+```una include="steps/26-sets/src/catalog.una#L18-L20" title="steps/26-sets/src/catalog.una"
+  const sizes = [42, 38, 40, 38, 44].to_set()
+  const middle = sizes.between(low: 39, high: 43)
+  @console.print("{sizes} {sizes.first()} {sizes.last()} {middle} {sizes.items()}")
+```
+
+```text include="steps/26-sets/expected/output.txt#L3"
+{38, 40, 42, 44} Some(38) Some(44) [40, 42] [38, 40, 42, 44]
+```
+
+`to_set()` makes a set from a list, here with the repeated size 38 once. It is imported by name, and called on the list. `first` and `last` give the least and the greatest item, as an `Option`. `between(low: 39, high: 43)` gives the items from 39 to 43, both included, as a list in ascending order, and `items()` gives every item.
+
+#### Two sets: `union`, `intersection`, `difference` and `is_subset`
+
+```una include="steps/26-sets/src/catalog.una#L21-L24" title="steps/26-sets/src/catalog.una"
+  const lighting = ["LAMP-01", "SHADE-05", "BULB-09"].to_set()
+  const on_sale = ["BULB-09", "RUG-07"].to_set()
+  @console.print("{lighting.union(other: on_sale)} {lighting.intersection(other: on_sale)}")
+  @console.print("{lighting.difference(other: on_sale)} {on_sale.is_subset(of: lighting)}")
+```
+
+```text include="steps/26-sets/expected/output.txt#L4-L5"
+{"BULB-09", "LAMP-01", "RUG-07", "SHADE-05"} {"BULB-09"}
+{"LAMP-01", "SHADE-05"} false
+```
+
+`union` gives the items of either set, `intersection` the items of both, and `difference` the items of the first that the second lacks. `is_subset(of: lighting)` is `false`, since `RUG-07` is on sale and is not a lighting product.
+
+### Hash maps, and `update`
+
+#### A value changed in one statement: `edit m.update`
+
+[Section 10.4](#s10-4) grouped sales with two lines per sale: read the total with `get` and `or_else`, then `set` the new total. In edition `0.5`, a map does both in one statement:
+
+```una include="steps/27-hash-maps/src/tally.una#units_by_sku" title="steps/27-hash-maps/src/tally.una"
+--- How many units each SKU sold, in a map: one `update` per sale.
+units_by_sku(skus: List[Text]) -> Map[Text, Int]
+=
+  var units: Map[Text, Int] = empty_map()
+  for sku in skus
+    edit units.update(key: sku, initial: 0, change: fn(count) -> count + 1)
+  units
+```
+
+```text include="steps/27-hash-maps/expected/output.txt#L1"
+{"LAMP-01": 1, "RUG-07": 2}
+```
+
+`edit units.update(key: sku, initial: 0, change: fn(count) -> count + 1)` calls `change` once, with the value under `sku`, or with `initial` when the map has no `sku`, and stores what `change` gives back under `sku`. Its three arguments are the key, the value to start from, and the function that makes the new value, often a lambda. `update` is a method of the map of the prelude, with no import, and of `HashMap` too.
+
+#### A hash map: `set`, `get` and `remove`
+
+```una include="steps/27-hash-maps/src/tally.una#L18-L25" title="steps/27-hash-maps/src/tally.una"
+  var sold: HashMap[Text, Int] = empty_hash_map()
+  edit sold.set(key: "RUG-07", value: 2)
+  edit sold.set(key: "LAMP-01", value: 1)
+  edit sold.set(key: "DESK-02", value: 4)
+  edit sold.set(key: "RUG-07", value: 3)
+  const rugs = sold.get(key: "RUG-07")
+  const vases = sold.get(key: "VASE-03")
+  @console.print("{sold} {sold.len} {rugs} {vases}")
+```
+
+```text include="steps/27-hash-maps/expected/output.txt#L2"
+{"RUG-07": 3, "LAMP-01": 1, "DESK-02": 4} 3 Some(3) None
+```
+
+A `HashMap[K, V]` has the methods of a map: `edit sold.set(...)` adds or replaces, `get` gives an `Option`, `has` answers whether a key is there, and `len` counts the entries. What differs is the order. A map lists its keys sorted; a hash map lists them in the order they were first added, so `RUG-07` comes first, and setting it again, to 3, keeps its place.
+
+#### `update` and `remove` on a hash map
+
+```una include="steps/27-hash-maps/src/tally.una#L26-L29" title="steps/27-hash-maps/src/tally.una"
+  edit sold.update(key: "LAMP-01", initial: 0, change: fn(units) -> units + 5)
+  edit sold.update(key: "VASE-03", initial: 0, change: fn(units) -> units + 1)
+  edit sold.remove(key: "DESK-02")
+  @console.print("{sold.keys()} {sold.values()}")
+```
+
+```text include="steps/27-hash-maps/expected/output.txt#L3"
+["RUG-07", "LAMP-01", "VASE-03"] [3, 6, 1]
+```
+
+`update` on `LAMP-01` adds 5 to its 1, and on `VASE-03`, which the map lacks, starts from 0 and adds the key at the end. `remove` takes `DESK-02` out. `keys()` and `values()` list in insertion order.
+
+#### Comparing hash maps: `same_entries`
+
+```una include="steps/27-hash-maps/src/tally.una#L30-L34" title="steps/27-hash-maps/src/tally.una"
+  var again: HashMap[Text, Int] = empty_hash_map()
+  edit again.set(key: "VASE-03", value: 1)
+  edit again.set(key: "LAMP-01", value: 6)
+  edit again.set(key: "RUG-07", value: 3)
+  @console.print("{again} {sold.same_entries(as: again)}")
+```
+
+```text include="steps/27-hash-maps/expected/output.txt#L4"
+{"VASE-03": 1, "LAMP-01": 6, "RUG-07": 3} true
+```
+
+`again` holds the entries of `sold`, added in another order. `same_entries(as: again)` compares the entries whatever their order, and is `true`. A hash map has no `==`: [How the collections behave](#how-the-collections-behave) shows why.
+
+#### A hash set
+
+```una include="steps/27-hash-maps/src/tally.una#L35-L37" title="steps/27-hash-maps/src/tally.una"
+  const tags: HashSet[Text] = ["sale", "new", "sale", "gift"].to_hash_set()
+  const gift = tags.has(item: "gift")
+  @console.print("{tags} {gift}")
+```
+
+```text include="steps/27-hash-maps/expected/output.txt#L5"
+{"sale", "new", "gift"} true
+```
+
+A `HashSet[T]` is a set listed in insertion order: `to_hash_set()` keeps the first `sale` and drops the second. It has the methods of a `Set` but `first`, `last` and `between`, which need an order, and adds `same_items(as:)` in place of `==`.
+
+### Priority queues
+
+A priority queue gives back the item whose priority comes first. Each item is pushed with its priority, and the queue keeps the order for you. The step of this part ranks shipments:
+
+#### The direction: `lowest_first` and `highest_first`
+
+```una include="steps/28-priority-queues/src/dispatch.una#L8-L12" title="steps/28-priority-queues/src/dispatch.una"
+  var due: PriorityQueue[Text, Int] = lowest_first()
+  edit due.push(item: "order 1044", priority: 3)
+  edit due.push(item: "order 1045", priority: 1)
+  edit due.push(item: "order 1046", priority: 3)
+  @console.print("{due} {due.len} {due.peek()} {due.peek_priority()}")
+```
+
+```text include="steps/28-priority-queues/expected/output.txt#L1"
+["order 1045", "order 1044", "order 1046"] 3 Some("order 1045") Some(1)
+```
+
+`lowest_first()` makes a queue whose `pop` gives the item of the least priority, here the shipment due first, in 1 day. `highest_first()` makes one that gives the greatest first. The direction is part of the queue's value. The priority type needs an order, `Ord`; the item type may be any type. `peek` reads the item that `pop` would give, and `peek_priority` its priority.
+
+#### Taking items out: `pop` and `pop_ranked`
+
+```una include="steps/28-priority-queues/src/dispatch.una#L13-L15" title="steps/28-priority-queues/src/dispatch.una"
+  const next = edit due.pop()
+  const ranked = edit due.pop_ranked()
+  @console.print("{next} then {ranked}, left {due.items()}")
+```
+
+```text include="steps/28-priority-queues/expected/output.txt#L2"
+Some("order 1045") then Some(Ranked(item: "order 1044", priority: 3)), left ["order 1046"]
+```
+
+`pop` gives the item, and `pop_ranked` gives a `Ranked` record with the fields `item` and `priority`. `items()` lists what is left, in the order the pops would give it.
+
+#### Ties: the item pushed first comes out first
+
+```una include="steps/28-priority-queues/src/dispatch.una#L16-L20" title="steps/28-priority-queues/src/dispatch.una"
+  var biggest: PriorityQueue[Text, Int] = highest_first()
+  edit biggest.push(item: "order 1044", priority: 4_200)
+  edit biggest.push(item: "order 1045", priority: 31_800)
+  edit biggest.push(item: "order 1046", priority: 4_200)
+  @console.print("{biggest}")
+```
+
+```text include="steps/28-priority-queues/expected/output.txt#L3"
+["order 1045", "order 1044", "order 1046"]
+```
+
+The largest order, 31800 cents, comes first. Orders 1044 and 1046 have the same priority, and come out in the order they were pushed. That rule is fixed, so the same pushes always give the same pops.
+
+### A pickup counter
+
+The forms together. The counter serves its line in arrival order. A customer whose SKU is out of stock gets a call back, and the customer who has waited longest is called first. The counter counts what it handed over, by SKU:
+
+:::steps
+```una include="steps/29-pickup-counter/src/counter.una" title="steps/29-pickup-counter/src/counter.una" verified="check, run"
+module counter
+
+import std.collections (HashMap, PriorityQueue, Set, empty_hash_map, empty_set, highest_first,
+  to_queue
+)
+
+--- A customer at the pickup counter: the order, the SKU it collects, and how many minutes
+--- the customer has waited.
+kind Pickup
+  order: Int
+  sku: Text
+  waited: Int
+
+--- The SKUs out of stock, with `sku` among them.
+out_with(out: Set[Text], sku: Text) -> Set[Text]
+  ensures result.has(item: sku)
+=
+  var marked = out
+  edit marked.add(item: sku)
+  marked
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const lamp = Pickup(order: 1041, sku: "LAMP-01", waited: 4)
+  const rug = Pickup(order: 1042, sku: "RUG-07", waited: 9)
+  const second_lamp = Pickup(order: 1043, sku: "LAMP-01", waited: 2)
+  const vase = Pickup(order: 1044, sku: "VASE-03", waited: 15)
+  var line = [lamp, rug, second_lamp, vase].to_queue()
+  const out = out_with(out_with(empty_set(), sku: "RUG-07"), sku: "VASE-03")
+  var callbacks: PriorityQueue[Int, Int] = highest_first()
+  var handed: HashMap[Text, Int] = empty_hash_map()
+  for turn in 1..line.len
+    const next = edit line.pop()
+    when next
+      is Some(pickup) ->
+        if out.has(item: pickup.sku)
+          edit callbacks.push(item: pickup.order, priority: pickup.waited)
+        else
+          edit handed.update(key: pickup.sku, initial: 0, change: fn(units) -> units + 1)
+      is None -> unit
+  @console.print("handed over: {handed}")
+  @console.print("call back first: {callbacks.items()}")
+  @console.print("still in line: {line.len}")
+```
+
+1. **`import std.collections (...)`.** The types the code writes and the functions it calls by name. `to_queue` is one of them; `pop`, `push`, `has` and `update` are methods and need no import.
+2. **`out_with`.** A set with one more SKU. Its `ensures` line promises that the SKU is in the result, and the verifier proves it from what `add` guarantees.
+3. **`[lamp, rug, second_lamp, vase].to_queue()`.** The line, with the first customer at the front.
+4. **`for turn in 1..line.len`.** One turn per customer. The range is computed once, before the first turn, so the `pop` inside does not change how many turns there are.
+5. **`const next = edit line.pop()`.** The next customer, as an `Option`, read with `when` ([section 8.2](/learn/choices/#s8-2)).
+6. **`edit callbacks.push(item: pickup.order, priority: pickup.waited)`.** A queue of order numbers by minutes waited, made with `highest_first()`, so the longest wait comes first.
+7. **`edit handed.update(...)`.** One more unit handed over for the SKU, starting from 0.
+:::
+
+`una run .` prints:
+
+```text include="steps/29-pickup-counter/expected/output.txt"
+handed over: {"LAMP-01": 2}
+call back first: [1044, 1042]
+still in line: 0
+```
+
+The two lamps were handed over. Order 1044 waited 15 minutes and order 1042 waited 9, so 1044 is called back first. `una obligations .` lists what the verifier proved:
+
+```text include="steps/29-pickup-counter/expected/commands/obligations.txt"
+$ una obligations .
+proven   ob-49b9fc9f077d postcondition src/counter.una:16:11 result.has(item: sku)
+```
+
+### How the collections behave
+
+#### Every update is written with `edit`
+
+`push`, `pop`, `push_front`, `pop_back`, `pop_ranked`, `add`, `remove`, `set` and `update` change the collection they are called on. Each call starts with `edit`, on a name declared `var`, and stands alone as a step or as the value of a `const`. Leave out `edit` on the second push:
+
+```diff include="steps/25-stacks-and-queues..steps/31-push-without-edit:src/counter.una" context="1" title="src/counter.una"
+--- a/src/counter.una
++++ b/src/counter.una
+@@ -9,3 +9,3 @@
+   edit trays.push(item: "TRAY-1")
+-  edit trays.push(item: "TRAY-2")
++  trays.push(item: "TRAY-2")
+   edit trays.push(item: "TRAY-3")
+```
+
+```text include="steps/31-push-without-edit/expected/rendered.txt"
+[U2020] Error: `push` updates the stack, so the call is written `edit trays.push(...)`
+    ╭─[ src/counter.una:10:3 ]
+    │
+ 10 │   trays.push(item: "TRAY-2")
+    │   ──┬──
+    │     ╰──── `push` updates the stack, so the call is written `edit trays.push(...)`
+    │
+    │ Note: run `una explain U2020` for an explanation
+────╯
+```
+
+The message names the method, says what it does, `push` updates the stack, and writes the call as it must be. `edit` before a method that only reads, such as `peek` or `items`, is U2020 too.
+
+#### A removal gives a value to bind
+
+`pop`, `pop_back` and `pop_ranked` change the collection and give back what they took, so their value is bound with `const`. Drop the `const`:
+
+```diff include="steps/25-stacks-and-queues..steps/32-pop-discarded:src/counter.una" context="1" title="src/counter.una"
+--- a/src/counter.una
++++ b/src/counter.una
+@@ -12,4 +12,4 @@
+   @console.print("{trays} {trays.len} {trays.peek()}")
+-  const taken = edit trays.pop()
+-  @console.print("took {taken}, left {trays.items()}")
++  edit trays.pop()
++  @console.print("left {trays.items()}")
+   var line: Queue[Int] = empty_queue()
+```
+
+```text include="steps/32-pop-discarded/expected/rendered.txt#L1-L6"
+[U2011] Error: this statement has type `Option[Text]`, and only `Unit` values can be discarded; bind the value with `const`
+    ╭─[ src/counter.una:13:3 ]
+    │
+ 13 │   edit trays.pop()
+    │   ────────┬───────
+    │           ╰───────── this statement has type `Option[Text]`, and only `Unit` values can be discarded; bind the value with `const`
+```
+
+A statement may drop only a `Unit` value, and `pop` gives an `Option[Text]`. Bind it, `const taken = edit trays.pop()`, even when you do not use it, so the code says that an item was taken.
+
+#### A collection is a value
+
+Every collection of the module is a value, as a list and a map are. A name that held the collection before an update keeps what it held:
+
+```una include="steps/25-stacks-and-queues/src/counter.una#L28-L30" title="steps/25-stacks-and-queues/src/counter.una"
+  const before = trays
+  edit trays.push(item: "TRAY-4")
+  @console.print("{before} {trays} {before == trays}")
+```
+
+```text include="steps/25-stacks-and-queues/expected/output.txt#L7"
+["TRAY-2", "TRAY-1"] ["TRAY-4", "TRAY-2", "TRAY-1"] false
+```
+
+`before` keeps two trays after the push to `trays`. When no other name holds the collection, the update happens in place, without a copy; when another name holds it, as `before` does here, the update copies it first. The program cannot tell which.
+
+#### Nothing aborts, and absence is `None`
+
+An operation of a stack, a queue, a set, a hash map or a priority queue stops the program only when memory runs out, or, for a hash map or a hash set, when the host gives the run no random bytes for its hash key. `update` fails when its `change` fails, and the map then keeps its value from before the call. A read or a removal on an empty collection gives `None`, `remove` of an item that is not there changes nothing, and `get` of a missing key gives `None`.
+
+#### Equality
+
+Two stacks, two queues or two sets are equal with `==` when they hold equal items in the same listing order. A hash map, a hash set and a priority queue have no `==`. Two hash maps with the same entries, added in different orders, list them differently, so an `==` that ignored the order would let the verifier prove false facts. Compare two hash maps with `==`:
+
+```diff include="steps/27-hash-maps..steps/33-hash-map-equals:src/tally.una" context="1" title="src/tally.una"
+--- a/src/tally.una
++++ b/src/tally.una
+@@ -33,3 +33,3 @@
+   edit again.set(key: "RUG-07", value: 3)
+-  @console.print("{again} {sold.same_entries(as: again)}")
++  @console.print("{again} {sold == again}")
+   const tags: HashSet[Text] = ["sale", "new", "sale", "gift"].to_hash_set()
+```
+
+```text include="steps/33-hash-map-equals/expected/rendered.txt"
+[U2001] Error: hash maps have no `==`; use `same_entries(as:)`
+    ╭─[ src/tally.una:34:28 ]
+    │
+ 34 │   @console.print("{again} {sold == again}")
+    │                            ──────┬──────
+    │                                  ╰──────── hash maps have no `==`; use `same_entries(as:)`
+    │
+    │ Note: run `una explain U2001` for an explanation
+────╯
+```
+
+The message names the method to use instead, `same_entries(as:)`. For a hash set it is `same_items(as:)`, and for a priority queue, compare their `items()`.
+
+#### The types they need
+
+A set's item and a priority queue's priority need an order, `Ord`, as a map's key does. A hash map's key and a hash set's item need equality, `Eq`: a record such as `Sale` may be a key of a hash map, though it cannot be a key of a map. A type that does not meet the constraint is U2025 where the type is written, as [Keys need an order](#keys-need-an-order) shows for a map.
+
+#### What the verifier knows
+
+A contract may use `len` of every collection of the module, `has` of a set, a hash set, a hash map and a bit set, and `size` of a bit set; it cannot use their other methods. After each call the verifier knows the call's contract: a `push` adds 1 to `len`, an `add` of `x` makes `has(item: x)` true, a `pop` of an empty collection gives `None`. That is how it proves `out_with`.
+
+A loop is different. After a loop that updates a collection, the verifier keeps no fact about it but the refinements of its declared type. Build the pickup line with a loop, and promise its length:
+
+```diff include="steps/29-pickup-counter..steps/34-queue-in-loop:src/counter.una" title="src/counter.una"
+--- a/src/counter.una
++++ b/src/counter.una
+@@ -1,7 +1,7 @@
+ module counter
+ 
+-import std.collections (HashMap, PriorityQueue, Set, empty_hash_map, empty_set, highest_first,
+-  to_queue
++import std.collections (HashMap, PriorityQueue, Queue, Set, empty_hash_map, empty_queue, empty_set,
++  highest_first, to_queue
+ )
+ 
+ --- A customer at the pickup counter: the order, the SKU it collects, and how many minutes
+@@ -18,6 +18,15 @@
+   var marked = out
+   edit marked.add(item: sku)
+   marked
++
++--- The line at the counter, built by a loop, in the order the customers arrived.
++arrived(pickups: List[Pickup]) -> Queue[Pickup]
++  ensures result.len == pickups.len
++=
++  var line: Queue[Pickup] = empty_queue()
++  for pickup in pickups
++    edit line.push(item: pickup)
++  line
+ 
+ pub main() -> Unit
+   uses @console: Console[print]
+```
+
+```text include="steps/34-queue-in-loop/expected/rendered.txt#L1-L5"
+[U5002] Error: postcondition of `arrived` could not be proven (the loop forgets every fact about `line` but the refinements of its type, so the counterexample sets `line` freely; state what one iteration does as the `ensures` of a helper with an `edit` parameter, and call the helper in the loop)
+    ╭─[ src/counter.una:24:11 ]
+    │
+ 24 │   ensures result.len == pickups.len
+    │           ────────────┬────────────
+```
+
+The message says that the loop forgets every fact about `line`, so the verifier cannot prove the length, and the obligation is unknown, which is an error. Its advice, a helper with an `edit` parameter whose `ensures` states one step, does not help in una 0.5.5: the helper's promise is proven at each call, and still forgotten after the loop. Two forms do work. A conversion whose contract gives the promise, such as `to_queue`, whose result has the list's length, as the pickup counter uses. Or a refined type, such as a queue whose length is at most a capacity, which the [backpressure pattern](/patterns/distributed/backpressure/) uses: its refinement holds after the loop, since it is part of the type. The rules that keep labeled data from leaking through these collections are enforced by the checker and covered by its tests; the formal model of the language does not cover the collections yet.
+
+#### What each operation costs
+
+| Collection | Each update and lookup |
+| --- | --- |
+| `Stack`, `Queue` | O(1) amortized: a push may grow the buffer, so it is O(1) on average over many pushes |
+| `Set` | O(log n) for `add`, `remove` and `has`; O(n + m) for `union`, `intersection`, `difference` and `is_subset` |
+| `HashMap`, `HashSet` | O(size of the key) expected, and amortized for updates, for any keys chosen by someone who does not know the table's random hash key |
+| `PriorityQueue` | O(log n) comparisons for `push` and `pop`, amortized, and O(1) for `peek` |
+
+These costs hold when no other name holds the collection. When one does, as `before` holds `trays` in [A collection is a value](#a-collection-is-a-value), the update first copies the collection, in O(n). `items()` of a stack, a queue or a set, and `keys()`, `values()` and `entries()`, build a list in O(n); `items()` of a priority queue costs O(n log n) comparisons, since it lists the items in the order of the pops.
+
+### Which collection to use
+
+:::decide
+**Which to use:**
+
+| You want… | Use |
+| --- | --- |
+| Values in order, repeats allowed, read by position | a list |
+| The last item added, first | `Stack` |
+| The first item added, first, or work at both ends | `Queue` |
+| Each value once, in ascending order, or ranges of values | `Set` |
+| A value per key, the keys sorted | a map |
+| A value per key, the keys in the order they arrived, or a key with no order | `HashMap` |
+| Each value once, in the order it arrived | `HashSet` |
+| The item of the lowest or highest priority, next | `PriorityQueue` |
+:::
+
+### Check yourself: collections
+
+Read these lines, and predict what they print:
+
+```una include="steps/28-priority-queues/src/dispatch.una#L21-L27" title="steps/28-priority-queues/src/dispatch.una"
+  const question: PriorityQueue[Text, Int] = lowest_first()
+  var shelf = question
+  edit shelf.push(item: "LAMP-01", priority: 2)
+  edit shelf.push(item: "RUG-07", priority: 1)
+  edit shelf.push(item: "DESK-02", priority: 2)
+  const first = edit shelf.pop()
+  @console.print("question: {first} {shelf} {question.len}")
+```
+
+:::answer Show the answer
+```text include="steps/28-priority-queues/expected/output.txt#L4"
+question: Some("RUG-07") ["LAMP-01", "DESK-02"] 0
+```
+
+`shelf` is a `lowest_first` queue, so `pop` gives `RUG-07`, of priority 1. `LAMP-01` and `DESK-02` tie at 2, and stay in the order they were pushed. `question` is still empty: `shelf` started as a copy of it, and the pushes changed only `shelf`.
+:::
+
+## 10.7 Day-to-day: a daily sales report
 
 ### What the report must do
 
@@ -2153,7 +2796,7 @@ test "amounts keep two digits of cents"
   expect result == "12.05"
 ```
 
-## 10.7 Testing it
+## 10.8 Testing it
 
 ### One test per path
 
@@ -2220,7 +2863,7 @@ test report "amounts keep two digits of cents" ... ok
 8 tests: 8 passed, 0 failed
 ```
 
-## 10.8 Common mistakes
+## 10.9 Common mistakes
 
 Each mistake is a small change to `day-to-day/src/report.una`, except the last, which changes the shipping report of [A promotion that cannot overcharge](#a-promotion-that-cannot-overcharge). Each is followed by what `una check .` reports.
 
@@ -2414,7 +3057,7 @@ Name the members' rule of the shipping report before passing it:
 *Fix:* `fn(cents: Int) -> cents * 80 / 100`, or pass the lambda straight to `promoted`. See [U2010](/docs/errors/U2010/).
 :::
 
-## 10.9 Exercises
+## 10.10 Exercises
 
 The exercises come with the chapter's download, `10-collections.tar.gz`. Each starts from `exercises/N/start`: a program of this chapter with the exercise's tests added, and a **stub** of the function to write, a header with a placeholder body. The first three start from the day-to-day program, and the last two from the shipping report of [A promotion that cannot overcharge](#a-promotion-that-cannot-overcharge). `una test .` fails there until the exercise is done. Run `una fmt .` before `una check .`: canonical form, for example, puts a body of one expression on the header line.
 
@@ -2668,7 +3311,7 @@ Give back a lambda that applies both:
 :::
 ::::
 
-## 10.10 Recap and reference
+## 10.11 Recap and reference
 
 ### With your agent
 
@@ -2693,20 +3336,21 @@ What you review: every new `uses` line, each `None` arm and each clause after a 
 ### Recap
 
 :::recap
-- A list holds values of one type, from position 0. `append` and `sort` give back new lists; `at` and `first` read one element, as an `Option`.
-- `for x in xs` runs its body once per element, in order, and zero times for an empty list.
+- A list holds values of one type, from position 0; `at` and `first` give an `Option`.
+- `for x in xs` runs its body once per element, in order.
 - A function type, `fn(Int) -> Int`, lets you pass a function by its name or as a lambda, `fn(x) -> …`, whose types come from where it is passed.
 - A function type without `uses` or `fails` is pure; a lambda may fail only for a parameter whose function declares `fails of` it.
 - Use `map`, `filter`, `fold` and `first_where` for one-expression steps, and `for` for longer ones.
 - Group with a map: `get` and `or_else`, then `edit m.set(...)`. A map lists its keys in order, and its keys need an order.
 - Parse JSON with a clause or `attempt`, read it with `when` and `get`, and write it with `to_json`.
+- Import a stack, queue, set, hash map or priority queue from `std.collections`.
 :::
 
 ### Reference
 
 :::reference
 - Construct pages: [functions and lambdas](/docs/language/functions/), [`for`](/docs/language/control-flow/for/), [`var` (`let edit` before edition `0.5`) and `edit` parameters](/docs/language/control-flow/let-edit/), [`when`](/docs/language/control-flow/when/), [`if error` and `if none`](/docs/language/errors/if-error/), [`test`](/docs/language/examples/test/)
-- Standard library: [the prelude](/docs/std/) (`List`, `Option`, `append`, `set`, `at`, `first`, `is_empty`, `first_where`, `contains`, `sum`, `sort`, `map`, `filter`, `fold`, `or_else`, `min`, `max`), [maps](/docs/std/maps/) (`Map`, `Entry`, `empty_map`), [text](/docs/std/text/) (`join`), [JSON](/docs/std/json/) (`Json`, `JsonError`, `parse_json`, `to_json`, `quote_json`)
-- Diagnostics: [U0007](/docs/errors/U0007/), [U0101](/docs/errors/U0101/), [U2001](/docs/errors/U2001/), [U2007](/docs/errors/U2007/), [U2010](/docs/errors/U2010/), [U2020](/docs/errors/U2020/), [U2025](/docs/errors/U2025/), [U3001](/docs/errors/U3001/), [U3003](/docs/errors/U3003/), [U3007](/docs/errors/U3007/), [U3009](/docs/errors/U3009/)
-- Specification: [functions and contracts](/docs/spec/04-functions-and-contracts/) (lambdas), [the standard library](/docs/spec/14-standard-library/), [the memory model](/docs/spec/17-memory-model/) (`for`, `var`, `set`), [constraints on generics](/docs/spec/20-constraints-on-generics/), [maps](/docs/spec/21-maps/), [JSON](/docs/spec/23-json/)
+- Standard library: [the prelude](/docs/std/) (`List`, `Option`, `append`, `set`, `at`, `first`, `is_empty`, `first_where`, `contains`, `sum`, `sort`, `map`, `filter`, `fold`, `or_else`, `min`, `max`), [maps](/docs/std/maps/) (`Map`, `Entry`, `empty_map`, `update`), [the built-in methods](/docs/std/builtin/) (`push`, `pop`, `peek`, `add`, `has`, `update`, `pop_ranked` and the other methods of `std.collections`), [text](/docs/std/text/) (`join`), [JSON](/docs/std/json/) (`Json`, `JsonError`, `parse_json`, `to_json`, `quote_json`)
+- Diagnostics: [U0007](/docs/errors/U0007/), [U0101](/docs/errors/U0101/), [U1001](/docs/errors/U1001/), [U2001](/docs/errors/U2001/), [U2007](/docs/errors/U2007/), [U2010](/docs/errors/U2010/), [U2011](/docs/errors/U2011/), [U2020](/docs/errors/U2020/), [U2025](/docs/errors/U2025/), [U3001](/docs/errors/U3001/), [U3003](/docs/errors/U3003/), [U3007](/docs/errors/U3007/), [U3009](/docs/errors/U3009/), [U5002](/docs/errors/U5002/)
+- Specification: [functions and contracts](/docs/spec/04-functions-and-contracts/) (lambdas), [the standard library](/docs/spec/14-standard-library/), [the memory model](/docs/spec/17-memory-model/) (`for`, `var`, `set`), [constraints on generics](/docs/spec/20-constraints-on-generics/), [maps](/docs/spec/21-maps/) (`update`), [JSON](/docs/spec/23-json/), [collections](/docs/spec/28-collections/)
 :::

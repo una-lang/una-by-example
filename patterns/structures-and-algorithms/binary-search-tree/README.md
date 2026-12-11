@@ -69,7 +69,7 @@ pub stock(prices: Set[Int], price: Int) -> Set[Int]
   prices.with(item: price)
 ```
 
-[Kinds](/learn/kinds/) teaches sum kinds and `when`, [collections](/learn/collections/) teaches `std.collections`, and [contracts](/learn/contracts/) teaches the clauses.
+[Kinds](/learn/kinds/) teaches sum kinds and `when`, [collections](/learn/collections/#s10-6) teaches `std.collections`, and [contracts](/learn/contracts/) teaches the clauses.
 
 ## The program
 
