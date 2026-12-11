@@ -72,6 +72,6 @@ test "two steps that wait for each other fail"
   do order_of([[1], [0]])
   expect fails Cycle
 
-test "a step that unlocks a step not in the plan fails"
-  do order_of([[1, 7], []])
-  expect fails Missing
+test "a step that unlocks a step not in the plan fails, and is named"
+  do report(attempt order_of([[1, 7], []]), steps: ["fetch", "test"])
+  expect result == "no step 7"
