@@ -146,6 +146,7 @@ What makes the form Una's own is that wrapping around the ring is not a fallback
 
 ## The program
 
+:::steps
 ```una title="program/src/shards.una" verified="check, run, test" include="program/src/shards.una"
 module shards
 
@@ -383,6 +384,10 @@ test "a node that comes to a taken position leaves it to the node there"
   do claim(pair().placed, node: Node(name: "twin", at: 10)).get(key: 10)
   expect result == Some("low")
 ```
+
+1. **`fn(taken, node) -> claim(taken, node: node)`.** [`fold`](/learn/collections/functions-over-lists-map-filter-and-fold/) calls the lambda once for each position of the node, in order. Its first parameter, `taken`, is the accumulator: `placed` at the start, then what the lambda gave for the position before. The second, `node`, is the position at hand.
+2. **`fn(taken, name) -> occupy(taken, name: name)`.** The same shape over the nodes: `taken` is the accumulator, starting from the positions of `first`, and `name` the node at hand.
+:::
 
 `una run .` prints:
 

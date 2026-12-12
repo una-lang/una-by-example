@@ -68,6 +68,7 @@ That is the whole form. Where a language has sum types and matching, it is the s
 
 ## The program
 
+:::steps
 ```una title="program/src/quotes.una" verified="check, run, test" include="program/src/quotes.una"
 module quotes
 
@@ -131,6 +132,9 @@ test "two items are added up"
   do amount(Both(left: item("mug", cents: 1200), right: item("tray", cents: 800)))
   expect result == 2000
 ```
+
+1. **`is Off(of)`.** An arm binds only the fields it uses. `items` counts what is under a discount and never reads its amount, so it binds `of` and leaves `by` out ([binding fields by name](/learn/kinds/taking-a-sum-apart-when/#binding-fields-by-name)).
+:::
 
 `una run .` prints the quote and two of its readings:
 

@@ -76,6 +76,7 @@ What makes the form Una's own is that both promises of the pattern come from the
 
 ## The program
 
+:::steps
 ```una title="program/src/editor.una" verified="check, run, test" include="program/src/editor.una"
 module editor
 
@@ -215,6 +216,9 @@ test "undo with nothing to undo changes nothing"
   do replay([Undo]) == opened()
   expect result == true
 ```
+
+1. **`fn(editor, action) -> act(editor, action)`.** [`fold`](/learn/collections/functions-over-lists-map-filter-and-fold/) calls the lambda once for each action, in order. Its first parameter, `editor`, is the accumulator: `opened()` at the start, then what the lambda gave for the action before. The second, `action`, is the action at hand. So `replay` gives the editor after the last action, as the loop of `main` does one action at a time.
+:::
 
 `una run .` plays a session of fourteen actions, and prints the editor after each:
 

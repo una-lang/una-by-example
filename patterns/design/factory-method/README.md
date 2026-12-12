@@ -74,6 +74,7 @@ Una has no subclasses to override a creation method, and no constructors to hide
 
 ## The program
 
+:::steps
 ```una title="program/src/invoices.una" verified="check, run, test" include="program/src/invoices.una"
 module invoices
 
@@ -165,6 +166,9 @@ test "a reverse charge bills the net amount"
   do bill([Line(item: "desk", cents: 24900)]).gross
   expect result == 24900
 ```
+
+1. **`Invoice(net, tax, …`.** `net`, the parameter of `issue`, and `tax`, the local just computed, have the names of the fields they fill, so they are [punned](/learn/functions/calls-in-depth-labels-the-order-of-evaluation-method-calls-on-your-own-kinds/#punning-a-name-that-matches): short for `net: net` and `tax: tax`. `gross` and `basis_of_tax` have no such name, and are written with their labels.
+:::
 
 `una run .` bills the same order three ways:
 
