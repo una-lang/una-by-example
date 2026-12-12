@@ -72,7 +72,7 @@ pub offer(edit buffer: Buffer, reading: Int) -> Offered
 ```
 
 1. **`old(buffer)`.** `buffer` is an `edit` parameter: `offer` changes the caller's buffer. In an `ensures`, `buffer` is the buffer after the call and `old(buffer)` the buffer before it ([the value before the call](/learn/contracts/postconditions-ensures-and-counterexamples/#the-value-before-the-call-old)). An accepted reading makes it one longer.
-2. **`buffer == old(buffer)`.** A refusal leaves it exactly as it was, and the next line says a refusal happens only when it was full.
+2. **`buffer == old(buffer)`.** A refusal leaves the buffer exactly as it was, and the next line says a refusal happens only when the buffer was full.
 :::
 
 The sensor's answer to `SlowDown` is a formula: one more reading per tick after a tick the buffer took everything, half as many after a tick it pushed back. Halving is a division by a constant, which the verifier reasons about, so the rate's bounds and the halving are proven, not tested:

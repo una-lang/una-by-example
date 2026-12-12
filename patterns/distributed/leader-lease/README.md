@@ -269,7 +269,7 @@ test "a node with no lease does not write"
   expect result == Store(value: "", fence: 0)
 ```
 
-1. **`Cluster(lease, store, held, log)`.** Each argument is a local named like the field it fills, so it is [punned](/learn/functions/calls-in-depth-labels-the-order-of-evaluation-method-calls-on-your-own-kinds/#punning-a-name-that-matches): `lease` is short for `lease: lease`, and the same for `store`, `held` and `log`.
+1. **`Cluster(lease, store, held, log)`.** A constructor labels every field, the first one too, so a bare name there is short for the field of that name: `lease` is `lease: lease`, and the same for `store`, `held` and `log`, each a local named like the field it fills ([Building a value](/learn/kinds/records/#building-a-value)).
 :::
 
 `una run .` prints:
