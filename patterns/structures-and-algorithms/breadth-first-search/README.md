@@ -58,7 +58,7 @@ Three things in the body, shown whole in the program below, make this Una's own:
 - `dist` changes only through `set`, which keeps a list's length. The verifier keeps that fact through the loops, so it proves `result.len == graph.len`.
 - A `for` loop takes one turn per value of its range, fixed before it starts. The search takes at most one turn per stop, so it ends on any network, cycles included.
 
-[Loops](/learn/loops/) teaches `for` and editable names, [collections](/learn/collections/) teaches lists and [`std.collections`](/learn/collections/#s10-6), and [contracts](/learn/contracts/) teaches the clauses.
+[Loops](/learn/loops/) teaches `for` and editable names, [collections](/learn/collections/) teaches lists and [`std.collections`](/learn/collections/the-collections-module/#s10-6), and [contracts](/learn/contracts/) teaches the clauses.
 
 ## The program
 

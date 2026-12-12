@@ -73,7 +73,7 @@ pub shortest(map: List[List[Road]], start: Int) -> List[Option[Int]]
   ensures result.len == map.len
 ```
 
-Refined types are taught in [contracts](/learn/contracts/), loops in [loops](/learn/loops/), lists in [collections](/learn/collections/), and `std.collections` in [section 10.6](/learn/collections/#s10-6).
+Refined types are taught in [contracts](/learn/contracts/), loops in [loops](/learn/loops/), lists in [collections](/learn/collections/), and `std.collections` in [section 10.6](/learn/collections/the-collections-module/#s10-6).
 
 ## The program
 

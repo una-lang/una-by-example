@@ -128,7 +128,7 @@ recover(parcels: List[Parcel], taken: List[Array[Bool]], index: Int, room: Int o
         Load(weight: rest.weight, value: rest.value, offered: rest.offered + parcel.value)
 ```
 
-[Loops](/learn/loops/), [collections](/learn/collections/), [contracts](/learn/contracts/), [`edit` parameters](/learn/memory/#s16-2) and [units of measure](/learn/editions/#s19-3) teach the parts.
+[Loops](/learn/loops/), [collections](/learn/collections/), [contracts](/learn/contracts/), [`edit` parameters](/learn/memory/passing-a-value-in-and-out-edit/#s16-2) and [units of measure](/learn/editions/edition-0-3-a-preview/#s19-3) teach the parts.
 
 ## The program
 
