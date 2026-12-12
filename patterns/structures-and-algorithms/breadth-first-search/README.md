@@ -62,6 +62,7 @@ Three things in the body, shown whole in the program below, make this Una's own:
 
 ## The program
 
+:::steps
 ```una title="program/src/routes.una" verified="check, run, test" include="program/src/routes.una"
 module routes
 
@@ -116,6 +117,9 @@ test "an edge to a stop that does not exist is ignored"
   do hops([[1, 9], [0]], start: 1)
   expect result == [Some(1), Some(0)]
 ```
+
+1. **`graph.map(each: fn(edges) -> None)`.** One `None` for each stop, so `dist` starts as long as `graph`. `map` gives the lambda each stop's list of neighbours, and the lambda gives `None` whatever it gets: its parameter `edges` is never read. A lambda passed to `map` takes the element all the same, so the parameter has a name.
+:::
 
 `una run .` prints the hops from stop 0, then from stop 5, on a network of two parts: stops 0 to 4, and stops 5 and 6.
 

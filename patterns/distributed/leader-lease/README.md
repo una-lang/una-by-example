@@ -91,6 +91,7 @@ A handler in Una keeps no state between calls ([Capabilities](/learn/capabilitie
 
 ## The program
 
+:::steps
 ```una title="program/src/leader.una" verified="check, run, test" include="program/src/leader.una"
 module leader
 
@@ -267,6 +268,9 @@ test "a node with no lease does not write"
   do replay([Step(node: "node-3", at: 0, action: Write(value: "balance=0"))]).store
   expect result == Store(value: "", fence: 0)
 ```
+
+1. **`Cluster(lease, store, held, log)`.** A constructor of two or more fields labels every field, the first one too, so a bare name there is short for the field of that name: `lease` is `lease: lease`, and the same for `store`, `held` and `log`, each a local named like the field it fills ([Building a value](/learn/kinds/records/#building-a-value)).
+:::
 
 `una run .` prints:
 

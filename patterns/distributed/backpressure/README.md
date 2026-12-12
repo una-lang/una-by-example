@@ -51,6 +51,7 @@ pub kind Buffer = Queue[Int] where it.len <= capacity
 
 An offer changes the buffer through an `edit` parameter ([Memory](/learn/memory/)), and its answer is a choice of two variants, not a flag ([Choices](/learn/choices/)). Its three `ensures` say what an answer means. `Accepted` means the reading is in the buffer, one more than before. `SlowDown` means the buffer was full, and nothing in it changed, so no reading was dropped to make room:
 
+:::steps
 ```una include="program/src/telemetry.una#Offered..offer"
 --- What the buffer answers an offer: the reading is taken, or the sensor must slow down and
 --- keep the reading.
@@ -69,6 +70,10 @@ pub offer(edit buffer: Buffer, reading: Int) -> Offered
   else
     SlowDown
 ```
+
+1. **`old(buffer)`.** `buffer` is an `edit` parameter: `offer` changes the caller's buffer. In an `ensures`, `buffer` is the buffer after the call and `old(buffer)` the buffer before it ([the value before the call](/learn/contracts/postconditions-ensures-and-counterexamples/#the-value-before-the-call-old)). An accepted reading makes it one longer.
+2. **`buffer == old(buffer)`.** A refusal leaves the buffer exactly as it was, and the next line says a refusal happens only when the buffer was full.
+:::
 
 The sensor's answer to `SlowDown` is a formula: one more reading per tick after a tick the buffer took everything, half as many after a tick it pushed back. Halving is a division by a constant, which the verifier reasons about, so the rate's bounds and the halving are proven, not tested:
 

@@ -691,7 +691,7 @@ store_name(delivery: Delivery) -> Text
 Harbour Road; no store
 ```
 
-Use it when the field's name is already taken in the function, or when another name reads better.
+Use it when the field's name is already taken in the function, or when another name reads better. A name an arm binds is new: binding a field under a name the function already has, such as a parameter, fails the check with U1002, as [A bound name is new](/learn/choices/#a-bound-name-is-new) shows.
 
 #### A field of a one-field variant under any name
 

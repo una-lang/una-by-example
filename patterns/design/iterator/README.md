@@ -95,6 +95,7 @@ What makes the form Una's own is that the three ways to go wrong are obligations
 
 ## The program
 
+:::steps
 ```una title="program/src/backfill.una" verified="check, run, test" include="program/src/backfill.una"
 module backfill
 
@@ -233,6 +234,9 @@ test "skipping past the end stops at the end"
   do skip(windows(first: 0, stop: 100, width: 24), count: 9).at
   expect result == 100
 ```
+
+1. **`Walk(at: first, stop, width)`.** `stop` and `width` are [punned](/learn/functions/calls-in-depth-labels-the-order-of-evaluation-method-calls-on-your-own-kinds/#punning-a-name-that-matches), short for `stop: stop` and `width: width`: the parameters of `windows` have the fields' names. The field `at` takes `first`, a name of its own, so it is written with its label.
+:::
 
 `una run .` loads hours 0 to 100 a day at a time, then starts again from a cursor kept after three windows:
 

@@ -82,6 +82,7 @@ What makes the form Una's own is that `/` carries an obligation, `right != 0`, w
 
 ## The program
 
+:::steps
 ```una title="program/src/formulas.una" verified="check, run, test" include="program/src/formulas.una"
 module formulas
 
@@ -213,6 +214,10 @@ test "a name the scope does not bind is a failure"
   do report(Ref(name: "discount"), scope: Empty)
   expect result == "discount: `discount` is not a value of the order"
 ```
+
+1. **`is Bind(name: bound, value, outer)`.** `value` and `outer` are bound under their own names. The field `name` is bound as `bound`, since `lookup` already has a parameter `name`, the name it looks for, and a name an arm binds is new: binding `name` again fails the check with U1002 ([a bound name is new](/learn/choices/when-in-full/#a-bound-name-is-new)). So `bound == name` compares the binding's name with the one looked for. This `bound` is a local of the arm, not the field `bound` of `Let`.
+2. **`Bind(name, value, outer: scope)`.** A constructor of two or more fields labels every field, the first one too, so a bare name there is short for the field of that name: `name` is `name: name` and `value` is `value: value`, the name the `let` binds and the value just computed ([Building a value](/learn/kinds/records/#building-a-value)). `outer: scope` keeps the scope around it.
+:::
 
 `una run .` runs three formulas against an order of 12 units at 1250 cents, packed in 0 packs:
 

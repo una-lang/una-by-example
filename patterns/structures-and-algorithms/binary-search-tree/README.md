@@ -39,6 +39,7 @@ The tree is a value: `insert` returns a new tree instead of changing a node in p
 
 A tree you write yourself is a sum kind that contains itself, and its operations are recursive functions with `when`:
 
+:::steps
 ```una include="program/src/shelf.una#Tree..insert"
 --- A binary search tree of prices: smaller keys to the left, larger to the right.
 pub kind Tree = Leaf | Node(left: Tree, key: Int, right: Tree)
@@ -56,6 +57,12 @@ pub insert(tree: Tree, key: Int) -> Tree
       else
         tree
 ```
+
+1. **`is Node(left, …`.** The arm takes a `Node` apart and binds its fields. `left` alone is short for `left: left`, the field `left` under its own name. `right` is the same.
+2. **`key: here`.** The field `key` is bound under a new name, `here`. It cannot keep its own: `insert` already has a parameter `key`, the key being added, and a name an arm binds is new, so binding `key` again fails the check with U1002 ([a bound name is new](/learn/choices/when-in-full/#a-bound-name-is-new)).
+3. **`key < here`.** So the two keys have two names: `key` is the new key, and `here` is the node's.
+4. **`Node(left: insert(left, key), key: here, right)`.** The new node. `key: here` puts the node's own key back in its field `key`, `insert(left, key)` adds the new key to the left subtree, and `right` is short for `right: right`, the subtree as it was: a constructor of two or more fields labels every field, so a bare name there is short for the field of that name ([Building a value](/learn/kinds/records/#building-a-value)). The branch after it does the same on the right.
+:::
 
 That part is the same as everywhere else, and the verifier has little to say about it: a contract can name a list's length or a set's membership, but no property of a kind you declare that needs a recursion to state, such as "every key on the left is smaller".
 

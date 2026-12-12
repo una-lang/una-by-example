@@ -56,6 +56,7 @@ pub kind Pool = Slots where it.in_use >= 0 and it.in_use <= it.limit
 
 Taking a slot is a function that changes the pool through an `edit` parameter ([Memory](/learn/memory/)), and says in its `ensures` what it did: one more in use, or, when the pool is full, the pool left as it was:
 
+:::steps
 ```una include="program/src/gateway.una#acquire"
 --- Takes a slot, if one is free. A full pool refuses, and is left as it was.
 pub acquire(edit pool: Pool) -> Bool
@@ -70,6 +71,10 @@ pub acquire(edit pool: Pool) -> Bool
   else
     false
 ```
+
+1. **`old(pool)`.** `pool` is an `edit` parameter: `acquire` changes the caller's pool. In an `ensures`, `pool` is the pool after the call and `old(pool)` the pool before it ([the value before the call](/learn/contracts/postconditions-ensures-and-counterexamples/#the-value-before-the-call-old)). A slot taken adds one to `in_use`.
+2. **`pool == old(pool)`.** A refusal leaves the pool exactly as it was, and the next line says a refusal happens only when the pool was full. The last line keeps the limit as it was in every case.
+:::
 
 The promise that makes it a bulkhead is that the shares are separate. `admit` takes both pools, since the gateway holds both, and its two `ensures` state that a request for one service leaves the other service's pool exactly as it was:
 
