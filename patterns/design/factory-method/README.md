@@ -167,7 +167,7 @@ test "a reverse charge bills the net amount"
   expect result == 24900
 ```
 
-1. **`Invoice(net, tax, …`.** A constructor labels every field, the first one too, so a bare name there is short for the field of that name: `net`, the parameter of `issue`, is `net: net`, and `tax`, the local just computed, is `tax: tax` ([Building a value](/learn/kinds/records/#building-a-value)). `gross` and `basis_of_tax` have no such name, and are written with their labels.
+1. **`Invoice(net, tax, …`.** A constructor of two or more fields labels every field, the first one too, so a bare name there is short for the field of that name: `net`, the parameter of `issue`, is `net: net`, and `tax`, the local just computed, is `tax: tax` ([Building a value](/learn/kinds/records/#building-a-value)). `gross` and `basis_of_tax` have no such name, and are written with their labels.
 :::
 
 `una run .` bills the same order three ways:
