@@ -41,7 +41,7 @@ The usual form copies the originator's fields into a separate memento object hid
 
 The state of the document is a value of a record, `Draft`. In Una a value never changes: a function that "changes" a draft answers a new one, and every other holder of the old one still has it as it was. So the snapshot needs no copy and no protection. It is the draft itself.
 
-The history is a `Queue` from [`std.collections`](/learn/collections/#s10-6), open at both ends: new drafts go in at the back, undo takes from the back, and the oldest leaves from the front. Its bound is a [refined kind](/learn/contracts/), so it is a type, and every function that answers a `History` must prove it holds:
+The history is a `Queue` from [`std.collections`](/learn/collections/the-collections-module/#s10-6), open at both ends: new drafts go in at the back, undo takes from the back, and the oldest leaves from the front. Its bound is a [refined kind](/learn/contracts/), so it is a type, and every function that answers a `History` must prove it holds:
 
 ```una include="program/src/editor.una#depth..Editor"
 --- Drafts kept for undo, and for redo, at most.

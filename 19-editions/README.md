@@ -265,7 +265,7 @@ An edition is either **stable** or a **preview**:
 
 A package on a stable edition keeps its meaning in every release that serves the edition. For `0.1` and `0.2`, that is every release before the one that retires them. After it, such a package moves to a later edition, or stays with an older release, which gets no more fixes. The way off `0.2` is the road of this chapter: name `0.3` and run `una fix .` ([section 19.4](#s19-4)), then `una migrate .` and the edition line `0.5`, with `una fix .` again ([section 19.5](#s19-5)).
 
-The three previews have a plan of their own. Editions `0.3`, `0.4` and `0.5` are planned to become stable together, at the end of February 2027 at the earliest. The date depends on four weeks with no change to these editions: a later change moves it, and a security fix always comes before the date. This is a plan, not a release fact, so `una --version` stays the record of which editions are stable. After that, `0.3` and `0.4` are planned to retire as well, by a plan still to be published, with its date and a way to move a package forward. `0.5` has every construct of `0.3` and `0.4`, so write new code in `0.5`.
+The three previews have a plan of their own. Editions `0.3`, `0.4` and `0.5` are planned to become stable together; the [Editions](/docs/editions/) page of the docs states that plan and what it depends on. This is a plan, not a release fact, so `una --version` stays the record of which editions are stable. After that, `0.3` and `0.4` are planned to retire as well, by a plan still to be published, with its date and a way to move a package forward. `0.5` has every construct of `0.3` and `0.4`, so write new code in `0.5`.
 
 #### One number for a release and its edition
 
