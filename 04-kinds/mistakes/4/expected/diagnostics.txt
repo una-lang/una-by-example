@@ -1,1 +1,1 @@
-error U1001 at src/pricing.una:57:51: `Delivery` has no field `locker`, and no function `locker` in scope applies
+error U1001 at src/pricing.una:57:51: `locker` is a field of the variant `AtLocker` of `Delivery`; read it with `when`

@@ -630,18 +630,18 @@ pub main() -> Unit
 `una check .` reports:
 
 ```text include="steps/09-no-when/expected/rendered.txt"
-[U1001] Error: `Delivery` has no field `locker`, and no function `locker` in scope applies
+[U1001] Error: `locker` is a field of the variant `AtLocker` of `Delivery`; read it with `when`
    ╭─[ src/pickup.una:7:101 ]
    │
  7 │ pickup_note(delivery: Delivery) -> Text = if delivery is AtLocker then "collect at locker {delivery.locker}" else "delivered to the door"
    │                                                                                                     ───┬──
-   │                                                                                                        ╰──── `Delivery` has no field `locker`, and no function `locker` in scope applies
+   │                                                                                                        ╰──── `locker` is a field of the variant `AtLocker` of `Delivery`; read it with `when`
    │
    │ Note: run `una explain U1001` for an explanation
 ───╯
 ```
 
-The marks point at `locker` in `delivery.locker`. A `Delivery` has no field `locker`: only its variant `AtLocker` has one, and the checker does not use the `if` to narrow the value to that variant. The function has a second problem that no message points at: a store delivery falls into the `else`, so it would say "delivered to the door". An `if` covers the cases you thought of, and the rest fall into its `else`.
+The marks point at `locker` in `delivery.locker`. A `Delivery` has no field `locker`: only its variant `AtLocker` has one, as the message says, and the checker does not use the `if` to narrow the value to that variant. The message also names the way to read the field: `when`. The function has a second problem that no message points at: a store delivery falls into the `else`, so it would say "delivered to the door". An `if` covers the cases you thought of, and the rest fall into its `else`.
 
 `when` solves both. Each arm names a variant and can **bind** its fields, which means give each field's value a name that the arm can use. And the checker makes sure that every variant has an arm.
 
@@ -1676,7 +1676,7 @@ Leave out the label of a record's first field:
     │                        ──┬─
     │                          ╰─── `Charge` has 2 fields, so every argument needs its field's label
     │
-    │ Help: repair 1: label it `item`; edit src/pricing.una:31:24..31:28 to "item: zone"
+    │ Help: repair 1: label it `item`; `Charge` takes `(item: T, cents: Int)`; edit src/pricing.una:31:24..31:28 to "item: zone"
     │
     │ Note: run `una explain U2004` for an explanation
 ```
@@ -1726,10 +1726,10 @@ Leave out the binding of the locker, and read it with a dot:
 ```
 
 ```text include="mistakes/4/expected/rendered.txt#L1"
-[U1001] Error: `Delivery` has no field `locker`, and no function `locker` in scope applies
+[U1001] Error: `locker` is a field of the variant `AtLocker` of `Delivery`; read it with `when`
 ```
 
-*Why:* `delivery` is a `Delivery`, and a `Delivery` has no field `locker`: only its variant `AtLocker` has one. The arm `is AtLocker` matches the variant, but a dot on `delivery` still reads the sum, not the variant. The marks point at `locker`.
+*Why:* `delivery` is a `Delivery`, and a `Delivery` has no field `locker`: only its variant `AtLocker` has one, as the message says. The arm `is AtLocker` matches the variant, but a dot on `delivery` still reads the sum, not the variant. The marks point at `locker`.
 
 *Fix:* bind the field in the pattern, `is AtLocker(locker)`, and use the name `locker` in the arm. See [U1001](/docs/errors/U1001/).
 :::

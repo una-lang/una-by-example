@@ -691,14 +691,14 @@ A call with more than one argument names every argument after the first, with it
     │                    ───────┬───────
     │                           ╰───────── argument 2 of `section` needs a label; only the first argument may go without one
     │
-    │ Help: repair 1: label it `notice`; edit src/notices.una:21:20..21:35 to "notice: opening_hours()"
+    │ Help: repair 1: label it `notice`; `section` takes `(heading: Text, notice: Text)`; `heading` and `notice` are both `Text`, so check which one this argument is; edit src/notices.una:21:20..21:35 to "notice: opening_hours()"
     │
     │ Note: run `una explain U2004` for an explanation
 ────╯
 1 of 1 diagnostics have an edit that `una fix` applies (`una fix --dry-run` lists them)
 ```
 
-The message says which argument needs a label, the second, and the `Help` line gives the exact repair: label it `notice`.
+The message says which argument needs a label, the second, and the `Help` line gives the exact repair: label it `notice`. It also shows the parameters of `section`, and since `heading` and `notice` are both `Text`, it asks you to check which one the argument is: the checker cannot tell a heading from a notice by their type.
 
 ### When to write a function
 

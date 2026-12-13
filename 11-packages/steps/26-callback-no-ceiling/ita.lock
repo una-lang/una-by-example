@@ -1,5 +1,5 @@
 -- Written by `una ita`; do not edit.
-lock 1
+lock 2
 
 solver
   encoding "una-smt-1"
@@ -12,3 +12,4 @@ solver
 package parcels 1.2.0
   from path "deps/parcels"
   digest "sha256:be26283c96472a438a30e8cff4b5ed057b0329a22055f5af2101417499cd41d0"
+  uses "of batch.each_label.emit"

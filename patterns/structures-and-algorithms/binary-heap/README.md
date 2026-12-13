@@ -110,7 +110,7 @@ pub enqueue(edit slots: List[Call], edit count: Nat, call: Call) -> Unit
     sift_up(edit slots, call, slot: hole)
 ```
 
-The two branches end with the same call to `sift_up`. Written once after the `if`, it would make una 0.5.5 copy the whole list on every push: the release copies a list that an `if` updates and a later line updates again. Each branch keeps one chain of updates, and pushing stays O(log n).
+The two branches end with the same call to `sift_up`. Written once after the `if`, it would make una 0.5.6 copy the whole list on every push: the release copies a list that an `if` updates and a later line updates again. Each branch keeps one chain of updates, and pushing stays O(log n).
 
 ## The program
 
@@ -410,7 +410,7 @@ crew out: #3 Elm Street substation, due 12:00
 
 Points worth reading in it:
 
-- The loops in `main`, `drain` and `pushed_one_by_one` end on `count > slots.len`, or stop on it. That never happens: every operation keeps `count <= slots.len`, and its contract says so. But una 0.5.5 has no loop invariant, and a loop forgets every fact about the values it updates, beyond their types. The condition gives the fact back to the verifier at the start of each turn, so the next call's `requires` is proven there.
+- The loops in `main`, `drain` and `pushed_one_by_one` end on `count > slots.len`, or stop on it. That never happens: every operation keeps `count <= slots.len`, and its contract says so. But una 0.5.6 has no loop invariant, and a loop forgets every fact about the values it updates, beyond their types. The condition gives the fact back to the verifier at the start of each turn, so the next call's `requires` is proven there.
 - In the same way, `if hole < slots.len` after each move is always true, and the `is None` arms of `slots.at` in the moves never run. `at` gives an `Option`, and the guards cost one comparison each.
 - `next_due` and `dispatch_next` look at `count`, not at `slots.len`: once calls have gone out, the list is longer than the heap.
 - The tests build 300 calls with deadlines from a linear congruential generator, push them one by one or arrange them with `heap_of`, take every call out, and compare the deadlines with the prelude's `sort`.
@@ -578,7 +578,7 @@ The binary heap is the same in every language: a flat array, the index formulas 
 - **Stability.** `PriorityQueue` is stable: among equal priorities, the item pushed first comes out first, by a counter of pushes it keeps inside. This heap has no such counter. It breaks ties by the `ticket` field, so it gives arrival order only because the desk numbers tickets in arrival order. Two calls with the same deadline and the same ticket come out in an order that is the same on every run of the same operations, but that no rule of this heap states.
 - **Decrease-key.** Neither has one. `PriorityQueue` cannot lower a waiting item's priority, so Dijkstra pushes a town again and skips the stale entry. A hand-built heap can add the operation with a table from ticket to slot, updated on every move, and then move the call up. This one does not.
 - **Shape.** `PriorityQueue` is a 4-ary heap, generic over its item and priority, lowest or highest first. This one is binary, holds `Call` only, and orders by `before`.
-- **Memory.** `PriorityQueue` shrinks its buffer by half when fewer than a quarter of its slots are in use. In una 0.5.5 no operation removes the last element of a `List`, so this heap keeps a list as long as the most calls that ever waited at once, and space is O(that peak).
-- **Two values that must agree.** `slots` and `count` travel separately, and each operation requires `count <= slots.len`. A loop forgets that fact after each turn, so a caller that loops must state it again, as the loops in the program do. A record holding both could carry it in a refined type, but una 0.5.5 is reported, in una#3065, to copy a list held in a record field when a loop updates it, which would make a push O(n). This page did not measure that case.
+- **Memory.** `PriorityQueue` shrinks its buffer by half when fewer than a quarter of its slots are in use. In una 0.5.6 no operation removes the last element of a `List`, so this heap keeps a list as long as the most calls that ever waited at once, and space is O(that peak).
+- **Two values that must agree.** `slots` and `count` travel separately, and each operation requires `count <= slots.len`. A loop forgets that fact after each turn, so a caller that loops must state it again, as the loops in the program do. A record holding both could carry it in a refined type, but una 0.5.6 is reported, in una#3065, to copy a list held in a record field when a loop updates it, which would make a push O(n). This page did not measure that case.
 - **Not proven.** The heap property and the order of what comes out are tested, not proven. The contracts can speak of the length of `slots`, not of the calls in it.
 - **Time.** The bounds are counts of comparisons and moves. Doubling the number of calls in a test run doubled the time of pushing them, about doubled the time of `heap_of`, and a little more than doubled the time of taking them all out, as O(log n) per pop predicts.

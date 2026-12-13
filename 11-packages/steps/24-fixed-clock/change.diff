@@ -1,3 +1,26 @@
+--- a/ita.lock
++++ b/ita.lock
+@@ -11,6 +11,6 @@
+ 
+ package parcels 1.2.0
+   from path "deps/parcels"
+-  digest "sha256:d60f6fe6b553cae89e00253346455e35554155ba67a665e39969ad2714539f85"
+-  granted by store may Console[print]
+-  uses "Console[print]"
++  digest "sha256:14e959af6fd1f39fbb0abecb24d9412d4023484a1cb06a98f1df1476895efbae"
++  granted by store may Clock[now], Console[print]
++  uses "Clock[now], Console[print]"
+--- a/ita.una
++++ b/ita.una
+@@ -4,7 +4,7 @@
+ 
+ needs
+   parcels from path "deps/parcels"
+-    may Console[print]
++    may Console[print], Clock[now]
+     accept name
+ 
+ run
 --- a/deps/parcels/src/label.una
 +++ b/deps/parcels/src/label.una
 @@ -2,8 +2,10 @@

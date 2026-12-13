@@ -83,14 +83,14 @@ The module `lines` has a function `reduced(cents: Int, off_cents: Int)`, which t
     │                                                  ─┬─
     │                                                   ╰─── argument 2 of `reduced` needs a label; only the first argument may go without one
     │
-    │ Help: repair 1: label it `off_cents`; edit src/lines.una:17:50..17:53 to "off_cents: 200"
+    │ Help: repair 1: label it `off_cents`; `reduced` takes `(cents: Int, off_cents: Int)`; `cents` and `off_cents` are both `Int`, so check which one this argument is; edit src/lines.una:17:50..17:53 to "off_cents: 200"
     │
     │ Note: run `una explain U2004` for an explanation
 ────╯
 1 of 1 diagnostics have an edit that `una fix` applies (`una fix --dry-run` lists them)
 ```
 
-The first line says which argument needs a label: argument 2 of `reduced`. The marks point at `200`, and the `Help` line gives the exact repair, `off_cents: 200`, which `una fix .` can make for you. With the label, the call reads `reduced(1_990, off_cents: 200)`: the price, then what comes off it. A swap would read `reduced(200, off_cents: 1_990)`, which looks wrong at a glance, to you and to anyone who reviews the code.
+The first line says which argument needs a label: argument 2 of `reduced`. The marks point at `200`, and the `Help` line gives the exact repair, `off_cents: 200`, which `una fix .` can make for you. Since both parameters are `Int`, it also asks you to check which one `200` is: the type cannot tell a price from a discount, and only the label can. With the label, the call reads `reduced(1_990, off_cents: 200)`: the price, then what comes off it. A swap would read `reduced(200, off_cents: 1_990)`, which looks wrong at a glance, to you and to anyone who reviews the code.
 
 ### How to write a call
 
@@ -286,7 +286,7 @@ Each call of `pack` is the whole value of a `const`, so the lines it prints come
     │                         ╰───────── `pack` has effects or can fail, so it must be the whole expression of a statement, or of a `const` or `var`; bind its result with `const` first
 ```
 
-The message says what to do: bind the result with `const` first, then print it. With this rule, every line that does something outside the program is a line of its own, in the order it runs, and a reader never has to work out which of two effects inside one expression comes first. The same rule holds for a call that can fail, which [chapter 7](/learn/failure/#s7-3) covers.
+The message says what to do: bind the result with `const` first, then print it. Its `Help` line, below these, gives the edit, `const pack2 = pack("LAMP-01")` on a line of its own, which `una fix .` makes. With this rule, every line that does something outside the program is a line of its own, in the order it runs, and a reader never has to work out which of two effects inside one expression comes first. The same rule holds for a call that can fail, which [chapter 7](/learn/failure/#s7-3) covers.
 
 ### How a call behaves
 
@@ -1312,7 +1312,7 @@ Pass the charge without its label:
 
 ```text include="mistakes/1/expected/rendered.txt#L1,L8"
 [U2004] Error: argument 2 of `show` needs a label; only the first argument may go without one
-    │ Help: repair 1: label it `charge`; edit src/shipping.una:84:14..84:24 to "charge: lamp.quote"
+    │ Help: repair 1: label it `charge`; `show` takes `(order: Order, charge: Int)`; edit src/shipping.una:84:14..84:24 to "charge: lamp.quote"
 ```
 
 *Why:* in many languages arguments are matched by their place, so this habit comes first. In Una only the first argument may go without a label. The message names the argument by its place, 2, and the marks point at it, `lamp.quote`: a call, not the name `charge`, so punning does not apply.

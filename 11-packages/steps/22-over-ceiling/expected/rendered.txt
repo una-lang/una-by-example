@@ -5,7 +5,7 @@
     │     ─────────────────────────┬────────────────────────
     │                              ╰────────────────────────── the call of `print_label` grants `Console[print]` to `parcels`, whose ceiling in `ita.una` allows no operation of `Console`
     │
-    │ Help: repair 1: no grant of a binding keeps both: the callee declares `Console[print]`, and the ceiling of `parcels` allows no operation of `Console`; install a handler for `Console` whose own `uses` lie within the ceiling: `with @console = <handler>(...)`, where `handler <handler>(...) for Console` is written outside the boundary, or the consumer decides between this module and its ceiling
+    │ Help: repair 1: no grant keeps both, a handler's included: the callee declares `Console[print]`, and the ceiling of `parcels` allows no operation of `Console`; narrow the callee's requirement `@console` to operations the ceiling allows, which changes the callee, or the consumer decides between this module and its ceiling, which `una fix` never changes
     │
     │ Note: run `una explain U3021` for an explanation
 ────╯

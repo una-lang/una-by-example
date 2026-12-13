@@ -235,11 +235,11 @@ una fix --dry-run .
 ```text include="steps/01-fix/expected/commands/fix.txt"
 $ una fix --dry-run .
 fixed src/receipt.una:4:1 U0101 put `=` on a line of its own: a function whose body is a block has the long form, the header, `=`, then the indented body
-fixed src/receipt.una:11:31 U2004 label it `sku`
+fixed src/receipt.una:11:31 U2004 label it `sku`; `line_text` takes `(units: Int, sku: Text, cents: Int)`
 formatted src/receipt.una
 ```
 
-Each line is one repair: the word `fixed`, the place, the code and what the repair does. The second repair is the missing label, which `una check .` had not reported yet: after the first repair, the file parses, and the next round finds it. Running `una fix .` gives the package that the next step holds:
+Each line is one repair: the word `fixed`, the place, the code and what the repair does. The label's line also lists the parameters of `line_text`, so you can see where `sku` goes before the edit is made. The second repair is the missing label, which `una check .` had not reported yet: after the first repair, the file parses, and the next round finds it. Running `una fix .` gives the package that the next step holds:
 
 ```diff include="steps/01-fix..steps/02-fixed:src/receipt.una" title="src/receipt.una"
 --- a/src/receipt.una
@@ -425,14 +425,14 @@ How many diagnostics does `una check .` report? And what does `una fix --dry-run
 
 ```text include="steps/05-label-and-layout/expected/commands/json.txt"
 $ una --json check .
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U7001","severity":"error","domain":"project","message":"lines 4 to 6 are not in canonical form","primary":{"file":"src/receipt.una","start":{"line":4,"col":1},"end":{"line":6,"col":29}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"rewrite in canonical form, as `una fmt` does","edit":{"file":"src/receipt.una","start":{"line":4,"col":1},"end":{"line":7,"col":1},"replacement":"line_text(units: Int, sku: Text, cents: Int) -> Text = \"{units} x {sku}  {cents}\"\n"}}],"explain":"una explain U7001"},{"schema":"una.diagnostic/1","code":"U2004","severity":"error","domain":"types","message":"argument 2 of `line_text` needs a label; only the first argument may go without one","primary":{"file":"src/receipt.una","start":{"line":11,"col":31},"end":{"line":11,"col":40}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"label it `sku`","edit":{"file":"src/receipt.una","start":{"line":11,"col":31},"end":{"line":11,"col":40},"replacement":"sku: \"LAMP-01\""}}],"explain":"una explain U2004"}],"fixable":2}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U7001","severity":"error","domain":"project","message":"lines 4 to 6 are not in canonical form","primary":{"file":"src/receipt.una","start":{"line":4,"col":1},"end":{"line":6,"col":29}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"rewrite in canonical form, as `una fmt` does","edit":{"file":"src/receipt.una","start":{"line":4,"col":1},"end":{"line":7,"col":1},"replacement":"line_text(units: Int, sku: Text, cents: Int) -> Text = \"{units} x {sku}  {cents}\"\n"}}],"explain":"una explain U7001"},{"schema":"una.diagnostic/1","code":"U2004","severity":"error","domain":"types","message":"argument 2 of `line_text` needs a label; only the first argument may go without one","primary":{"file":"src/receipt.una","start":{"line":11,"col":31},"end":{"line":11,"col":40}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"label it `sku`; `line_text` takes `(units: Int, sku: Text, cents: Int)`","edit":{"file":"src/receipt.una","start":{"line":11,"col":31},"end":{"line":11,"col":40},"replacement":"sku: \"LAMP-01\""}}],"explain":"una explain U2004"}],"fixable":2}
 ```
 
 But `una fix --dry-run .` prints one line:
 
 ```text include="steps/05-label-and-layout/expected/commands/fix.txt"
 $ una fix --dry-run .
-fixed src/receipt.una:11:31 U2004 label it `sku`
+fixed src/receipt.una:11:31 U2004 label it `sku`; `line_text` takes `(units: Int, sku: Text, cents: Int)`
 formatted src/receipt.una
 ```
 
@@ -703,7 +703,7 @@ Every code has an explanation in the binary: a paragraph, and for almost every c
 $ una explain U2004
 # U2004: Missing argument label
 
-A call with two or more arguments may omit the label of its first argument only; every other argument names its parameter, as in `max(x, b: 10)`, or is a bare name equal to the parameter's name, which counts as labeled (`spec/04 §3`). A constructor with two or more fields labels every argument, the first included. The diagnostic carries an edit that labels the argument with the parameter at its position.
+A call with two or more arguments may omit the label of its first argument only; every other argument names its parameter, as in `max(x, b: 10)`, or is a bare name equal to the parameter's name, which counts as labeled (`spec/04 §3`). A constructor with two or more fields labels every argument, the first included. The diagnostic carries an edit that labels the argument with the parameter at its position. The edit's description lists the callee's parameters, or the constructor's fields, in declaration order, as in "label it `b`; `max` takes `(a: Int, b: Int)`". When the parameter at that position has the type of another parameter, it names them, as in "`a` and `b` are both `Int`, so check which one this argument is": swapping those arguments would still type-check, and only the label says which one the value is for, so read the call before you apply the edit.
 ```
 
 The paragraph is the full rule, and it may name terms and rules that this book does not cover; you do not need all of it to fix the problem. The failing example and the fixed one follow it. The site has the same text on each code's page, such as [U2004](/docs/errors/U2004/).
@@ -1095,7 +1095,7 @@ A change to a package can look small in its diff of the code and still change a 
 una report .
 ```
 
-`una report .` prints the report for people, on stdout. `una --json report .` prints the same report as the document `una.report/2`, which a release script can store and compare between two versions of a package. Both check the package first, at tier 1, and exit with code 1 when an obligation is not proven.
+`una report .` prints the report for people, on stdout. `una --json report .` prints the same report as the document `una.report/3`, which a release script can store and compare between two versions of a package. Both check the package first, at tier 1, and exit with code 1 when an obligation is not proven.
 
 ### The report of the sale price
 
@@ -1137,8 +1137,8 @@ native: aarch64-apple-darwin
   arbitrary precision: discount.sale_price.price, discount.sale_price.cost, discount.sale_price.result
   kernels: baseline
   fma allowlist: una_core::dense::variants::x86_64_v3, una_core::dense::variants::x86_64_v4
-  runtime sha256: 5c36c31c587cfbeb4880a72a5f9bce0ddba5fa0c630a29be4f02ca127a28c87d
-  linker: una 0.5.5
+  runtime sha256: 60f968fa85a17dce274074c3e40c1616fe98f26fafb5d4cdb12047ad034cc478
+  linker: una 0.5.6
 out of model: timing, termination and divergence, resource consumption and allocation, stack exhaustion, external systems beyond declared signatures, races between the check and the use of a file path, hard links, order of effects across concurrent tasks, the time of a host stop, interference of the host's load with the timing of an expression, uncatchable termination, waits at limits and at `start`, which branch of `first of` wins, beyond its label
 ```
 
@@ -1791,16 +1791,16 @@ Leave out `off:` in the first test:
 
 ```text include="mistakes/2/expected/rendered.txt#L1,L8"
 [U2004] Error: argument 2 of `sale_price` needs a label; only the first argument may go without one
-    │ Help: repair 1: label it `off`; edit src/pricetags.una:75:67..75:69 to "off: 30"
+    │ Help: repair 1: label it `off`; `sale_price` takes `(product: Product, off: Int in 0..90)`; edit src/pricetags.una:75:67..75:69 to "off: 30"
 ```
 
-*Why:* every argument after the first names its parameter, so a call reads the same without the header at hand. The message names the argument by its position, 2, and the repair names the label it needs, `off`, with the exact edit: from column 67 to 69 of line 68, the text `30` becomes `off: 30`.
+*Why:* every argument after the first names its parameter, so a call reads the same without the header at hand. The message names the argument by its position, 2, and the repair names the label it needs, `off`, lists the parameters of `sale_price`, and gives the exact edit: from column 67 to 69 of line 75, the text `30` becomes `off: 30`.
 
 *Fix:* `una fix .` applies the edit. `una fix --dry-run .` shows it first:
 
 ```text include="mistakes/2/expected/commands/fix.txt"
 $ una fix --dry-run .
-fixed src/pricetags.una:75:67 U2004 label it `off`
+fixed src/pricetags.una:75:67 U2004 label it `off`; `sale_price` takes `(product: Product, off: Int in 0..90)`
 ```
 
 See [U2004](/docs/errors/U2004/).
