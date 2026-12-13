@@ -1319,7 +1319,7 @@ A new version of the carrier's label printer also reads the clock. Your code and
 Does the package still check? If not, what would make it check, and who should decide?
 
 :::answer Show the answer
-It does not check. First, `una check .` stops at the need: the code of `parcels` is not the content `ita.lock` records (U7009). A changed dependency is a change to review, and `una ita lock` prints it and writes nothing:
+It does not check. First, `una check .` reports at the need that the code of `parcels` is not the content `ita.lock` records (U7009). A changed dependency is a change to review, and `una ita lock` prints it and writes nothing:
 
 - `change parcels 1.2.0 (path deps/parcels): digest sha256:d60f…f85 -> sha256:14e9…bae; may Console[print]; uses Console[print] -> Clock[now], Console[print]`
 - `to accept, after reviewing: una ita lock --accept-use parcels`

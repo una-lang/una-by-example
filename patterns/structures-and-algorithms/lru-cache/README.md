@@ -750,6 +750,6 @@ An LRU cache is usually a hash map whose values are pointers to the nodes of a d
 - The checks of a value read from the map or from a link are tests at run time that the verifier cannot remove. On a cache only this code builds, they always pass, and no `CacheError` is raised.
 - A broken cache ends the day with a `CacheError` rather than being emptied and refilled. A cache may always forget, so emptying it would keep the answers right, but it would also hide a bug in the ring. Failing says where the parts disagree.
 - The shape of `move_to_front` and `resolve`, and the `if error pass` on every call, work around the costs of una 0.5.5 described in Una's form. Written with six `set`s in a row, with `get` then `put` for one query, or with each failure handled where it happens, the same code is still correct, but each query copies the cache.
-- `HashMap` runs in the interpreter; in una 0.5.6 native code reports it as not supported, so the program runs with `una run`, not as a native build.
+- `HashMap` runs in native code as in the interpreter: `una build .` builds this program, and its executable prints the same output as `una run`.
 - The timings are user CPU of the interpreter on a loaded machine, one run each. They show the growth, not the speed of a production resolver.
 - There is no time to live: a cached address stays until it is evicted or replaced by a `put`.
