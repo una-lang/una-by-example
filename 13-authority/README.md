@@ -526,19 +526,19 @@ pub main() -> Unit
    │   ─────────────────┬─────────────────
    │                    ╰─────────────────── the call of `print_label` grants `Clock[now]` to `vendor.labels`, whose ceiling in `ita.una` allows no operation of `Clock`
    │
-   │ Help: repair 1: no grant of a binding keeps both: the callee declares `Clock[now]`, and the ceiling of `vendor.labels` allows no operation of `Clock`; install a handler for `Clock` whose own `uses` lie within the ceiling: `with @clock = <handler>(...)`, where `handler <handler>(...) for Clock` is written outside the boundary, or the consumer decides between this module and its ceiling
+   │ Help: repair 1: no grant keeps both, a handler's included: the callee declares `Clock[now]`, and the ceiling of `vendor.labels` allows no operation of `Clock`; narrow the callee's requirement `@clock` to operations the ceiling allows, which changes the callee, or the consumer decides between this module and its ceiling, which `una fix` never changes
    │
    │ Note: run `una explain U3021` for an explanation
 ───╯
 ```
 
-The call grants `Clock[now]`, and the ceiling allows no operation of `Clock`. The help under the message says that no grant of the store's clock fits: the callee declares `Clock[now]`, the store's clock permits it, and the ceiling withholds it, so the choice between the new version and the ceiling belongs to the store. To accept the new version, someone must widen the ceiling in `ita.una`, which a reviewer sees, or the store keeps the old version. `una fix .` never makes that choice, since it never edits `ita.una`. The help also names a handler: one for `Clock` with no `uses` of its own, written outside the boundary, would lie within the ceiling too, as [What counts against the ceiling](#what-counts-against-the-ceiling) explains, but it hands the module a stand-in clock, not the store's.
+The call grants `Clock[now]`, and the ceiling allows no operation of `Clock`. The help under the message says that no grant fits, a handler's included: the callee declares `Clock[now]`, and the ceiling withholds it, whoever would provide it, so the choice between the new version and the ceiling belongs to the store. To accept the new version, someone must widen the ceiling in `ita.una`, which a reviewer sees, or the store keeps the old version. `una fix .` never makes that choice, since it never edits `ita.una`. A handler for `Clock` with no `uses` of its own, a stand-in clock, would be refused too, as [What counts against the ceiling](#what-counts-against-the-ceiling) explains.
 
 #### What counts against the ceiling
 
-Each binding that the callee's `uses` name counts, with every operation it permits. A binding of the `with` that the callee does not ask for counts for nothing, since the callee can never use it. A handler installed for the call counts with its own `uses`, and with what it is given when it is installed, such as a function value that runs on a capability. A handler installed by an earlier caller and passed along by name counts the same way. A handler does not count with the operations it implements.
+Each binding that the callee's `uses` name counts, with every operation it permits. A binding of the `with` that the callee does not ask for counts for nothing, since the callee can never use it. A handler installed for the call counts three ways: with the operations that the callee's requirement declares, which the handler provides; with its own `uses`; and with what it is given when it is installed, such as a function value that runs on a capability. A handler installed by an earlier caller and passed along by name reaches the call through a binding, which counts as a binding does.
 
-So a handler for `Payments` with no `uses` of its own can be granted to a module whose ceiling allows only `Console[print]`, and the module calls `refund` through it: the check passes, since the handler reaches nothing outside the program. The same holds for a handler that code inside the boundary installs for itself. A ceiling bounds the authority that reaches a module: the bindings it asks for, and each handler's own `uses` and what the handler is given when it is installed. It is not a list of the only operations the module may call. To know what a handler's operations do, read the handler.
+So a handler for `Payments` with no `uses` of its own cannot be granted to a module whose ceiling allows only `Console[print]`: the callee's `uses @payments: Payments[refund]` grants `Payments[refund]`, which the ceiling does not name, and the call is U3021, with the handler named in the message. The ceiling is a complete list: a capability it does not name has no operation, whoever implements it. This holds since una 0.5.6; una 0.5.5 counted a handler only with its own `uses`. A handler that code inside the boundary installs for itself, for calls that stay inside it, is not a grant and does not count: a boundary can still write its own stand-ins. A ceiling bounds what reaches a module: the bindings it asks for, the operations of each handler it is given, and each handler's own `uses` and what the handler is given when it is installed.
 
 A boundary module can never be one of the package's trusted modules, so it can never release labeled data ([chapter 17](/learn/information-flow/)).
 
@@ -2012,9 +2012,9 @@ $ una fix --dry-run .
 fixed src/store/sale.una:12:36 U3023 restore the locked condition: write `set_price where not dry_run` in the header of `apply_sale`, or a condition that implies it
 ```
 
-What you review: every changed header, every `with` into `vendor.tags`, those `una fix` adds included, and `ita.una`. `una report .` shows each header's authority:
+What you review: every changed header, every `with` into `vendor.tags`, those `una fix` adds included, and `ita.una`. `una report .` shows each header's authority and what the calls grant `vendor.tags`:
 
-```text include="day-to-day/expected/commands/report.txt#L8-L14"
+```text include="day-to-day/expected/commands/report.txt#L8-L16"
 authority:
   store.app.main (pub): @console: Console[print]
   store.sale.apply_sale (pub): @prices: PriceList[set_price where not dry_run]
@@ -2022,6 +2022,8 @@ authority:
   vendor.tags.print_tag (pub): @console: Console[print]
 handler authority:
   store.app.printed for store.sale.PriceList (private): @console: Console[print]
+boundary grants:
+  vendor.tags: Console[print] by binding
 ```
 
 The diagnostic, as the agent reads it:

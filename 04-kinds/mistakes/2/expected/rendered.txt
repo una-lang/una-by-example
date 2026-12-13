@@ -5,7 +5,7 @@
     │                        ──┬─
     │                          ╰─── `Charge` has 2 fields, so every argument needs its field's label
     │
-    │ Help: repair 1: label it `item`; edit src/pricing.una:31:24..31:28 to "item: zone"
+    │ Help: repair 1: label it `item`; `Charge` takes `(item: T, cents: Int)`; edit src/pricing.una:31:24..31:28 to "item: zone"
     │
     │ Note: run `una explain U2004` for an explanation
 ────╯

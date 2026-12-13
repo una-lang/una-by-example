@@ -299,7 +299,7 @@ test standby "the line of a tick says what happened" ... ok
 | `step` declares no failure, no precondition and no divergence | proven | Rules of the checker for a driven module (`spec/26 §2`, §5); the overlays below show each. |
 | `init`, `step` and `on_stop` agree on the type of the state | tested | `una run` and `una build` refuse a module whose shapes differ, with exit code 2 (`spec/26 §2` rule 2); the check's run of the program shows these shapes pass. |
 | Ticks skipped by the host never count as silence | by construction | `step` does not read `missed`. |
-| A step ends within its budget of 100 ms | not checked | una 0.5.5 reads and keeps the budget, and bounds no step with it yet (`spec/26 §2` rule 4). |
+| A step ends within its budget of 100 ms | not checked | una 0.5.6 reads and keeps the budget, and bounds no step with it yet (`spec/26 §2` rule 4). |
 | The counts after a stuck primary, a failed read, and a return after a takeover; the replayed link has no answer at 500 ms | tested | Seven tests, for the states they name. |
 | The primary beats at least once per tick of 500 ms, its number grows with each beat, and the link reports the newest | assumed | A fact about the primary and the link. A primary that beats every 1 s looks silent on every other tick, and one that beats every 1.5 s or slower is taken over while alive. |
 | The primary's numbers start above 0 and never start again | assumed | `init` starts from 0. A primary that restarts and counts from 1 again is silent until it passes its old number; a real detector pairs the number with an epoch that each restart raises. |
@@ -466,6 +466,6 @@ In Una the host owns the loop and the clock: the rate does not drift, a late tic
 - The program watches one primary. Watching several would keep a count per node, in a `Map` the state holds; the rules per node are the same.
 - The limit of 3 silent ticks is fixed. A detector that adapts its limit to the observed spread of arrival times, such as a phi accrual detector, takes over sooner on a steady network and later on a noisy one; it is not shown.
 - Taking over and fencing are only printed here. Fencing, so that the old primary's writes are refused, is what makes a takeover safe ([Leader lease](/patterns/distributed/leader-lease/)), and it needs the storage's help.
-- The budget of 100 ms is read and bounds nothing in una 0.5.5. A step that takes longer only makes the host skip ticks, which `missed` reports.
+- The budget of 100 ms is read and bounds nothing in una 0.5.6. A step that takes longer only makes the host skip ticks, which `missed` reports.
 - The verifier proves the rules of the count. It does not prove that 1.5 s of silence means a dead primary: a failure detector over a network that can delay messages can always be wrong, and the fencing covers that case.
 - A driven program has no `main`, so `una run .` runs until it is stopped. The check stops it after five ticks.

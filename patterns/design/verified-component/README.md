@@ -450,7 +450,7 @@ test covenant "the largest fund is computed without overflow" ... ok
 | No `I64` operation overflows | proven | The 9 `overflow` obligations: 7 in `covenant`, from the bound of `Cents` (900000000000000 cents, 9 trillion currency units), and the 2 `to_i64()` narrowings in `api`, from the checks in `decide`. |
 | Every call of `assess` from the boundary meets its `requires`, and each narrowing of a JSON integer to `I64` and to `Cents` is in range | proven | The checks in `decide`, which the solver uses. |
 | The figures and the reply are `internal` from end to end, and nothing is declassified | proven | A rule of the checker. The report lists no `trusted` module and no `checked` escape. |
-| The payload of each verdict is the result of `headroom` or `shortfall` | by construction | The three lines of `assess`. An `ensures` cannot state a property of a variant's payload in 0.5.5, so this link is not an obligation. |
+| The payload of each verdict is the result of `headroom` or `shortfall` | by construction | The three lines of `assess`. An `ensures` cannot state a property of a variant's payload in 0.5.6, so this link is not an obligation. |
 | The rule on the example fund, at the floor, one cent either side of it, a floor inside a cent, zero tranche, a fund all subordinated, the smallest and the largest fund; and at the boundary, two funds it decides, seven inputs it refuses and two requests it does not serve | tested | 22 tests, in the interpreter, for the inputs they name. |
 | The executable answers the client over a real socket | tested | The run of `client.py` above, for six inputs. |
 | The figures are correct, and 18.00% is the right floor | assumed | Una checks the code against the rule, not the rule against the world. |
@@ -730,7 +730,7 @@ Here the check is a separate process with one grant, and its promises are `ensur
 
 ## Limits
 
-- The floor is fixed in the contract at 1800 basis points. In 0.5.5 the product of two variables is outside the refinement language ([U2014](/docs/errors/U2014/)), and its overflow cannot be proven in code ([U5002](/docs/errors/U5002/)). A different floor is a different covenant: edit the literal 1800 in `src/covenant.una`, in the contracts and in the code, and the solver proves every clause again.
+- The floor is fixed in the contract at 1800 basis points. In 0.5.6 the product of two variables is outside the refinement language ([U2014](/docs/errors/U2014/)), and its overflow cannot be proven in code ([U5002](/docs/errors/U5002/)). A different floor is a different covenant: edit the literal 1800 in `src/covenant.una`, in the contracts and in the code, and the solver proves every clause again.
 - A refusal of outside input is a returned verdict, not a failure. Every figure from the host is `internal`, and a failure may not depend on `internal` data ([U4002](/docs/errors/U4002/)). `BelowFloor` still carries the shortfall in cents, and the boundary maps it to status 422, so a refusal is typed and never silent.
 - Nothing about the Python side is proven: the figures it sends, what it does with the verdict, and whether it checks the status at all.
 - A weaker contract that is still true still proves. The guarantee is what the `ensures` state, and a reader has to read them.

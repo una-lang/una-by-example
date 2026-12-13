@@ -1,0 +1,16 @@
+-- Written by `una ita`; do not edit.
+lock 2
+
+solver
+  encoding "una-smt-1"
+  name "z3"
+  version "5.1.0"
+  logic "QF_UFLIA"
+  steps 5000000
+  seed 0
+
+package parcels 1.2.0
+  from path "deps/parcels"
+  digest "sha256:14e959af6fd1f39fbb0abecb24d9412d4023484a1cb06a98f1df1476895efbae"
+  granted by store may Clock[now], Console[print]
+  uses "Clock[now], Console[print]"

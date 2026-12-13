@@ -11,7 +11,7 @@
     │     ─────────────────────────┬────────────────────────
     │                              ╰────────────────────────── `print_label` is in the boundary `parcels` and needs `@clock: Clock[now]`, which a call into it grants only with `with`
     │
-    │ Help: repair 1: install a handler for `Clock` whose own `uses` lie within the ceiling of `parcels`, which allows no operation of `Clock`: `with @clock = <handler>(...)`, where `handler <handler>(...) for Clock` is written outside the boundary; the ceiling in `ita.una` withholds `now`, so no binding that permits it can be granted
+    │ Help: repair 1: the ceiling of `parcels` allows no operation of `Clock` and withholds `now` of `@clock`, which the callee declares; a grant of them, by a binding or by a handler, is U3021, so no grant keeps both: narrow the callee's requirement to operations the ceiling allows, which changes the callee, or the consumer decides between this module and its ceiling in `ita.una`, which `una fix` never changes
     │
     │ Note: run `una explain U3020` for an explanation
 ────╯

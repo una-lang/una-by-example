@@ -769,7 +769,7 @@ Its section `solver` has six lines:
 | `steps` | How much work the solver may do on one question before it answers "unknown" |
 | `seed` | The solver's starting point, so its search runs the same way every time |
 
-A package with path dependencies has one more section in its lock for each of them, with its version and a digest of its files ([section 11.4](#s11-4)). With the same sources, `ita.una` and lock, `una check` gives the same diagnostics and the same proofs on every machine. A missing lock is U7009, "the package has no ita.lock; run `una ita lock`", and so is a lock with a missing or unknown line. A solver of another version is U5003. Run `una ita lock` again only to adopt a new solver, in a change of its own.
+A package with path dependencies has one more section in its lock for each of them, with its version, a digest of its files and what its code uses ([section 11.4](#s11-4)). With the same sources, `ita.una` and lock, `una check` gives the same diagnostics and the same proofs on every machine. A missing lock is U7009, "the package has no ita.lock; run `una ita lock`", and so is a lock with a missing or unknown line. A solver of another version is U5003. Run `una ita lock` again only to adopt a new solver, in a change of its own.
 
 ### How the manifest is checked
 
@@ -851,7 +851,7 @@ ita parcels
   edition 0.5
 ```
 
-Its head names it, `parcels`, with its own version and edition. Its edition is yours or an earlier one; a later edition is U7012. The dependencies of this book hold their head only. In una 0.5.5, a path dependency may not have `needs`, labels, boundaries or contracts of its own (U7008 at your need), and its `run` and `sources` sections, if it has them, are not read. It may have trusted modules, as [Trusted modules: a second grant](#trusted-modules-a-second-grant) explains.
+Its head names it, `parcels`, with its own version and edition. Its edition is yours or an earlier one; a later edition is U7012. The dependencies of this book hold their head only. In una 0.5.6, a path dependency may not have `needs`, labels, boundaries or contracts of its own (U7008 at your need), and its `run` and `sources` sections, if it has them, are not read. It may have trusted modules, as [Trusted modules: a second grant](#trusted-modules-a-second-grant) explains.
 
 Its modules are named by their paths under its own `src/`, as yours are, but from the dependency's root. The rate card is `src/rates.una`, the module `rates`:
 
@@ -989,7 +989,7 @@ Run `una ita lock` after you add a need or change a dependency. It writes one mo
 
 ```una include="steps/15-path-dependency/ita.lock" title="steps/15-path-dependency/ita.lock"
 -- Written by `una ita`; do not edit.
-lock 1
+lock 2
 
 solver
   encoding "una-smt-1"
@@ -1002,6 +1002,7 @@ solver
 package parcels 1.2.0
   from path "deps/parcels"
   digest "sha256:d60f6fe6b553cae89e00253346455e35554155ba67a665e39969ad2714539f85"
+  uses "Console[print]"
 ```
 
 | Line | What it records |
@@ -1010,8 +1011,11 @@ package parcels 1.2.0
 | `from path "deps/parcels"` | Where it was read from. |
 | `digest "sha256:…"` | A fingerprint of its files: any change to them gives another digest. |
 | `granted by store may …` | The ceiling your package grants it, when it has one, as [Granting a dependency a capability](#granting-a-dependency-a-capability-may-and-with) shows. |
+| `uses "Console[print]"` | What its code uses: the `uses` of its functions and handlers, then each `uses of` clause of its public functions. |
 
-Each command checks that the lock has the dependency at the version its `ita.una` gives, and that every `may` line is within the ceiling the lock records (U7009 otherwise). The digest is for review: `una check` does not compare it, since the files under `deps/` are part of your own working tree, but `una ita lock --check` does, so a changed dependency with an old lock is caught there.
+Each command checks that the lock has the dependency at the version its `ita.una` gives, that every `may` line is within the ceiling the lock records, and that the dependency's files still give the digest the lock records (U7009 otherwise). So a dependency changed after the lock was written is checked, built and run only after `una ita lock` records it again, and `una ita lock --check` catches it too.
+
+The second line, `lock 2`, is the lock's format. Format 2 records what each path dependency uses; una 0.5.6 writes it for every package with path dependencies. A lock of format 1, written by una 0.5.5 or earlier, has no `uses` lines: una 0.5.6 still reads it, and its first `una ita lock` adds the line for each dependency whose files have not changed, and says so. A use wider than the recorded line is refused (U7009) until `una ita lock --accept-use parcels` records it, as a wider ceiling is in [Widening a ceiling is a reviewed change](#widening-a-ceiling-is-a-reviewed-change).
 
 ### Granting a dependency a capability: `may` and `with`
 
@@ -1046,18 +1050,20 @@ A-1003 | 1200 g | 690 cents
 
 `with @console = @console[print]` reads: the callee's `@console` is your `@console`, narrowed to its operation `print` ([section 12.4](/learn/capabilities/#s12-4) covers rebinding and narrowing). The grant is written at the call, so a reader sees there what goes in. [A function value carries authority too](#a-function-value-carries-authority-too) shows the other way a call hands a capability over.
 
-`una report .` lists each dependency with the ceiling your package grants it and the capabilities its own `uses` clauses declare:
+`una report .` lists what your calls grant each dependency, and each dependency with the ceiling your package grants it and the capabilities its own `uses` clauses declare:
 
-```text include="steps/19-label/expected/commands/report.txt#L1,L8-L10,L12-L13"
+```text include="steps/19-label/expected/commands/report.txt#L1,L8-L10,L12-L15"
 $ una report .
 authority:
   parcels.label.print_label (pub): @console: Console[print]
   store.app.main (pub): @console: Console[print]
+boundary grants:
+  parcels: Console[print] by narrowed binding
 dependencies:
   parcels 1.2.0 (path deps/parcels): may Console[print] (by store); uses Console[print]; trust none
 ```
 
-`trust none` at the end of the line says that your package consents to none of the dependency's trusted modules, as [Trusted modules: a second grant](#trusted-modules-a-second-grant) explains.
+Under `boundary grants`, `parcels: Console[print] by narrowed binding` says that the calls into `parcels` grant it the console's `print`, through your `@console` narrowed with `[print]`. `trust none` at the end of the dependency's line says that your package consents to none of the dependency's trusted modules, as [Trusted modules: a second grant](#trusted-modules-a-second-grant) explains.
 
 ### Widening a ceiling is a reviewed change
 
@@ -1086,11 +1092,12 @@ nothing written
 
 Its line reads: the version and directory of `parcels`, its digest, the ceiling before and after (`may nothing -> Console[print]`), and what its code uses. After reviewing it, you record the ceiling with the command it names, `una ita lock --accept-authority parcels`. The lock then gains the line `granted by store may Console[print]`:
 
-```una include="steps/19-label/ita.lock#L12-L15" title="steps/19-label/ita.lock"
+```una include="steps/19-label/ita.lock#L12-L16" title="steps/19-label/ita.lock"
 package parcels 1.2.0
   from path "deps/parcels"
   digest "sha256:d60f6fe6b553cae89e00253346455e35554155ba67a665e39969ad2714539f85"
   granted by store may Console[print]
+  uses "Console[print]"
 ```
 
 So every widening of what a dependency may receive is a change to `ita.una` and to `ita.lock`, both in the diff a reviewer reads. A narrower ceiling needs no such step: `una ita lock` records it directly.
@@ -1206,13 +1213,13 @@ With no `may` line, the ceiling is empty, and a grant of the console is beyond i
     │     ─────────────────────────┬────────────────────────
     │                              ╰────────────────────────── the call of `print_label` grants `Console[print]` to `parcels`, whose ceiling in `ita.una` allows no operation of `Console`
     │
-    │ Help: repair 1: no grant of a binding keeps both: the callee declares `Console[print]`, and the ceiling of `parcels` allows no operation of `Console`; install a handler for `Console` whose own `uses` lie within the ceiling: `with @console = <handler>(...)`, where `handler <handler>(...) for Console` is written outside the boundary, or the consumer decides between this module and its ceiling
+    │ Help: repair 1: no grant keeps both, a handler's included: the callee declares `Console[print]`, and the ceiling of `parcels` allows no operation of `Console`; narrow the callee's requirement `@console` to operations the ceiling allows, which changes the callee, or the consumer decides between this module and its ceiling, which `una fix` never changes
     │
     │ Note: run `una explain U3021` for an explanation
 ────╯
 ```
 
-The call is the same as in [Granting a dependency a capability](#granting-a-dependency-a-capability-may-and-with); only the ceiling changed. The repair says what may still go in: a handler, written in your package, whose own `uses` lie within the ceiling, here none. Such a handler gives the dependency a console that your code controls, not the host's. Otherwise the repair is a decision: widen the ceiling, as [Widening a ceiling is a reviewed change](#widening-a-ceiling-is-a-reviewed-change) shows, or stop calling `print_label`.
+The call is the same as in [Granting a dependency a capability](#granting-a-dependency-a-capability-may-and-with); only the ceiling changed. The repair says that no grant fits, a handler's included: a console that your own handler provides counts against the ceiling as the host's does. So the repair is a decision: change the callee, widen the ceiling, as [Widening a ceiling is a reviewed change](#widening-a-ceiling-is-a-reviewed-change) shows, or stop calling `print_label`.
 
 #### A function value carries authority too
 
@@ -1251,12 +1258,12 @@ The dependency decides when and how often the store's console prints. The ceilin
    │ Help: repair 1: narrow what this gives `parcels` to its ceiling, which allows no operation of `Console`: a handler or a function value whose own `uses` lie within it
 ```
 
-So when you review the calls into a dependency, read the function values they pass as well as their `with` lines. In una 0.5.5, `una report .` does not show this grant: the `uses` of its `dependencies` line counts only the dependency's own `uses` clauses, so here it says `uses nothing`, although the dependency prints:
+So when you review the calls into a dependency, read the function values they pass as well as their `with` lines. `una report .` shows this grant too: after the dependency's own capabilities, the `uses` of its `dependencies` line lists each `uses of` clause of its public functions, written `of` and then the module, the function and the parameter. Here that is the parameter `emit` of `each_label`. una 0.5.5 and earlier said `uses nothing` on this line, although the dependency prints. The report of this step:
 
 ```text include="steps/25-callback/expected/commands/report.txt#L1,L12-L13"
 $ una report .
 dependencies:
-  parcels 1.2.0 (path deps/parcels): may Console[print] (by store); uses nothing; trust none
+  parcels 1.2.0 (path deps/parcels): may Console[print] (by store); uses of batch.each_label.emit; trust none
 ```
 
 #### Trusted modules: a second grant
@@ -1312,7 +1319,12 @@ A new version of the carrier's label printer also reads the clock. Your code and
 Does the package still check? If not, what would make it check, and who should decide?
 
 :::answer Show the answer
-It does not check:
+It does not check. First, `una check .` reports at the need that the code of `parcels` is not the content `ita.lock` records (U7009). A changed dependency is a change to review, and `una ita lock` prints it and writes nothing:
+
+- `change parcels 1.2.0 (path deps/parcels): digest sha256:d60f…f85 -> sha256:14e9…bae; may Console[print]; uses Console[print] -> Clock[now], Console[print]`
+- `to accept, after reviewing: una ita lock --accept-use parcels`
+
+Its line shows the new digest and the wider use, `uses Console[print] -> Clock[now], Console[print]`. Accepting it with `una ita lock --accept-use parcels` records what the new code uses, and grants it nothing: the ceiling stays `may Console[print]`. The check then reaches the call:
 
 ```text include="steps/23-clock/expected/rendered.txt"
 [U3020] Error: `print_label` is in the boundary `parcels` and needs `@clock: Clock[now]`, which a call into it grants only with `with`
@@ -1328,13 +1340,33 @@ It does not check:
     │     ─────────────────────────┬────────────────────────
     │                              ╰────────────────────────── `print_label` is in the boundary `parcels` and needs `@clock: Clock[now]`, which a call into it grants only with `with`
     │
-    │ Help: repair 1: install a handler for `Clock` whose own `uses` lie within the ceiling of `parcels`, which allows no operation of `Clock`: `with @clock = <handler>(...)`, where `handler <handler>(...) for Clock` is written outside the boundary; the ceiling in `ita.una` withholds `now`, so no binding that permits it can be granted
+    │ Help: repair 1: the ceiling of `parcels` allows no operation of `Clock` and withholds `now` of `@clock`, which the callee declares; a grant of them, by a binding or by a handler, is U3021, so no grant keeps both: narrow the callee's requirement to operations the ceiling allows, which changes the callee, or the consumer decides between this module and its ceiling in `ita.una`, which `una fix` never changes
     │
     │ Note: run `una explain U3020` for an explanation
 ────╯
 ```
 
-The call grants the console only, and a call into a dependency takes nothing by name, so the clock the new version uses never reaches it. The ceiling has no `Clock` either, so the host's clock cannot be granted: the repair says the ceiling withholds `now`, and names what fits instead, a handler of your own. This repair grants nothing new. The store writes a clock that it controls ([section 12.3](/learn/capabilities/#s12-3) covers handlers), and the call installs it:
+The call grants the console only, and a call into a dependency takes nothing by name, so the clock the new version uses never reaches it. The repair says that no grant fits: the ceiling has no `Clock`, and a clock that your own handler provides counts against the ceiling as the host's clock does (U3021, since una 0.5.6). So the dependency runs only if your package widens its ceiling, and that is your package's decision. Widening it is the reviewed change of [Widening a ceiling is a reviewed change](#widening-a-ceiling-is-a-reviewed-change):
+
+```diff include="steps/19-label..steps/24-fixed-clock:ita.una" context="0" title="ita.una"
+--- a/ita.una
++++ b/ita.una
+@@ -7 +7 @@
+-    may Console[print]
++    may Console[print], Clock[now]
+```
+
+`una ita lock` prints the wider ceiling for review, `may Console[print] -> Clock[now], Console[print]`, and records it after `una ita lock --accept-authority parcels`. The lock now holds both consents, the ceiling and the use:
+
+```una include="steps/24-fixed-clock/ita.lock#L12-L16" title="steps/24-fixed-clock/ita.lock"
+package parcels 1.2.0
+  from path "deps/parcels"
+  digest "sha256:14e959af6fd1f39fbb0abecb24d9412d4023484a1cb06a98f1df1476895efbae"
+  granted by store may Clock[now], Console[print]
+  uses "Clock[now], Console[print]"
+```
+
+A wider ceiling still leaves the choice of the clock to the store. Here it writes a clock that it controls ([section 12.3](/learn/capabilities/#s12-3) covers handlers), and the call installs it:
 
 ```diff include="steps/19-label..steps/24-fixed-clock:src/store/app.una" title="src/store/app.una"
 --- a/src/store/app.una
@@ -1366,7 +1398,7 @@ A-1002 | 501 g | 570 cents
 A-1003 | 1200 g | 690 cents
 ```
 
-The ceiling stays `may Console[print]`, and the dependency reads a clock that always says 0. Giving it the host's clock instead takes four changes: a wider ceiling, `may Console[print], Clock[now]`, recorded with `una ita lock --accept-authority parcels`; the clock in `main`'s `uses` and in the grants of `run`; and the grant `@clock = @clock[now]` at the call. That is a person's decision, made after reviewing why a label printer needs the clock.
+The dependency reads a clock that always says 0, and the host's clock stays out of the program: `main` and the grants of `run` do not change. Giving it the host's clock instead takes two more changes: the clock in `main`'s `uses` and in the grants of `run`, and the grant `@clock = @clock[now]` at the call. Either way, the wider ceiling is a person's decision, made after reviewing why a label printer needs the clock.
 :::
 
 ## 11.5 Day-to-day: the store's invoice
@@ -2027,7 +2059,7 @@ Not for the agent to decide alone:
 
 - `pub` on a helper, the repair of U1004 in [Private stays private](#private-stays-private): every module may then call it.
 - A need, or a supplier's code copied into `src/` ([Dependencies on other packages](#dependencies-on-other-packages)).
-- A wider `may` line ([Widening a ceiling is a reviewed change](#widening-a-ceiling-is-a-reviewed-change)) or a `trust` line ([Trusted modules: a second grant](#trusted-modules-a-second-grant)), and the `una ita lock` flag that records it.
+- A wider `may` line ([Widening a ceiling is a reviewed change](#widening-a-ceiling-is-a-reviewed-change)), use or `trust` line ([Trusted modules: a second grant](#trusted-modules-a-second-grant)), and the `una ita lock` flag that records it.
 - A higher `checked per module`, or a module added to `trusted` ([`labels`, `trusted` and `escapes`](#labels-trusted-and-escapes)).
 
 ```text include="steps/09-private/expected/commands/fix.txt"

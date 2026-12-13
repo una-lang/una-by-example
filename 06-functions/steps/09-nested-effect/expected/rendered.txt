@@ -5,5 +5,8 @@
     │                  ───────┬───────
     │                         ╰───────── `pack` has effects or can fail, so it must be the whole expression of a statement, or of a `const` or `var`; bind its result with `const` first
     │
+    │ Help: repair 1: bind the call's result with `const` first, on a line of its own before the statement, as `const pack2 = ...`, and use `pack2` in its place; edit src/packing.una:15:3..15:33 to "const pack2 = pack(\"LAMP-01\")\n  @console.print(pack2"
+    │
     │ Note: run `una explain U3013` for an explanation
 ────╯
+1 of 1 diagnostics have an edit that `una fix` applies (`una fix --dry-run` lists them)

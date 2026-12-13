@@ -59,7 +59,7 @@ The cost, for a cache of capacity c and names of k bytes:
 
 ## Una's form
 
-The cache is five values held in five `var` bindings: the map `slot_of` from a name to its slot, and four lists indexed by slot, `names`, `addresses`, `next` and `prev`. The slot of the anchor holds an empty name that the map never refers to. A record that held the four lists in its fields would be simpler to pass around, but in una 0.5.5 a list in a record field is copied on every update, which would make every query cost O(c). So the functions take the five parts as `edit` parameters, which receive the caller's values, change them in place, and hand them back ([Memory](/learn/memory/)).
+The cache is five values held in five `var` bindings: the map `slot_of` from a name to its slot, and four lists indexed by slot, `names`, `addresses`, `next` and `prev`. The slot of the anchor holds an empty name that the map never refers to. A record that held the four lists in its fields would be simpler to pass around, but in una 0.5.6 a list in a record field is copied on every update, which would make every query cost O(c). So the functions take the five parts as `edit` parameters, which receive the caller's values, change them in place, and hand them back ([Memory](/learn/memory/)).
 
 A contract can name the length of a list and whether a map has a key, but not what a list holds ([Contracts](/learn/contracts/)). So what the verifier proves is about sizes and positions. The predicate `fits` states how the parts fit together, and the header of `put` promises to keep it, and to leave the name it stores in the map:
 
@@ -750,6 +750,6 @@ An LRU cache is usually a hash map whose values are pointers to the nodes of a d
 - The checks of a value read from the map or from a link are tests at run time that the verifier cannot remove. On a cache only this code builds, they always pass, and no `CacheError` is raised.
 - A broken cache ends the day with a `CacheError` rather than being emptied and refilled. A cache may always forget, so emptying it would keep the answers right, but it would also hide a bug in the ring. Failing says where the parts disagree.
 - The shape of `move_to_front` and `resolve`, and the `if error pass` on every call, work around the costs of una 0.5.5 described in Una's form. Written with six `set`s in a row, with `get` then `put` for one query, or with each failure handled where it happens, the same code is still correct, but each query copies the cache.
-- `HashMap` runs in the interpreter; in una 0.5.5 native code reports it as not supported, so the program runs with `una run`, not as a native build.
+- `una build .` builds this program too, and its executable prints the same output as `una run`.
 - The timings are user CPU of the interpreter on a loaded machine, one run each. They show the growth, not the speed of a production resolver.
 - There is no time to live: a cached address stays until it is evicted or replaced by a `put`.

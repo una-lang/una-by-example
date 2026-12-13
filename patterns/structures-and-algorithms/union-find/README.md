@@ -64,7 +64,7 @@ With union by rank alone, a find takes O(log n) steps. With neither rule, a line
 
 ## Una's form
 
-The table is two lists, held in two `var` bindings: `parent`, the warehouse above each warehouse, and `rank`, the rank of each root. A root is its own parent, so there is no marker for "nothing above". [Kruskal's minimum spanning tree](/patterns/structures-and-algorithms/kruskal/) keeps the same table as one list of records, with -1 for a root; that layout works as well, since one `set` changes one entry. This entry keeps the textbook form of two lists instead, so a root needs no marker. What both layouts avoid is one record that holds the lists in its fields: in una 0.5.5, a list held in a field of a record is copied when it is updated, and the table is updated on almost every event.
+The table is two lists, held in two `var` bindings: `parent`, the warehouse above each warehouse, and `rank`, the rank of each root. A root is its own parent, so there is no marker for "nothing above". [Kruskal's minimum spanning tree](/patterns/structures-and-algorithms/kruskal/) keeps the same table as one list of records, with -1 for a root; that layout works as well, since one `set` changes one entry. This entry keeps the textbook form of two lists instead, so a root needs no marker. What both layouts avoid is one record that holds the lists in its fields: in una 0.5.6, a list held in a field of a record is copied when it is updated, and the table is updated on almost every event.
 
 A contract can name the length of a list, not what is stored in it ([Contracts](/learn/contracts/)). So what the verifier can prove is about positions: every position written is inside its table, and so is every position read by `root_of` and `rank_of`; every warehouse a search returns is a position of the table, and every value written into `parent` is one. The search for a root is a recursive function, and its header says so:
 
@@ -137,7 +137,7 @@ unite(edit parent: List[Int], edit rank: List[Nat], road: Road) -> Bool
   one != other
 ```
 
-The shape of `unite` follows from a cost of una 0.5.5: a list updated twice in one block is copied on the second update, which would make every event cost O(n). One update per turn of a loop is done in place. So `point` writes one entry per turn of its loop, `unite` walks both ends in one `for` with one call of `point` per turn, and each block updates `parent` and `rank` at most once. [Loops](/learn/loops/) and [collections](/learn/collections/) teach the parts.
+The shape of `unite` follows from a cost of una 0.5.6: a list updated twice in one block is copied on the second update, which would make every event cost O(n). One update per turn of a loop is done in place. So `point` writes one entry per turn of its loop, `unite` walks both ends in one `for` with one call of `point` per turn, and each block updates `parent` and `rank` at most once. [Loops](/learn/loops/) and [collections](/learn/collections/) teach the parts.
 
 ## The program
 
@@ -534,6 +534,6 @@ Union-find is written the same way in most languages: two arrays of integers, or
 - The facts of union-find are about the contents of the table, which contracts cannot read. That two items share a root after a union, that a root is its own parent and that ranks stay at most log2 n are tested and argued, not proven.
 - The check in `root_of` is a test at run time that the verifier cannot remove, because the contents of a list are outside the language of contracts. On a table only this code builds, it always passes.
 - The recursion of `root_of` is not proven to end. A table with a cycle in it, which no code here can build, would recurse until the run's depth limit ends it.
-- The shape of `unite`, one update per block and one per turn of a loop, works around the cost of una 0.5.5 described in Una's form. Written with two `set`s in a row, the same code is still correct, but each event copies the table.
+- The shape of `unite`, one update per block and one per turn of a loop, works around the cost of una 0.5.6 described in Una's form. Written with two `set`s in a row, the same code is still correct, but each event copies the table.
 - Groups never split. Closing a road again needs another structure, or a rebuild of the table from the roads still open.
 - The bound on time is the published one, not measured by the package: no test measures time.

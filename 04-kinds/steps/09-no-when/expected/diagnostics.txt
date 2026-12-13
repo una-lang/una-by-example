@@ -1,1 +1,1 @@
-error U1001 at src/pickup.una:7:101: `Delivery` has no field `locker`, and no function `locker` in scope applies
+error U1001 at src/pickup.una:7:101: `locker` is a field of the variant `AtLocker` of `Delivery`; read it with `when`
