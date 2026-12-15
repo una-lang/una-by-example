@@ -1,21 +1,21 @@
 [U5001] Error: postcondition of `merge` is refuted
-    ╭─[ src/sorting.una:23:16 ]
+    ╭─[ src/sorting.una:25:16 ]
     │
- 20 │   ensures result.len == xs.len + ys.len
-    │           ──────────────┬──────────────
-    │                         ╰──────────────── ensures clause
+ 22 │   ensures result.len == left.len + right.len
+    │           ─────────────────┬────────────────
+    │                            ╰────────────────── ensures clause
     │
- 23 │     is None -> acc
+ 25 │     is None -> acc
     │                ─┬─
     │                 ╰─── postcondition of `merge` is refuted
     │
-    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.len == xs.len + ys.len` holds
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.len == left.len + right.len` holds
     │
     │ Help 2: repair 2: adjust the `ensures` clause
     │
-    │ Note 1: obligation ob-c5412d1d7e27 (postcondition) is refuted: result.len == xs.len + ys.len
+    │ Note 1: obligation ob-bfd1c5acede3 (postcondition) is refuted: result.len == left.len + right.len
     │
-    │ Note 2: counterexample: acc = List#6, acc.len = 0, at_x = 0, at_y = 0, result = List#6, result.len = 0, xs = List#7, xs.len = 0, ys = List#8, ys.len = 1
+    │ Note 2: counterexample: acc = List#6, acc.len = 0, from_left = 0, from_right = 0, left = List#7, left.len = 0, result = List#6, result.len = 0, right = List#8, right.len = 1
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

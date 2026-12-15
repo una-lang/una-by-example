@@ -1,2 +1,2 @@
-error U5001 at src/compare.una:26:9: precondition `0 <= (column + 1) and (column + 1) < current.len` of this call is refuted
-  counterexample: column = 1, current = "List#1", current.len = 2, diagonal = -1, letter = "Text#0", previous = "List#2", previous.len = 2, xs = "List#0", xs.len = 1, ys = "List#1", ys.len = 1
+error U5001 at src/compare.una:29:9: precondition `0 <= (column + 1) and (column + 1) < current.len` of this call is refuted
+  counterexample: column = 1, columns = "List#1", columns.len = 1, current = "List#1", current.len = 2, diagonal = -1, left = 0, letter = "Text#0", previous = "List#2", previous.len = 2, rows = "List#0", rows.len = 1

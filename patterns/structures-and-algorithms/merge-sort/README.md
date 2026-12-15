@@ -18,7 +18,7 @@ A queue of jobs has one time each, and a report wants them shortest first. The s
 
 A merge sort splits a list into two halves, sorts each half the same way, and merges the two sorted halves by taking the smaller front element each time. A list of one element, or none, is already sorted, and the recursion stops there. It takes time in O(n log n) on every input, and when equal elements are taken from the left half first, it keeps them in the order they came in, so it is stable. Reach for it when the order of equal elements matters or when the worst case must stay fast. For an everyday list, the prelude's `sort` already does this, and a [binary search tree](/patterns/structures-and-algorithms/binary-search-tree/) fits better when elements keep arriving and must stay in order between them.
 
-The run of this entry splits its list of seven job times down to single elements, then merges them back:
+The run of this entry splits its list of seven job times, in minutes, down to single elements, then merges them back:
 
 ```mermaid
 flowchart TD
@@ -59,28 +59,38 @@ For n elements, the sort takes O(n log n) time: the splits are log2 n levels dee
 Each step is a recursive function whose header says how long its result is. The merge carries the count of what it has merged so far in its `requires` clause, and promises the length of the whole:
 
 ```una include="program/src/sorting.una#merge"
---- `xs` and `ys`, each sorted, merged into one sorted list. `acc` holds what is merged so far:
---- the first `at_x` elements of `xs` and the first `at_y` of `ys`.
-merge(xs: List[Int], ys: List[Int], at_x: Int, at_y: Int, acc: List[Int]) -> List[Int]
-  requires 0 <= at_x and at_x <= xs.len and 0 <= at_y and at_y <= ys.len and acc.len == at_x + at_y
-  ensures result.len == xs.len + ys.len
+--- `left` and `right`, each sorted, merged into one sorted list. `acc` holds what is merged
+--- so far: the first `from_left` elements of `left` and the first `from_right` of `right`.
+merge(left: List[Int], right: List[Int], from_left: Int, from_right: Int,
+  acc: List[Int]
+) -> List[Int]
+  requires 0 <= from_left and from_left <= left.len and 0 <= from_right and from_right <= right.len and acc.len == from_left + from_right
+  ensures result.len == left.len + right.len
 =
-  when xs.at(index: at_x)
+  when left.at(index: from_left)
     is None ->
-      when ys.at(index: at_y)
+      when right.at(index: from_right)
         is None -> acc
-        is Some(next_y) -> merge(xs, ys, at_x, at_y: at_y + 1, acc: acc.append(item: next_y))
-    is Some(next_x) ->
-      when ys.at(index: at_y)
-        is None -> merge(xs, ys, at_x: at_x + 1, at_y, acc: acc.append(item: next_x))
-        is Some(next_y) ->
-          if next_x <= next_y
-            merge(xs, ys, at_x: at_x + 1, at_y, acc: acc.append(item: next_x))
+        is Some(next_right) -> merge(left, right, from_left, from_right: from_right + 1,
+          acc: acc.append(item: next_right)
+        )
+    is Some(next_left) ->
+      when right.at(index: from_right)
+        is None -> merge(left, right, from_left: from_left + 1, from_right,
+          acc: acc.append(item: next_left)
+        )
+        is Some(next_right) ->
+          if next_left <= next_right
+            merge(left, right, from_left: from_left + 1, from_right,
+              acc: acc.append(item: next_left)
+            )
           else
-            merge(xs, ys, at_x, at_y: at_y + 1, acc: acc.append(item: next_y))
+            merge(left, right, from_left, from_right: from_right + 1,
+              acc: acc.append(item: next_right)
+            )
 ```
 
-The `requires` clause is the merge's invariant: `at_x` elements of `xs` and `at_y` of `ys` are in `acc`. The verifier checks it at every recursive call, and checks the `ensures` clause where the merge stops. It knows from the contract of `at` that `None` means the index has reached the end, so it can prove that both halves are used up when the merge returns `acc`. [Contracts](/learn/contracts/) teaches the clauses, and [collections](/learn/collections/) teaches `at` and `append`.
+The `requires` clause is the merge's invariant: `from_left` elements of `left` and `from_right` of `right` are in `acc`. The verifier checks it at every recursive call, and checks the `ensures` clause where the merge stops. It knows from the contract of `at` that `None` means the index has reached the end, so it can prove that both halves are used up when the merge returns `acc`. [Contracts](/learn/contracts/) teaches the clauses, and [collections](/learn/collections/) teaches `at` and `append`.
 
 ## The program
 
@@ -100,25 +110,35 @@ copy_range(xs: List[Int], low: Int, high: Int, acc: List[Int]) -> List[Int]
         acc
     is None -> acc
 
---- `xs` and `ys`, each sorted, merged into one sorted list. `acc` holds what is merged so far:
---- the first `at_x` elements of `xs` and the first `at_y` of `ys`.
-merge(xs: List[Int], ys: List[Int], at_x: Int, at_y: Int, acc: List[Int]) -> List[Int]
-  requires 0 <= at_x and at_x <= xs.len and 0 <= at_y and at_y <= ys.len and acc.len == at_x + at_y
-  ensures result.len == xs.len + ys.len
+--- `left` and `right`, each sorted, merged into one sorted list. `acc` holds what is merged
+--- so far: the first `from_left` elements of `left` and the first `from_right` of `right`.
+merge(left: List[Int], right: List[Int], from_left: Int, from_right: Int,
+  acc: List[Int]
+) -> List[Int]
+  requires 0 <= from_left and from_left <= left.len and 0 <= from_right and from_right <= right.len and acc.len == from_left + from_right
+  ensures result.len == left.len + right.len
 =
-  when xs.at(index: at_x)
+  when left.at(index: from_left)
     is None ->
-      when ys.at(index: at_y)
+      when right.at(index: from_right)
         is None -> acc
-        is Some(next_y) -> merge(xs, ys, at_x, at_y: at_y + 1, acc: acc.append(item: next_y))
-    is Some(next_x) ->
-      when ys.at(index: at_y)
-        is None -> merge(xs, ys, at_x: at_x + 1, at_y, acc: acc.append(item: next_x))
-        is Some(next_y) ->
-          if next_x <= next_y
-            merge(xs, ys, at_x: at_x + 1, at_y, acc: acc.append(item: next_x))
+        is Some(next_right) -> merge(left, right, from_left, from_right: from_right + 1,
+          acc: acc.append(item: next_right)
+        )
+    is Some(next_left) ->
+      when right.at(index: from_right)
+        is None -> merge(left, right, from_left: from_left + 1, from_right,
+          acc: acc.append(item: next_left)
+        )
+        is Some(next_right) ->
+          if next_left <= next_right
+            merge(left, right, from_left: from_left + 1, from_right,
+              acc: acc.append(item: next_left)
+            )
           else
-            merge(xs, ys, at_x, at_y: at_y + 1, acc: acc.append(item: next_y))
+            merge(left, right, from_left, from_right: from_right + 1,
+              acc: acc.append(item: next_right)
+            )
 
 --- The elements of `xs` from `low` up to `high`, sorted.
 sort_range(xs: List[Int], low: Int, high: Int) -> List[Int]
@@ -131,7 +151,7 @@ sort_range(xs: List[Int], low: Int, high: Int) -> List[Int]
     const middle = low + (high - low) / 2
     const left = sort_range(xs, low, high: middle)
     const right = sort_range(xs, low: middle, high)
-    merge(left, ys: right, at_x: 0, at_y: 0, acc: [])
+    merge(left, right, from_left: 0, from_right: 0, acc: [])
 
 --- `xs`, sorted ascending, by merge sort.
 pub merge_sort(xs: List[Int]) -> List[Int]
@@ -142,10 +162,10 @@ pub merge_sort(xs: List[Int]) -> List[Int]
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const times = [42, 7, 19, 7, 3, 88, 25]
-  const sorted = merge_sort(times)
-  @console.print("before: {times}")
-  @console.print("after: {sorted}")
+  const minutes = [42, 7, 19, 7, 3, 88, 25]
+  const sorted = merge_sort(minutes)
+  @console.print("job times in minutes: {minutes}")
+  @console.print("sorted: {sorted}")
 
 test "a list in reverse order comes out ascending"
   do merge_sort([5, 4, 3, 2, 1])
@@ -167,8 +187,8 @@ test "the result is the prelude's sort"
 `una run .` prints:
 
 ```text include="program/expected/output.txt"
-before: [42, 7, 19, 7, 3, 88, 25]
-after: [3, 7, 7, 19, 25, 42, 88]
+job times in minutes: [42, 7, 19, 7, 3, 88, 25]
+sorted: [3, 7, 7, 19, 25, 42, 88]
 ```
 
 Three things to read in it:
@@ -207,41 +227,43 @@ Make the merge stop as soon as the first half runs out, the classic bug, and the
 ```diff include="program..refused/1:src/sorting.una"
 --- a/src/sorting.una
 +++ b/src/sorting.una
-@@ -20,10 +20,7 @@
-   ensures result.len == xs.len + ys.len
+@@ -22,12 +22,7 @@
+   ensures result.len == left.len + right.len
  =
-   when xs.at(index: at_x)
+   when left.at(index: from_left)
 -    is None ->
--      when ys.at(index: at_y)
+-      when right.at(index: from_right)
 -        is None -> acc
--        is Some(next_y) -> merge(xs, ys, at_x, at_y: at_y + 1, acc: acc.append(item: next_y))
+-        is Some(next_right) -> merge(left, right, from_left, from_right: from_right + 1,
+-          acc: acc.append(item: next_right)
+-        )
 +    is None -> acc
-     is Some(next_x) ->
-       when ys.at(index: at_y)
-         is None -> merge(xs, ys, at_x: at_x + 1, at_y, acc: acc.append(item: next_x))
+     is Some(next_left) ->
+       when right.at(index: from_right)
+         is None -> merge(left, right, from_left: from_left + 1, from_right,
 ```
 
 `una check .` answers with [U5001](/docs/errors/U5001/), and its counterexample is the case the bug forgets: an empty first half and a second half of one element.
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: postcondition of `merge` is refuted
-    ╭─[ src/sorting.una:23:16 ]
+    ╭─[ src/sorting.una:25:16 ]
     │
- 20 │   ensures result.len == xs.len + ys.len
-    │           ──────────────┬──────────────
-    │                         ╰──────────────── ensures clause
+ 22 │   ensures result.len == left.len + right.len
+    │           ─────────────────┬────────────────
+    │                            ╰────────────────── ensures clause
     │
- 23 │     is None -> acc
+ 25 │     is None -> acc
     │                ─┬─
     │                 ╰─── postcondition of `merge` is refuted
     │
-    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.len == xs.len + ys.len` holds
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.len == left.len + right.len` holds
     │
     │ Help 2: repair 2: adjust the `ensures` clause
     │
-    │ Note 1: obligation ob-c5412d1d7e27 (postcondition) is refuted: result.len == xs.len + ys.len
+    │ Note 1: obligation ob-bfd1c5acede3 (postcondition) is refuted: result.len == left.len + right.len
     │
-    │ Note 2: counterexample: acc = List#6, acc.len = 0, at_x = 0, at_y = 0, result = List#6, result.len = 0, xs = List#7, xs.len = 0, ys = List#8, ys.len = 1
+    │ Note 2: counterexample: acc = List#6, acc.len = 0, from_left = 0, from_right = 0, left = List#7, left.len = 0, result = List#6, result.len = 0, right = List#8, right.len = 1
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

@@ -34,7 +34,10 @@ pub shortest(map: List[List[Road]], start: Int) -> List[Option[Int]]
         const town = ranked.item
         const here = ranked.priority
         if dist.at(index: town) == Some(Some(here))
-          for road in map.at(index: town).or_else(default: [])
+          const out = when map.at(index: town)
+            is Some(listed) -> listed
+            is None -> unreached(town)
+          for road in out
             const through = here + road.km
             when dist.at(index: road.to)
               is Some(known) ->
@@ -44,6 +47,13 @@ pub shortest(map: List[List[Road]], start: Int) -> List[Option[Int]]
               is None -> unit
       is None -> unit
   dist
+
+--- The roads of a town the map does not hold. `requires false` holds at no call, so the
+--- verifier must prove that no call reaches it: every town `shortest` settles is in the map.
+unreached(town: Int) -> List[Road]
+  requires false
+=
+  []
 
 pub main() -> Unit
   uses @console: Console[print]

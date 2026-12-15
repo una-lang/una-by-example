@@ -7,27 +7,37 @@ pub common(first: Text, second: Text) -> Int
   const first_chars = first.chars()
   const second_chars = second.chars()
   if first_chars.len < second_chars.len
-    rows(second_chars, ys: first_chars)
+    by_rows(second_chars, columns: first_chars)
   else
-    rows(first_chars, ys: second_chars)
+    by_rows(first_chars, columns: second_chars)
 
---- The same length, for the characters of two texts. The table is kept as two rows, each
---- one longer than `ys`, so `common` passes the shorter text as `ys`.
-rows(xs: List[Text], ys: List[Text]) -> Int
+--- The same length, for the characters of two texts: one row of the table for each of `rows`,
+--- one column for each of `columns`. The table is kept as two rows, each one longer than
+--- `columns`, so `common` passes the shorter text as `columns`.
+by_rows(rows: List[Text], columns: List[Text]) -> Int
 =
-  var previous: List[Int] = ys.map(each: fn(letter) -> 0).append(item: 0)
-  for letter in xs
-    var current: List[Int] = ys.map(each: fn(other) -> 0).append(item: 0)
-    for column in 1..ys.len
+  var previous: List[Int] = columns.map(each: fn(letter) -> 0).append(item: 0)
+  for letter in rows
+    var current: List[Int] = columns.map(each: fn(other) -> 0).append(item: 0)
+    for column in 1..columns.len
       const diagonal = previous.at(index: column - 1).or_else(default: 0)
       const above = previous.at(index: column).or_else(default: 0)
-      const left = current.at(index: column - 1).or_else(default: 0)
-      if ys.at(index: column - 1) == Some(letter)
+      const left = when current.at(index: column - 1)
+        is Some(entry) -> entry
+        is None -> outside(place: column - 1)
+      if columns.at(index: column - 1) == Some(letter)
         edit current.set(index: column + 1, item: diagonal + 1)
       else
         edit current.set(index: column, item: max(above, b: left))
     previous = current
-  previous.at(index: ys.len).or_else(default: 0)
+  previous.at(index: columns.len).or_else(default: 0)
+
+--- The entry of a read that cannot miss. `requires false` holds at no call, so the verifier
+--- must prove that no call reaches it: a read of `current` outside its row is refused.
+outside(place: Int) -> Int
+  requires false
+=
+  0
 
 pub main() -> Unit
   uses @console: Console[print]

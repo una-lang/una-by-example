@@ -114,7 +114,10 @@ pub shortest(map: List[List[Road]], start: Int) -> List[Option[Int]]
         const town = ranked.item
         const here = ranked.priority
         if dist.at(index: town) == Some(Some(here))
-          for road in map.at(index: town).or_else(default: [])
+          const out = when map.at(index: town)
+            is Some(listed) -> listed
+            is None -> unreached(town)
+          for road in out
             const through = here + road.km
             when dist.at(index: road.to)
               is Some(known) ->
@@ -124,6 +127,13 @@ pub shortest(map: List[List[Road]], start: Int) -> List[Option[Int]]
               is None -> unit
       is None -> unit
   dist
+
+--- The roads of a town the map does not hold. `requires false` holds at no call, so the
+--- verifier must prove that no call reaches it: every town `shortest` settles is in the map.
+unreached(town: Int) -> List[Road]
+  requires false
+=
+  []
 
 pub main() -> Unit
   uses @console: Console[print]
@@ -161,6 +171,7 @@ Three things to read in it:
 
 - A town can be in the queue more than once, with an old distance. `dist.at(index: town) == Some(Some(here))` skips a town whose distance has improved since it was pushed. This is the usual "lazy" form, since the queue has no way to lower a priority.
 - The main loop has a fixed number of turns: one more than the number of roads. Each push after the first follows a road out of a settled town, and with no negative road, each town is settled once, so no road is followed twice.
+- The read `map.at(index: town)` has no default to hide behind: its `None` arm calls `unreached`, whose `requires false` holds at no call. The verifier proves the arm is never taken from the check just above it: `dist.at(index: town)` gave a value, so `town` is an index of `dist`, and `dist` has one entry per town of `map`. A read of `town + 1` is refused with [U5002](/docs/errors/U5002/).
 - The write `dist.set(index: road.to, ...)` needs no guard: inside the arm `is Some(known)`, the verifier knows from the contract of `at` that `road.to` is an index of `dist`. A road to a town that does not exist is skipped.
 
 `una test .` prints:
@@ -180,6 +191,7 @@ test roads "a road of length zero is allowed" ... ok
 | --- | --- | --- |
 | No road has a negative length | proven | The refinement of `km: Nat`, at every place a `Road` is made. |
 | Every write to the table of distances is inside the table | proven | The precondition of `set`, at both calls. |
+| Every read of the map finds the roads of the town: the `None` arm is never taken | proven | The `None` arm calls `unreached`, whose `requires false` the verifier must prove unreachable at that call. |
 | The table has one entry per town | proven | The `ensures` of `shortest`, through the length frame of the loops. |
 | The search ends | by construction | Every loop walks a range or a list fixed before it starts. |
 | One more turn than the number of roads is enough | not checked | It follows from Dijkstra's argument, which needs the lengths to be at least 0. No contract states it. |
@@ -191,7 +203,7 @@ Read a road from data that gives meters, and forget that the data can be wrong, 
 ```diff include="program..refused/1:src/roads.una"
 --- a/src/roads.una
 +++ b/src/roads.una
-@@ -69,3 +69,6 @@
+@@ -79,3 +79,6 @@
  test "a road of length zero is allowed"
    do shortest([[Road(to: 1, km: 0)], []], start: 0)
    expect result == [Some(0), Some(0)]
@@ -204,9 +216,9 @@ Read a road from data that gives meters, and forget that the data can be wrong, 
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: refinement `(meters / 1000) >= 0` is refuted
-    ╭─[ src/roads.una:74:65 ]
+    ╭─[ src/roads.una:84:65 ]
     │
- 74 │ pub road_in_meters(to: Int, meters: Int) -> Road = Road(to, km: meters / 1000)
+ 84 │ pub road_in_meters(to: Int, meters: Int) -> Road = Road(to, km: meters / 1000)
     │                                                                 ──────┬──────
     │                                                                       ╰──────── refinement `(meters / 1000) >= 0` is refuted
     │
