@@ -8,7 +8,7 @@ codes: [U2002, U3001, U5001]
 
 # Dependency injection
 
-No classes and no constructors: a function names the services it needs in its header, and the program chooses them where it starts.
+No classes and no constructors: a function names the services it needs in its header, as capabilities, and the program chooses them where it starts.
 
 ## The problem
 

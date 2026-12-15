@@ -8,7 +8,7 @@ codes: [U5001]
 
 # Quorum reads and writes
 
-Sizes of quorums whose rule, R + W > N, is the refinement of a kind, so a cluster with sizes that let a read miss a write is refused before it runs.
+Sizes of quorums whose refinement type carries the rule R + W > N, so sizes whose least overlap, R + W - N, is below 1 are refused before the cluster runs.
 
 ## The problem
 

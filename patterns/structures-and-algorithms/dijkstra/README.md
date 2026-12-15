@@ -8,7 +8,7 @@ codes: [U5001, U5002]
 
 # Dijkstra's shortest paths
 
-A priority queue of towns, closest first, and a road whose length cannot be negative because its type says so.
+A priority queue of towns, closest first, and a road whose length cannot be negative because a refinement type says so.
 
 ## The problem
 

@@ -8,7 +8,7 @@ codes: [U5001]
 
 # Leader lease with fencing tokens
 
-A lease that ends at a set time, a token that grows with every grant, and a storage that refuses a token lower than one it has seen, each stated as a contract the verifier proves.
+A lease that ends at a set time, a token that grows with every grant, and a storage that refuses a token lower than one it has seen, each stated as a contract the verifier proves (design by contract).
 
 ## The problem
 

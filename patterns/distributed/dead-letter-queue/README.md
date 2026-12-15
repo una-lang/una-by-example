@@ -8,7 +8,7 @@ codes: [U5001]
 
 # Dead-letter queue
 
-A count of tries whose type stops at the last one, and a drain whose type says that every message taken was handled or set aside.
+A count of tries whose type stops at the last one, and a drain whose refinement type keeps the messages handled and set aside equal in number to those taken.
 
 ## The problem
 

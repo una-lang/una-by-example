@@ -8,7 +8,7 @@ codes: [U5001]
 
 # Iterator
 
-A cursor that is a value, a refined kind that keeps it inside its range, and contracts that prove each step moves forward to where the last piece ended.
+A cursor that is a value, a refinement type that keeps it inside its range, and contracts that prove each step moves forward to where the last piece ended.
 
 ## The problem
 
