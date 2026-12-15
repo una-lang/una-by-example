@@ -1,8 +1,8 @@
 --- a/src/choices.una
 +++ b/src/choices.una
-@@ -9,17 +9,6 @@
- --- The handling fee of an order: an `if` in parentheses, as one part of a sum.
- handling(goods: Int) -> Int = 190 + (if goods >= 10_000 then 0 else 300)
+@@ -15,17 +15,6 @@
+   const free_from = 10_000
+   base + (if goods >= free_from then 0 else small_order)
  
 ---- The box a parcel needs: an `if` over several lines, with a block in each branch.
 -box_for(grams: Int) -> Text
@@ -18,7 +18,7 @@
  --- Prints one line for each place an `if` can stand.
  pub main() -> Unit
    uses @console: Console[print]
-@@ -27,8 +16,7 @@
+@@ -33,8 +22,7 @@
    @console.print("{weight_class(2_300)}, {weight_class(800)}")
    @console.print("{delivery_time(4)}, {delivery_time(120)}, {delivery_time(900)}")
    @console.print("{handling(4_500)}, {handling(12_000)}")

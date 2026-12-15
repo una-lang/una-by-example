@@ -11,7 +11,7 @@ test labels "an amount keeps the zero of its cents" ... ok
 test labels "a refund keeps its sign and its cents" ... ok
 test labels "a discount over 90 percent is not a sale" ... ok
 test labels "a discount rounds down to a whole cent" ... ok
-test labels "a product not sold by weight has no price per kilogram" ... ok
+test labels "a product not sold by weight shows its price alone" ... ok
 test labels "a product sold by weight shows the price of a kilogram" ... ok
 test labels "a sale shows the old and the new price" ... ok
 test labels "an empty shelf is sold out" ... ok

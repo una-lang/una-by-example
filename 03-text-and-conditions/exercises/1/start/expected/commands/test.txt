@@ -11,16 +11,16 @@ test labels "an amount keeps the zero of its cents" ... ok
 test labels "a refund keeps its sign and its cents" ... ok
 test labels "a discount over 90 percent is not a sale" ... ok
 test labels "a discount rounds down to a whole cent" ... ok
-test labels "a product not sold by weight has no price per kilogram" ... ok
+test labels "a product not sold by weight shows its price alone" ... ok
 test labels "a product sold by weight shows the price of a kilogram" ... ok
 test labels "a sale shows the old and the new price" ... ok
 test labels "an empty shelf is sold out" ... ok
 test labels "a SKU that does not look right asks for a check" ... ok
 test labels "coffee is a food" ... FAILED
-  src/labels.una:155: expect result
+  src/labels.una:170: expect result
   it is false, with `result` = `false`
 test labels "tea is a food" ... FAILED
-  src/labels.una:159: expect result
+  src/labels.una:174: expect result
   it is false, with `result` = `false`
 test labels "a lamp is not" ... ok
 

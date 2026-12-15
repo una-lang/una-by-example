@@ -1,20 +1,34 @@
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -128,3 +128,17 @@
+@@ -140,3 +140,31 @@
      charge: 0
    )
    expect result == "order 1043: ships free"
 +
-+--- What shipping costs for two orders packed together, in cents: the charge of each.
++--- What shipping costs for two orders packed together, in cents: one parcel that weighs what
++--- both parcels weigh, for the goods of both orders.
 +pub pair_quote(first: Order, second: Order) -> Int
-+  requires first.parcel.grams > 0
-+  requires second.parcel.grams > 0
++  requires first.parcel.grams > 0 and second.parcel.grams > 0
++  requires first.parcel.zone == second.parcel.zone
 +  ensures result >= 0
 +=
-+  first.quote + second.quote
++  const parcel = Parcel(grams: first.parcel.grams + second.parcel.grams, zone: first.parcel.zone)
++  Order(number: first.number, goods: first.goods + second.goods, parcel: parcel).quote
 +
-+test "two orders pay the charge of each"
++test "two orders in one parcel pay one rate for the weight of both"
 +  do pair_quote(Order(number: 1, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home)),
-+    second: Order(number: 2, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor))
++    second: Order(number: 2, goods: 2_500, parcel: Parcel(grams: 1_300, zone: Home))
 +  )
-+  expect result == 2_180
++  expect result == 1_040
++
++test "two orders whose goods together reach the threshold ship free"
++  do pair_quote(Order(number: 1, goods: 6_000, parcel: Parcel(grams: 1_200, zone: Home)),
++    second: Order(number: 2, goods: 4_000, parcel: Parcel(grams: 800, zone: Home))
++  )
++  expect result == 0
++
++test "two orders abroad pay one rate and one surcharge"
++  do pair_quote(Order(number: 1, goods: 3_980, parcel: Parcel(grams: 1_200, zone: World)),
++    second: Order(number: 2, goods: 2_500, parcel: Parcel(grams: 1_300, zone: World))
++  )
++  expect result == 2_840

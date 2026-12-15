@@ -16,14 +16,26 @@ kind Order
   goods: Int
   parcel: Parcel
 
---- The rate for `grams` grams within the country, in cents: 790 up to 2 kg, and 250 more
---- for each kilogram or part of one above 2 kg.
+--- The rate of a parcel within the country up to `included_grams`, in cents.
+const first_rate: Int = 790
+
+--- The weight the first rate covers, in grams.
+const included_grams: Int = 2_000
+
+--- What each kilogram, or part of one, above `included_grams` adds, in cents.
+const per_extra_kilo: Int = 250
+
+--- The goods, in cents, from which an order within the country ships free.
+const free_from: Int = 10_000
+
+--- The rate for `grams` grams within the country, in cents: `first_rate` up to
+--- `included_grams`, and `per_extra_kilo` more for each kilogram or part of one above it.
 pub base_rate(grams: Int) -> Int
   requires grams > 0
-  ensures result >= 790
+  ensures result >= first_rate
 =
-  const extra_kilos = (grams - 2_000 + 999) / 1_000
-  if grams <= 2_000 then 790 else 790 + extra_kilos * 250
+  const extra_kilos = (grams - included_grams + 999) / 1_000
+  if grams <= included_grams then first_rate else first_rate + extra_kilos * per_extra_kilo
 
 --- What a zone adds to the rate, in cents.
 pub surcharge(zone: Zone) -> Int
@@ -37,12 +49,12 @@ pub surcharge(zone: Zone) -> Int
 --- The rate of a parcel: the rate for its weight, and the surcharge of its zone.
 pub rate(parcel: Parcel) -> Int
   requires parcel.grams > 0
-  ensures result >= 790
+  ensures result >= first_rate
 =
   base_rate(parcel.grams) + parcel.zone.surcharge
 
---- Whether an order ships free: 10000 cents of goods or more, within the country.
-pub ships_free(order: Order) -> Bool = order.goods >= 10_000 and order.parcel.zone is Home
+--- Whether an order ships free: `free_from` cents of goods or more, within the country.
+pub ships_free(order: Order) -> Bool = order.goods >= free_from and order.parcel.zone is Home
 
 --- What shipping costs for an order, in cents.
 pub quote(order: Order) -> Int
@@ -65,10 +77,10 @@ pub money(cents: Int) -> Text
   const digits = "{size / 100}.{size mod 100 / 10}{size mod 10}"
   if cents < 0 then "-{digits}" else digits
 
---- The line of the report for one order.
+--- The line of the report for one order: an order that ships free says so, whatever its charge.
 pub report_line(order: Order,
   charge: Int
-) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
+) -> Text = if order.ships_free then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
 
 --- Prints one line of the report.
 pub show(order: Order, charge: Int) -> Unit = @console.print(report_line(order, charge))

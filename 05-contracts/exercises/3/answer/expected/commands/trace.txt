@@ -16,5 +16,9 @@ billing.refund
 billing.refund_again
   requires already <= paid
   ensures already + result <= paid
+  ensures result <= asked
+  ensures already + asked <= paid implies result == asked
   proven   ob-f4387ed6cf13 refinement    result >= 0
   proven   ob-0b04b97219e5 postcondition already + result <= paid
+  proven   ob-77a05d0586b8 postcondition result <= asked
+  proven   ob-d9c563d90c66 postcondition already + asked <= paid implies result == asked

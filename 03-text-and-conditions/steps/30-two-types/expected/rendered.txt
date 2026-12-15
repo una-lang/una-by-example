@@ -1,7 +1,7 @@
 [U2001] Error: expected `Text`, found `Int`
-    ╭─[ src/choices.una:20:47 ]
+    ╭─[ src/choices.una:26:47 ]
     │
- 20 │   const word = if units == 1 then "unit" else 2
+ 26 │   const word = if units == 1 then "unit" else 2
     │                                               ┬
     │                                               ╰── expected `Text`, found `Int`
     │

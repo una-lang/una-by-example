@@ -86,15 +86,17 @@ pub refund(payment: Payment, asked: Cents) -> Payment
   else
     Payment(credit: asked - payment.card, card: payment.card)
 
---- A further refund, after `already` was paid back: the refunds together never pay back more
---- than the customer paid, and a refund that would go above `paid` pays back nothing.
---- Exercise 3: refuse what would go above `paid`.
+--- A further refund, after `already` was paid back: `asked`, or what is left of `paid` when
+--- `asked` is more, so that the refunds together never pay back more than the customer paid.
+--- Exercise 3: pay back no more than what is left.
 pub refund_again(paid: Cents, already: Cents, asked: Cents) -> Cents
   requires already <= paid
   ensures already + result <= paid
+  ensures result <= asked
+  ensures already + asked <= paid implies result == asked
   derived from BILLING_2
 =
-  if asked > paid then 0 else asked
+  min(asked, b: paid)
 
 --- An amount for a person to read, such as 19.90.
 pub money(cents: Cents) -> Text
@@ -171,10 +173,10 @@ test "an amount below 10 cents keeps its zero"
   do money(1905)
   expect result == "19.05"
 
-test "a second refund cannot pass what is left"
+test "a second refund pays back only what is left"
   do refund_again(16992, already: 10000, asked: 8000)
-  expect result == 0
-
-test "a second refund within what is left is paid back"
-  do refund_again(16992, already: 10000, asked: 6992)
   expect result == 6992
+
+test "a second refund within what is left is paid back in full"
+  do refund_again(16992, already: 10000, asked: 5000)
+  expect result == 5000

@@ -5,16 +5,20 @@ module labels
 --- The SKU as labels print it: without the white space around it, in capital letters.
 pub clean_sku(raw: Text) -> Text = raw.trim.to_upper
 
---- Whether a cleaned SKU looks like one of the store's: at least four characters, with a dash
---- that is neither the first character nor the last, as in "LAMP-01".
+--- Whether a cleaned SKU looks like one of the store's: at least `shortest` characters, with a
+--- dash that is neither the first character nor the last, as in "LAMP-01".
 pub valid_sku(sku: Text) -> Bool
 =
+  const shortest = 4
   const dash = "-"
   const inside = not sku.starts_with(prefix: dash) and not sku.ends_with(suffix: dash)
-  sku.len >= 4 and sku.contains_text(part: dash) and inside
+  sku.len >= shortest and sku.contains_text(part: dash) and inside
 
---- A product name cut to the 24 characters a label has room for.
-pub fit_name(name: Text) -> Text = if name.len > 24 then "{name.slice(start: 0, end: 21).trim_end}..." else name
+--- A product name cut to the `room` characters a label has for it.
+pub fit_name(name: Text) -> Text
+=
+  const room = 24
+  if name.len > room then "{name.slice(start: 0, end: room - 3).trim_end}..." else name
 
 --- Cents as an amount with two decimals: 1990 is "19.90", and a refund of -150 is "-1.50".
 pub money(cents: Int) -> Text
@@ -23,8 +27,11 @@ pub money(cents: Int) -> Text
   const digits = "{size / 100}.{size mod 100 / 10}{size mod 10}"
   if cents < 0 then "-{digits}" else digits
 
---- Whether a discount is one the store runs: from 1 to 90 percent off.
-pub on_sale(percent: Int) -> Bool = percent >= 1 and percent <= 90
+--- Whether a discount is one the store runs: from 1 percent off up to `most`.
+pub on_sale(percent: Int) -> Bool
+=
+  const most = 90
+  percent >= 1 and percent <= most
 
 --- The price after `percent` off, rounded down to a whole cent.
 pub sale_cents(cents: Int, percent: Int) -> Int
@@ -32,9 +39,12 @@ pub sale_cents(cents: Int, percent: Int) -> Int
 =
   cents * (100 - percent) / 100
 
---- The price of one kilogram, in cents, rounded down, for a pack of `grams` grams. A product
---- that is not sold by weight has 0 grams, and the result is then 0.
-pub per_kilo(cents: Int, grams: Int) -> Int = if grams > 0 then cents * 1000 / grams else 0
+--- The price of one kilogram, in cents, rounded down, for a pack of `grams` grams. Only a
+--- product sold by weight has one: a product that is not has 0 grams.
+pub per_kilo(cents: Int, grams: Int) -> Int
+  requires grams > 0
+=
+  cents * 1000 / grams
 
 --- The price part of a label: the old and the new price during a sale, the price and the price
 --- of a kilogram for a product sold by weight, or else the price alone.
@@ -43,20 +53,25 @@ pub price_text(cents: Int, percent: Int, grams: Int) -> Text
 =
   const regular = money(cents)
   const sale = "{regular}, now {money(sale_cents(cents, percent: percent))} ({percent}% off)"
-  const weighed = "{regular} ({money(per_kilo(cents, grams: grams))} per kg)"
-  if on_sale(percent) then sale else if grams > 0 then weighed else regular
+  if on_sale(percent)
+    sale
+  else if grams > 0
+    "{regular} ({money(per_kilo(cents, grams: grams))} per kg)"
+  else
+    regular
 
---- A note on the stock left, for a shelf with fewer than five units.
+--- A note on the stock left, for a shelf that runs low.
 pub stock_note(units: Int) -> Text = if units <= 0 then "sold out" else "only {units} left"
 
 --- The label of one product. A SKU that does not look right gives a line that asks for a check,
---- and a shelf with fewer than five units gets a note on its stock.
+--- and a shelf with fewer than `low` units gets a note on its stock.
 pub shelf_label(raw: Text, name: Text, cents: Int, percent: Int, grams: Int, units: Int) -> Text
   requires percent >= 0 and percent <= 100
 =
+  const low = 5
   const sku = clean_sku(raw)
   const line = "{sku} | {fit_name(name)} | {price_text(cents, percent: percent, grams: grams)}"
-  const noted = if units < 5 then "{line} | {stock_note(units)}" else line
+  const noted = if units < low then "{line} | {stock_note(units)}" else line
   if valid_sku(sku) then noted else "{name}: check the SKU \"{raw}\""
 
 --- Prints the labels of five products.
@@ -131,9 +146,9 @@ test "a discount rounds down to a whole cent"
   do sale_cents(1999, percent: 15)
   expect result == 1699
 
-test "a product not sold by weight has no price per kilogram"
-  do per_kilo(1990, grams: 0)
-  expect result == 0
+test "a product not sold by weight shows its price alone"
+  do price_text(1990, percent: 0, grams: 0)
+  expect result == "19.90"
 
 test "a product sold by weight shows the price of a kilogram"
   do price_text(1250, percent: 0, grams: 500)

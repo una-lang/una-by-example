@@ -1,11 +1,11 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -24,7 +24,7 @@
-   if cents < 0 then "-{digits}" else digits
- 
- --- Whether a discount is one the store runs: from 1 to 90 percent off.
--pub on_sale(percent: Int) -> Bool = percent >= 1 and percent <= 90
-+pub on_sale(percent: Int) -> Bool = 1 <= percent <= 90
+@@ -31,7 +31,7 @@
+ pub on_sale(percent: Int) -> Bool
+ =
+   const most = 90
+-  percent >= 1 and percent <= most
++  1 <= percent <= most
  
  --- The price after `percent` off, rounded down to a whole cent.
  pub sale_cents(cents: Int, percent: Int) -> Int

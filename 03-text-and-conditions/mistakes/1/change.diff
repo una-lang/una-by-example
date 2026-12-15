@@ -1,11 +1,11 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -55,7 +55,7 @@
-   requires percent >= 0 and percent <= 100
+@@ -70,7 +70,7 @@
  =
+   const low = 5
    const sku = clean_sku(raw)
 -  const line = "{sku} | {fit_name(name)} | {price_text(cents, percent: percent, grams: grams)}"
 +  const line = sku + " | " + fit_name(name)
-   const noted = if units < 5 then "{line} | {stock_note(units)}" else line
+   const noted = if units < low then "{line} | {stock_note(units)}" else line
    if valid_sku(sku) then noted else "{name}: check the SKU \"{raw}\""
  

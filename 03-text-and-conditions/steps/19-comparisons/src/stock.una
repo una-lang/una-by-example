@@ -8,9 +8,10 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const units = 3
+  const low = 3
   const domestic = true
   const gift = false
-  @console.print("{units == 3} {units != 3} {units < 3} {units <= 3} {units > 3} {units >= 3}")
+  @console.print("{units == low} {units != low} {units < low} {units <= low} {units > low} {units >= low}")
   @console.print("{domestic and units > 0} {domestic and gift} {gift and units > 5}")
   @console.print("{domestic or gift} {gift or units > 5}")
   @console.print("{not domestic} {not gift}")

@@ -1,7 +1,7 @@
 [U2001] Error: argument `cents` of `line_cents` must be `Int`, found `F64`
-    ╭─[ src/slip.una:45:47 ]
+    ╭─[ src/slip.una:47:47 ]
     │
- 45 │   const lamp_cents = line_cents(lamps, cents: 19.90)
+ 47 │   const lamp_cents = line_cents(lamps, cents: 19.90)
     │                                               ──┬──
     │                                                 ╰──── argument `cents` of `line_cents` must be `Int`, found `F64`
     │

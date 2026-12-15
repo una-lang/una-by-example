@@ -1,6 +1,6 @@
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -47,7 +47,6 @@
+@@ -59,7 +59,6 @@
  --- What shipping costs for an order, in cents.
  pub quote(order: Order) -> Int
    requires order.parcel.grams > 0

@@ -16,11 +16,13 @@ pub item(quantity: Int, sku: Text, name: Text) -> Text = "  {quantity} x {sku}  
 --- What one line of the order costs, in cents.
 pub line_cents(quantity: Int, cents: Int) -> Int = quantity * cents
 
---- How many boxes the units need, at most two units to a box: half the units, rounded up.
+--- How many boxes the units need, at most `units_per_box` to a box: the units divided by it,
+--- rounded up.
 pub boxes(units: Int) -> Int
   requires units >= 0
 =
-  (units + 1) / 2
+  const units_per_box = 2
+  (units + units_per_box - 1) / units_per_box
 
 --- How much the order holds.
 pub count_line(units: Int, lines: Int) -> Text = "{units} units in {lines} lines"
@@ -51,9 +53,10 @@ pub main() -> Unit
   @console.print(count_line(units, lines: 2))
   @console.print(box_line(boxes(units)))
   const goods = lamp_cents + rug_cents
+  const shipping = 450
   @console.print(total_line(goods))
-  @console.print("Shipping: 450 cents")
-  @console.print(pay_line(to_pay(goods, shipping: 450)))
+  @console.print("Shipping: {shipping} cents")
+  @console.print(pay_line(to_pay(goods, shipping: shipping)))
   @console.print(closing())
 
 test "the largest order number a U32 holds is printed in full"

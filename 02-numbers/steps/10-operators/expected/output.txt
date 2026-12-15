@@ -1,8 +1,8 @@
-9, 5 and 14
+9 after a box arrives, 5 after one is sold, 14 in 7 boxes
 3 full boxes, 1 unit left over
--7 and -5
+-7 is the change a sale of 7 makes, -5 is a shelf of 2 after an order of 7
 17 after 5 boxes arrive, 4 boxes to pack them
 2 left after sales of 2 and 3
 3000000000000000 cents in 30 trillion units of money
-59
+59 whole units of money for 3 lamps at 1990 cents
 -4 and 1

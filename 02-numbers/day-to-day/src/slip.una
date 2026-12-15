@@ -16,11 +16,13 @@ pub item(quantity: Int, sku: Text, name: Text) -> Text = "  {quantity} x {sku}  
 --- What one line of the order costs, in cents.
 pub line_cents(quantity: Int, cents: Int) -> Int = quantity * cents
 
---- How many boxes the units need, at most two units to a box: half the units, rounded up.
+--- How many boxes the units need, at most `units_per_box` to a box: the units divided by it,
+--- rounded up.
 pub boxes(units: Int) -> Int
   requires units >= 0
 =
-  (units + 1) / 2
+  const units_per_box = 2
+  (units + units_per_box - 1) / units_per_box
 
 --- How much the order holds.
 pub count_line(units: Int, lines: Int) -> Text = "{units} units in {lines} lines"

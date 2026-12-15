@@ -449,29 +449,29 @@ An **operator** is a sign that computes a value from the values next to it, its 
 
 ### The operators at work
 
-The step tries each operator on 7 units packed 2 to a box:
+The step tries each operator on a shelf of 7 units, packed 2 to a box:
 
 ```una include="steps/10-operators/src/arithmetic.una#L7-L14" title="steps/10-operators/src/arithmetic.una"
   const units = 7
   const per_box = 2
-  @console.print("{units + per_box}, {units - per_box} and {units * per_box}")
+  @console.print("{units + per_box} after a box arrives, {units - per_box} after one is sold, {units * per_box} in {units} boxes")
   @console.print("{units / per_box} full boxes, {units mod per_box} unit left over")
-  @console.print("{-units} and {per_box - units}")
+  @console.print("{-units} is the change a sale of {units} makes, {per_box - units} is a shelf of {per_box} after an order of {units}")
   @console.print("{units + 5 * per_box} after 5 boxes arrive, {(units + per_box - 1) / per_box} boxes to pack them")
   @console.print("{units - 2 - 3} left after sales of 2 and 3")
   @console.print("{30_000_000_000_000 * 100} cents in 30 trillion units of money")
 ```
 
 ```text include="steps/10-operators/expected/output.txt#L1-L6"
-9, 5 and 14
+9 after a box arrives, 5 after one is sold, 14 in 7 boxes
 3 full boxes, 1 unit left over
--7 and -5
+-7 is the change a sale of 7 makes, -5 is a shelf of 2 after an order of 7
 17 after 5 boxes arrive, 4 boxes to pack them
 2 left after sales of 2 and 3
 3000000000000000 cents in 30 trillion units of money
 ```
 
-`7 / 2` gives 3 full boxes and drops the half, and `7 mod 2` gives the 1 unit left over. In `units + 5 * per_box`, the multiplication comes first: 7 + 10 is 17. `(units + per_box - 1) / per_box` computes the parentheses first: 8 / 2 is 4, the boxes that hold all 7 units, the last one half full. `units - 2 - 3` goes from left to right: 7 − 2 is 5, then 5 − 3 is 2. `30_000_000_000_000 * 100` is exact, with all its zeros.
+`units + per_box` and `units - per_box` are the shelf after a box arrives and after one is sold, and `units * per_box` is the units in 7 full boxes. `-units` is a sale of 7 written as a change of the count, and `per_box - units` is a shelf of 2 that takes an order of 7: −5, the 5 units the store owes on back order. A count below zero is an `Int` too. `7 / 2` gives 3 full boxes and drops the half, and `7 mod 2` gives the 1 unit left over. In `units + 5 * per_box`, the multiplication comes first: 7 + 10 is 17. `(units + per_box - 1) / per_box` computes the parentheses first: 8 / 2 is 4, the boxes that hold all 7 units, the last one half full. `units - 2 - 3` goes from left to right: 7 − 2 is 5, then 5 − 3 is 2. `30_000_000_000_000 * 100` is exact, with all its zeros.
 
 ### Money as `Int` cents
 
@@ -615,7 +615,7 @@ A division by the literal `0` can never be safe. Change one line of `arithmetic`
 --- a/src/arithmetic.una
 +++ b/src/arithmetic.una
 @@ -15 +15 @@
--  @console.print("{1990 * 3 / 100}")
+-  @console.print("{1990 * 3 / 100} whole units of money for 3 lamps at 1990 cents")
 +  @console.print("{units / 0}")
 ```
 
@@ -653,15 +653,15 @@ The obligation is `0 != 0`, false whatever the values are, so it needs no counte
 The step `arithmetic` ends with two more lines:
 
 ```una include="steps/10-operators/src/arithmetic.una#L15-L16" title="steps/10-operators/src/arithmetic.una"
-  @console.print("{1990 * 3 / 100}")
+  @console.print("{1990 * 3 / 100} whole units of money for 3 lamps at 1990 cents")
   @console.print("{-units / per_box} and {-units mod per_box}")
 ```
 
-What do they print? The first is three units at 19.90, in whole units of money. The second divides a shortage of 7 units, `-units`, into boxes of 2.
+What do they print? The first is three lamps at 19.90, in whole units of money. The second divides a shortage of 7 units, `-units`, into boxes of 2.
 
 :::answer Show the answer
 ```text include="steps/10-operators/expected/output.txt#L7-L8"
-59
+59 whole units of money for 3 lamps at 1990 cents
 -4 and 1
 ```
 
@@ -741,7 +741,7 @@ These never leave the range, so they need no proof.
 
 The step writes each form:
 
-```una include="steps/17-widths/src/widths.una#L1-L14" title="steps/17-widths/src/widths.una"
+```una include="steps/17-widths/src/widths.una#L1-L15" title="steps/17-widths/src/widths.una"
 module widths
 
 --- Prints values of fixed-width types, and what their methods give.
@@ -752,20 +752,21 @@ pub main() -> Unit
   const freezer: I8 = -18
   const scans: U64 = 5_000_000_000
   @console.print("{copies}, {freezer} and {scans}")
-  @console.print("{copies.to_int() + 100} as an Int")
-  @console.print("{copies.wrapping_add(by: 100)} wrapped, {copies.saturating_add(by: 100)} saturated")
-  const count = 42
-  @console.print("{count.to_u8()} as a U8")
+  const reprint: U8 = 100
+  @console.print("{copies.to_int() + reprint.to_int()} copies with a reprint of {reprint}, as an Int")
+  @console.print("{copies.wrapping_add(by: reprint)} wrapped, {copies.saturating_add(by: reprint)} saturated")
+  const spares = 42
+  @console.print("{spares.to_u8()} spares, as a U8")
 ```
 
 ```text include="steps/17-widths/expected/output.txt#L1-L4"
 200, -18 and 5000000000
-300 as an Int
+300 copies with a reprint of 100, as an Int
 44 wrapped, 255 saturated
-42 as a U8
+42 spares, as a U8
 ```
 
-`freezer` is a freezer's temperature in degrees Celsius, which a sensor reports as one signed byte, and `scans` is a scanner's count of scans since it was installed, past the 4294967295 that a `U32` holds. `copies.to_int() + 100` is an `Int`, so 300 is fine. In a `U8`, 200 + 100 wraps around to 44, since 300 − 256 is 44, or saturates at 255. `count.to_u8()` narrows the `Int` 42: the verifier knows that `count` is 42, so it proves that it fits.
+`freezer` is a freezer's temperature in degrees Celsius, which a sensor reports as one signed byte, and `scans` is a scanner's count of scans since it was installed, past the 4294967295 that a `U32` holds. `reprint` is a reprint of 100 copies. `copies.to_int() + reprint.to_int()` is an `Int`, so 300 is fine. In a `U8`, 200 + 100 wraps around to 44, since 300 − 256 is 44, or saturates at 255. `spares.to_u8()` narrows the `Int` 42: the verifier knows that `spares` is 42, so it proves that it fits.
 
 ### Label copies as one byte: `U8`
 
@@ -831,18 +832,18 @@ The message gives the range of the type, so you can see why: a `U8` holds 0 to 2
 
 #### Types do not mix
 
-An operation takes two values of one type. Add the `Int` `count` to the `U8` `copies`:
+An operation takes two values of one type. Add the `Int` `spares` to the `U8` `copies`:
 
 ```text include="steps/19-mixed/expected/rendered.txt#L1-L6"
 [U2001] Error: an operand of `+` must be `U8`, found `Int`
-    ╭─[ src/widths.una:14:29 ]
+    ╭─[ src/widths.una:15:29 ]
     │
- 14 │   @console.print("{copies + count} in all")
-    │                             ──┬──
-    │                               ╰──── an operand of `+` must be `U8`, found `Int`
+ 15 │   @console.print("{copies + spares} copies in all")
+    │                             ───┬──
+    │                                ╰──── an operand of `+` must be `U8`, found `Int`
 ```
 
-The `U8` came first, so the message asks the other operand to be a `U8` too. Convert one of them: `copies.to_int() + count` is an `Int` sum.
+The `U8` came first, so the message asks the other operand to be a `U8` too. Convert one of them: `copies.to_int() + spares` is an `Int` sum.
 
 #### A narrowing must be proved
 
@@ -859,7 +860,7 @@ pub copies_byte(copies: Int) -> U8 = copies.to_u8()
    │ Note 2: counterexample: copies = -1
 ```
 
-The counterexample, `copies = -1`, is an `Int` that no `U8` can hold. A precondition that `copies` lies between 0 and 255 ([chapter 5](/learn/contracts/#s5-1)), or a value the verifier knows, as `count` in `widths`, makes the conversion safe.
+The counterexample, `copies = -1`, is an `Int` that no `U8` can hold. A precondition that `copies` lies between 0 and 255 ([chapter 5](/learn/contracts/#s5-1)), or a value the verifier knows, as `spares` in `widths`, makes the conversion safe.
 
 #### More rules
 
@@ -896,7 +897,7 @@ Change the first `const` of `widths` so that the `U8` is computed:
 
 Does it still check? And in the original step, what does the last line print, with `roll` holding 500?
 
-```una include="steps/17-widths/src/widths.una#L15-L16" title="steps/17-widths/src/widths.una"
+```una include="steps/17-widths/src/widths.una#L16-L17" title="steps/17-widths/src/widths.una"
   const roll: U16 = 500
   @console.print("{roll.saturating_sub(by: 600)} and {roll.wrapping_sub(by: 600)}")
 ```
@@ -1608,11 +1609,13 @@ pub item(quantity: Int, sku: Text, name: Text) -> Text = "  {quantity} x {sku}  
 --- What one line of the order costs, in cents.
 pub line_cents(quantity: Int, cents: Int) -> Int = quantity * cents
 
---- How many boxes the units need, at most two units to a box: half the units, rounded up.
+--- How many boxes the units need, at most `units_per_box` to a box: the units divided by it,
+--- rounded up.
 pub boxes(units: Int) -> Int
   requires units >= 0
 =
-  (units + 1) / 2
+  const units_per_box = 2
+  (units + units_per_box - 1) / units_per_box
 
 --- How much the order holds.
 pub count_line(units: Int, lines: Int) -> Text = "{units} units in {lines} lines"
@@ -1632,7 +1635,7 @@ Each function uses an idea of this chapter:
 - `title` and `ship_to` take a `U32`. The warehouse keeps the numbers of orders and customers in 32 bits, so their type says so, and a number that does not fit is refused at the call.
 - `item`, `count_line`, `box_line` and `total_line` put their parameters into a text with interpolation. `item` starts with two spaces, inside the text, so that the item lines stand out on paper.
 - `line_cents` gives back an `Int`, not a text: it multiplies two `Int` values with `*`.
-- `boxes` divides with `/`, which drops the remainder. Adding 1 before dividing by 2 turns "half, rounded down" into "half, rounded up": 3 units need 2 boxes, and 4 units need 2 as well. Its `requires units >= 0` is a precondition, as on `copies` in [section 2.3](#s2-3): an order never holds fewer than 0 units, and for -3 units the formula would give -1 boxes. `una check` proves it at each call: in `main`, `units` is the sum of two counts written in the program, and the tests pass numbers that are not negative.
+- `boxes` names the size of a box once, `units_per_box`, on a `const` line of its body; the body's last line is its result, a form that [section 3.4](/learn/text-and-conditions/#over-several-lines-a-block-in-each-branch) explains. It divides with `/`, which drops the remainder. Adding `units_per_box - 1` before dividing turns "rounded down" into "rounded up": with 2 to a box, 3 units need 2 boxes, and 4 units need 2 as well. A box of 3 is a change of one line. Its `requires units >= 0` is a precondition, as on `copies` in [section 2.3](#s2-3): an order never holds fewer than 0 units, and for -3 units the formula would give -1 boxes. `una check` proves it at each call: in `main`, `units` is the sum of two counts written in the program, and the tests pass numbers that are not negative.
 - `closing` takes no parameters and always gives back the same text.
 
 Money is in cents, as an `Int`: 1990 is 19 units of money and 90 cents. Whole cents never round, so the total is exact. [Exercise 3](#exercise-3-amounts-with-two-decimals) prints them with two decimals.
@@ -1700,11 +1703,13 @@ pub item(quantity: Int, sku: Text, name: Text) -> Text = "  {quantity} x {sku}  
 --- What one line of the order costs, in cents.
 pub line_cents(quantity: Int, cents: Int) -> Int = quantity * cents
 
---- How many boxes the units need, at most two units to a box: half the units, rounded up.
+--- How many boxes the units need, at most `units_per_box` to a box: the units divided by it,
+--- rounded up.
 pub boxes(units: Int) -> Int
   requires units >= 0
 =
-  (units + 1) / 2
+  const units_per_box = 2
+  (units + units_per_box - 1) / units_per_box
 
 --- How much the order holds.
 pub count_line(units: Int, lines: Int) -> Text = "{units} units in {lines} lines"
@@ -1780,7 +1785,7 @@ test "the total is in cents"
 
 Every function of the slip gives back a value, so each can have a test. A test earns its place where something can go wrong: a computation, the edge of a type, or a layout that is easy to break. Five of the nine functions have tests, in the form chapter 1 showed. `ship_to`, `count_line` and `box_line` only put their parameters into a fixed text, and `closing` always gives back the same text, so the run shows them. The form is `test` and its name, then `do` a call, then `expect result ==` the exact value. A test may expect a number as well as a text:
 
-```una include="day-to-day/src/slip.una#L64-L70" title="day-to-day/src/slip.una" caption="two tests of line_cents"
+```una include="day-to-day/src/slip.una#L66-L72" title="day-to-day/src/slip.una" caption="two tests of line_cents"
 test "a line costs its quantity times the unit price"
   do line_cents(2, cents: 1990)
   expect result == 3980
@@ -1839,7 +1844,7 @@ Print the total itself, instead of the line that holds it:
 ```diff include="day-to-day..mistakes/1:src/slip.una" context="1"
 --- a/src/slip.una
 +++ b/src/slip.una
-@@ -52,3 +52,3 @@
+@@ -54,3 +54,3 @@
    @console.print(box_line(boxes(units)))
 -  @console.print(total_line(lamp_cents + rug_cents))
 +  @console.print(lamp_cents + rug_cents)
@@ -1863,7 +1868,7 @@ Write the price of a lamp as it appears on a shelf tag:
 ```diff include="day-to-day..mistakes/2:src/slip.una" context="1"
 --- a/src/slip.una
 +++ b/src/slip.una
-@@ -44,3 +44,3 @@
+@@ -46,3 +46,3 @@
    const units = lamps + rugs
 -  const lamp_cents = line_cents(lamps, cents: 1990)
 +  const lamp_cents = line_cents(lamps, cents: 19.90)
@@ -1887,7 +1892,7 @@ Write the order number as a form would, with a leading zero:
 ```diff include="day-to-day..mistakes/3:src/slip.una" context="1"
 --- a/src/slip.una
 +++ b/src/slip.una
-@@ -40,3 +40,3 @@
+@@ -42,3 +42,3 @@
  =
 -  const order: U32 = 1042
 +  const order: U32 = 01042
@@ -1896,13 +1901,13 @@ Write the order number as a form would, with a leading zero:
 
 ```text include="mistakes/3/expected/rendered.txt#L1-L12"
 [U0007] Error: malformed integer literal `01042`
-    ╭─[ src/slip.una:41:22 ]
+    ╭─[ src/slip.una:43:22 ]
     │
- 41 │   const order: U32 = 01042
+ 43 │   const order: U32 = 01042
     │                      ──┬──
     │                        ╰──── malformed integer literal `01042`
     │
-    │ Help: repair 1: write `1042`; edit src/slip.una:41:22..41:27 to "1042"
+    │ Help: repair 1: write `1042`; edit src/slip.una:43:22..43:27 to "1042"
     │
     │ Note: run `una explain U0007` for an explanation
 ────╯
@@ -1922,7 +1927,7 @@ Leave out the type of `order`:
 ```diff include="day-to-day..mistakes/4:src/slip.una" context="1"
 --- a/src/slip.una
 +++ b/src/slip.una
-@@ -40,3 +40,3 @@
+@@ -42,3 +42,3 @@
  =
 -  const order: U32 = 1042
 +  const order = 1042
@@ -1931,9 +1936,9 @@ Leave out the type of `order`:
 
 ```text include="mistakes/4/expected/rendered.txt#L1-L6"
 [U2001] Error: argument `order` of `title` must be `U32`, found `Int`
-    ╭─[ src/slip.una:47:24 ]
+    ╭─[ src/slip.una:49:24 ]
     │
- 47 │   @console.print(title(order))
+ 49 │   @console.print(title(order))
     │                        ──┬──
     │                          ╰──── argument `order` of `title` must be `U32`, found `Int`
 ```
@@ -1951,7 +1956,7 @@ Give the order a number past the range of a `U32`:
 ```diff include="day-to-day..mistakes/5:src/slip.una" context="1"
 --- a/src/slip.una
 +++ b/src/slip.una
-@@ -40,3 +40,3 @@
+@@ -42,3 +42,3 @@
  =
 -  const order: U32 = 1042
 +  const order: U32 = 5_000_000_000
@@ -1960,9 +1965,9 @@ Give the order a number past the range of a `U32`:
 
 ```text include="mistakes/5/expected/rendered.txt#L1-L6"
 [U2022] Error: the literal `5000000000` does not fit `U32`, which holds `0` to `4294967295`
-    ╭─[ src/slip.una:41:22 ]
+    ╭─[ src/slip.una:43:22 ]
     │
- 41 │   const order: U32 = 5_000_000_000
+ 43 │   const order: U32 = 5_000_000_000
     │                      ──────┬──────
     │                            ╰──────── the literal `5000000000` does not fit `U32`, which holds `0` to `4294967295`
 ```
@@ -1980,7 +1985,7 @@ Copy the line of `lamps` for the rugs, and forget to change the name:
 ```diff include="day-to-day..mistakes/6:src/slip.una" context="1"
 --- a/src/slip.una
 +++ b/src/slip.una
-@@ -42,3 +42,3 @@
+@@ -44,3 +44,3 @@
    const lamps = 2
 -  const rugs = 1
 +  const lamps = 1
@@ -1989,12 +1994,12 @@ Copy the line of `lamps` for the rugs, and forget to change the name:
 
 ```text include="mistakes/6/expected/rendered.txt#L1-L13"
 [U1002] Error: `lamps` is already bound in this scope; a local cannot rebind another
-    ╭─[ src/slip.una:43:9 ]
+    ╭─[ src/slip.una:45:9 ]
     │
- 42 │   const lamps = 2
+ 44 │   const lamps = 2
     │         ──┬──
     │           ╰──── first defined here
- 43 │   const lamps = 1
+ 45 │   const lamps = 1
     │         ──┬──
     │           ╰──── `lamps` is already bound in this scope; a local cannot rebind another
     │
@@ -2022,7 +2027,7 @@ The exercises come with the chapter's download, `02-numbers.tar.gz`. Each starts
 ::::exercise
 The warehouse wants the weight on the slip, in kilograms and grams. Write `weight_line(grams)`, which turns 2350 into `Parcel weight: 2 kg 350 g`. The start package ends with:
 
-```una include="exercises/1/start/src/slip.una#L92-L101" title="exercises/1/start/src/slip.una"
+```una include="exercises/1/start/src/slip.una#L94-L103" title="exercises/1/start/src/slip.una"
 --- The weight of a parcel, in kilograms and grams: 2350 is "Parcel weight: 2 kg 350 g".
 pub weight_line(grams: Int) -> Text = ""
 
@@ -2043,10 +2048,10 @@ Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L11-L18"
 test slip "a weight shows whole kilograms and the grams left over" ... FAILED
-  src/slip.una:97: expect result == "Parcel weight: 2 kg 350 g"
+  src/slip.una:99: expect result == "Parcel weight: 2 kg 350 g"
   it is false, with `result` = `""`
 test slip "a parcel under one kilogram shows 0 kg" ... FAILED
-  src/slip.una:101: expect result == "Parcel weight: 0 kg 800 g"
+  src/slip.una:103: expect result == "Parcel weight: 0 kg 800 g"
   it is false, with `result` = `""`
 
 11 tests: 9 passed, 2 failed
@@ -2060,7 +2065,7 @@ Give `weight_line` its body:
 ```diff include="exercises/1/start..exercises/1/answer:src/slip.una" context="1" title="src/slip.una"
 --- a/src/slip.una
 +++ b/src/slip.una
-@@ -92,3 +92,3 @@
+@@ -94,3 +94,3 @@
  --- The weight of a parcel, in kilograms and grams: 2350 is "Parcel weight: 2 kg 350 g".
 -pub weight_line(grams: Int) -> Text = ""
 +pub weight_line(grams: Int) -> Text = "Parcel weight: {grams / 1000} kg {grams mod 1000} g"
@@ -2076,7 +2081,7 @@ Each brace holds one computation, and the text puts the results in their places.
 ::::exercise
 The slip should also show the shipping charge, 450 cents for this order, and what the customer pays in all. Write `to_pay(goods, shipping)` and `pay_line(cents)`, and print two new lines after the total: `Shipping: 450 cents` and `To pay: 8930 cents`. The start package ends with:
 
-```una include="exercises/2/start/src/slip.una#L92-L104" title="exercises/2/start/src/slip.una"
+```una include="exercises/2/start/src/slip.una#L94-L106" title="exercises/2/start/src/slip.una"
 --- What the customer pays: the goods and the shipping, in cents.
 pub to_pay(goods: Int, shipping: Int) -> Int = 0
 
@@ -2104,15 +2109,16 @@ Give both functions their bodies, and print the new lines in `main`:
 ```diff include="exercises/2/start..exercises/2/answer:src/slip.una" context="1" title="src/slip.una"
 --- a/src/slip.una
 +++ b/src/slip.una
-@@ -52,3 +52,6 @@
+@@ -54,3 +54,7 @@
    @console.print(box_line(boxes(units)))
 -  @console.print(total_line(lamp_cents + rug_cents))
 +  const goods = lamp_cents + rug_cents
++  const shipping = 450
 +  @console.print(total_line(goods))
-+  @console.print("Shipping: 450 cents")
-+  @console.print(pay_line(to_pay(goods, shipping: 450)))
++  @console.print("Shipping: {shipping} cents")
++  @console.print(pay_line(to_pay(goods, shipping: shipping)))
    @console.print(closing())
-@@ -92,6 +95,6 @@
+@@ -94,6 +98,6 @@
  --- What the customer pays: the goods and the shipping, in cents.
 -pub to_pay(goods: Int, shipping: Int) -> Int = 0
 +pub to_pay(goods: Int, shipping: Int) -> Int = goods + shipping
@@ -2123,7 +2129,7 @@ Give both functions their bodies, and print the new lines in `main`:
  
 ```
 
-`goods` names the sum once, and two lines use it. `to_pay(goods, shipping: 450)` labels its second argument, as every argument after the first is labeled.
+`goods` names the sum once and `shipping` the charge once, and two lines use each, so the slip cannot print one charge and add another. `to_pay(goods, shipping: shipping)` labels its second argument, as every argument after the first is labeled. When the value is a name equal to the label, the label may be left out, which [section 6.1](/learn/functions/#s6-1) teaches; this chapter writes it in full.
 :::
 ::::
 
@@ -2132,7 +2138,7 @@ Give both functions their bodies, and print the new lines in `main`:
 ::::exercise
 Customers read `84.80` more easily than `8480 cents`. Write `amount(cents)`, which writes an amount of cents with two decimals, and use it in `total_line`, so that the slip says `Total paid: 84.80`. Watch the cents under ten: 1205 is `12.05`, not `12.5`. The start package ends with:
 
-```una include="exercises/3/start/src/slip.una#L92-L105" title="exercises/3/start/src/slip.una"
+```una include="exercises/3/start/src/slip.una#L94-L107" title="exercises/3/start/src/slip.una"
 --- An amount of cents with two decimals: 8480 is "84.80", and 1205 is "12.05".
 pub amount(cents: Int) -> Text = ""
 
@@ -2161,12 +2167,12 @@ Give `amount` its body, and use it in `total_line` and its test:
 ```diff include="exercises/3/start..exercises/3/answer:src/slip.una" context="1" title="src/slip.una"
 --- a/src/slip.una
 +++ b/src/slip.una
-@@ -31,3 +31,3 @@
+@@ -33,3 +33,3 @@
  --- What the customer paid for the goods, in cents.
 -pub total_line(cents: Int) -> Text = "Total paid: {cents} cents"
 +pub total_line(cents: Int) -> Text = "Total paid: {amount(cents)}"
  
-@@ -87,8 +87,8 @@
+@@ -89,8 +89,8 @@
  
 -test "the total is in cents"
 +test "the total is an amount"
