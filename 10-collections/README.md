@@ -723,7 +723,7 @@ order 1045: 15.45
 order 1046: 6.32
 ```
 
-This is the design that [Why pass a function](#why-pass-a-function) asked for. `max` and `min` are written once, in `promoted`, and its `ensures` line promises every caller a charge from 0 to `charge`, whatever the promotion computes. `half_off` is passed by its name, and the members' rule of 20 percent off as a lambda, on `lamps`, the 790 cents of order 1042: 790 × 80 / 100 = 632, printed as 6.32. The day-to-day program of this chapter passes lambdas in the same way, to `map`, `fold` and `first_where`.
+This is the design that [Why pass a function](#why-pass-a-function) asked for. `max` and `min` are written once, in `promoted`, and its `ensures` line promises every caller a charge from 0 to `charge`, whatever the promotion computes. `main` relies on it: `show` requires a charge that is not negative, and the verifier proves that at the calls for the promoted orders from this `ensures`, and at the others from the `ensures` of `quote`. `half_off` is passed by its name, and the members' rule of 20 percent off as a lambda, on `lamps`, the 790 cents of order 1042: 790 × 80 / 100 = 632, printed as 6.32. The day-to-day program of this chapter passes lambdas in the same way, to `map`, `fold` and `first_where`.
 
 ### How function values behave
 
