@@ -1,11 +1,11 @@
 --- a/src/booking.una
 +++ b/src/booking.una
-@@ -96,7 +96,7 @@
-   uses @console: Console[print]
- =
-   const ready = planning()
--  @console.print(outcome(ready))
-+  @console.print(line(ready))
-   var crowded = planning()
-   invite(edit crowded)
-   invite(edit crowded)
+@@ -60,8 +60,6 @@
+     fail NoTitle
+   else if hours.start < 0 or hours.start >= hours.finish or hours.finish > 24
+     fail BadHours(start: hours.start, finish: hours.finish)
+-  else if draft.guests > seats
+-    fail Full(seats: seats, guests: draft.guests)
+   else
+     Booking(title: draft.title, start: hours.start, finish: hours.finish, seats: seats,
+       guests: draft.guests

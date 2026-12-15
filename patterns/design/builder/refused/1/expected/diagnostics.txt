@@ -1,2 +1,2 @@
-error U5001 at src/booking.una:99:23: refinement `ready.title.len >= 1 and 0 <= ready.start and ready.start < ready.finish and ready.finish <= 24 and ready.guests <= ready.seats` is refuted
-  counterexample: ready = "Draft#0", ready.finish = 25, ready.guests = 1, ready.seats = 0, ready.start = -1, ready.title = "Text#0", ready.title.len = 0
+error U5001 at src/booking.una:64:5: refinement `result.title.len >= 1 and 0 <= result.start and result.start < result.finish and result.finish <= 24 and result.guests <= result.seats` is refuted
+  counterexample: draft = "Draft#0", draft.guests = 1, draft.hours = "Some", draft.seats = "Some", draft.title = "Text#0", hours.finish = 1, hours.start = 0, result = "Booking#0", result.finish = 1, result.guests = 1, result.seats = 0, result.start = 0, result.title = "Text#0", result.title.len = 1

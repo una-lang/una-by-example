@@ -1,7 +1,19 @@
 module booking
 
---- A meeting being put together. Hours are whole hours of one day, and 0 seats means no room yet.
+--- When a meeting starts and finishes, in whole hours of one day.
+pub kind Hours
+  start: Int
+  finish: Int
+
+--- A meeting being put together. `None` is a part not chosen yet.
 pub kind Draft
+  title: Text
+  hours: Option[Hours]
+  seats: Option[Nat]
+  guests: Nat
+
+--- A meeting as the calendar holds it, with every part chosen.
+pub kind Booking
   title: Text
   start: Int
   finish: Int
@@ -10,24 +22,25 @@ pub kind Draft
 
 --- A meeting that can be put on the calendar: it has a title, it ends after it starts, within one
 --- day, and everyone invited has a seat.
-pub kind Meeting = Draft where it.title.len >= 1 and 0 <= it.start and it.start < it.finish and it.finish <= 24 and it.guests <= it.seats
+pub kind Meeting = Booking where it.title.len >= 1 and 0 <= it.start and it.start < it.finish and it.finish <= 24 and it.guests <= it.seats
 
 --- Why a draft cannot be booked yet.
-pub kind BookingError = NoTitle | BadHours(start: Int, finish: Int) | Full(seats: Nat, guests: Nat)
+pub kind BookingError = NoTitle | NoHours | BadHours(start: Int,
+  finish: Int
+) | NoRoom | Full(seats: Nat, guests: Nat)
 
 --- A draft with a title and nothing else.
-pub draft(title: Text) -> Draft = Draft(title: title, start: 0, finish: 0, seats: 0, guests: 0)
+pub draft(title: Text) -> Draft = Draft(title: title, hours: None, seats: None, guests: 0)
 
 --- Sets the hours.
 pub hours(edit draft: Draft, start: Int, finish: Int) -> Unit
 =
-  draft.start = start
-  draft.finish = finish
+  draft.hours = Some(Hours(start: start, finish: finish))
 
 --- Picks a room by its number of seats.
 pub room(edit draft: Draft, seats: Nat) -> Unit
 =
-  draft.seats = seats
+  draft.seats = Some(seats)
 
 --- Invites one more person.
 pub invite(edit draft: Draft) -> Unit
@@ -39,14 +52,20 @@ pub invite(edit draft: Draft) -> Unit
 pub book(take draft: Draft) -> Meeting
   fails BookingError
 =
+  const hours = draft.hours
+    if none fail NoHours
+  const seats = draft.seats
+    if none fail NoRoom
   if draft.title.len < 1
     fail NoTitle
-  else if draft.start < 0 or draft.start >= draft.finish or draft.finish > 24
-    fail BadHours(start: draft.start, finish: draft.finish)
-  else if draft.guests > draft.seats
-    fail Full(seats: draft.seats, guests: draft.guests)
+  else if hours.start < 0 or hours.start >= hours.finish or hours.finish > 24
+    fail BadHours(start: hours.start, finish: hours.finish)
+  else if draft.guests > seats
+    fail Full(seats: seats, guests: draft.guests)
   else
-    draft
+    Booking(title: draft.title, start: hours.start, finish: hours.finish, seats: seats,
+      guests: draft.guests
+    )
 
 --- How long a meeting takes. It needs no check of its own: a `Meeting` ends after it starts.
 pub length(meeting: Meeting) -> Int
@@ -62,7 +81,9 @@ pub reason(problem: BookingError) -> Text
 =
   when problem
     is NoTitle -> "the meeting has no title"
+    is NoHours -> "the meeting has no hours yet"
     is BadHours(start, finish) -> "{start}h to {finish}h is not a time of one day"
+    is NoRoom -> "the meeting has no room yet"
     is Full(seats, guests) -> "{guests} guests do not fit in {seats} seats"
 
 --- A planning meeting for three, built step by step.
@@ -109,12 +130,24 @@ test "a draft with hours, a room and guests is booked"
 
 test "a draft without hours is not booked"
   do book_copy(draft("Retro"))
-  expect fails BadHours
+  expect fails NoHours
+
+test "a draft without a room is not booked"
+  do outcome(Draft(title: "Sync", hours: Some(Hours(start: 9, finish: 10)), seats: None, guests: 2))
+  expect result == "the meeting has no room yet"
+
+test "hours that end before they start are not booked"
+  do outcome(Draft(title: "Sync", hours: Some(Hours(start: 10, finish: 9)), seats: Some(4),
+      guests: 2
+    ))
+  expect result == "10h to 9h is not a time of one day"
 
 test "more guests than seats is not booked"
-  do outcome(Draft(title: "Sync", start: 9, finish: 10, seats: 2, guests: 3))
+  do outcome(Draft(title: "Sync", hours: Some(Hours(start: 9, finish: 10)), seats: Some(2),
+      guests: 3
+    ))
   expect result == "3 guests do not fit in 2 seats"
 
 test "a meeting is at least an hour long"
-  do length(Draft(title: "Sync", start: 9, finish: 10, seats: 2, guests: 2))
+  do length(Booking(title: "Sync", start: 9, finish: 10, seats: 2, guests: 2))
   expect result == 1
