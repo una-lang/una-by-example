@@ -72,11 +72,17 @@ pub close_all(days: List[Day]) -> List[Report]
   together for day in days
     close_day(day)
 
---- A sale of `units` units: a negative movement.
-pub sale(sku: Text, units: Int) -> Movement = Movement(sku: sku, change: -units)
+--- A sale of `units` units, at least one: a negative movement.
+pub sale(sku: Text, units: Int) -> Movement
+  requires units > 0
+=
+  Movement(sku: sku, change: -units)
 
---- A delivery of `units` units: a positive movement.
-pub delivery(sku: Text, units: Int) -> Movement = Movement(sku: sku, change: units)
+--- A delivery of `units` units, at least one: a positive movement.
+pub delivery(sku: Text, units: Int) -> Movement
+  requires units > 0
+=
+  Movement(sku: sku, change: units)
 
 --- The north site's day, as its tills recorded it.
 north_day() -> Day

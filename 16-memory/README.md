@@ -731,24 +731,25 @@ A binding taken in one branch of an `if` or a `when` counts as taken after it, s
 ```diff include="steps/09-take-forms..steps/11-taken-branch:src/vouchers.una" context="0" title="src/vouchers.una"
 --- a/src/vouchers.una
 +++ b/src/vouchers.una
-@@ -32,2 +32,5 @@
+@@ -32,2 +32,6 @@
 -  const first = redeem(take gift)
 -  @console.print("first: {first} off")
 +  const order_cents = 4500
++  const voucher_minimum = 3000
 +  var first = 0
-+  if order_cents >= 3000
++  if order_cents >= voucher_minimum
 +    first = redeem(take gift)
 +  @console.print("first: {first} off, with {gift.code}")
 ```
 
 ```text include="steps/11-taken-branch/expected/rendered.txt"
 [U2017] Error: `gift` was passed by `take`, so it cannot be used afterwards
-    ╭─[ src/vouchers.una:36:45 ]
+    ╭─[ src/vouchers.una:37:45 ]
     │
- 35 │     first = redeem(take gift)
+ 36 │     first = redeem(take gift)
     │                         ──┬─
     │                           ╰─── passed by `take` here
- 36 │   @console.print("first: {first} off, with {gift.code}")
+ 37 │   @console.print("first: {first} off, with {gift.code}")
     │                                             ──┬─
     │                                               ╰─── `gift` was passed by `take`, so it cannot be used afterwards
     │
@@ -1141,14 +1142,20 @@ pub close_all(days: List[Day]) -> List[Report]
 
 ### The sample days
 
-`sale` and `delivery` make movements with readable names. `north_day` and `south_day` hold the sample data, and `main` prints each report.
+`sale` and `delivery` make movements with readable names. Each requires `units > 0`, so a sale of -2 units cannot turn into a delivery, nor a delivery into a sale: the sign of a movement comes from the function that makes it. `north_day` and `south_day` hold the sample data, and `main` prints each report.
 
 ```una include="day-to-day/src/stockcount.una#sale..main" title="day-to-day/src/stockcount.una"
---- A sale of `units` units: a negative movement.
-pub sale(sku: Text, units: Int) -> Movement = Movement(sku: sku, change: -units)
+--- A sale of `units` units, at least one: a negative movement.
+pub sale(sku: Text, units: Int) -> Movement
+  requires units > 0
+=
+  Movement(sku: sku, change: -units)
 
---- A delivery of `units` units: a positive movement.
-pub delivery(sku: Text, units: Int) -> Movement = Movement(sku: sku, change: units)
+--- A delivery of `units` units, at least one: a positive movement.
+pub delivery(sku: Text, units: Int) -> Movement
+  requires units > 0
+=
+  Movement(sku: sku, change: units)
 
 --- The north site's day, as its tills recorded it.
 north_day() -> Day
@@ -1262,11 +1269,17 @@ pub close_all(days: List[Day]) -> List[Report]
   together for day in days
     close_day(day)
 
---- A sale of `units` units: a negative movement.
-pub sale(sku: Text, units: Int) -> Movement = Movement(sku: sku, change: -units)
+--- A sale of `units` units, at least one: a negative movement.
+pub sale(sku: Text, units: Int) -> Movement
+  requires units > 0
+=
+  Movement(sku: sku, change: -units)
 
---- A delivery of `units` units: a positive movement.
-pub delivery(sku: Text, units: Int) -> Movement = Movement(sku: sku, change: units)
+--- A delivery of `units` units, at least one: a positive movement.
+pub delivery(sku: Text, units: Int) -> Movement
+  requires units > 0
+=
+  Movement(sku: sku, change: units)
 
 --- The north site's day, as its tills recorded it.
 north_day() -> Day
@@ -1339,7 +1352,7 @@ test "closing every day at once gives the reports in site order"
 
 A test's `do` line cannot pass `edit`: it is not a statement, and it has no editable binding of its own. So the tests reach `apply` through a small private function, `applied`, which copies the ledger into a `var` binding, applies the movement and returns the copy. `lamps` builds the ledger the tests start from.
 
-```una include="day-to-day/src/stockcount.una#L107-L143" title="day-to-day/src/stockcount.una" caption="the tests"
+```una include="day-to-day/src/stockcount.una#L113-L149" title="day-to-day/src/stockcount.una" caption="the tests"
 --- A north ledger that counts `units` of LAMP-01 and nothing else, for the examples.
 lamps(units: Int) -> Ledger = Ledger(site: "north",
   counts: empty_map().with(key: "LAMP-01", value: units), applied: 0
@@ -1615,7 +1628,7 @@ recounted(ledger: Ledger, sku: Text, units: Int) -> Ledger
   copy
 ```
 
-```una include="exercises/1/start/src/stockcount.una#L159-L164" title="exercises/1/start/src/stockcount.una"
+```una include="exercises/1/start/src/stockcount.una#L165-L170" title="exercises/1/start/src/stockcount.una"
 test "a recount sets the count and is not a movement"
   do recounted(Ledger(site: "north", counts: empty_map().with(key: "LAMP-01", value: 4),
       applied: 2
@@ -1632,7 +1645,7 @@ Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L7-L11"
 test stockcount "a recount sets the count and is not a movement" ... FAILED
-  src/stockcount.una:163: expect result.counts.get(key: "LAMP-01") == Some(7)
+  src/stockcount.una:169: expect result.counts.get(key: "LAMP-01") == Some(7)
   it is false, with `result` = `Ledger(site: "north", counts: {"LAMP-01": 4}, applied: 2)`
 
 6 tests: 5 passed, 1 failed
@@ -1644,12 +1657,12 @@ Replace the body:
 ```diff include="exercises/1/start..exercises/1/answer:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -145,3 +145,3 @@
+@@ -151,3 +151,3 @@
  --- A stocktake correction: sets the count of `sku` to the `units` counted on the shelf.
 ---- It is not a movement, so `applied` does not change. Exercise 1: write the body.
 +--- It is not a movement, so `applied` does not change.
  pub recount(edit ledger: Ledger, sku: Text, units: Int) -> Unit
-@@ -149,3 +149,3 @@
+@@ -155,3 +155,3 @@
  =
 -  unit
 +  ledger.counts = ledger.counts.with(key: sku, value: units)
@@ -1680,7 +1693,7 @@ after_note(ledger: Ledger, movements: List[Movement]) -> Ledger
   copy
 ```
 
-```una include="exercises/2/start/src/stockcount.una#L160-L168" title="exercises/2/start/src/stockcount.una"
+```una include="exercises/2/start/src/stockcount.una#L166-L174" title="exercises/2/start/src/stockcount.una"
 test "a note whose movements all apply applies all of them"
   do after_note(lamps(4), movements: [delivery("LAMP-01", units: 6), sale("LAMP-01", units: 2)])
   expect result.counts.get(key: "LAMP-01") == Some(8)
@@ -1706,11 +1719,11 @@ Replace the body:
 ```diff include="exercises/2/start..exercises/2/answer:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -145,3 +145,2 @@
+@@ -151,3 +151,2 @@
  --- Applies a delivery note, every movement or none, and gives one line per movement.
 ---- Exercise 2: write the body.
  pub apply_note(edit ledger: Ledger, movements: List[Movement]) -> List[Text]
-@@ -149,3 +148,8 @@
+@@ -155,3 +154,8 @@
  =
 -  []
 +  var lines: List[Text] = []
@@ -1729,7 +1742,7 @@ A movement that fails ends the loop and the function. The ledger the loop change
 ### Exercise 3: a strict close
 
 ::::exercise
-The store wants a stricter close: every movement of every site must apply, or the close fails and names the first site, in list order, that did not add up. The start package has `strict_day`, which fails at a site's first bad movement, a kind for the failure, a stub of `close_strict`, and `blamed`, which runs `close_strict` and names the site it blames, or `none` when it does not fail:
+The store wants a stricter close: every movement of every site must apply, or the close fails and names the first site, in list order, that did not add up. The start package has `strict_day`, which fails at a site's first bad movement, a kind for the failure, a stub of `close_strict`, and `blamed`, which runs `close_strict` and gives the site it blames, `Some(site)`, or `None` when it does not fail:
 
 ```una include="exercises/3/start/src/stockcount.una#CloseError..site_of" title="exercises/3/start/src/stockcount.una"
 --- Why a strict close failed: the first site, in list order, with a movement that did not apply.
@@ -1753,13 +1766,13 @@ pub close_strict(days: List[Day]) -> List[Report]
 =
   close_all(days)
 
---- The site that `close_strict` blames, or "none".
-blamed(days: List[Day]) -> Text
+--- The site that `close_strict` blames, or `None` when every day applies.
+blamed(days: List[Day]) -> Option[Text]
 =
   const outcome = attempt close_strict(days)
   when outcome
-    is Ok -> "none"
-    is Err(failure) -> site_of(failure)
+    is Ok -> None
+    is Err(failure) -> Some(site_of(failure))
 
 site_of(failure: CloseError) -> Text
 =
@@ -1767,16 +1780,16 @@ site_of(failure: CloseError) -> Text
     is Short(site, cause) -> site
 ```
 
-```una include="exercises/3/start/src/stockcount.una#L179-L187" title="exercises/3/start/src/stockcount.una"
+```una include="exercises/3/start/src/stockcount.una#L185-L193" title="exercises/3/start/src/stockcount.una"
 test "a strict close blames the first short site in list order"
   do blamed([Day(site: "east", opening: empty_map(), movements: []), south_day(), north_day()])
-  expect result == "south"
+  expect result == Some("south")
 
 test "a strict close of days that all apply blames no site"
   do blamed([Day(site: "east", opening: empty_map().with(key: "LAMP-01", value: 1),
         movements: [sale("LAMP-01", units: 1)]
       )])
-  expect result == "none"
+  expect result == None
 ```
 
 In the first test, both the south and the north days fail. The close must name `south`, the first of them in the list.
@@ -1793,12 +1806,12 @@ Replace the body:
 ```diff include="exercises/3/start..exercises/3/answer:src/stockcount.una" context="1" title="src/stockcount.una"
 --- a/src/stockcount.una
 +++ b/src/stockcount.una
-@@ -159,3 +159,3 @@
+@@ -165,3 +165,3 @@
  
 ---- Closes every day at once, strictly. Exercise 3: use `strict_day`, one task per day.
 +--- Closes every day at once, strictly: one task per day.
  pub close_strict(days: List[Day]) -> List[Report]
-@@ -163,3 +163,5 @@
+@@ -169,3 +169,5 @@
  =
 -  close_all(days)
 +  together for day in days
