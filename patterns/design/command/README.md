@@ -324,4 +324,4 @@ In Una the request is open data, and the action is one interpreter with a `uses`
 - The verifier does not run `undo` inside a contract: a clause may call only predicates. So "undo twice gives the command back" is tested, not proven, and the `ensures` state only the shape of the opposite.
 - `undo` trusts `was`. A dimming recorded with the wrong starting level is undone to the wrong level; nothing reads the lights to check it.
 - A handler holds no state between calls, so the history for undo is a value the program keeps and passes, not something the lights remember.
-- The undo turns the scene around as a whole. A history of many scenes, undone one scene at a time, would be a `Stack` of scenes the program keeps, as the [saga](/patterns/distributed/saga/) entry keeps its compensations.
+- The undo takes back the whole scene, never one command of it. A history of many scenes, undone one scene at a time, would be a `Stack` of scenes the program keeps, as the [saga](/patterns/distributed/saga/) entry keeps its compensations.
