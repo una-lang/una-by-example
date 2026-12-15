@@ -31,11 +31,10 @@ stock_lines(skus: List[Text]) -> List[Text]
   uses @south: Warehouse[on_hand]
   fails StockError
 =
-  const lines = together for sku in skus
+  together for sku in skus
     const units = total(sku)
       if error pass
     "{sku}: {units} units"
-  lines.append(item: "{lines.len} SKUs asked")
 
 pub main() -> Unit
   uses @console: Console[print]
@@ -49,4 +48,5 @@ pub main() -> Unit
     is Ok(lines) ->
       for line in lines
         @console.print(line)
+      @console.print("{lines.len} SKUs asked")
     is Err(failure) -> @console.print("no stock lines, {failure}")

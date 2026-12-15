@@ -512,13 +512,14 @@ labels(skus: List[Text]) -> List[Text]
     "label {sku}"
   made
 
---- The last day of each of the first `weeks` weeks of a sale: a `together for` over a range.
-last_days(weeks: Int) -> List[Int]
-  requires weeks >= 0
-  ensures result.len == weeks
+--- The shelf's quantity table: what 1, 2 and up to `most` units of a product cost, in cents. A
+--- `together for` over a range.
+price_table(cents: Int, most: Int) -> List[Int]
+  requires most >= 0
+  ensures result.len == most
 =
-  together for week in 1..weeks
-    week * 7
+  together for units in 1..most
+    units * cents
 
 --- A body of several lines, the sale price of each price at 15 percent off: its last line is
 --- the task's value.
@@ -541,8 +542,8 @@ pub main() -> Unit
   const skus = ["LAMP-01", "DESK-02", "RUG-07"]
   @console.print("{labels(skus)}")
   @console.print("{labels([])}")
-  @console.print("{last_days(3)}")
-  @console.print("{last_days(0)}")
+  @console.print("{price_table(1_990, most: 3)}")
+  @console.print("{price_table(1_990, most: 0)}")
   @console.print("{sale_prices([1_990, 15_900, 4_500])}")
   const lamps = ["LAMP-01"]
   const desks = ["DESK-02", "DESK-05"]
@@ -558,7 +559,7 @@ pub main() -> Unit
 ```text include="steps/07-together-for-forms/expected/output.txt"
 ["label LAMP-01", "label DESK-02", "label RUG-07"]
 []
-[7, 14, 21]
+[1990, 3980, 5970]
 []
 ["1692 cents, 298 off", "13515 cents, 2385 off", "3825 cents, 675 off"]
 [["label LAMP-01"], ["label DESK-02", "label DESK-05"]]
@@ -571,7 +572,7 @@ pub main() -> Unit
 
 #### Over a range
 
-`together for week in 1..weeks` runs one task per whole number of the range, as a `for` loop over a range takes one turn per number ([chapter 9](/learn/loops/#s9-1)). Both kinds of range work, `..` with its end and `..<` without. `last_days(0)` walks the empty range `1..0`, starts no task, and gives an empty list.
+`together for units in 1..most` runs one task per whole number of the range, here one per quantity of the shelf's table, as a `for` loop over a range takes one turn per number ([chapter 9](/learn/loops/#s9-1)). Both kinds of range work, `..` with its end and `..<` without. `price_table(1_990, most: 0)` walks the empty range `1..0`, starts no task, and gives an empty list.
 
 #### A body of several lines
 
@@ -678,7 +679,7 @@ The result has exactly as many elements as the list it walks, or as the range ha
 
 #### What the verifier knows: the length
 
-The verifier knows that length too. `labels` promises `ensures result.len == skus.len`, and `last_days` promises `ensures result.len == weeks`, from `requires weeks >= 0`. `una check .` proves both from the `together for` alone ([chapter 5](/learn/contracts/#s5-2)). Each element has the type of the body's last line, with whatever that type promises.
+The verifier knows that length too. `labels` promises `ensures result.len == skus.len`, and `price_table` promises `ensures result.len == most`, from `requires most >= 0`. `una check .` proves both from the `together for` alone ([chapter 5](/learn/contracts/#s5-2)). Each element has the type of the body's last line, with whatever that type promises.
 
 #### It gives a value, so it ends a block or names one
 
@@ -820,24 +821,17 @@ A task **captures** the values of the names around it that it reads: it gets the
 ────╯
 ```
 
-The marks point at `asked`, the name being assigned. The three tasks run at the same time, so `asked = asked + 1` would be the whiteboard of the two clerks, and the count could come out 1, 2 or 3. The message gives the repair: return the new value from the task. Here, each task already returns its line, and the number of SKUs asked is the length of the list:
+The marks point at `asked`, the name being assigned. The three tasks run at the same time, so `asked = asked + 1` would be the whiteboard of the two clerks, and the count could come out 1, 2 or 3. The message gives the repair: return the new value from the task. Here, each task already returns its line, so the number of SKUs asked is the length of the list, and `main` reads it there. The function keeps its body of step 8, and its list holds only stock lines:
 
 ```diff include="steps/08-stock-of-each..steps/12-count-returned:src/stock.una" title="src/stock.una"
 --- a/src/stock.una
 +++ b/src/stock.una
-@@ -31,10 +31,11 @@
-   uses @south: Warehouse[on_hand]
-   fails StockError
- =
--  together for sku in skus
-+  const lines = together for sku in skus
-     const units = total(sku)
-       if error pass
-     "{sku}: {units} units"
-+  lines.append(item: "{lines.len} SKUs asked")
- 
- pub main() -> Unit
-   uses @console: Console[print]
+@@ -48,4 +48,5 @@
+     is Ok(lines) ->
+       for line in lines
+         @console.print(line)
++      @console.print("{lines.len} SKUs asked")
+     is Err(failure) -> @console.print("no stock lines, {failure}")
 ```
 
 ```text include="steps/12-count-returned/expected/output.txt"
