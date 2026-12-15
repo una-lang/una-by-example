@@ -1,11 +1,11 @@
 --- a/src/storage.una
 +++ b/src/storage.una
-@@ -71,7 +71,7 @@
+@@ -90,7 +90,7 @@
    uses @console: Console[print]
  =
    @console.print("plain:")
--  const kept_may = archive(may()) with @store = printed()
-+  const kept_may = archive(may()) with @store = logged()
+-  const kept_may = attempt archive(may()) with @store = printed()
++  const kept_may = attempt archive(may()) with @store = logged()
    @console.print("logged:")
-   const kept_june = archive_logged(june()) with @store = printed()
+   const kept_june = attempt archive_logged(june()) with @store = printed()
    @console.print("logged, then capped at 30:")

@@ -5,4 +5,6 @@ logged:
   kept report-june: june: 388 orders, 1702310 cents
 logged, then capped at 30:
   log: saving report-july
-characters kept: 30, 31, 0
+kept 30 characters
+kept 31 characters
+kept nothing: 32 characters, over the cap of 30
