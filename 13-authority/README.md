@@ -1752,7 +1752,7 @@ The exercises come with the chapter's download, `13-authority.tar.gz`. Each star
 At the end of a season, the store halves the price of some products. A product of 1000 cents or less, `cheap_up_to`, is cheap already, and keeps its price. The start package adds the constant and `clearance`, whose header allows `set_price` only where `not dry_run and item.cents > cheap_up_to` holds, and three tests. A condition reads a module constant as a contract does, so the limit is written once:
 
 ```una include="exercises/1/start/src/store/sale.una#L90-L116" title="exercises/1/start/src/store/sale.una"
---- The highest price, in cents, that a clearance leaves alone: such an item is cheap already.
+--- The highest price, in cents, that a clearance leaves alone.
 const cheap_up_to: Int = 1000
 
 --- Halves the price of an item at the end of a season, and gives back its new price. An item of

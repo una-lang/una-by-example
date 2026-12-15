@@ -8,7 +8,8 @@ pub kind Product
   name: Text
   cents: Cents
 
---- A catalog: each product under its SKU, so that a lookup does not walk every product.
+--- A catalog: each product under its SKU, so that a lookup does not walk every product. Building
+--- it takes O(n log n) steps for n products, once; a SKU listed twice keeps its last product.
 pub catalog_of(products: List[Product]) -> Map[Text, Product]
 =
   var catalog: Map[Text, Product] = empty_map()

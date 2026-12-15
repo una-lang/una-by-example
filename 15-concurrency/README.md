@@ -583,7 +583,7 @@ The body of `sale_prices` has three lines. The first two are `const` lines of th
 `together for` gives a value, so it stands where a value goes:
 
 - after `const`, as in `labels`: `const made = together for sku in skus`, or after `var`;
-- as the last line of a body, as in `last_days` and `sale_prices`, where it is the function's result;
+- as the last line of a body, as in `price_table` and `sale_prices`, where it is the function's result;
 - after `=` in an assignment to a `var` name ([chapter 9](/learn/loops/#s9-2)), as `shelf = together for sku in desks` in `main`.
 
 #### One inside another

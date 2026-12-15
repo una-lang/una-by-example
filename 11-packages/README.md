@@ -1408,7 +1408,7 @@ The dependency reads a clock that always says 0, and the host's clock stays out 
 Now the program from the start of the chapter. An order is a list of SKUs with quantities. The invoice looks each SKU up in the catalog, prices the line, shows what a member would pay for one unit, and names the SKUs the catalog does not list. Five modules under `src/store/` share the work, each about one subject:
 
 - `money.una`: `Cents`, and `format` for amounts as people read them;
-- `catalog.una`: `Product`, and `find`, which looks a product up in a list of products;
+- `catalog.una`: `Product`, `catalog_of`, which keys a list of products by SKU in a map, and `find`, which looks a SKU up in that map;
 - `pricing.una`: line prices and the members' price;
 - `invoice.una`: order lines, lookups, and the text of each line;
 - `app.una`: `main`, the entry of the package.
@@ -1475,7 +1475,8 @@ pub kind Product
   name: Text
   cents: Cents
 
---- A catalog: each product under its SKU, so that a lookup does not walk every product.
+--- A catalog: each product under its SKU, so that a lookup does not walk every product. Building
+--- it takes O(n log n) steps for n products, once; a SKU listed twice keeps its last product.
 pub catalog_of(products: List[Product]) -> Map[Text, Product]
 =
   var catalog: Map[Text, Product] = empty_map()
@@ -1526,7 +1527,7 @@ test "the discount rounds down"
 
 `line_cents` returns a `Cents`. Its `quantity` is a `Nat`, a whole number of 0 or more, as the `quantity` of an order line is, and the verifier knows that a product of two values that are at least 0 is at least 0, so it proves the result. With a plain `Int` quantity, a line of -1 units would give a negative total, and the `Cents` result would be refuted (U5001, with `quantity = -1`). `format` still takes any `Int`, since a refund is negative.
 
-`member_percent` names the members' discount once, as a module constant ([section 5.3](/learn/contracts/#named-values-in-contracts-module-constants)), and `discount` computes `cents * member_percent / 100`; a discount of 15 percent is a change of one line. `member_price` promises that a member never pays more than the price, nor less than 0. The verifier proves that promise from `discount`'s header, not from its body, so `discount` states its own bounds in `ensures`. Both take a `Cents`, so neither can be called with a negative price. `discount` stays private: the invoice shows what a member pays, not how the discount is computed. [Exercise 2](#exercise-2-show-what-a-member-saves) changes that decision on purpose.
+`member_percent` names the members' discount once, as a module constant ([section 5.3](/learn/contracts/#named-values-in-contracts-module-constants)), and `discount` computes `cents * member_percent / 100`; a discount of 15 percent changes that line and the two tests that pin the amounts. `member_price` promises that a member never pays more than the price, nor less than 0. The verifier proves that promise from `discount`'s header, not from its body, so `discount` states its own bounds in `ensures`. Both take a `Cents`, so neither can be called with a negative price. `discount` stays private: the invoice shows what a member pays, not how the discount is computed. [Exercise 2](#exercise-2-show-what-a-member-saves) changes that decision on purpose.
 
 ### The invoice
 
@@ -1648,7 +1649,7 @@ test "an unknown SKU is UnknownSku"
   expect fails UnknownSku
 ```
 
-The first test passes a catalog of one product and expects it back; the third passes the empty list, `[]`, so every SKU is unknown, and expects the failure, `expect fails UnknownSku`, as [section 7.8](/learn/failure/#the-failure-paths-expect-fails) showed. Since the catalog is a parameter, a test needs nothing but values. The `Product` it builds is the record that `store.invoice` imports from `store.catalog`, so the tests use the same import as the code. When a function uses a service outside the program in place of a parameter, a test gives it a stand-in for that service, which [section 14.3](/learn/testing/#s14-3) shows.
+The first test builds a catalog of one product with `catalog_of` and expects it back; the third passes an empty catalog, `catalog_of([])`, so every SKU is unknown, and expects the failure, `expect fails UnknownSku`, as [section 7.8](/learn/failure/#the-failure-paths-expect-fails) showed. Since the catalog is a parameter, a test needs nothing but values. The `Product` it builds is the record that `store.invoice` imports from `store.catalog`, so the tests use the same import as the code. When a function uses a service outside the program in place of a parameter, a test gives it a stand-in for that service, which [section 14.3](/learn/testing/#s14-3) shows.
 
 ### An entry module with no tests
 

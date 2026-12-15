@@ -534,7 +534,7 @@ Every check passes. Yet a customer who mistypes `SPRING10` pays full price and i
 
 ### The failure paths of a coupon
 
-This step applies a coupon code to a cart. A code can be unknown, and a coupon needs a cart of at least 20.00, `minimum_cents`, named once and used by both the test and the failure it reports:
+This step applies a coupon code to a cart. A code can be unknown, and a coupon needs a cart of at least 20.00, `minimum_cents`, named once and read both by the comparison in `apply_coupon` and by the failure it reports:
 
 :::steps
 ```una include="steps/09-failures/src/coupons.una" title="steps/09-failures/src/coupons.una" verified="check, run, test"
@@ -1446,7 +1446,7 @@ error U5001 at src/shipping.una:15:35: postcondition of `shipping_fee` is refute
   counterexample: result = 500, subtotal = 4999
 ```
 
-500 is above the bound of the first `ensures`, `result <= 490`, so the verifier refutes it, with an order of 49.99 as the counterexample. The contract catches it because it writes 490 apart from the body: it restates the store's terms, and a fee changed in the body breaks it. With one module constant for both, the change would move the contract too, and only the test would see it. The test would catch it too, but `una test` checks the package first and runs nothing when it does not check. A bug that breaks a contract is caught for every input that meets `requires`; a bug that stays inside the contract, like the dropped zero, needs a test.
+500 is above the bound of the first `ensures`, `result <= 490`, so the verifier refutes it, with an order of 49.99 as the counterexample. The contract catches it because it writes 490 apart from the body: it restates the store's terms, and a fee changed in the body breaks it. With one module constant for both, the change would move the contract too, and only the test would see it. Here the test would see it as well, but `una test` checks the package first and runs nothing when it does not check. A bug that breaks a contract is caught for every input that meets `requires`; a bug that stays inside the contract, like the dropped zero, needs a test.
 :::
 
 ## 14.5 Day-to-day: checkout
@@ -1493,7 +1493,7 @@ pub capability Mailer
 
 ### The total, a pure step
 
-`shipping_fee` is the function of [section 14.4](#why-one-kind-is-not-enough), with its contract and without the requirement, and with its two amounts named once, as module constants. Its contract now reads the same constants as its body, so a changed fee moves both, and the contract no longer catches it on its own as in [Check yourself](#check-yourself-proofs-and-tests); the test "a cart under 50.00 pays shipping" pins the exact amount instead. `total` adds the lines and the fee. A line's `quantity` and `unit_cents` are `Nat`s ([section 5.3](/learn/contracts/#s5-3)), so a line cannot carry a negative amount into the charge. The running `subtotal` is a `Nat` too: a loop keeps only the facts its variables' types state ([section 9.3](/learn/loops/#s9-3)), and this one is what lets the verifier prove `ensures result >= 0`. `total` performs no operation, so its tests need no fakes.
+`shipping_fee` is the function of [section 14.4](#why-one-kind-is-not-enough), with its contract and without the requirement, and with its two amounts named once, as module constants: in a program that grows, the store's terms then live in one place, and a change of terms is a change of two lines. Its contract now reads the same constants as its body, so a changed fee moves both, and the contract no longer catches it on its own as in [Check yourself](#check-yourself-proofs-and-tests); the test "a cart under 50.00 pays shipping" pins the exact amount instead. `total` adds the lines and the fee. A line's `quantity` and `unit_cents` are `Nat`s ([section 5.3](/learn/contracts/#s5-3)), so a line cannot carry a negative amount into the charge. The running `subtotal` is a `Nat` too: a loop keeps only the facts its variables' types state ([section 9.3](/learn/loops/#s9-3)), and this one is what lets the verifier prove `ensures result >= 0`. `total` performs no operation, so its tests need no fakes.
 
 ```una include="day-to-day/src/checkout.una#shipping_fee..total" title="day-to-day/src/checkout.una"
 --- The shipping fee in cents: `fee_cents`, and nothing from `free_from` on.

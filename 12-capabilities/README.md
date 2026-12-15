@@ -1018,7 +1018,7 @@ What does the second line print?
 Err(NotOnScale)
 ```
 
-`fixed(0)` takes the `then` branch of its test, `grams < 1`, and fails with `NotOnScale`. `parcel_grams` passes the failure on with `if error pass`, and `attempt` in `main` keeps it as `Err(NotOnScale)`.
+`fixed(0)` takes the `then` branch of its test, `grams < 1 or grams > capacity_grams`, and fails with `NotOnScale`. `parcel_grams` passes the failure on with `if error pass`, and `attempt` in `main` keeps it as `Err(NotOnScale)`.
 :::
 
 A second one, without code: a handler `free()` for `Scale` has `op weigh(sku) = 0`. Does it check?
