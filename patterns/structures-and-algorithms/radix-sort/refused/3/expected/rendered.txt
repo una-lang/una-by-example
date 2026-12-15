@@ -1,0 +1,17 @@
+[U5001] Error: precondition `0 <= at and at < out.len` of this call is refuted
+    ╭─[ src/depot.una:73:5 ]
+    │
+ 73 │     edit out.set(index: at, item: parcel)
+    │     ──────────────────┬──────────────────
+    │                       ╰──────────────────── precondition `0 <= at and at < out.len` of this call is refuted
+    │
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `0 <= at and at < out.len` does not hold
+    │
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, 0 <= at and at < out.len) else fail <Variant>`
+    │
+    │ Note 1: obligation ob-2f340cb89514 (precondition) is refuted: 0 <= at and at < out.len
+    │
+    │ Note 2: counterexample: at = -1, d = 0, next = List#1, next.len = 10, out = List#0, out.len = 1, parcel = Parcel#0, parcel.postal = 0, parcels = List#0, parcels.len = 1
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

@@ -1,0 +1,11 @@
+--- a/src/depot.una
++++ b/src/depot.una
+@@ -50,7 +50,7 @@
+ =
+   var first: Buckets = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+   var total = 0
+-  for d in 0..9
++  for d in 0..10
+     edit first.set(index: d, item: total)
+     const c = when tally.at(index: d)
+       is Some(c) -> c

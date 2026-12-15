@@ -1,0 +1,2 @@
+error U5001 at src/depot.una:73:5: precondition `0 <= at and at < out.len` of this call is refuted
+  counterexample: at = -1, d = 0, next = "List#1", next.len = 10, out = "List#0", out.len = 1, parcel = "Parcel#0", parcel.postal = 0, parcels = "List#0", parcels.len = 1
