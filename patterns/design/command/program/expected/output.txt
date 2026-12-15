@@ -4,5 +4,9 @@ recorded: kitchen off
   lights: hall on
   lights: lounge at 30%
   lights: kitchen off
+undo: hall off
 undo: lounge from 30% to 100%
+undo: kitchen on
+  lights: hall off
   lights: lounge at 100%
+  lights: kitchen on

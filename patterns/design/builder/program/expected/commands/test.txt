@@ -1,7 +1,9 @@
 $ una test .
 test booking "a draft with hours, a room and guests is booked" ... ok
 test booking "a draft without hours is not booked" ... ok
+test booking "a draft without a room is not booked" ... ok
+test booking "hours that end before they start are not booked" ... ok
 test booking "more guests than seats is not booked" ... ok
 test booking "a meeting is at least an hour long" ... ok
 
-4 tests: 4 passed, 0 failed
+6 tests: 6 passed, 0 failed

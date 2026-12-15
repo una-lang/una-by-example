@@ -29,15 +29,17 @@ intern(edit pool: SharedStrings, text: Text) -> Int
   ensures 0 <= result and result < pool.texts.len
   ensures pool.texts.len <= old(pool).texts.len + 1
 =
-  const known = pool.index.get(key: text)
-    if none use -1
-  if 0 <= known and known < pool.texts.len
-    known
-  else
-    pool.texts = pool.texts.append(item: text)
-    const id = pool.texts.len
-    edit pool.index.set(key: text, value: id)
-    id
+  const found = pool.index.get(key: text)
+  const known = when found
+    is Some(at) -> if 0 <= at and at < pool.texts.len then Some(at) else None
+    is None -> None
+  when known
+    is Some(at) -> at
+    is None ->
+      pool.texts = pool.texts.append(item: text)
+      const id = pool.texts.len
+      edit pool.index.set(key: text, value: id)
+      id
 
 --- The column, with each distinct text stored once.
 pub store(values: List[Text]) -> Column
@@ -81,8 +83,8 @@ pub main() -> Unit
   const column = store(orders)
   @console.print("shared strings: {column.strings.texts}")
   var first: List[Int] = []
-  for row in 0..<10
-    first = first.append(item: column.cells.at(index: row).or_else(default: -1))
+  for cell in column.cells
+    first = if first.len < 10 then first.append(item: cell) else first
   @console.print("first cells: {first}")
   @console.print("{orders.len} cells: {inline_bytes(orders)} bytes inline, {shared_bytes(column)} bytes shared")
 

@@ -19,17 +19,27 @@ pub total(value: Nat, grams: Nat) -> Int
   const delivery = @shipping.cost(grams)
   value + delivery
 
---- The carrier's table: 5.00 for the first pound, 2.00 for each one after it.
-handler carrier_table() for CarrierRates
-  op rate(pounds) = 500 + (pounds - 1) * 200
+--- What the carrier charges for the first pound, in cents: 5.00.
+const first_pound_cents: Int = 500
 
---- The whole pounds a parcel of `grams` is billed for, at 454 g to the pound: enough pounds to
---- hold its weight and no more, and never fewer than one.
+--- What the carrier charges for each pound after the first, in cents: 2.00.
+const next_pound_cents: Int = 200
+
+--- The carrier's table: `first_pound_cents` for the first pound, `next_pound_cents` for each one
+--- after it.
+handler carrier_table() for CarrierRates
+  op rate(pounds) = first_pound_cents + (pounds - 1) * next_pound_cents
+
+--- The grams in one pound, rounded as the carrier rounds them.
+const grams_per_pound: Nat = 454
+
+--- The whole pounds a parcel of `grams` is billed for: enough pounds to hold its weight and no
+--- more, and never fewer than one.
 pub billed_pounds(grams: Nat) -> Nat
-  ensures 454 * result >= grams
-  ensures result == 1 or 454 * (result - 1) < grams
+  ensures grams_per_pound * result >= grams
+  ensures result == 1 or grams_per_pound * (result - 1) < grams
 =
-  (grams + 453) / 454
+  (grams + grams_per_pound - 1) / grams_per_pound
 
 --- The shop's capability, over the carrier's: grams become the pounds they are billed for.
 handler by_carrier() for Shipping

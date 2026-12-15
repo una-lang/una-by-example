@@ -10,9 +10,9 @@
     │ Note: run `una explain U2007` for an explanation
 ────╯
 [U2007] Error: `when` does not match variant `Free` of `Quote`
-    ╭─[ src/quotes.una:29:3 ]
+    ╭─[ src/quotes.una:27:3 ]
     │
- 29 │   when quote
+ 27 │   when quote
     │   ──┬─
     │     ╰─── `when` does not match variant `Free` of `Quote`
     │
@@ -21,9 +21,9 @@
     │ Note: run `una explain U2007` for an explanation
 ────╯
 [U2007] Error: `when` does not match variant `Free` of `Quote`
-    ╭─[ src/quotes.una:37:3 ]
+    ╭─[ src/quotes.una:35:3 ]
     │
- 37 │   when quote
+ 35 │   when quote
     │   ──┬─
     │     ╰─── `when` does not match variant `Free` of `Quote`
     │

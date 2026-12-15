@@ -35,12 +35,12 @@ sequenceDiagram
     T-->>M: 5400
     M->>T: total(parcel) with @shipping = by_weight(light: 600, heavy: 1400)
     T->>W: cost(parcel)
-    W-->>T: 1400, the parcel weighs more than 1000 g
+    W-->>T: 1400, the parcel weighs more than light_up_to, 1000 g
     T-->>M: 5900
     M->>S: seasonal_total(parcel) with @otherwise = flat(price: 900)
-    S->>T: total(parcel) with @shipping = free_above(limit: 4000)
+    S->>T: total(parcel) with @shipping = free_above(limit: seasonal_free_from)
     T->>A: cost(parcel)
-    A-->>T: 0, the value 4500 is at least 4000
+    A-->>T: 0, the value 4500 is at least seasonal_free_from, 4000
     T-->>S: 4500
     S-->>M: 4500
 ```
@@ -87,16 +87,19 @@ pub total(parcel: Parcel) -> Int
 handler flat(price: Nat) for Shipping
   op cost(parcel) = price
 
---- One price up to a kilogram, another above it.
+--- The heaviest parcel, in grams, that ships at the light price: one kilogram.
+const light_up_to: Nat = 1000
+
+--- One price up to `light_up_to` grams, another above it.
 handler by_weight(light: Nat, heavy: Nat) for Shipping
   op cost(parcel) =
-    if parcel.weight <= 1000
+    if parcel.weight <= light_up_to
       light
     else
       heavy
 
 --- Free above a value, and another rule below it.
-handler free_above(limit: Int) for Shipping
+handler free_above(limit: Nat) for Shipping
   uses @otherwise: Shipping[cost]
   op cost(parcel) =
     if parcel.value >= limit
@@ -104,12 +107,16 @@ handler free_above(limit: Int) for Shipping
     else
       @otherwise.cost(parcel)
 
---- This season's offer: free from 4000 cents, and below it whatever rule the caller has in force.
+--- The value, in cents, from which this season's offer ships for free: 40.00.
+const seasonal_free_from: Nat = 4000
+
+--- This season's offer: free from `seasonal_free_from`, and below it whatever rule the caller has
+--- in force.
 pub seasonal_total(parcel: Parcel) -> Int
   ensures result >= parcel.value
   uses @otherwise: Shipping[cost]
 =
-  const paid = total(parcel) with @shipping = free_above(limit: 4000)
+  const paid = total(parcel) with @shipping = free_above(limit: seasonal_free_from)
   paid
 
 pub main() -> Unit
@@ -121,7 +128,7 @@ pub main() -> Unit
   const weighed = total(parcel) with @shipping = by_weight(light: 600, heavy: 1400)
   @console.print("by weight: {weighed} cents")
   const seasonal = seasonal_total(parcel) with @otherwise = flat(price: 900)
-  @console.print("free from 4000 cents: {seasonal} cents")
+  @console.print("free from {seasonal_free_from} cents: {seasonal} cents")
 
 test "a flat price is added to the value"
   given @shipping = flat(price: 900)
@@ -179,7 +186,7 @@ Add a rule that breaks the promise, and the package is refused before it runs:
 ```diff include="program..refused/1:src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -72,3 +72,7 @@
+@@ -79,3 +79,7 @@
    given @otherwise = flat(price: 900)
    do seasonal_total(Parcel(weight: 2300, value: 2000))
    expect result == 2900
@@ -193,13 +200,13 @@ Add a rule that breaks the promise, and the package is refused before it runs:
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: postcondition of `cost` is refuted
-    ╭─[ src/checkout.una:78:21 ]
+    ╭─[ src/checkout.una:85:21 ]
     │
  11 │     ensures result >= 0
     │             ─────┬─────
     │                  ╰─────── ensures clause
     │
- 78 │   op cost(parcel) = 0 - amount
+ 85 │   op cost(parcel) = 0 - amount
     │                     ─────┬────
     │                          ╰────── postcondition of `cost` is refuted
     │

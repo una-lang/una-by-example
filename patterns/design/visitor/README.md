@@ -59,9 +59,7 @@ pub amount(quote: Quote) -> Int
   when quote
     is Item(line) -> line.cents
     is Both(left, right) -> amount(left) + amount(right)
-    is Off(by, of) ->
-      const before = amount(of)
-      if before > by then before - by else 0
+    is Off(by, of) -> max(amount(of) - by, b: 0)
 ```
 
 That is the whole form. Where a language has sum types and matching, it is the same form, and this page stays short. Two things are Una's own. A `when` over the kind with no `else` must name every variant, so a node added later is reported in every operation that does not handle it. And an operation can carry a contract, here `result >= 0`, that the verifier proves for every tree, by assuming it for the branches and proving it for the node. [Kinds](/learn/kinds/), [choices](/learn/choices/) and [contracts](/learn/contracts/) are the chapters behind this page.
@@ -88,9 +86,7 @@ pub amount(quote: Quote) -> Int
   when quote
     is Item(line) -> line.cents
     is Both(left, right) -> amount(left) + amount(right)
-    is Off(by, of) ->
-      const before = amount(of)
-      if before > by then before - by else 0
+    is Off(by, of) -> max(amount(of) - by, b: 0)
 
 --- How many items the quote names.
 pub items(quote: Quote) -> Int
@@ -176,13 +172,11 @@ Take a discount away without the floor at zero, and the promise of `amount` is b
 ```diff include="program..refused/1:src/quotes.una"
 --- a/src/quotes.una
 +++ b/src/quotes.una
-@@ -16,9 +16,7 @@
+@@ -16,7 +16,7 @@
    when quote
      is Item(line) -> line.cents
      is Both(left, right) -> amount(left) + amount(right)
--    is Off(by, of) ->
--      const before = amount(of)
--      if before > by then before - by else 0
+-    is Off(by, of) -> max(amount(of) - by, b: 0)
 +    is Off(by, of) -> amount(of) - by
  
  --- How many items the quote names.
@@ -237,8 +231,8 @@ Add a kind of node, a quote given away, and every operation that does not know i
 
 ```text include="refused/2/expected/diagnostics.txt"
 error U2007 at src/quotes.una:18:3: `when` does not match variant `Free` of `Quote`
-error U2007 at src/quotes.una:29:3: `when` does not match variant `Free` of `Quote`
-error U2007 at src/quotes.una:37:3: `when` does not match variant `Free` of `Quote`
+error U2007 at src/quotes.una:27:3: `when` does not match variant `Free` of `Quote`
+error U2007 at src/quotes.una:35:3: `when` does not match variant `Free` of `Quote`
 ```
 
 ## What it replaces elsewhere

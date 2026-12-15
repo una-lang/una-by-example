@@ -22,16 +22,19 @@ pub total(parcel: Parcel) -> Int
 handler flat(price: Nat) for Shipping
   op cost(parcel) = price
 
---- One price up to a kilogram, another above it.
+--- The heaviest parcel, in grams, that ships at the light price: one kilogram.
+const light_up_to: Nat = 1000
+
+--- One price up to `light_up_to` grams, another above it.
 handler by_weight(light: Nat, heavy: Nat) for Shipping
   op cost(parcel) =
-    if parcel.weight <= 1000
+    if parcel.weight <= light_up_to
       light
     else
       heavy
 
 --- Free above a value, and another rule below it.
-handler free_above(limit: Int) for Shipping
+handler free_above(limit: Nat) for Shipping
   uses @otherwise: Shipping[cost]
   op cost(parcel) =
     if parcel.value >= limit
@@ -39,12 +42,16 @@ handler free_above(limit: Int) for Shipping
     else
       @otherwise.cost(parcel)
 
---- This season's offer: free from 4000 cents, and below it whatever rule the caller has in force.
+--- The value, in cents, from which this season's offer ships for free: 40.00.
+const seasonal_free_from: Nat = 4000
+
+--- This season's offer: free from `seasonal_free_from`, and below it whatever rule the caller has
+--- in force.
 pub seasonal_total(parcel: Parcel) -> Int
   ensures result >= parcel.value
   uses @otherwise: Shipping[cost]
 =
-  const paid = total(parcel) with @shipping = free_above(limit: 4000)
+  const paid = total(parcel) with @shipping = free_above(limit: seasonal_free_from)
   paid
 
 pub main() -> Unit
@@ -56,7 +63,7 @@ pub main() -> Unit
   const weighed = total(parcel) with @shipping = by_weight(light: 600, heavy: 1400)
   @console.print("by weight: {weighed} cents")
   const seasonal = seasonal_total(parcel) with @otherwise = flat(price: 900)
-  @console.print("free from 4000 cents: {seasonal} cents")
+  @console.print("free from {seasonal_free_from} cents: {seasonal} cents")
 
 test "a flat price is added to the value"
   given @shipping = flat(price: 900)

@@ -1,6 +1,6 @@
 --- a/src/booking.una
 +++ b/src/booking.una
-@@ -80,9 +80,11 @@
+@@ -101,9 +101,11 @@
  pub book_copy(draft: Draft) -> Meeting
    fails BookingError
  =

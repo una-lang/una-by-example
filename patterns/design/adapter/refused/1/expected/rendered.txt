@@ -1,11 +1,11 @@
 [U5001] Error: precondition `billed_pounds(grams) >= 1` of this call is refuted
-    ╭─[ src/shipping.una:37:20 ]
+    ╭─[ src/shipping.una:47:20 ]
     │
  11 │     requires pounds >= 1
     │              ─────┬─────
     │                   ╰─────── requires clause
     │
- 37 │   op cost(grams) = @carrier.rate(billed_pounds(grams))
+ 47 │   op cost(grams) = @carrier.rate(billed_pounds(grams))
     │                    ─────────────────┬─────────────────
     │                                     ╰─────────────────── precondition `billed_pounds(grams) >= 1` of this call is refuted
     │

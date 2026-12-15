@@ -1,9 +1,14 @@
 module storage
 
---- A place to keep text under a name. It answers how many characters it kept.
+--- Why a store did not keep a text.
+pub kind StoreError = | TooLong(length: Nat, max: Nat)
+
+--- A place to keep text under a name. It answers how many characters it kept, or fails with why
+--- it kept none.
 pub capability Store
   op save(name: Text, body: Text) -> Int
     ensures 0 <= result and result <= body.len
+    fails StoreError
 
 --- One month of sales: what a report is made from.
 pub kind Sales
@@ -17,8 +22,10 @@ pub report(sales: Sales) -> Text = "{sales.month}: {sales.orders} orders, {sales
 --- Keeps the month's report. It knows only that a store is there.
 pub archive(sales: Sales) -> Int
   uses @store: Store[save]
+  fails StoreError
 =
   @store.save("report-{sales.month}", body: report(sales))
+    if error pass
 
 --- The store itself: here it prints what it keeps.
 handler printed() for Store
@@ -34,36 +41,49 @@ handler logged() for Store
   op save(name, body) =
     @console.print("  log: saving {name}")
     @store.save(name, body)
+      if error pass
 
---- Keeps nothing longer than `max` characters, and hands the rest to the store around it.
+--- Refuses a text longer than `max` characters, and hands the rest to the store around it.
 handler capped(max: Nat) for Store
   uses @store: Store[save]
   op save(name, body) =
     if body.len > max
-      0
+      fail TooLong(length: body.len, max: max)
     else
       @store.save(name, body)
+        if error pass
 
 --- Adds a line break at the end of each body it hands on, and counts it as kept.
 handler terminated() for Store
   uses @store: Store[save]
   op save(name, body) =
     const kept = @store.save(name, body)
+      if error pass
     kept + 1
 
 --- The store, with a log in front of it.
 pub archive_logged(sales: Sales) -> Int
   uses @store: Store[save]
   uses @console: Console[print]
+  fails StoreError
 =
   archive(sales) with @store = logged()
+    if error pass
 
 --- The store, with a cap in front of it, and a log in front of the cap.
 pub archive_capped(sales: Sales, max: Nat) -> Int
   uses @store: Store[save]
   uses @console: Console[print]
+  fails StoreError
 =
   archive_logged(sales) with @store = capped(max)
+    if error pass
+
+--- Why a store kept nothing, for a person to read.
+pub reason(problem: StoreError) -> Text
+=
+  when problem
+    is TooLong(length, max) -> "{length} characters, over the cap of {max}"
 
 --- The sales of May.
 pub may() -> Sales = Sales(month: "may", orders: 412, cents: 1834950)
@@ -78,12 +98,15 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   @console.print("plain:")
-  const kept_may = archive(may()) with @store = printed()
+  const kept_may = attempt archive(may()) with @store = printed()
   @console.print("logged:")
-  const kept_june = archive_logged(june()) with @store = printed()
+  const kept_june = attempt archive_logged(june()) with @store = printed()
   @console.print("logged, then capped at 30:")
-  const kept_july = archive_capped(july(), max: 30) with @store = printed()
-  @console.print("characters kept: {kept_may}, {kept_june}, {kept_july}")
+  const kept_july = attempt archive_capped(july(), max: 30) with @store = printed()
+  for kept in [kept_may, kept_june, kept_july]
+    when kept
+      is Ok(characters) -> @console.print("kept {characters} characters")
+      is Err(problem) -> @console.print("kept nothing: {reason(problem)}")
 
 --- A store that keeps nothing and says nothing: for tests.
 handler counted() for Store
@@ -103,7 +126,7 @@ test "a cap in front keeps a long report out"
   given @store = counted()
   given @console = quiet()
   do archive_capped(july(), max: 30)
-  expect result == 0
+  expect fails TooLong
 
 test "a cap lets a report of exactly its size through"
   given @store = counted()

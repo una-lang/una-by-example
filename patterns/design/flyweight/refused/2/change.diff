@@ -2,10 +2,10 @@
 +++ b/src/sheet.una
 @@ -31,7 +31,7 @@
  =
-   const known = pool.index.get(key: text)
-     if none use -1
--  if 0 <= known and known < pool.texts.len
-+  if known >= 0
-     known
-   else
-     const id = pool.texts.len
+   const found = pool.index.get(key: text)
+   const known = when found
+-    is Some(at) -> if 0 <= at and at < pool.texts.len then Some(at) else None
++    is Some(at) -> Some(at)
+     is None -> None
+   when known
+     is Some(at) -> at
