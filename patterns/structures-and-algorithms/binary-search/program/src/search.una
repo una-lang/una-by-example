@@ -4,6 +4,7 @@ module search
 --- must prove that no call reaches it: a read whose index can fall outside the list is refused.
 outside(place: Int) -> Int
   requires false
+  ensures result == -1
 =
   -1
 

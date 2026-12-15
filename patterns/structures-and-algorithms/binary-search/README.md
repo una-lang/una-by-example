@@ -77,6 +77,7 @@ module search
 --- must prove that no call reaches it: a read whose index can fall outside the list is refused.
 outside(place: Int) -> Int
   requires false
+  ensures result == -1
 =
   -1
 
@@ -178,7 +179,7 @@ Start the search one past the end of the list, the classic mistake, and the pack
 ```diff include="program..refused/1:src/search.una"
 --- a/src/search.una
 +++ b/src/search.una
-@@ -30,7 +30,7 @@
+@@ -31,7 +31,7 @@
  pub position(xs: List[Int], target: Int) -> Int
    ensures -1 <= result and result < xs.len
  =
@@ -193,13 +194,13 @@ Start the search one past the end of the list, the classic mistake, and the pack
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: precondition `0 <= 0 and xs.len < xs.len` of this call is refuted
-    ╭─[ src/search.una:26:3 ]
+    ╭─[ src/search.una:34:3 ]
     │
-  5 │   requires 0 <= low and high < xs.len
+ 13 │   requires 0 <= low and high < xs.len
     │            ─────────────┬────────────
     │                         ╰────────────── requires clause
     │
- 26 │   find(xs, target, low: 0, high: xs.len)
+ 34 │   find(xs, target, low: 0, high: xs.len)
     │   ───────────────────┬──────────────────
     │                      ╰──────────────────── precondition `0 <= 0 and xs.len < xs.len` of this call is refuted
     │
@@ -220,7 +221,7 @@ Read one past the middle, the off-by-one that a `None` arm returning -1 would hi
 ```diff include="program..refused/2:src/search.una"
 --- a/src/search.una
 +++ b/src/search.una
-@@ -16,7 +16,7 @@
+@@ -17,7 +17,7 @@
      -1
    else
      const middle = low + (high - low) / 2
@@ -234,6 +235,21 @@ Read one past the middle, the off-by-one that a `None` arm returning -1 would hi
 `una check .` answers with [U5001](/docs/errors/U5001/): the read can miss, so the call to `outside` can be reached:
 
 ```text include="refused/2/expected/rendered.txt"
+[U5001] Error: precondition `false` of this call is refuted
+    ╭─[ src/search.una:28:18 ]
+    │
+  6 │   requires false
+    │            ──┬──
+    │              ╰──── requires clause
+    │
+ 28 │       is None -> outside(place: middle)
+    │                  ───────────┬──────────
+    │                             ╰──────────── precondition `false` of this call is refuted
+    │
+    │ Note 1: obligation ob-3bf95a919858 (precondition) is refuted: false
+    │
+    │ Note 2: run `una explain U5001` for an explanation
+────╯
 ```
 
 ## What it replaces elsewhere

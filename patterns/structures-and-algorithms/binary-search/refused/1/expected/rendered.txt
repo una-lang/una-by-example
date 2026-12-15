@@ -1,11 +1,11 @@
 [U5001] Error: precondition `0 <= 0 and xs.len < xs.len` of this call is refuted
-    ╭─[ src/search.una:26:3 ]
+    ╭─[ src/search.una:34:3 ]
     │
-  5 │   requires 0 <= low and high < xs.len
+ 13 │   requires 0 <= low and high < xs.len
     │            ─────────────┬────────────
     │                         ╰────────────── requires clause
     │
- 26 │   find(xs, target, low: 0, high: xs.len)
+ 34 │   find(xs, target, low: 0, high: xs.len)
     │   ───────────────────┬──────────────────
     │                      ╰──────────────────── precondition `0 <= 0 and xs.len < xs.len` of this call is refuted
     │
