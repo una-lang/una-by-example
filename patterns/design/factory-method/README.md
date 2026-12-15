@@ -119,7 +119,7 @@ pub bill(lines: List[Line]) -> Invoice
 handler domestic() for Invoicing
   op issue(net) =
     const tax = (net * standard_rate + half) / basis
-    Invoice(net, tax, gross: net + tax, basis_of_tax: "21% standard rate")
+    Invoice(net, tax, gross: net + tax, basis_of_tax: "{standard_rate / 100}% standard rate")
 
 --- A business in another country of the same customs union: it accounts for the tax itself.
 handler reverse_charge() for Invoicing
@@ -223,10 +223,10 @@ A handler that truncates the tax while it rounds the total:
  handler domestic() for Invoicing
    op issue(net) =
 -    const tax = (net * standard_rate + half) / basis
--    Invoice(net, tax, gross: net + tax, basis_of_tax: "21% standard rate")
+-    Invoice(net, tax, gross: net + tax, basis_of_tax: "{standard_rate / 100}% standard rate")
 +    const tax = net * standard_rate / basis
 +    const gross = (net * with_tax + half) / basis
-+    Invoice(net, tax, gross, basis_of_tax: "21% standard rate")
++    Invoice(net, tax, gross, basis_of_tax: "{standard_rate / 100}% standard rate")
  
  --- A business in another country of the same customs union: it accounts for the tax itself.
  handler reverse_charge() for Invoicing
@@ -242,9 +242,9 @@ A handler that truncates the tax while it rounds the total:
     │             ─────────────────────────────────────────┬─────────────────────────────────────────
     │                                                      ╰─────────────────────────────────────────── ensures clause
     │
- 48 │     Invoice(net, tax, gross, basis_of_tax: "21% standard rate")
-    │     ─────────────────────────────┬─────────────────────────────
-    │                                  ╰─────────────────────────────── postcondition of `issue` is refuted
+ 48 │     Invoice(net, tax, gross, basis_of_tax: "{standard_rate / 100}% standard rate")
+    │     ───────────────────────────────────────┬──────────────────────────────────────
+    │                                            ╰──────────────────────────────────────── postcondition of `issue` is refuted
     │
     │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result.net == net and result.tax <= net and result.gross == result.net + result.tax` holds
     │

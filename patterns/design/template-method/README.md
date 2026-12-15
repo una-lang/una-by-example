@@ -97,10 +97,13 @@ handler salaried(salary: Nat, allowance: Nat, levy: Nat) for PayRules
   op gross(hours) = salary
   op withheld(gross) = min(max(gross - allowance, b: 0), b: levy)
 
---- A fixed month up to 160 hours and a flat overtime sum on top above that, with nothing
+--- The hours of a month that a contractor's fixed sum pays for.
+const contract_hours: Nat = 160
+
+--- A fixed month up to `contract_hours` and a flat overtime sum on top above that, with nothing
 --- withheld: a contractor pays their own taxes.
 handler contractor(month: Nat, overtime: Nat) for PayRules
-  op gross(hours) = if hours <= 160 then month else month + overtime
+  op gross(hours) = if hours <= contract_hours then month else month + overtime
   op withheld(gross) = 0
 
 --- One line of the payroll.
@@ -185,22 +188,22 @@ Add a kind of contract that withholds a fixed fee from any pay, and it is refuse
 ```diff include="program..refused/1:src/payroll.una"
 --- a/src/payroll.una
 +++ b/src/payroll.una
-@@ -34,6 +34,11 @@
- handler contractor(month: Nat, overtime: Nat) for PayRules
-   op gross(hours) = if hours <= 160 then month else month + overtime
+@@ -38,6 +38,11 @@
+   op gross(hours) = if hours <= contract_hours then month else month + overtime
    op withheld(gross) = 0
-+
+ 
 +--- A fixed fee withheld from every payslip, whatever it holds.
 +handler union(salary: Nat, fee: Nat) for PayRules
 +  op gross(hours) = salary
 +  op withheld(gross) = fee
- 
++
  --- One line of the payroll.
  pub line(slip: Payslip) -> Text = "gross {slip.gross} cents, withheld {slip.withheld} cents, net {slip.net} cents"
+ 
 ```
 
 ```text include="refused/1/expected/diagnostics.txt"
-error U5001 at src/payroll.una:41:24: postcondition of `withheld` is refuted
+error U5001 at src/payroll.una:44:24: postcondition of `withheld` is refuted
   counterexample: fee = 1, gross = 0, result = 1, salary = 0
 ```
 

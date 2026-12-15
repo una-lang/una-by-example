@@ -144,7 +144,7 @@ pub sequence(requests: List[Request], opening: Runway) -> Runway
 pub clock(minute: Int) -> Text
 =
   const hours = minute / 60
-  const rest = minute - 60 * hours
+  const rest = minute mod 60
   if rest < 10 then "{hours}:0{rest}" else "{hours}:{rest}"
 
 --- The radio, printed.
