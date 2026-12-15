@@ -21,3 +21,4 @@ The classic algorithms and data structures, and the form each takes in Una. The 
 - [Portfolio covariance](/patterns/structures-and-algorithms/portfolio-covariance/): the risk of a mix of assets from matrix kernels, with the shape of every product proven and the order of every sum fixed.
 - [LRU cache](/patterns/structures-and-algorithms/lru-cache/): a map and a ring of slots, O(1) list steps per get and put, and a proof that the cache never exceeds its capacity.
 - [Sweep line over intervals](/patterns/structures-and-algorithms/sweep-line/): the most meeting rooms in use at once, from events sorted once and walked once, with every read proven inside the list.
+- [Ring buffer](/patterns/structures-and-algorithms/ring-buffer/): fixed cells used again and again, with every slot and the count kept in range by refinement types.

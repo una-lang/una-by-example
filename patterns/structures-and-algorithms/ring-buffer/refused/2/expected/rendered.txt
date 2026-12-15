@@ -1,0 +1,21 @@
+[U5001] Error: refinement `0 <= (window.count + 1) and (window.count + 1) <= 4` is refuted
+    ╭─[ src/gateway.una:55:45 ]
+    │
+ 10 │ pub kind Fill = Int where 0 <= it and it <= capacity
+    │                           ─────────────┬────────────
+    │                                        ╰────────────── where clause
+    │
+ 55 │   window = Window(head: window.head, count: window.count + 1)
+    │                                             ────────┬───────
+    │                                                     ╰───────── refinement `0 <= (window.count + 1) and (window.count + 1) <= 4` is refuted
+    │
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `0 <= (window.count + 1) and (window.count + 1) <= 4` does not hold
+    │
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, 0 <= (window.count + 1) and (window.count + 1) <= 4) else fail <Variant>`
+    │
+    │ Note 1: obligation ob-1973fa1d07f5 (refinement) is refuted: 0 <= (window.count + 1) and (window.count + 1) <= 4
+    │
+    │ Note 2: counterexample: cells = List#1, cells.len = 4, window = Window#0, window.count = 4, window.head = 0
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

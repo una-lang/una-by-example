@@ -1,0 +1,2 @@
+error U5001 at src/gateway.una:68:67: refinement `0 <= (window.count - 1) and (window.count - 1) <= 4` is refuted
+  counterexample: cells = "List#0", cells.len = 4, oldest = "Reading#0", window = "Window#0", window.count = 0, window.head = 0

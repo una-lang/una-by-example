@@ -1,0 +1,17 @@
+--- a/src/gateway.una
++++ b/src/gateway.una
+@@ -24,7 +24,13 @@
+   count: Fill
+ 
+ --- The slot `steps` after `slot`, around the ring.
+-slot_after(slot: Slot, steps: Fill) -> Slot = (slot + steps) mod capacity
++slot_after(slot: Slot, steps: Fill) -> Slot
++=
++  const ahead = slot + steps
++  if ahead > capacity
++    ahead - capacity
++  else
++    ahead
+ 
+ --- Never called: the verifier proves every call of it unreachable.
+ outside(slot: Int) -> Reading
