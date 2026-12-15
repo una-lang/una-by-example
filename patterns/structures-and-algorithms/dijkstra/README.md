@@ -3,7 +3,7 @@ pattern: 1
 title: Dijkstra's shortest paths
 summary: What is the shortest distance by road from one town to every other, when roads have lengths and no length is negative?
 editions: ["0.5"]
-codes: [U5001]
+codes: [U5001, U5002]
 ---
 
 # Dijkstra's shortest paths
