@@ -1,6 +1,6 @@
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -80,7 +80,11 @@
+@@ -86,7 +86,11 @@
        is Err(problem) ->
          release_all(lines)
          when problem
@@ -13,7 +13,7 @@
            is Unreachable -> fail PaymentDown
  
  --- What the store's log says about a checkout.
-@@ -179,3 +183,11 @@
+@@ -185,3 +189,11 @@
    do checkout([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)], email: "buyer@example.invalid")
    expect fails PaymentDown
    expect performed @inventory.release

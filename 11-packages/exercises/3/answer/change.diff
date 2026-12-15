@@ -8,9 +8,9 @@
  
  --- The price of `quantity` units at `cents` each.
  pub line_cents(cents: Cents, quantity: Nat) -> Cents = cents * quantity
-@@ -17,6 +17,9 @@
+@@ -20,6 +20,9 @@
  =
-   cents / 10
+   cents * member_percent / 100
  
 +--- What a member pays, as a person reads it.
 +pub format_member(cents: Cents) -> Text = format(member_price(cents))
@@ -18,7 +18,7 @@
  test "members pay 10 percent less"
    do member_price(24900)
    expect result == 22410
-@@ -24,3 +27,7 @@
+@@ -27,3 +30,7 @@
  test "the discount rounds down"
    do discount(1999)
    expect result == 199

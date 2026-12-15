@@ -2,7 +2,7 @@
 +++ b/src/store/invoice.una
 @@ -2,7 +2,7 @@
  
- import store.catalog (Product, find)
+ import store.catalog (Product, catalog_of, find)
  import store.money (format)
 -import store.pricing (line_cents, member_price)
 +import store.pricing (line_cents)
