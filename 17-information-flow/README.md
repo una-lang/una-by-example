@@ -2294,19 +2294,10 @@ In [step 19](#a-fee-decided-by-a-branch), declare the fee as a plain `Int`:
 ```diff include="steps/19-branches..mistakes/3:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -7,11 +7,5 @@
- 
----- What a customer must have spent, in cents, to ship for free: 500.00.
--const free_from: Int = 50000
--
----- The shipping fee below `free_from`, in cents: 7.90.
--const fee_cents: Int = 790
--
- --- The shipping fee, in cents. Loyal customers ship for free. Which branch runs depends on
----- what the customer spent, so the fee is confidential, even though 0 and `fee_cents` are not.
+@@ -15,3 +15,3 @@
+ --- what the customer spent, so the fee is confidential, even though 0 and `fee_cents` are not.
 -shipping_fee(spent: confidential Int) -> confidential Int = if spent >= free_from then 0 else fee_cents
-+--- what the customer spent, so the fee is confidential, even though 0 and 790 are not.
-+shipping_fee(spent: confidential Int) -> Int = if spent >= 50000 then 0 else 790
++shipping_fee(spent: confidential Int) -> Int = if spent >= free_from then 0 else fee_cents
  
 ```
 
