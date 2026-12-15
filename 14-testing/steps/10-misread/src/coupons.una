@@ -18,14 +18,18 @@ pub percent_off(code: Text) -> Int
   codes().get(key: code)
     if none fail Unknown(code)
 
---- The price of a cart after a coupon, in cents. A coupon needs a cart of at least 20.00.
+--- The smallest cart, in cents, that a coupon applies to: 20.00.
+const minimum_cents: Int = 2000
+
+--- The price of a cart after a coupon, in cents. A coupon needs a cart of at least
+--- `minimum_cents`.
 pub apply_coupon(code: Text, cents: Int) -> Int
   fails CouponError
 =
   const percent = percent_off(code)
     if error pass
-  if cents < 2000
-    fail BelowMinimum(minimum: 2000)
+  if cents < minimum_cents
+    fail BelowMinimum(minimum: minimum_cents)
   else
     cents - cents * percent / 100
 

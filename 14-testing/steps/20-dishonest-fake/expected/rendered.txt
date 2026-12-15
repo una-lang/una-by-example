@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `left` is refuted
-    ╭─[ src/restock.una:29:18 ]
+    ╭─[ src/restock.una:32:18 ]
     │
   9 │     ensures result >= 0
     │             ─────┬─────
     │                  ╰─────── ensures clause
     │
- 29 │   op left(sku) = units
+ 32 │   op left(sku) = units
     │                  ──┬──
     │                    ╰──── postcondition of `left` is refuted
     │
