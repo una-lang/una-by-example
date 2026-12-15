@@ -3376,9 +3376,9 @@ Not for the agent to decide alone:
 
 - A rule that prints, passed where `fn(Int) -> Int` is expected (U3003, [section 10.2](#s10-2)). Letting it through takes `uses of` on the function that receives it ([section 12.4](/learn/capabilities/#s12-4)), so every rule passed there may print.
 - The answer of a `None` arm, such as "no sales" in [A `when` that forgets `None`](#a-when-that-forgets-none-u2007).
-- A line that does not parse, skipped by `is None -> unit` in [Keeping the lines that could be read](#keeping-the-lines-that-could-be-read): skipping it changes the report's totals.
+- A line that does not parse, which the `Err` arm of `read_line` turns into `None` and `is None -> unit` skips in [Keeping the lines that could be read](#keeping-the-lines-that-could-be-read): skipping it changes the report's totals.
 
-What you review: every new `uses` line, each `None` arm and each clause after a parse, and the `authority:` part of `una report .`. U3001 and U3003, as the agent reads them in `una --json check .`:
+What you review: every new `uses` line, each `None` arm and each `Err` arm after a parse, and the `authority:` part of `una report .`. U3001 and U3003, as the agent reads them in `una --json check .`:
 
 ```json include="steps/09-lambda-prints/expected/commands/json.txt#L2"
 {"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3001","severity":"error","domain":"authority","message":"no caller of `logged` binds `@console`, so its capability cannot be inferred","primary":{"file":"src/pricing.una","start":{"line":12,"col":3},"end":{"line":12,"col":11}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"declare `uses @console: <capability>[print]` in the header; this states authority its callers are already charged for","edit":null}],"explain":"una explain U3001"},{"schema":"una.diagnostic/1","code":"U3003","severity":"error","domain":"authority","message":"this function uses `@console: ?[print]`, which the expected function type does not allow","primary":{"file":"src/pricing.una","start":{"line":19,"col":40},"end":{"line":19,"col":46}},"related":[],"repairs":[],"explain":"una explain U3003"}],"fixable":0}
