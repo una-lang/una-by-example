@@ -1,0 +1,11 @@
+--- a/src/intake.una
++++ b/src/intake.una
+@@ -36,7 +36,7 @@
+ --- time, so it never passes 96.
+ pub check(code: Text) -> Verdict
+ =
+-  if code.len < 5
++  if code.len < 3
+     TooShort
+   else
+     const moved = "{code.slice(start: 4, end: code.len)}{code.slice(start: 0, end: 4)}"

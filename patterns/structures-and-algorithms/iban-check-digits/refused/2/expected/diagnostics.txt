@@ -1,0 +1,2 @@
+error U5001 at src/intake.una:42:21: precondition `0 <= 4 and 4 <= code.len and code.len <= code.len` of this call is refuted
+  counterexample: code = "Text#0", code.len = 3

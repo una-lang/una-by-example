@@ -1,0 +1,13 @@
+--- a/src/intake.una
++++ b/src/intake.una
+@@ -26,9 +26,7 @@
+ 
+ --- The remainder after one more character: a digit adds one decimal digit to the number, a letter
+ --- two, since its value is from 10 to 35.
+-feed(r: Remainder,
+-  v: Value
+-) -> Remainder = if v < 10 then (r * 10 + v) mod 97 else (r * 100 + v) mod 97
++feed(r: Remainder, v: Value) -> Remainder = if v < 10 then (r * 10 + v) mod 97 else r * 100 + v
+ 
+ --- Checks an IBAN written without spaces, by ISO 13616: the first four characters, the country
+ --- and the check digits, move to the end, every letter becomes two digits, and the number must

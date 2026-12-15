@@ -1,0 +1,21 @@
+[U5001] Error: refinement `0 <= result and result < 97` is refuted
+    ╭─[ src/intake.una:29:85 ]
+    │
+  4 │ pub kind Remainder = Int where 0 <= it and it < 97
+    │                                ─────────┬─────────
+    │                                         ╰─────────── where clause
+    │
+ 29 │ feed(r: Remainder, v: Value) -> Remainder = if v < 10 then (r * 10 + v) mod 97 else r * 100 + v
+    │                                                                                     ─────┬─────
+    │                                                                                          ╰─────── refinement `0 <= result and result < 97` is refuted
+    │
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `0 <= result and result < 97` does not hold
+    │
+    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, 0 <= result and result < 97) else fail <Variant>`
+    │
+    │ Note 1: obligation ob-f0e82b1d6ba7 (refinement) is refuted: 0 <= result and result < 97
+    │
+    │ Note 2: counterexample: r = 28, result = 2810, v = 10
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯
