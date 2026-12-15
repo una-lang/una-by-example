@@ -52,12 +52,15 @@ pub gather(suppliers: List[Text], sku: Text) -> List[Offer]
 
 Each task bounds its own wait with `within`, and keeps a failure or a time-out as a value with `attempt`, so one slow supplier costs at most 200 ms and one failed supplier costs its offer and nothing else ([Results and failures](/learn/failure/)):
 
-```una include="program/src/suppliers.una#ask"
---- Asks one supplier, and waits for it at most 200 ms.
+```una include="program/src/suppliers.una#answer_within..ask"
+--- How long one supplier may take to answer, after which its offer has no price.
+const answer_within: Delay = 200 * millisecond
+
+--- Asks one supplier, and waits for it at most `answer_within`.
 ask(supplier: Text, sku: Text) -> Offer
   uses @quotes: Quotes[price]
 =
-  const answer = attempt @quotes.price(supplier, sku: sku) within 200 * millisecond
+  const answer = attempt @quotes.price(supplier, sku: sku) within answer_within
   when answer
     is Ok(cents) -> Offer(supplier: supplier, cents: Some(cents))
     is Err(failure) -> Offer(supplier: supplier, cents: None)
@@ -125,11 +128,14 @@ pub kind Quote
   supplier: Text
   cents: Price
 
---- Asks one supplier, and waits for it at most 200 ms.
+--- How long one supplier may take to answer, after which its offer has no price.
+const answer_within: Delay = 200 * millisecond
+
+--- Asks one supplier, and waits for it at most `answer_within`.
 ask(supplier: Text, sku: Text) -> Offer
   uses @quotes: Quotes[price]
 =
-  const answer = attempt @quotes.price(supplier, sku: sku) within 200 * millisecond
+  const answer = attempt @quotes.price(supplier, sku: sku) within answer_within
   when answer
     is Ok(cents) -> Offer(supplier: supplier, cents: Some(cents))
     is Err(failure) -> Offer(supplier: supplier, cents: None)
@@ -269,7 +275,7 @@ test suppliers "on a tie, the supplier asked first wins" ... ok
 | --- | --- | --- |
 | The gather gives exactly one offer per supplier asked | proven | The `ensures` of `gather`, from the length of the list `together for` gives. |
 | No task writes a binding shared with another | proven | A rule of the checker for tasks. |
-| Each supplier's wait has a deadline of 200 ms | by construction | The `within` in `ask`, whose deadline has the checked type `Int of Millisecond`. That the wait ends at it is the runtime's promise. |
+| Each supplier's wait has a deadline of 200 ms | by construction | The `within` in `ask`, whose deadline, `answer_within`, has the checked type `Int of Millisecond`. That the wait ends at it is the runtime's promise. |
 | Every price a supplier quotes is at least 1 cent, in an offer and in a quote as well | proven | The `ensures` of the operation `price`, against each handler, whose prices are a map of `Price`, refined to at least 1; the fields `cents` of `Offer` and `Quote` are `Price` too, an obligation where each is built. |
 | Of two quotes, `cheaper` gives one of them, at a price no higher than either | proven | The two `ensures` of `cheaper`. |
 | The quote `cheapest` gives is the lowest of all the offers with a price | by construction | `cheapest` keeps the cheaper of the best so far and each new quote; the contracts of `cheaper` hold at each step, and no tool states them of the whole list. |
@@ -283,7 +289,7 @@ Gathering through a shared counter is refused. Here each task counts the supplie
 ```diff include="program..refused/1:src/suppliers.una"
 --- a/src/suppliers.una
 +++ b/src/suppliers.una
-@@ -42,7 +42,9 @@
+@@ -45,7 +45,9 @@
    ensures result.len == suppliers.len
    uses @quotes: Quotes[price]
  =
@@ -299,9 +305,9 @@ Gathering through a shared counter is refused. Here each task counts the supplie
 
 ```text include="refused/1/expected/rendered.txt"
 [U2023] Error: `asked` is declared outside this `together` task, which captures its value and cannot change it, so it cannot be assigned here; return the new value from the task instead
-    ╭─[ src/suppliers.una:47:5 ]
+    ╭─[ src/suppliers.una:50:5 ]
     │
- 47 │     asked = asked + 1
+ 50 │     asked = asked + 1
     │     ──┬──
     │       ╰──── `asked` is declared outside this `together` task, which captures its value and cannot change it, so it cannot be assigned here; return the new value from the task instead
     │
@@ -314,7 +320,7 @@ A stand-in that quotes 0 for a supplier it has no price for, instead of failing,
 ```diff include="program..refused/2:src/suppliers.una"
 --- a/src/suppliers.una
 +++ b/src/suppliers.una
-@@ -90,7 +90,7 @@
+@@ -93,7 +93,7 @@
    op price(supplier, sku) =
      when prices.get(key: supplier)
        is Some(cents) -> cents
@@ -329,13 +335,13 @@ A stand-in that quotes 0 for a supplier it has no price for, instead of failing,
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: postcondition of `price` is refuted
-    ╭─[ src/suppliers.una:93:18 ]
+    ╭─[ src/suppliers.una:96:18 ]
     │
  15 │     ensures result >= 1
     │             ─────┬─────
     │                  ╰─────── ensures clause
     │
- 93 │       is None -> 0
+ 96 │       is None -> 0
     │                  ┬
     │                  ╰── postcondition of `price` is refuted
     │
