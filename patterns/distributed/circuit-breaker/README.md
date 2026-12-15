@@ -36,14 +36,14 @@ Many breakers add a third state, half-open, that lets one trial call through bef
 
 ## Una's form
 
-A handler in Una keeps no state between calls, so a breaker cannot be a hidden object that wraps the client ([Capabilities](/learn/capabilities/)). Its state is a value of a kind of its own, and the count of failures has a refinement type that states its limit. The limit and the pause are named once, and the type, the body and the contracts read those names ([Kinds](/learn/kinds/), [Contracts](/learn/contracts/)):
+A handler in Una keeps no state between calls, so a breaker cannot be a hidden object that wraps the client ([Capabilities](/learn/capabilities/)). Its state is a value of a kind of its own, and the count of failures has a refinement type that states its limit. The limit and the pause are named once, and the type, the body and the contracts read those names. Times are a `Moment`, an `Int of Millisecond` from `std.time`, so the pause and the clock cannot be mixed up with a count ([Kinds](/learn/kinds/), [Contracts](/learn/contracts/), `std.time` in [Loops](/learn/loops/#s9-4)):
 
 ```una include="program/src/breaker.una#trip_after..Breaker"
 --- The failures in a row that open the breaker.
 pub const trip_after: Nat = 3
 
---- How long an open breaker refuses every call, in ms.
-pub const cool_down: Int = 1000
+--- How long an open breaker refuses every call.
+pub const cool_down: Moment = 1000 * millisecond
 
 --- The failures in a row since the last answer, below the `trip_after` that open the breaker.
 pub kind Count = Int where it >= 0 and it < trip_after
@@ -51,15 +51,15 @@ pub kind Count = Int where it >= 0 and it < trip_after
 --- The breaker's state: failures in a row, and the time before which it refuses every call.
 pub kind Breaker
   failures: Count
-  open_until: Int
+  open_until: Moment
 ```
 
 One call through the breaker is a function that takes the state as an `edit` parameter and says, in two `ensures`, what happens while it is open: the result is `Refused` and the state is left as it was. Since the only call of the service is in the other branch, a refused call never reaches the network ([Memory](/learn/memory/)):
 
 ```una include="program/src/breaker.una#call"
 --- One call at time `now`, through the breaker. While it is open, the service is not called.
---- When the failures in a row reach `trip_after`, it opens for `cool_down` ms.
-pub call(sku: Text, now: Int, edit breaker: Breaker) -> Outcome
+--- When the failures in a row reach `trip_after`, it opens for `cool_down`.
+pub call(sku: Text, now: Moment, edit breaker: Breaker) -> Outcome
   ensures now < old(breaker).open_until implies result is Refused
   ensures now < old(breaker).open_until implies breaker == old(breaker)
   uses @inventory: Inventory[units]
@@ -87,19 +87,24 @@ What makes the form Una's own is that the breaker's promises about its state are
 ```una title="program/src/breaker.una" verified="check, run, test" include="program/src/breaker.una"
 module breaker
 
+import std.time (Millisecond, millisecond)
+
+--- A time of the day, in milliseconds from its start.
+pub kind Moment = Int of Millisecond where it >= 0
+
 --- How a call to the inventory service can fail.
 pub kind FetchError = | Unavailable
 
---- The remote inventory service. Each request carries the time it was sent, in ms.
+--- The remote inventory service. Each request carries the time it was sent.
 pub capability Inventory
-  op units(sku: Text, sent: Int) -> Int
+  op units(sku: Text, sent: Moment) -> Int
     fails FetchError
 
 --- The failures in a row that open the breaker.
 pub const trip_after: Nat = 3
 
---- How long an open breaker refuses every call, in ms.
-pub const cool_down: Int = 1000
+--- How long an open breaker refuses every call.
+pub const cool_down: Moment = 1000 * millisecond
 
 --- The failures in a row since the last answer, below the `trip_after` that open the breaker.
 pub kind Count = Int where it >= 0 and it < trip_after
@@ -107,17 +112,17 @@ pub kind Count = Int where it >= 0 and it < trip_after
 --- The breaker's state: failures in a row, and the time before which it refuses every call.
 pub kind Breaker
   failures: Count
-  open_until: Int
+  open_until: Moment
 
 --- What one call came to.
 pub kind Outcome = Answered(units: Int) | Failed | Refused
 
 --- A breaker that lets calls through.
-pub closed() -> Breaker = Breaker(failures: 0, open_until: 0)
+pub closed() -> Breaker = Breaker(failures: 0, open_until: 0 * millisecond)
 
 --- One call at time `now`, through the breaker. While it is open, the service is not called.
---- When the failures in a row reach `trip_after`, it opens for `cool_down` ms.
-pub call(sku: Text, now: Int, edit breaker: Breaker) -> Outcome
+--- When the failures in a row reach `trip_after`, it opens for `cool_down`.
+pub call(sku: Text, now: Moment, edit breaker: Breaker) -> Outcome
   ensures now < old(breaker).open_until implies result is Refused
   ensures now < old(breaker).open_until implies breaker == old(breaker)
   uses @inventory: Inventory[units]
@@ -152,12 +157,12 @@ pub day() -> Text
   var breaker = closed()
   var letters = ""
   for step in 0..10
-    const outcome = call("LAMP-01", now: step * 200, edit breaker)
+    const outcome = call("LAMP-01", now: step * 200 * millisecond, edit breaker)
     letters = "{letters}{letter(outcome)}"
   letters
 
---- A stand-in for the service: down from `starts` up to `ends`, in ms, and up with 12 units outside.
-pub handler down_between(starts: Int, ends: Int) for Inventory
+--- A stand-in for the service: down from `starts` up to `ends`, and up with 12 units outside.
+pub handler down_between(starts: Moment, ends: Moment) for Inventory
   op units(sku, sent) =
     if sent >= starts and sent < ends
       fail Unavailable
@@ -170,10 +175,10 @@ pub main() -> Unit
 =
   var breaker = closed()
   for step in 0..10
-    const now = step * 200
+    const now = step * 200 * millisecond
     const outcome = call("LAMP-01", now: now,
       edit breaker
-    ) with @inventory = down_between(starts: 200, ends: 1500)
+    ) with @inventory = down_between(starts: 200 * millisecond, ends: 1500 * millisecond)
     const shown = when outcome
       is Answered(units) -> "{units} units"
       is Failed -> if breaker.open_until > now then "failed, so it opens until {breaker.open_until}" else "failed, {breaker.failures} in a row"
@@ -181,12 +186,12 @@ pub main() -> Unit
     @console.print("{now} ms: {shown}")
 
 test "the breaker opens on the third failure, refuses until it cools, then lets a call through"
-  given @inventory = down_between(starts: 200, ends: 1500)
+  given @inventory = down_between(starts: 200 * millisecond, ends: 1500 * millisecond)
   do day()
   expect result == "AFFFRRRRAAA"
 
 test "a service that never fails never trips it"
-  given @inventory = down_between(starts: 0, ends: 0)
+  given @inventory = down_between(starts: 0 * millisecond, ends: 0 * millisecond)
   do day()
   expect result == "AAAAAAAAAAA"
 ```
@@ -239,7 +244,7 @@ A breaker that forgets to look at its own state is refused. Here `call` calls th
 ```diff include="program..refused/1:src/breaker.una"
 --- a/src/breaker.una
 +++ b/src/breaker.una
-@@ -35,20 +35,17 @@
+@@ -40,20 +40,17 @@
    ensures now < old(breaker).open_until implies breaker == old(breaker)
    uses @inventory: Inventory[units]
  =
@@ -277,13 +282,13 @@ A breaker that forgets to look at its own state is refused. Here `call` calls th
 
 ```text include="refused/1/expected/rendered.txt#L1-L19"
 [U5001] Error: postcondition of `call` is refuted
-    ╭─[ src/breaker.una:48:7 ]
+    ╭─[ src/breaker.una:53:7 ]
     │
- 34 │   ensures now < old(breaker).open_until implies result is Refused
+ 39 │   ensures now < old(breaker).open_until implies result is Refused
     │           ───────────────────────────┬───────────────────────────
     │                                      ╰───────────────────────────── ensures clause
     │
- 48 │       Failed
+ 53 │       Failed
     │       ───┬──
     │          ╰──── postcondition of `call` is refuted
     │
@@ -293,7 +298,7 @@ A breaker that forgets to look at its own state is refused. Here `call` calls th
     │
     │ Note 1: obligation ob-2f987a3d9bb7 (postcondition) is refuted: now < old(breaker).open_until implies result is Refused
     │
-    │ Note 2: counterexample: breaker = Breaker#2, breaker.failures = 1, breaker.open_until = 3, found.failure = Unknown#0, now = 0
+    │ Note 2: counterexample: breaker = Breaker#2, breaker.failures = 1, breaker.open_until = 2, found.failure = Unknown#0, now = 0
     │
 ```
 
@@ -302,7 +307,7 @@ A breaker whose count runs past its limit is refused too. Here it opens one fail
 ```diff include="program..refused/2:src/breaker.una"
 --- a/src/breaker.una
 +++ b/src/breaker.una
-@@ -44,7 +44,7 @@
+@@ -49,7 +49,7 @@
          breaker = Breaker(failures: 0, open_until: breaker.open_until)
          Answered(units)
        is Err(failure) ->
@@ -317,13 +322,13 @@ A breaker whose count runs past its limit is refused too. Here it opens one fail
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: refinement `(breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3` is refuted
-    ╭─[ src/breaker.una:50:29 ]
+    ╭─[ src/breaker.una:55:29 ]
     │
- 18 │ pub kind Count = Int where it >= 0 and it < trip_after
+ 23 │ pub kind Count = Int where it >= 0 and it < trip_after
     │                            ─────────────┬─────────────
     │                                         ╰─────────────── where clause
     │
- 50 │           Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
+ 55 │           Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
     │                             ──────────┬─────────
     │                                       ╰─────────── refinement `(breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3` is refuted
     │

@@ -183,7 +183,8 @@ pub report(sku: Text) -> Text
     is Ok(units) -> "{sku}: {units} units"
     is Err(failure) -> "{sku}: gave up, {failure}"
 
---- The units of `sku`, or none when the tries give up or take `budget` or longer.
+--- The units of `sku`, or none when the service rejects the request, the tries give up, or
+--- they take `budget` or longer.
 pub stock_within(sku: Text, budget: Delay) -> Option[Int]
   requires budget >= 1 * millisecond
   uses @inventory: Inventory[units]
@@ -244,7 +245,7 @@ Three things to read in it:
 
 - The stand-ins for the service are handlers written in Una: `down_for(tries: 2)` fails the first two tries and then answers. A handler keeps no state, so it learns which try it serves from the request, which carries the number of its try. A real client over the host's `Http` would change more than the handler; see Limits.
 - `main` installs `told()`, a pause that prints the wait it stands for and takes no time, so the output is the same on every run. The tests install `virtual()`, which moves the test's virtual clock with `elapse` of `std.testing`, so a test of a 700 ms schedule takes no real time.
-- `stock_within` puts a deadline on the whole retry with `attempt ... within`, and gives an `Option`: the units, or none when the retry gives up or runs out of time. Three failures wait 100, 200 and 400 ms: with a budget of 701 ms the fourth try answers in time; with 700 ms the retry has used its whole budget, and an answer at the deadline is late.
+- `stock_within` puts a deadline on the whole retry with `attempt ... within`, and gives an `Option`: the units, or none when the service rejects the request, the retry gives up, or it runs out of time. The `Option` keeps no reason; `stock_of` is the function to call when the reason matters. Three failures wait 100, 200 and 400 ms: with a budget of 701 ms the fourth try answers in time; with 700 ms the retry has used its whole budget, and an answer at the deadline is late.
 
 `una test .` prints:
 
