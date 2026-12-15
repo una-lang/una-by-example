@@ -1,6 +1,6 @@
 --- a/src/roads.una
 +++ b/src/roads.una
-@@ -69,3 +69,6 @@
+@@ -79,3 +79,6 @@
  test "a road of length zero is allowed"
    do shortest([[Road(to: 1, km: 0)], []], start: 0)
    expect result == [Some(0), Some(0)]

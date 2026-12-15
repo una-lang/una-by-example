@@ -1,0 +1,15 @@
+[U5001] Error: precondition `false` of this call is refuted
+    ╭─[ src/search.una:28:18 ]
+    │
+  6 │   requires false
+    │            ──┬──
+    │              ╰──── requires clause
+    │
+ 28 │       is None -> outside(place: middle)
+    │                  ───────────┬──────────
+    │                             ╰──────────── precondition `false` of this call is refuted
+    │
+    │ Note 1: obligation ob-3bf95a919858 (precondition) is refuted: false
+    │
+    │ Note 2: run `una explain U5001` for an explanation
+────╯

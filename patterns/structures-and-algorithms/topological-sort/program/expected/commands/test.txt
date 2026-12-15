@@ -3,5 +3,6 @@ test build "a chain keeps its order" ... ok
 test build "independent steps keep their numbering" ... ok
 test build "two steps that wait for each other fail" ... ok
 test build "a step that unlocks a step not in the plan fails, and is named" ... ok
+test build "a step with no name is shown by its number" ... ok
 
-4 tests: 4 passed, 0 failed
+5 tests: 5 passed, 0 failed

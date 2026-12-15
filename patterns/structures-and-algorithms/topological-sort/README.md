@@ -122,11 +122,18 @@ pub order_of(unlocks: List[List[Int]]) -> List[Int]
 report(planned: Result[List[Int], Planning], steps: List[Text]) -> Text
 =
   when planned
-    is Ok(done) -> done.map(each: fn(step) -> steps.at(index: step).or_else(default: "?")).join(separator: ", ")
+    is Ok(done) -> done.map(each: fn(step) -> name_of(step, steps)).join(separator: ", ")
     is Err(problem) ->
       when problem
         is Cycle(left) -> "a cycle: {left} steps left"
         is Missing(step) -> "no step {step}"
+
+--- The name of a step, or its number when `steps` names fewer steps than the plan holds.
+name_of(step: Int, steps: List[Text]) -> Text
+=
+  when steps.at(index: step)
+    is Some(name) -> name
+    is None -> "step {step}"
 
 pub main() -> Unit
   uses @console: Console[print]
@@ -153,6 +160,10 @@ test "two steps that wait for each other fail"
 test "a step that unlocks a step not in the plan fails, and is named"
   do report(attempt order_of([[1, 7], []]), steps: ["fetch", "test"])
   expect result == "no step 7"
+
+test "a step with no name is shown by its number"
+  do report(attempt order_of([[1], []]), steps: ["fetch"])
+  expect result == "fetch, step 1"
 ```
 
 `una run .` prints the order of the five steps, then the answer for a plan in which steps 1 and 2 wait for each other:
@@ -164,7 +175,7 @@ a cycle: 3 steps left
 
 Three things to read in it:
 
-- `main` calls `order_of` with `attempt`, which gives a `Result`, and `report` reads both cases. Its `or_else(default: "?")` prints `?` for a step that has no name in `steps`, a shorter list than the plan, since `at` gives `None` past the end of a list. A call with neither `attempt` nor an `if error` clause is refused with U3007.
+- `main` calls `order_of` with `attempt`, which gives a `Result`, and `report` reads both cases. It names each step through `name_of`, which prints `step 1` for a step that has no name in `steps`, a shorter list than the plan, since `at` gives `None` past the end of a list. A step is never printed as a placeholder that hides which one it was. A call with neither `attempt` nor an `if error` clause is refused with U3007.
 - A step is pushed onto the queue exactly when its count falls from 1 to 0, so each step enters the queue at most once, and `unlocks.len` turns are enough.
 - Each write to `waits` sits in an arm where `at` gave `Some`, so the verifier knows the index is inside the list, and a step number that does not exist is skipped.
 
@@ -176,8 +187,9 @@ test build "a chain keeps its order" ... ok
 test build "independent steps keep their numbering" ... ok
 test build "two steps that wait for each other fail" ... ok
 test build "a step that unlocks a step not in the plan fails, and is named" ... ok
+test build "a step with no name is shown by its number" ... ok
 
-4 tests: 4 passed, 0 failed
+5 tests: 5 passed, 0 failed
 ```
 
 ## What is proven, tested and assumed
@@ -190,7 +202,8 @@ test build "a step that unlocks a step not in the plan fails, and is named" ... 
 | The sort ends | by construction | Every loop walks a range or a list fixed before it starts. |
 | Each step comes after the steps it waits for | tested | The run and three tests, for the plans they name. |
 | A plan holds each step once | by construction | A step is pushed only when its count reaches 0, which happens once. No contract states it. |
-| A step that unlocks a step not in the plan fails with `Missing`, which names it | tested | The last test, through `report`. |
+| A step that unlocks a step not in the plan fails with `Missing`, which names it | tested | The fourth test, through `report`. |
+| A step with no name in `steps` is shown by its number | tested | The last test, through `report`. |
 | The sort takes O(V + E) time and O(V) space | by construction | Each edge is read twice and each step popped once, with O(1) list and queue operations as the standard library states. No test measures time. |
 
 Drop the final check, and return whatever was placed, and the package is refused:

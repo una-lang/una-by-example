@@ -1,0 +1,15 @@
+[U5002] Error: precondition `false` of this call could not be proven (the loop forgets every fact about the list `dist` and `waiting` and `roads` but the refinements of their types, and the length of `dist` when the loop only `set`s its elements, so the counterexample sets `dist` and `waiting` and `roads` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
+    ╭─[ src/roads.una:39:24 ]
+    │
+ 39 │             is None -> outside(town)
+    │                        ──────┬──────
+    │                              ╰──────── precondition `false` of this call could not be proven (the loop forgets every fact about the list `dist` and `waiting` and `roads` but the refinements of their types, and the length of `dist` when the loop only `set`s its elements, so the counterexample sets `dist` and `waiting` and `roads` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
+    │
+ 54 │   requires false
+    │            ──┬──
+    │              ╰──── requires clause
+    │
+    │ Note 1: obligation ob-60bcbe25fe78 (precondition) is unknown: false
+    │
+    │ Note 2: run `una explain U5002` for an explanation
+────╯

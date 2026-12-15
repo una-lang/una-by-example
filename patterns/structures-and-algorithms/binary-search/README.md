@@ -28,7 +28,7 @@ flowchart TD
     B -->|"yes, the range is empty"| N["Return -1"]
     B -->|no| M["middle = low + (high - low) / 2"]
     M --> R{"xs.at(index: middle)"}
-    R -->|"None (middle is always in the list)"| N2["Return -1"]
+    R -->|"None: proven never to happen"| N2["outside(middle), which no call can reach"]
     R -->|"Some(value)"| V{"How does value compare with target?"}
     V -->|equal| F["Return middle"]
     V -->|"less than target"| L["Call find with low = middle + 1"]
@@ -63,7 +63,7 @@ find(xs: List[Int], target: Int, low: Int, high: Int) -> Int
           find(xs, target, low: middle + 1, high: high)
         else
           find(xs, target, low: low, high: middle - 1)
-      is None -> -1
+      is None -> outside(place: middle)
 ```
 
 The `requires` clause is the invariant that other languages keep in a comment: the range never starts below 0 and never ends past the last element. The verifier checks it at every call, the two recursive calls included, and checks the `ensures` clause on every path that returns. So no answer of the search points outside the list. [Contracts](/learn/contracts/) teaches `requires` and `ensures`, and [collections](/learn/collections/) teaches lists and `at`.
@@ -72,6 +72,14 @@ The `requires` clause is the invariant that other languages keep in a comment: t
 
 ```una title="program/src/search.una" verified="check, run, test" include="program/src/search.una"
 module search
+
+--- What a read outside the list would answer. `requires false` holds at no call, so the verifier
+--- must prove that no call reaches it: a read whose index can fall outside the list is refused.
+outside(place: Int) -> Int
+  requires false
+  ensures result == -1
+=
+  -1
 
 --- Where `target` stands in `xs[low..high]`, or -1. `xs` is sorted ascending.
 find(xs: List[Int], target: Int, low: Int, high: Int) -> Int
@@ -90,7 +98,7 @@ find(xs: List[Int], target: Int, low: Int, high: Int) -> Int
           find(xs, target, low: middle + 1, high: high)
         else
           find(xs, target, low: low, high: middle - 1)
-      is None -> -1
+      is None -> outside(place: middle)
 
 --- Where `target` stands in `xs`, sorted ascending, or -1 when it is not there.
 pub position(xs: List[Int], target: Int) -> Int
@@ -138,7 +146,7 @@ test "a price below the first gives -1"
 
 Three things to read in it:
 
-- `xs.at(index: middle)` gives an `Option`: reading a list in Una never fails, and an index outside the list gives `None`. Here `middle` always lies between `low` and `high`, so the `None` arm is there for the type, not for a case that happens.
+- `xs.at(index: middle)` gives an `Option`: reading a list in Una never fails, and an index outside the list gives `None`. A `None` arm that returned a default would hide a wrong index: an off-by-one read would answer -1, which the `ensures` accepts. So the arm calls `outside`, whose `requires false` holds at no call. The verifier must then prove that the arm is never taken, which it does from the `requires` of `find`: `middle` lies between `low` and `high`, inside the list.
 - The middle is `low + (high - low) / 2`. `Int` in Una has no bound, so `(low + high) / 2` would not overflow either; the form is kept because it is the one a reader knows.
 - `position` is the only public function. It starts the search on the whole list, `0` to `xs.len - 1`, and an empty list gives the range `0` to `-1`, which is empty.
 
@@ -161,6 +169,7 @@ test search "a price below the first gives -1" ... ok
 | --- | --- | --- |
 | Every range the search visits lies inside the list | proven | The `requires` of `find`, at the first call and at both recursive calls. |
 | Every answer is -1 or an index of the list | proven | The `ensures` of `find` and of `position`, on every path. |
+| Every read of the list finds an element: the `None` arm is never taken | proven | The `None` arm calls `outside`, whose `requires false` the verifier must prove unreachable at that call. |
 | An answer other than -1 holds the target | by construction | The only such answer is `middle` after `value == target`. No contract states it: reading an element is outside the language of contracts. |
 | The search finds a value that is in the list | tested | Five tests and the run, for the lists they name, the first and last elements and a target below the first included. It depends on the list being sorted, which nothing checks. |
 | The search ends | not checked | The range shrinks by at least one at each call, but the verifier does not check that a recursion ends. |
@@ -170,7 +179,7 @@ Start the search one past the end of the list, the classic mistake, and the pack
 ```diff include="program..refused/1:src/search.una"
 --- a/src/search.una
 +++ b/src/search.una
-@@ -23,7 +23,7 @@
+@@ -31,7 +31,7 @@
  pub position(xs: List[Int], target: Int) -> Int
    ensures -1 <= result and result < xs.len
  =
@@ -185,13 +194,13 @@ Start the search one past the end of the list, the classic mistake, and the pack
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: precondition `0 <= 0 and xs.len < xs.len` of this call is refuted
-    ╭─[ src/search.una:26:3 ]
+    ╭─[ src/search.una:34:3 ]
     │
-  5 │   requires 0 <= low and high < xs.len
+ 13 │   requires 0 <= low and high < xs.len
     │            ─────────────┬────────────
     │                         ╰────────────── requires clause
     │
- 26 │   find(xs, target, low: 0, high: xs.len)
+ 34 │   find(xs, target, low: 0, high: xs.len)
     │   ───────────────────┬──────────────────
     │                      ╰──────────────────── precondition `0 <= 0 and xs.len < xs.len` of this call is refuted
     │
@@ -204,6 +213,42 @@ Start the search one past the end of the list, the classic mistake, and the pack
     │ Note 2: counterexample: xs = List#0, xs.len = 0
     │
     │ Note 3: run `una explain U5001` for an explanation
+────╯
+```
+
+Read one past the middle, the off-by-one that a `None` arm returning -1 would hide, and the package is refused too:
+
+```diff include="program..refused/2:src/search.una"
+--- a/src/search.una
++++ b/src/search.una
+@@ -17,7 +17,7 @@
+     -1
+   else
+     const middle = low + (high - low) / 2
+-    when xs.at(index: middle)
++    when xs.at(index: middle + 1)
+       is Some(value) ->
+         if value == target
+           middle
+```
+
+`una check .` answers with [U5001](/docs/errors/U5001/): the read can miss, so the call to `outside` can be reached:
+
+```text include="refused/2/expected/rendered.txt"
+[U5001] Error: precondition `false` of this call is refuted
+    ╭─[ src/search.una:28:18 ]
+    │
+  6 │   requires false
+    │            ──┬──
+    │              ╰──── requires clause
+    │
+ 28 │       is None -> outside(place: middle)
+    │                  ───────────┬──────────
+    │                             ╰──────────── precondition `false` of this call is refuted
+    │
+    │ Note 1: obligation ob-3bf95a919858 (precondition) is refuted: false
+    │
+    │ Note 2: run `una explain U5001` for an explanation
 ────╯
 ```
 

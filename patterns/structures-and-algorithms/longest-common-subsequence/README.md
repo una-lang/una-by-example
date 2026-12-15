@@ -18,34 +18,34 @@ A tool that compares two versions of a file, or two strands of DNA, wants to kno
 
 A longest common subsequence is the longest sequence of characters that two texts hold in the same order, with gaps allowed in both. Dynamic programming finds its length by filling a table: the entry for the first characters of each text comes from the entry on its diagonal when the last two characters match, and from the larger of the entries above and to the left when they do not. Each row reads only the row before it, so two rows are enough when only the length is wanted. Reach for it to measure how much two sequences share, in order, as a diff or a comparison of strands of DNA does. When the question is how many characters must change to turn one text into the other, an edit distance is the better measure, and a diff of long files usually compares whole lines, with a faster method than a full table.
 
-`common` takes the characters of both texts and hands them to `rows`, the shorter as `ys`. `rows` keeps two rows, `previous` and `current`, of one entry more than the length of `ys`:
+`common` takes the characters of both texts and hands them to `by_rows`: the longer as `rows`, one row of the table for each of its characters, and the shorter as `columns`. `by_rows` keeps two rows, `previous` and `current`, of one entry more than the length of `columns`:
 
 ```mermaid
 flowchart TD
-    accTitle: common passes the longer list of characters as xs and the shorter as ys. rows fills one row per character of xs from the row before it, and returns the last entry of the last row
-    split["common: xs the longer text's characters, ys the shorter's"] --> start
-    start["previous: zeros, one more than the length of ys"] --> outer{"another character, letter, of xs?"}
-    outer -- yes --> fresh["current: zeros, one more than the length of ys"]
-    fresh --> inner{"another column, from 1 up to the length of ys?"}
-    inner -- yes --> same{"character column - 1 of ys equals letter?"}
+    accTitle: common passes the longer list of characters as rows and the shorter as columns. by_rows fills one row per character of rows from the row before it, and returns the last entry of the last row
+    split["common: rows the longer text's characters, columns the shorter's"] --> start
+    start["previous: zeros, one more than the length of columns"] --> outer{"another character, letter, of rows?"}
+    outer -- yes --> fresh["current: zeros, one more than the length of columns"]
+    fresh --> inner{"another column, from 1 up to the length of columns?"}
+    inner -- yes --> same{"character column - 1 of columns equals letter?"}
     same -- yes --> diag["current at column: previous at column - 1, plus 1"]
     same -- no --> best["current at column: the larger of previous at column and current at column - 1"]
     diag --> inner
     best --> inner
     inner -- no --> swap["previous becomes current"]
     swap --> outer
-    outer -- no --> answer["result: previous at the length of ys"]
+    outer -- no --> answer["result: previous at the length of columns"]
 ```
 
 The textbook version keeps the whole table, which can also give the subsequence itself; this one keeps two rows and gives only the length.
 
-For texts of n and m characters, the function takes O(n·m) time: the inner loop takes one turn per pair of characters, each turn a few `at` reads and one `set`, all O(1), and each new row is made in O(min(n, m)). The rows take O(min(n, m)) space: two rows of min(n, m) + 1 entries, since `common` passes the shorter text as `ys`. The whole function takes O(n + m) space, since `chars()` first copies the characters of both texts into lists. The subsequence itself, not only its length, needs either the whole table, O(n·m) space, or a Hirschberg pass, which splits the first text at its middle, finds where the best subsequence crosses it from two rows run in both directions, and recurses on the two halves, in O(n·m) time and linear space.
+For texts of n and m characters, the function takes O(n·m) time: the inner loop takes one turn per pair of characters, each turn a few `at` reads and one `set`, all O(1), and each new row is made in O(min(n, m)). The rows take O(min(n, m)) space: two rows of min(n, m) + 1 entries, since `common` passes the shorter text as `columns`. The whole function takes O(n + m) space, since `chars()` first copies the characters of both texts into lists. The subsequence itself, not only its length, needs either the whole table, O(n·m) space, or a Hirschberg pass, which splits the first text at its middle, finds where the best subsequence crosses it from two rows run in both directions, and recurses on the two halves, in O(n·m) time and linear space.
 
 ## Una's form
 
 The table is kept as two lists, the previous row and the current one, each one longer than the shorter text. A row is built at that length, with `map` and `append`, whose contracts give the verifier its length, and then changes only through `set`, which keeps the length:
 
-```una include="program/src/compare.una#common..rows"
+```una include="program/src/compare.una#common..by_rows"
 --- The length of the longest common subsequence of `first` and `second`: the most characters
 --- that both texts hold in the same order, not always side by side.
 pub common(first: Text, second: Text) -> Int
@@ -53,30 +53,33 @@ pub common(first: Text, second: Text) -> Int
   const first_chars = first.chars()
   const second_chars = second.chars()
   if first_chars.len < second_chars.len
-    rows(second_chars, ys: first_chars)
+    by_rows(second_chars, columns: first_chars)
   else
-    rows(first_chars, ys: second_chars)
+    by_rows(first_chars, columns: second_chars)
 
---- The same length, for the characters of two texts. The table is kept as two rows, each
---- one longer than `ys`, so `common` passes the shorter text as `ys`.
-rows(xs: List[Text], ys: List[Text]) -> Int
+--- The same length, for the characters of two texts: one row of the table for each of `rows`,
+--- one column for each of `columns`. The table is kept as two rows, each one longer than
+--- `columns`, so `common` passes the shorter text as `columns`.
+by_rows(rows: List[Text], columns: List[Text]) -> Int
 =
-  var previous: List[Int] = ys.map(each: fn(letter) -> 0).append(item: 0)
-  for letter in xs
-    var current: List[Int] = ys.map(each: fn(other) -> 0).append(item: 0)
-    for column in 1..ys.len
+  var previous: List[Int] = columns.map(each: fn(other) -> 0).append(item: 0)
+  for letter in rows
+    var current: List[Int] = columns.map(each: fn(other) -> 0).append(item: 0)
+    for column in 1..columns.len
       const diagonal = previous.at(index: column - 1).or_else(default: 0)
       const above = previous.at(index: column).or_else(default: 0)
-      const left = current.at(index: column - 1).or_else(default: 0)
-      if ys.at(index: column - 1) == Some(letter)
+      const left = when current.at(index: column - 1)
+        is Some(entry) -> entry
+        is None -> outside(place: column - 1)
+      if columns.at(index: column - 1) == Some(letter)
         edit current.set(index: column, item: diagonal + 1)
       else
         edit current.set(index: column, item: max(above, b: left))
     previous = current
-  previous.at(index: ys.len).or_else(default: 0)
+  previous.at(index: columns.len).or_else(default: 0)
 ```
 
-Each `set` has a precondition, an index inside the list. The inner loop's variable carries the fact `1 <= column <= ys.len`, and the row's length is `ys.len + 1`, so the verifier proves every write. Reads use `at`, which gives `None` outside the list and never fails. [Loops](/learn/loops/), [collections](/learn/collections/) and [contracts](/learn/contracts/) teach the parts.
+Each `set` has a precondition, an index inside the list. The inner loop's variable carries the fact `1 <= column <= columns.len`, and the row's length is `columns.len + 1`, so the verifier proves every write. Reads use `at`, which gives `None` outside the list and never fails. The read of `current` is also proven inside its row: its `None` arm calls `outside`, whose `requires false` holds at no call. The three reads of `previous`, two in the loop and one after it, keep a default of 0. The loop forgets the length of `previous` when it assigns the new row to it, so una 0.5.6 answers a proof of those reads with [U5002](/docs/errors/U5002/), "could not be proven". [Loops](/learn/loops/), [collections](/learn/collections/) and [contracts](/learn/contracts/) teach the parts.
 
 ## The program
 
@@ -90,27 +93,37 @@ pub common(first: Text, second: Text) -> Int
   const first_chars = first.chars()
   const second_chars = second.chars()
   if first_chars.len < second_chars.len
-    rows(second_chars, ys: first_chars)
+    by_rows(second_chars, columns: first_chars)
   else
-    rows(first_chars, ys: second_chars)
+    by_rows(first_chars, columns: second_chars)
 
---- The same length, for the characters of two texts. The table is kept as two rows, each
---- one longer than `ys`, so `common` passes the shorter text as `ys`.
-rows(xs: List[Text], ys: List[Text]) -> Int
+--- The same length, for the characters of two texts: one row of the table for each of `rows`,
+--- one column for each of `columns`. The table is kept as two rows, each one longer than
+--- `columns`, so `common` passes the shorter text as `columns`.
+by_rows(rows: List[Text], columns: List[Text]) -> Int
 =
-  var previous: List[Int] = ys.map(each: fn(letter) -> 0).append(item: 0)
-  for letter in xs
-    var current: List[Int] = ys.map(each: fn(other) -> 0).append(item: 0)
-    for column in 1..ys.len
+  var previous: List[Int] = columns.map(each: fn(other) -> 0).append(item: 0)
+  for letter in rows
+    var current: List[Int] = columns.map(each: fn(other) -> 0).append(item: 0)
+    for column in 1..columns.len
       const diagonal = previous.at(index: column - 1).or_else(default: 0)
       const above = previous.at(index: column).or_else(default: 0)
-      const left = current.at(index: column - 1).or_else(default: 0)
-      if ys.at(index: column - 1) == Some(letter)
+      const left = when current.at(index: column - 1)
+        is Some(entry) -> entry
+        is None -> outside(place: column - 1)
+      if columns.at(index: column - 1) == Some(letter)
         edit current.set(index: column, item: diagonal + 1)
       else
         edit current.set(index: column, item: max(above, b: left))
     previous = current
-  previous.at(index: ys.len).or_else(default: 0)
+  previous.at(index: columns.len).or_else(default: 0)
+
+--- What a read outside the row would give. `requires false` holds at no call, so the verifier
+--- must prove that no call reaches it: a read of `current` outside its row is refused.
+outside(place: Int) -> Int
+  requires false
+=
+  0
 
 pub main() -> Unit
   uses @console: Console[print]
@@ -172,6 +185,8 @@ test compare "an empty text shares nothing" ... ok
 | Claim | Status | How |
 | --- | --- | --- |
 | Every write to a row is inside the row | proven | The precondition of `set`, at both calls. |
+| The read of `current` is inside the row | proven | Its `None` arm calls `outside`, whose `requires false` the verifier must prove unreachable at that call. |
+| The reads of `previous` are inside the row | not checked | All three keep a default of 0. The loop forgets the length of `previous` once it is reassigned, so una 0.5.6 cannot prove them. |
 | The computation ends | by construction | Both loops walk a list or a range fixed before they start. |
 | The result is the length of a longest common subsequence | tested | The run and five tests, for the texts they name. |
 | The result is at least 0 and at most the shorter length | not checked | It follows from the recurrence, but no contract states it. |
@@ -182,10 +197,10 @@ Shift the write one place to the right, the off-by-one between table and text, a
 ```diff include="program..refused/1:src/compare.una"
 --- a/src/compare.una
 +++ b/src/compare.una
-@@ -23,7 +23,7 @@
-       const above = previous.at(index: column).or_else(default: 0)
-       const left = current.at(index: column - 1).or_else(default: 0)
-       if ys.at(index: column - 1) == Some(letter)
+@@ -26,7 +26,7 @@
+         is Some(entry) -> entry
+         is None -> outside(place: column - 1)
+       if columns.at(index: column - 1) == Some(letter)
 -        edit current.set(index: column, item: diagonal + 1)
 +        edit current.set(index: column + 1, item: diagonal + 1)
        else
@@ -197,9 +212,9 @@ Shift the write one place to the right, the off-by-one between table and text, a
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: precondition `0 <= (column + 1) and (column + 1) < current.len` of this call is refuted
-    ╭─[ src/compare.una:26:9 ]
+    ╭─[ src/compare.una:29:9 ]
     │
- 26 │         edit current.set(index: column + 1, item: diagonal + 1)
+ 29 │         edit current.set(index: column + 1, item: diagonal + 1)
     │         ───────────────────────────┬───────────────────────────
     │                                    ╰───────────────────────────── precondition `0 <= (column + 1) and (column + 1) < current.len` of this call is refuted
     │
@@ -207,9 +222,9 @@ Shift the write one place to the right, the off-by-one between table and text, a
     │
     │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, 0 <= (column + 1) and (column + 1) < current.len) else fail <Variant>`
     │
-    │ Note 1: obligation ob-c704afeac404 (precondition) is refuted: 0 <= (column + 1) and (column + 1) < current.len
+    │ Note 1: obligation ob-881897d35d47 (precondition) is refuted: 0 <= (column + 1) and (column + 1) < current.len
     │
-    │ Note 2: counterexample: column = 1, current = List#1, current.len = 2, diagonal = -1, letter = Text#0, previous = List#2, previous.len = 2, xs = List#0, xs.len = 1, ys = List#1, ys.len = 1
+    │ Note 2: counterexample: column = 1, columns = List#1, columns.len = 1, current = List#1, current.len = 2, diagonal = -1, left = 0, letter = Text#0, previous = List#2, previous.len = 2, rows = List#0, rows.len = 1
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
