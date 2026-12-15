@@ -6,9 +6,9 @@ pub main() -> Unit
 =
   const units = 7
   const per_box = 2
-  @console.print("{units + per_box}, {units - per_box} and {units * per_box}")
+  @console.print("{units + per_box} after a box arrives, {units - per_box} after one is sold, {units * per_box} in {units} boxes")
   @console.print("{units / per_box} full boxes, {units mod per_box} unit left over")
-  @console.print("{-units} and {per_box - units}")
+  @console.print("{-units} is the change a sale of {units} makes, {per_box - units} is a shelf of {per_box} after it")
   @console.print("{units + 5 * per_box} after 5 boxes arrive, {(units + per_box - 1) / per_box} boxes to pack them")
   @console.print("{units - 2 - 3} left after sales of 2 and 3")
   @console.print("{30_000_000_000_000 * 100} cents in 30 trillion units of money")

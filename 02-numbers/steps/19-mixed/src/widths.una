@@ -8,9 +8,10 @@ pub main() -> Unit
   const freezer: I8 = -18
   const scans: U64 = 5_000_000_000
   @console.print("{copies}, {freezer} and {scans}")
-  @console.print("{copies.to_int() + 100} as an Int")
-  @console.print("{copies.wrapping_add(by: 100)} wrapped, {copies.saturating_add(by: 100)} saturated")
-  const count = 42
-  @console.print("{copies + count} in all")
+  const reprint: U8 = 100
+  @console.print("{copies.to_int() + reprint.to_int()} copies with a reprint of {reprint}, as an Int")
+  @console.print("{copies.wrapping_add(by: reprint)} wrapped, {copies.saturating_add(by: reprint)} saturated")
+  const spares = 42
+  @console.print("{copies + spares} copies in all")
   const roll: U16 = 500
   @console.print("{roll.saturating_sub(by: 600)} and {roll.wrapping_sub(by: 600)}")

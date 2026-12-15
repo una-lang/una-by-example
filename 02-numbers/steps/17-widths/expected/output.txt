@@ -1,5 +1,5 @@
 200, -18 and 5000000000
-300 as an Int
+300 copies with a reprint of 100, as an Int
 44 wrapped, 255 saturated
-42 as a U8
+42 spares, as a U8
 0 and 65436
