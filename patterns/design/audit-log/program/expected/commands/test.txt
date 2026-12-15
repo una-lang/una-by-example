@@ -1,0 +1,8 @@
+$ una test .
+test refunds "a refund within the limit is approved" ... ok
+test refunds "a refund above the limit is rejected, with the reason" ... ok
+test refunds "a refund the log cannot record is not decided" ... ok
+test refunds "when the log is full, every refund of a batch is held" ... ok
+test refunds "the auditor counts only the approvals" ... ok
+
+5 tests: 5 passed, 0 failed

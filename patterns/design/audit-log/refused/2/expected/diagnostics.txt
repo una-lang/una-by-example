@@ -1,0 +1,2 @@
+error U2002 at src/refunds.una:41:20: `Audit` is a capability, not a type; capabilities are not values
+error U3005 at src/refunds.una:44:3: capability `@audit` is used as a value; capabilities pass by name, through `uses` and `with`

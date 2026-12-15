@@ -1,0 +1,18 @@
+[U2002] Error: `Audit` is a capability, not a type; capabilities are not values
+    ╭─[ src/refunds.una:41:20 ]
+    │
+ 41 │ pub hand_over() -> Audit
+    │                    ──┬──
+    │                      ╰──── `Audit` is a capability, not a type; capabilities are not values
+    │
+    │ Note: run `una explain U2002` for an explanation
+────╯
+[U3005] Error: capability `@audit` is used as a value; capabilities pass by name, through `uses` and `with`
+    ╭─[ src/refunds.una:44:3 ]
+    │
+ 44 │   @audit
+    │   ───┬──
+    │      ╰──── capability `@audit` is used as a value; capabilities pass by name, through `uses` and `with`
+    │
+    │ Note: run `una explain U3005` for an explanation
+────╯

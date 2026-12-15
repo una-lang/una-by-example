@@ -1,0 +1,15 @@
+--- a/src/refunds.una
++++ b/src/refunds.una
+@@ -36,6 +36,12 @@
+     @audit.append("rejected {refund.order} {refund.cents} above {limit}")
+       if error fail Unlogged
+     Rejected(order: refund.order, reason: "above the limit of {limit}")
++
++--- Hands the log to whoever asks, to write to it later.
++pub hand_over() -> Audit
++  uses @audit: Audit[append]
++=
++  @audit
+ 
+ --- What a batch of refunds came to.
+ pub kind Tally
