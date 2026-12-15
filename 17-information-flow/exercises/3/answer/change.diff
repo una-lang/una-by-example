@@ -65,17 +65,25 @@
 +  expect fails Blocked
 --- a/src/privacy.una
 +++ b/src/privacy.una
-@@ -17,3 +17,13 @@
+@@ -17,3 +17,21 @@
      const domain = parts.at(index: 1)
        if none use ""
      "{address.slice(start: 0, end: 1)}***@{domain}"
 +
-+--- Releases one fact about an address: whether it is at the blocked domain.
++--- The domains whose notices a partner sends, so the store does not mail them.
++const blocked_domains: List[Text] = ["blocked.example.invalid"]
++
++--- Releases one fact about an address: whether it is at a blocked domain.
 +pub policy blocked_domain
 +  from secret[PII] Text
 +  to public Bool
 +  via is_blocked
-+  purpose "skip the domain whose notices a partner sends"
++  purpose "skip the domains whose notices a partner sends"
 +  owner support
 +
-+is_blocked(address: secret[PII] Text) -> public Bool = address.ends_with(suffix: "@blocked.example.invalid")
++is_blocked(address: secret[PII] Text) -> public Bool
++=
++  const parts = address.split(on: "@")
++  when parts.at(index: 1)
++    is Some(domain) -> parts.len == 2 and blocked_domains.contains(item: domain)
++    is None -> false

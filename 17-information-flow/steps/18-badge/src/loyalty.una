@@ -3,13 +3,19 @@ module loyalty
 --- A customer's tier in the loyalty program.
 kind Tier = Gold | Silver | Standard
 
+--- What a customer must have spent, in cents, for the gold tier: 500.00.
+const gold_from: Int = 50000
+
+--- What a customer must have spent, in cents, for the silver tier: 200.00.
+const silver_from: Int = 20000
+
 --- `if … then … else` on a labeled condition: the tier printed as a badge on a loyalty card.
-badge(spent: confidential Int) -> Tier = if spent >= 50000 then Gold else if spent >= 20000 then Silver else Standard
+badge(spent: confidential Int) -> Tier = if spent >= gold_from then Gold else if spent >= silver_from then Silver else Standard
 
 --- An `if` block on a labeled condition: the points a purchase of `cents` earns.
 points(spent: confidential Int, cents: Int) -> confidential Int
 =
-  if spent >= 50000
+  if spent >= gold_from
     const doubled = cents / 50
     doubled
   else

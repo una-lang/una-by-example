@@ -1,10 +1,10 @@
 [U4002] Error: this `fail` depends on `confidential` data, so its failure would reveal it; return a labeled value instead of failing
-    ╭─[ src/shipping.una:19:5 ]
+    ╭─[ src/shipping.una:25:5 ]
     │
- 18 │   if spent < 50000
-    │      ──────┬──────
-    │            ╰──────── the labeled condition
- 19 │     fail NotEligible
+ 24 │   if spent < free_from
+    │      ────────┬────────
+    │              ╰────────── the labeled condition
+ 25 │     fail NotEligible
     │     ────────┬───────
     │             ╰───────── this `fail` depends on `confidential` data, so its failure would reveal it; return a labeled value instead of failing
     │

@@ -30,7 +30,7 @@ pub sale_price(product: Product, off: Percent) -> Cents
   derived from PRICING_1
 =
   const discounted = product.price - product.price * off / 100
-  if discounted < product.cost then product.cost else discounted
+  max(discounted, b: product.cost)
 
 --- Cents as a person reads them, such as 19.90.
 pub shown(amount: Cents) -> Text
@@ -101,6 +101,9 @@ requirement PRICING_2
   owner pricing
   status active
 
+--- What a member pays less than the sale price, in cents: 1.00.
+const member_off: Int = 100
+
 --- The price a member pays during a sale: 1.00 below the sale price, never below cost and
 --- never above the shelf price. Exercise 3: make the verifier accept it, without dropping
 --- either requirement.
@@ -110,7 +113,7 @@ pub member_price(product: Product, off: Percent) -> Cents
   derived from PRICING_1, PRICING_2
 =
   const sale = sale_price(product, off: off)
-  if sale - 100 < product.cost then product.cost else sale - 100
+  max(sale - member_off, b: product.cost)
 
 test "a member pays 1.00 less than the sale price"
   do member_price(Product(sku: "LAMP-01", price: 1990, cost: 1200), off: 30)

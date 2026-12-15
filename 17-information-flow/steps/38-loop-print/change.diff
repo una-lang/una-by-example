@@ -1,6 +1,6 @@
 --- a/src/loyalty.una
 +++ b/src/loyalty.una
-@@ -47,6 +47,13 @@
+@@ -53,6 +53,13 @@
      earned = earned + (if visit mod 5 == 0 then 50 else 10)
    earned
  

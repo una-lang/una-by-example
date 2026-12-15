@@ -529,21 +529,23 @@ pub sale_price(price: Cents, cost: Cents, off: Percent) -> Cents
 --- A percent typed by a person, such as "30".
 parse_percent(raw: Text) -> Percent
 =
-  const n = raw.trim.to_int()
+  const percent = raw.trim.to_int()
     if none fail NotANumber(raw)
-  if n < 0 or n > 90
-    fail OutOfRange(value: n)
+  if percent < 0 or percent > 90
+    fail OutOfRange(value: percent)
   else
-    n
+    percent
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const off = parse_percent(" 30")
-    if error use 0
-  const lamp = sale_price(1990, cost: 1200, off: off)
-  const desk = sale_price(12900, cost: 11000, off: off)
-  @console.print("LAMP-01 {lamp}, DESK-02 {desk}")
+  const typed = attempt parse_percent(" 30")
+  when typed
+    is Ok(off) ->
+      const lamp = sale_price(1990, cost: 1200, off: off)
+      const desk = sale_price(12900, cost: 11000, off: off)
+      @console.print("LAMP-01 {lamp}, DESK-02 {desk}")
+    is Err(failure) -> @console.print("no sale prices: {failure}")
 
 test "30 percent off a lamp"
   do sale_price(1990, cost: 1200, off: 30)
@@ -837,7 +839,7 @@ A package that checks clean prints nothing, so a reviewer needs the list itself,
 
 ### From promises to obligations
 
-This step is the fixed sale price. The fix is the one value that [section 18.2](#s18-2) found:
+This step is the fixed sale price. The path that [section 18.2](#s18-2) found returns `cost` now: the clamp is the prelude's `max`, which keeps the larger of the discounted price and the cost, so no branch can return the wrong one:
 
 ```diff include="steps/09-refuted..steps/08-proven:src/discount.una" context="1" title="src/discount.una"
 --- a/src/discount.una
@@ -845,7 +847,7 @@ This step is the fixed sale price. The fix is the one value that [section 18.2](
 @@ -25,3 +25,3 @@
    const discounted = price - price * off / 100
 -  if discounted < cost then 0 else discounted
-+  if discounted < cost then cost else discounted
++  max(discounted, b: cost)
  
 ```
 
@@ -877,26 +879,28 @@ pub sale_price(price: Cents, cost: Cents, off: Percent) -> Cents
   derived from PRICING_1
 =
   const discounted = price - price * off / 100
-  if discounted < cost then cost else discounted
+  max(discounted, b: cost)
 
 --- A percent typed by a person, such as "30".
 parse_percent(raw: Text) -> Percent
 =
-  const n = raw.trim.to_int()
+  const percent = raw.trim.to_int()
     if none fail NotANumber(raw)
-  if n < 0 or n > 90
-    fail OutOfRange(value: n)
+  if percent < 0 or percent > 90
+    fail OutOfRange(value: percent)
   else
-    n
+    percent
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const off = parse_percent(" 30")
-    if error use 0
-  const lamp = sale_price(1990, cost: 1200, off: off)
-  const desk = sale_price(12900, cost: 11000, off: off)
-  @console.print("LAMP-01 {lamp}, DESK-02 {desk}")
+  const typed = attempt parse_percent(" 30")
+  when typed
+    is Ok(off) ->
+      const lamp = sale_price(1990, cost: 1200, off: off)
+      const desk = sale_price(12900, cost: 11000, off: off)
+      @console.print("LAMP-01 {lamp}, DESK-02 {desk}")
+    is Err(failure) -> @console.print("no sale prices: {failure}")
 
 test "30 percent off a lamp"
   do sale_price(1990, cost: 1200, off: 30)
@@ -922,18 +926,18 @@ $ una obligations .
 proven   ob-a1f2aa4dc27a refinement    src/discount.una:20:5 result >= 0
 proven   ob-90f61f27ce01 postcondition src/discount.una:22:11 result >= cost and result <= price
 proven   ob-ab12d15138b8 refinement    src/discount.una:29:1 result in 0..90
-proven   ob-53810a464f8b precondition  src/discount.una:43:16 1200 <= 1990
-proven   ob-973036ad50b4 refinement    src/discount.una:43:27 1990 >= 0
-proven   ob-d4bc9c2cf5f2 refinement    src/discount.una:43:39 1200 >= 0
-proven   ob-a1fc2815567e refinement    src/discount.una:43:50 off in 0..90
-proven   ob-551ebbbbd947 precondition  src/discount.una:44:16 11000 <= 12900
-proven   ob-f4b448300879 refinement    src/discount.una:44:27 12900 >= 0
-proven   ob-118790a80d6d refinement    src/discount.una:44:40 11000 >= 0
-proven   ob-a1fc2815567e refinement    src/discount.una:44:52 off in 0..90
-proven   ob-c249c97de760 precondition  src/discount.una:48:6 1200 <= 1990
-proven   ob-137e92ab9da5 refinement    src/discount.una:48:17 1990 >= 0
-proven   ob-0caf0fdf4ae2 refinement    src/discount.una:48:29 1200 >= 0
-proven   ob-19a992643c96 refinement    src/discount.una:48:40 30 in 0..90
+proven   ob-53810a464f8b precondition  src/discount.una:44:20 1200 <= 1990
+proven   ob-973036ad50b4 refinement    src/discount.una:44:31 1990 >= 0
+proven   ob-d4bc9c2cf5f2 refinement    src/discount.una:44:43 1200 >= 0
+proven   ob-a1fc2815567e refinement    src/discount.una:44:54 off in 0..90
+proven   ob-551ebbbbd947 precondition  src/discount.una:45:20 11000 <= 12900
+proven   ob-f4b448300879 refinement    src/discount.una:45:31 12900 >= 0
+proven   ob-118790a80d6d refinement    src/discount.una:45:44 11000 >= 0
+proven   ob-a1fc2815567e refinement    src/discount.una:45:56 off in 0..90
+proven   ob-c249c97de760 precondition  src/discount.una:50:6 1200 <= 1990
+proven   ob-137e92ab9da5 refinement    src/discount.una:50:17 1990 >= 0
+proven   ob-0caf0fdf4ae2 refinement    src/discount.una:50:29 1200 >= 0
+proven   ob-19a992643c96 refinement    src/discount.una:50:40 30 in 0..90
 ```
 
 Each line has five columns: the status, the identifier, the kind, the place and the goal. Most lines are `refinement`: each literal passed as `Cents` must be at least 0, and each `off` passed as `Percent` must be in `0..90`. The line at `20:5` is the result of `sale_price`, which must be a `Cents`, and the line at `29:1` is the result of `parse_percent`, which must be a `Percent`. One `ensures` gives one `postcondition` line, and each call of `sale_price` gives a `precondition` line: its `requires cost <= price`, with the call's own values, such as `1200 <= 1990`.
@@ -999,7 +1003,7 @@ una --json obligations .
 ```
 
 ```json include="steps/08-proven/expected/commands/obligations-json.txt#L2"
-{"schema":"una.obligations/1","obligations":[{"id":"ob-a1f2aa4dc27a","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":20,"col":5},"end":{"line":20,"col":15}},"declaration":"discount.sale_price","goal":"result >= 0","hypotheses":["price >= 0","cost >= 0","0 <= off","off <= 90","cost <= price"],"cached":false},{"id":"ob-90f61f27ce01","kind":"postcondition","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":22,"col":11},"end":{"line":22,"col":45}},"declaration":"discount.sale_price","goal":"result >= cost and result <= price","hypotheses":["price >= 0","cost >= 0","0 <= off","off <= 90","cost <= price"],"cached":false},{"id":"ob-ab12d15138b8","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":29,"col":1},"end":{"line":29,"col":14}},"declaration":"discount.parse_percent","goal":"result in 0..90","hypotheses":[],"cached":false},{"id":"ob-53810a464f8b","kind":"precondition","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":43,"col":16},"end":{"line":43,"col":54}},"declaration":"discount.main","goal":"1200 <= 1990","hypotheses":[],"cached":false},{"id":"ob-973036ad50b4","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":43,"col":27},"end":{"line":43,"col":31}},"declaration":"discount.main","goal":"1990 >= 0","hypotheses":[],"cached":false},{"id":"ob-d4bc9c2cf5f2","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":43,"col":39},"end":{"line":43,"col":43}},"declaration":"discount.main","goal":"1200 >= 0","hypotheses":[],"cached":false},{"id":"ob-a1fc2815567e","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":43,"col":50},"end":{"line":43,"col":53}},"declaration":"discount.main","goal":"off in 0..90","hypotheses":[],"cached":false},{"id":"ob-551ebbbbd947","kind":"precondition","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":44,"col":16},"end":{"line":44,"col":56}},"declaration":"discount.main","goal":"11000 <= 12900","hypotheses":["lamp >= 0","lamp >= 1200","lamp <= 1990"],"cached":false},{"id":"ob-f4b448300879","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":44,"col":27},"end":{"line":44,"col":32}},"declaration":"discount.main","goal":"12900 >= 0","hypotheses":["lamp >= 0","lamp >= 1200","lamp <= 1990"],"cached":false},{"id":"ob-118790a80d6d","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":44,"col":40},"end":{"line":44,"col":45}},"declaration":"discount.main","goal":"11000 >= 0","hypotheses":["lamp >= 0","lamp >= 1200","lamp <= 1990"],"cached":false},{"id":"ob-a1fc2815567e","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":44,"col":52},"end":{"line":44,"col":55}},"declaration":"discount.main","goal":"off in 0..90","hypotheses":["lamp >= 0","lamp >= 1200","lamp <= 1990"],"cached":false},{"id":"ob-c249c97de760","kind":"precondition","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":48,"col":6},"end":{"line":48,"col":43}},"declaration":"discount.test \"30 percent off a lamp\"","goal":"1200 <= 1990","hypotheses":[],"cached":false},{"id":"ob-137e92ab9da5","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":48,"col":17},"end":{"line":48,"col":21}},"declaration":"discount.test \"30 percent off a lamp\"","goal":"1990 >= 0","hypotheses":[],"cached":false},{"id":"ob-0caf0fdf4ae2","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":48,"col":29},"end":{"line":48,"col":33}},"declaration":"discount.test \"30 percent off a lamp\"","goal":"1200 >= 0","hypotheses":[],"cached":false},{"id":"ob-19a992643c96","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":48,"col":40},"end":{"line":48,"col":42}},"declaration":"discount.test \"30 percent off a lamp\"","goal":"30 in 0..90","hypotheses":[],"cached":false}]}
+{"schema":"una.obligations/1","obligations":[{"id":"ob-a1f2aa4dc27a","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":20,"col":5},"end":{"line":20,"col":15}},"declaration":"discount.sale_price","goal":"result >= 0","hypotheses":["price >= 0","cost >= 0","0 <= off","off <= 90","cost <= price"],"cached":false},{"id":"ob-90f61f27ce01","kind":"postcondition","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":22,"col":11},"end":{"line":22,"col":45}},"declaration":"discount.sale_price","goal":"result >= cost and result <= price","hypotheses":["price >= 0","cost >= 0","0 <= off","off <= 90","cost <= price"],"cached":false},{"id":"ob-ab12d15138b8","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":29,"col":1},"end":{"line":29,"col":14}},"declaration":"discount.parse_percent","goal":"result in 0..90","hypotheses":[],"cached":false},{"id":"ob-53810a464f8b","kind":"precondition","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":44,"col":20},"end":{"line":44,"col":58}},"declaration":"discount.main","goal":"1200 <= 1990","hypotheses":["typed is Ok"],"cached":false},{"id":"ob-973036ad50b4","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":44,"col":31},"end":{"line":44,"col":35}},"declaration":"discount.main","goal":"1990 >= 0","hypotheses":["typed is Ok"],"cached":false},{"id":"ob-d4bc9c2cf5f2","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":44,"col":43},"end":{"line":44,"col":47}},"declaration":"discount.main","goal":"1200 >= 0","hypotheses":["typed is Ok"],"cached":false},{"id":"ob-a1fc2815567e","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":44,"col":54},"end":{"line":44,"col":57}},"declaration":"discount.main","goal":"off in 0..90","hypotheses":["typed is Ok"],"cached":false},{"id":"ob-551ebbbbd947","kind":"precondition","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":45,"col":20},"end":{"line":45,"col":60}},"declaration":"discount.main","goal":"11000 <= 12900","hypotheses":["typed is Ok","lamp >= 0","lamp >= 1200","lamp <= 1990"],"cached":false},{"id":"ob-f4b448300879","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":45,"col":31},"end":{"line":45,"col":36}},"declaration":"discount.main","goal":"12900 >= 0","hypotheses":["typed is Ok","lamp >= 0","lamp >= 1200","lamp <= 1990"],"cached":false},{"id":"ob-118790a80d6d","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":45,"col":44},"end":{"line":45,"col":49}},"declaration":"discount.main","goal":"11000 >= 0","hypotheses":["typed is Ok","lamp >= 0","lamp >= 1200","lamp <= 1990"],"cached":false},{"id":"ob-a1fc2815567e","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":45,"col":56},"end":{"line":45,"col":59}},"declaration":"discount.main","goal":"off in 0..90","hypotheses":["typed is Ok","lamp >= 0","lamp >= 1200","lamp <= 1990"],"cached":false},{"id":"ob-c249c97de760","kind":"precondition","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":50,"col":6},"end":{"line":50,"col":43}},"declaration":"discount.test \"30 percent off a lamp\"","goal":"1200 <= 1990","hypotheses":[],"cached":false},{"id":"ob-137e92ab9da5","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":50,"col":17},"end":{"line":50,"col":21}},"declaration":"discount.test \"30 percent off a lamp\"","goal":"1990 >= 0","hypotheses":[],"cached":false},{"id":"ob-0caf0fdf4ae2","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":50,"col":29},"end":{"line":50,"col":33}},"declaration":"discount.test \"30 percent off a lamp\"","goal":"1200 >= 0","hypotheses":[],"cached":false},{"id":"ob-19a992643c96","kind":"refinement","domain":"semantic","status":"proven","source":{"file":"src/discount.una","start":{"line":50,"col":40},"end":{"line":50,"col":42}},"declaration":"discount.test \"30 percent off a lamp\"","goal":"30 in 0..90","hypotheses":[],"cached":false}]}
 ```
 
 ### A refuted proof in the listings
@@ -1218,11 +1222,11 @@ This change replaces the range test of `parse_percent` with `checked`, a test at
 +++ b/src/discount.una
 @@ -32,6 +32,3 @@
      if none fail NotANumber(raw)
--  if n < 0 or n > 90
--    fail OutOfRange(value: n)
+-  if percent < 0 or percent > 90
+-    fail OutOfRange(value: percent)
 -  else
--    n
-+  checked(n, it in 0..90) else fail OutOfRange(value: n)
+-    percent
++  checked(percent, it in 0..90) else fail OutOfRange(value: percent)
  
 ```
 
@@ -1372,7 +1376,7 @@ Someone worked out 30 percent off 19.90 by hand and wrote 13.90:
 ```diff include="steps/08-proven..steps/17-failing-test:src/discount.una" context="1" title="src/discount.una"
 --- a/src/discount.una
 +++ b/src/discount.una
-@@ -48,3 +48,3 @@
+@@ -50,3 +50,3 @@
    do sale_price(1990, cost: 1200, off: 30)
 -  expect result == 1393
 +  expect result == 1390
@@ -1387,7 +1391,7 @@ Does `una check .` accept the package? What does `una test .` print?
 ```text include="steps/17-failing-test/expected/commands/test.txt"
 $ una test .
 test discount "30 percent off a lamp" ... FAILED
-  src/discount.una:49: expect result == 1390
+  src/discount.una:51: expect result == 1390
   it is false, with `result` = `1393`
 test discount "a typed percent above 90 is OutOfRange" ... ok
 test discount "a typed percent that is not a number is NotANumber" ... ok
@@ -1448,7 +1452,7 @@ pub sale_price(product: Product, off: Percent) -> Cents
   derived from PRICING_1
 =
   const discounted = product.price - product.price * off / 100
-  if discounted < product.cost then product.cost else discounted
+  max(discounted, b: product.cost)
 ```
 
 ### The tag
@@ -1545,7 +1549,7 @@ pub sale_price(product: Product, off: Percent) -> Cents
   derived from PRICING_1
 =
   const discounted = product.price - product.price * off / 100
-  if discounted < product.cost then product.cost else discounted
+  max(discounted, b: product.cost)
 
 --- Cents as a person reads them, such as 19.90.
 pub shown(amount: Cents) -> Text
@@ -1816,7 +1820,7 @@ Return 0 where the price falls below cost, as if the clamp were at zero:
 +++ b/src/pricetags.una
 @@ -32,3 +32,3 @@
    const discounted = product.price - product.price * off / 100
--  if discounted < product.cost then product.cost else discounted
+-  max(discounted, b: product.cost)
 +  if discounted < product.cost then 0 else discounted
  
 ```
@@ -1828,7 +1832,7 @@ Return 0 where the price falls below cost, as if the clamp were at zero:
 
 *Why:* a large discount takes the price below cost, as in the counterexample, and then the changed line returns 0. Read the counterexample field by field: `product = Product#0` is a placeholder for the record, and its fields that matter follow, a cost and a price of 2. With `off = 90`, the discounted price is 2 - 2 * 90 / 100, which is 1 and below cost, so the changed line returns 0, and `result = 0` is not at least the cost of 2.
 
-*Fix:* return `product.cost` on that path. `una fix` has nothing to apply: the repairs have no edit. See [U5001](/docs/errors/U5001/).
+*Fix:* keep the larger of the two, `max(discounted, b: product.cost)`, so that the path returns `product.cost`. `una fix` has nothing to apply: the repairs have no edit. See [U5001](/docs/errors/U5001/).
 :::
 
 ### A requirement that does not exist (U1006)
@@ -1896,17 +1900,20 @@ Each exercise starts from `exercises/N/start`: the day-to-day program with the e
 ::::exercise
 A clearance takes 5.00 off, never below cost. The start package has a first attempt, which `una check .` rejects, and a test:
 
-```una include="exercises/1/start/src/pricetags.una#clearance_price" title="exercises/1/start/src/pricetags.una"
+```una include="exercises/1/start/src/pricetags.una#clearance_off..clearance_price" title="exercises/1/start/src/pricetags.una"
+--- What a clearance takes off the price, in cents: 5.00.
+const clearance_off: Int = 500
+
 --- The price of a product on clearance: 5.00 off, never below cost. Exercise 1: make the
 --- verifier accept it.
 pub clearance_price(product: Product) -> Cents
   ensures result >= product.cost
   derived from PRICING_1
 =
-  if product.price > product.cost then product.price - 500 else product.cost
+  if product.price > product.cost then product.price - clearance_off else product.cost
 ```
 
-```una include="exercises/1/start/src/pricetags.una#L106-L108" title="exercises/1/start/src/pricetags.una"
+```una include="exercises/1/start/src/pricetags.una#L109-L111" title="exercises/1/start/src/pricetags.una"
 test "a clearance takes 5.00 off, but stops at cost"
   do clearance_price(Product(sku: "LAMP-01", price: 1500, cost: 1200))
   expect result == 1200
@@ -1915,36 +1922,36 @@ test "a clearance takes 5.00 off, but stops at cost"
 `una check .` reports two refuted obligations with the same counterexample:
 
 ```text include="exercises/1/start/expected/diagnostics.txt"
-error U5001 at src/pricetags.una:104:40: refinement `result >= 0` is refuted
+error U5001 at src/pricetags.una:107:40: refinement `result >= 0` is refuted
   counterexample: product = "Product#0", product.cost = 0, product.price = 1, result = -499
-error U5001 at src/pricetags.una:104:40: postcondition of `clearance_price` is refuted
+error U5001 at src/pricetags.una:107:40: postcondition of `clearance_price` is refuted
   counterexample: product = "Product#0", product.cost = 0, product.price = 1, result = -499
 ```
 
 The first is the refinement of the result, a `Cents`; the second is the `ensures` clause. Both fail on the same path.
 
 :::hint
-*Hint:* compute the result for the counterexample by hand: a price of 1 and a cost of 0. The `if` takes its first branch, since 1 is above 0, and returns 1 - 500. The condition of the `if` compares the wrong value: it should ask whether the price after the 5.00 is still above cost.
+*Hint:* compute the result for the counterexample by hand: a price of 1 and a cost of 0. The `if` takes its first branch, since 1 is above 0, and returns 1 - 500. The condition of the `if` compares the wrong value: the price, not the price after the 5.00. What the function wants is the larger of the price after the 5.00 and the cost, which one call of the prelude computes, without an `if`.
 :::
 
 Check your answer with `una check .`, then `una test .`.
 
 :::answer Answer (*check, run, test*; `exercises/1/answer`).
-Compare the discounted price with the cost, not the price:
+Take `clearance_off` off first, and keep the larger of that and the cost, with the prelude's `max`, as `sale_price` does. The price after the 5.00 is then written once, and the two cases cannot disagree:
 
 ```diff include="exercises/1/start..exercises/1/answer:src/pricetags.una" context="1" title="src/pricetags.una"
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -97,4 +97,3 @@
+@@ -100,4 +100,3 @@
  
 ---- The price of a product on clearance: 5.00 off, never below cost. Exercise 1: make the
 ---- verifier accept it.
 +--- The price of a product on clearance: 5.00 off, never below cost.
  pub clearance_price(product: Product) -> Cents
-@@ -103,3 +102,3 @@
+@@ -106,3 +105,3 @@
  =
--  if product.price > product.cost then product.price - 500 else product.cost
-+  if product.price - 500 > product.cost then product.price - 500 else product.cost
+-  if product.price > product.cost then product.price - clearance_off else product.cost
++  max(product.price - clearance_off, b: product.cost)
  
 ```
 
@@ -2030,12 +2037,15 @@ pub basket_total(skus: List[Text], off: Percent) -> Cents
 ::::exercise
 The store adds a second rule: a member never pays more than the shelf price. During a sale, `member_price` takes 1.00 off the sale price, and it is derived from both requirements. The start package adds the requirement, the function and two tests:
 
-```una include="exercises/3/start/src/pricetags.una#L98-L121" title="exercises/3/start/src/pricetags.una"
+```una include="exercises/3/start/src/pricetags.una#L98-L124" title="exercises/3/start/src/pricetags.una"
 requirement PRICING_2
   text "A member never pays more than the price on the shelf"
   source human
   owner pricing
   status active
+
+--- What a member pays less than the sale price, in cents: 1.00.
+const member_off: Int = 100
 
 --- The price a member pays during a sale: 1.00 below the sale price, never below cost and
 --- never above the shelf price. Exercise 3: make the verifier accept it, without dropping
@@ -2046,7 +2056,7 @@ pub member_price(product: Product, off: Percent) -> Cents
   derived from PRICING_1, PRICING_2
 =
   const sale = sale_price(product, off: off)
-  if sale - 100 < product.cost then product.cost else sale - 100
+  max(sale - member_off, b: product.cost)
 
 test "a member pays 1.00 less than the sale price"
   do member_price(Product(sku: "LAMP-01", price: 1990, cost: 1200), off: 30)
@@ -2060,7 +2070,7 @@ test "a member price stops at cost"
 `una check .` reports one refuted obligation, on the call to `sale_price`:
 
 ```text include="exercises/3/start/expected/diagnostics.txt"
-error U5001 at src/pricetags.una:112:16: precondition `product.cost <= product.price` of this call is refuted
+error U5001 at src/pricetags.una:115:16: precondition `product.cost <= product.price` of this call is refuted
   counterexample: off = 0, product = "Product#0", product.cost = 1, product.price = 0
 ```
 
@@ -2078,7 +2088,7 @@ Give `member_price` the same `requires` as `sale_price`. The promise moves one c
 ```diff include="exercises/3/start..exercises/3/answer:src/pricetags.una" context="1" title="src/pricetags.una"
 --- a/src/pricetags.una
 +++ b/src/pricetags.una
-@@ -104,5 +104,5 @@
+@@ -107,5 +107,5 @@
  --- The price a member pays during a sale: 1.00 below the sale price, never below cost and
 ---- never above the shelf price. Exercise 3: make the verifier accept it, without dropping
 ---- either requirement.

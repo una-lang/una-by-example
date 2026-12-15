@@ -14,13 +14,13 @@
 +++ b/src/discount.una
 @@ -30,10 +30,7 @@
  =
-   const n = raw.trim.to_int()
+   const percent = raw.trim.to_int()
      if none fail NotANumber(raw)
--  if n < 0 or n > 90
--    fail OutOfRange(value: n)
+-  if percent < 0 or percent > 90
+-    fail OutOfRange(value: percent)
 -  else
--    n
-+  checked(n, it in 0..90) else fail OutOfRange(value: n)
+-    percent
++  checked(percent, it in 0..90) else fail OutOfRange(value: percent)
  
  pub main() -> Unit
    uses @console: Console[print]

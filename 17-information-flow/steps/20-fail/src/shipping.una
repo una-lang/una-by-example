@@ -5,9 +5,15 @@ capability Payments
   op charge(order: Text, cents: Int) -> Unit
     accepts confidential
 
+--- What a customer must have spent, in cents, to ship for free: 500.00.
+const free_from: Int = 50000
+
+--- The shipping fee below `free_from`, in cents: 7.90.
+const fee_cents: Int = 790
+
 --- The shipping fee, in cents. Loyal customers ship for free. Which branch runs depends on
---- what the customer spent, so the fee is confidential, even though 0 and 790 are not.
-shipping_fee(spent: confidential Int) -> confidential Int = if spent >= 50000 then 0 else 790
+--- what the customer spent, so the fee is confidential, even though 0 and `fee_cents` are not.
+shipping_fee(spent: confidential Int) -> confidential Int = if spent >= free_from then 0 else fee_cents
 
 kind FeeError = | NotEligible
 
@@ -15,7 +21,7 @@ kind FeeError = | NotEligible
 free_shipping_code(spent: confidential Int) -> confidential Text
   fails FeeError
 =
-  if spent < 50000
+  if spent < free_from
     fail NotEligible
   else
     "FREESHIP"

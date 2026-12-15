@@ -30,7 +30,7 @@ pub sale_price(product: Product, off: Percent) -> Cents
   derived from PRICING_1
 =
   const discounted = product.price - product.price * off / 100
-  if discounted < product.cost then product.cost else discounted
+  max(discounted, b: product.cost)
 
 --- Cents as a person reads them, such as 19.90.
 pub shown(amount: Cents) -> Text
@@ -95,13 +95,16 @@ test "a SKU the catalog does not list gets no price"
   do tag("CHAIR-09", off: 30)
   expect result == "CHAIR-09  not in the catalog"
 
+--- What a clearance takes off the price, in cents: 5.00.
+const clearance_off: Int = 500
+
 --- The price of a product on clearance: 5.00 off, never below cost. Exercise 1: make the
 --- verifier accept it.
 pub clearance_price(product: Product) -> Cents
   ensures result >= product.cost
   derived from PRICING_1
 =
-  if product.price > product.cost then product.price - 500 else product.cost
+  if product.price > product.cost then product.price - clearance_off else product.cost
 
 test "a clearance takes 5.00 off, but stops at cost"
   do clearance_price(Product(sku: "LAMP-01", price: 1500, cost: 1200))

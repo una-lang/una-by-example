@@ -1,13 +1,13 @@
 [U5001] Error: refinement `result >= 0` is refuted
-     ╭─[ src/pricetags.una:104:40 ]
+     ╭─[ src/pricetags.una:107:40 ]
      │
   10 │ pub kind Cents = Int where it >= 0
      │                            ───┬───
      │                               ╰───── where clause
      │
- 104 │   if product.price > product.cost then product.price - 500 else product.cost
-     │                                        ─────────┬─────────
-     │                                                 ╰─────────── refinement `result >= 0` is refuted
+ 107 │   if product.price > product.cost then product.price - clearance_off else product.cost
+     │                                        ──────────────┬──────────────
+     │                                                      ╰──────────────── refinement `result >= 0` is refuted
      │
      │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `result >= 0` does not hold
      │
@@ -20,15 +20,15 @@
      │ Note 3: run `una explain U5001` for an explanation
 ─────╯
 [U5001] Error: postcondition of `clearance_price` is refuted
-     ╭─[ src/pricetags.una:104:40 ]
+     ╭─[ src/pricetags.una:107:40 ]
      │
- 101 │   ensures result >= product.cost
+ 104 │   ensures result >= product.cost
      │           ───────────┬──────────
      │                      ╰──────────── ensures clause
      │
- 104 │   if product.price > product.cost then product.price - 500 else product.cost
-     │                                        ─────────┬─────────
-     │                                                 ╰─────────── postcondition of `clearance_price` is refuted
+ 107 │   if product.price > product.cost then product.price - clearance_off else product.cost
+     │                                        ──────────────┬──────────────
+     │                                                      ╰──────────────── postcondition of `clearance_price` is refuted
      │
      │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result >= product.cost` holds
      │

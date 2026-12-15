@@ -852,21 +852,21 @@ Give a loyalty card a badge, decided by what the customer spent, and declare the
 
 ```una include="steps/18-badge/src/loyalty.una#badge" title="steps/18-badge/src/loyalty.una"
 --- `if … then … else` on a labeled condition: the tier printed as a badge on a loyalty card.
-badge(spent: confidential Int) -> Tier = if spent >= 50000 then Gold else if spent >= 20000 then Silver else Standard
+badge(spent: confidential Int) -> Tier = if spent >= gold_from then Gold else if spent >= silver_from then Silver else Standard
 ```
 
 `una check .` reports:
 
 ```text include="steps/18-badge/expected/rendered.txt#L1-L6"
 [U4001] Error: the result of `badge` is `public`, and which value it returns depends on this `confidential` condition: a flow from `confidential` to `public`
-   ╭─[ src/loyalty.una:7:45 ]
-   │
- 7 │ badge(spent: confidential Int) -> Tier = if spent >= 50000 then Gold else if spent >= 20000 then Silver else Standard
-   │                                             ───────┬──────
-   │                                                    ╰──────── the result of `badge` is `public`, and which value it returns depends on this `confidential` condition: a flow from `confidential` to `public`
+    ╭─[ src/loyalty.una:13:45 ]
+    │
+ 13 │ badge(spent: confidential Int) -> Tier = if spent >= gold_from then Gold else if spent >= silver_from then Silver else Standard
+    │                                             ─────────┬────────
+    │                                                      ╰────────── the result of `badge` is `public`, and which value it returns depends on this `confidential` condition: a flow from `confidential` to `public`
 ```
 
-`Gold`, `Silver` and `Standard` are constants, so each is public. But a reader who sees the badge learns whether `spent` is at least 50000, or at least 20000. The diagnostic says so, and points at the condition, `spent >= 50000`, since that is where the information enters; a second one, the same, points at `spent >= 20000`. Without this rule, a program could copy a secret one bit at a time through branches, and no single value in it would carry a label.
+`Gold`, `Silver` and `Standard` are constants, so each is public. But a reader who sees the badge learns whether `spent` is at least `gold_from`, 50000, or at least `silver_from`, 20000. The diagnostic says so, and points at the condition, `spent >= gold_from`, since that is where the information enters; a second one, the same, points at `spent >= silver_from`. Without this rule, a program could copy a secret one bit at a time through branches, and no single value in it would carry a label.
 
 ### How the program counter rises
 
@@ -876,7 +876,7 @@ Every construct that chooses a way by a value raises the program counter by that
 
 ```una include="steps/17-pc-forms/src/loyalty.una#badge" title="steps/17-pc-forms/src/loyalty.una"
 --- `if … then … else` on a labeled condition: the tier printed as a badge on a loyalty card.
-badge(spent: confidential Int) -> confidential Tier = if spent >= 50000 then Gold else if spent >= 20000 then Silver else Standard
+badge(spent: confidential Int) -> confidential Tier = if spent >= gold_from then Gold else if spent >= silver_from then Silver else Standard
 ```
 
 #### An `if` block
@@ -885,7 +885,7 @@ badge(spent: confidential Int) -> confidential Tier = if spent >= 50000 then Gol
 --- An `if` block on a labeled condition: the points a purchase of `cents` earns.
 points(spent: confidential Int, cents: Int) -> confidential Int
 =
-  if spent >= 50000
+  if spent >= gold_from
     const doubled = cents / 50
     doubled
   else
@@ -953,7 +953,7 @@ An operation in the body is under the loop's label too. Print a line for each pu
 ```diff include="steps/17-pc-forms..steps/38-loop-print:src/loyalty.una" context="1" title="src/loyalty.una"
 --- a/src/loyalty.una
 +++ b/src/loyalty.una
-@@ -49,2 +49,9 @@
+@@ -55,2 +55,9 @@
  
 +--- Prints a line for each purchase on the receipt.
 +print_purchases(purchases: confidential List[Int]) -> Unit
@@ -967,12 +967,12 @@ An operation in the body is under the loop's label too. Print a line for each pu
 
 ```text include="steps/38-loop-print/expected/rendered.txt#L1-L9"
 [U4003] Error: `@console.print` accepts `public` data, and it runs under a `confidential` condition, which it would reveal
-    ╭─[ src/loyalty.una:55:5 ]
+    ╭─[ src/loyalty.una:61:5 ]
     │
- 54 │   for cents in purchases
+ 60 │   for cents in purchases
     │                ────┬────
     │                    ╰────── the labeled condition
- 55 │     @console.print("one more purchase")
+ 61 │     @console.print("one more purchase")
     │     ─────────────────┬─────────────────
     │                      ╰─────────────────── `@console.print` accepts `public` data, and it runs under a `confidential` condition, which it would reveal
 ```
@@ -983,7 +983,7 @@ The mark "the labeled condition" points at `purchases`, after `in`: the list dec
 
 The tests look at each labeled result:
 
-```una include="steps/17-pc-forms/src/loyalty.una#L55-L77" title="steps/17-pc-forms/src/loyalty.una" caption="the tests"
+```una include="steps/17-pc-forms/src/loyalty.una#L61-L83" title="steps/17-pc-forms/src/loyalty.una" caption="the tests"
 test "a customer who spent 720.00 gets the gold badge"
   do badge(72000)
   expect result == Gold
@@ -1022,7 +1022,7 @@ test loyalty "a customer with 5 visits has 90 stamps, the fifth worth 50" ... ok
 
 ### A fee decided by a branch
 
-This step charges a shipping fee. Loyal customers, those who spent at least 50000 cents, ship for free, and what a customer spent is confidential:
+This step charges a shipping fee. Loyal customers, those who spent at least `free_from`, 50000 cents, ship for free, and what a customer spent is confidential:
 
 :::steps
 ```una include="steps/19-branches/src/shipping.una" title="steps/19-branches/src/shipping.una" verified="check, run"
@@ -1033,9 +1033,15 @@ capability Payments
   op charge(order: Text, cents: Int) -> Unit
     accepts confidential
 
+--- What a customer must have spent, in cents, to ship for free: 500.00.
+const free_from: Int = 50000
+
+--- The shipping fee below `free_from`, in cents: 7.90.
+const fee_cents: Int = 790
+
 --- The shipping fee, in cents. Loyal customers ship for free. Which branch runs depends on
---- what the customer spent, so the fee is confidential, even though 0 and 790 are not.
-shipping_fee(spent: confidential Int) -> confidential Int = if spent >= 50000 then 0 else 790
+--- what the customer spent, so the fee is confidential, even though 0 and `fee_cents` are not.
+shipping_fee(spent: confidential Int) -> confidential Int = if spent >= free_from then 0 else fee_cents
 
 --- Charges an order's shipping fee.
 charge_shipping(order: Text, spent: confidential Int) -> Unit
@@ -1079,30 +1085,30 @@ Whether a function fails is something its caller observes ([chapter 7](/learn/fa
 ```diff include="steps/19-branches..steps/20-fail:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -10,2 +10,13 @@
- shipping_fee(spent: confidential Int) -> confidential Int = if spent >= 50000 then 0 else 790
-+
+@@ -17,2 +17,13 @@
+ 
 +kind FeeError = | NotEligible
 +
 +--- The free-shipping code of a loyal customer.
 +free_shipping_code(spent: confidential Int) -> confidential Text
 +  fails FeeError
 +=
-+  if spent < 50000
++  if spent < free_from
 +    fail NotEligible
 +  else
 +    "FREESHIP"
- 
++
+ --- Charges an order's shipping fee.
 ```
 
 ```text include="steps/20-fail/expected/rendered.txt#L1-L10"
 [U4002] Error: this `fail` depends on `confidential` data, so its failure would reveal it; return a labeled value instead of failing
-    ╭─[ src/shipping.una:19:5 ]
+    ╭─[ src/shipping.una:25:5 ]
     │
- 18 │   if spent < 50000
-    │      ──────┬──────
-    │            ╰──────── the labeled condition
- 19 │     fail NotEligible
+ 24 │   if spent < free_from
+    │      ────────┬────────
+    │              ╰────────── the labeled condition
+ 25 │     fail NotEligible
     │     ────────┬───────
     │             ╰───────── this `fail` depends on `confidential` data, so its failure would reveal it; return a labeled value instead of failing
     │
@@ -1117,7 +1123,7 @@ Here is the repair. The code is an `Option`: `Some` with the code for a loyal cu
 ```una include="steps/21-labeled-answer/src/shipping.una#free_shipping_code" title="steps/21-labeled-answer/src/shipping.una" verified="check, run, test"
 --- The free-shipping code of a loyal customer, or `None`. The answer carries the label of
 --- what decided it, so the caller learns it only where `confidential` data may go.
-free_shipping_code(spent: confidential Int) -> confidential Option[Text] = if spent < 50000 then None else Some("FREESHIP")
+free_shipping_code(spent: confidential Int) -> confidential Option[Text] = if spent < free_from then None else Some("FREESHIP")
 ```
 
 ```text include="steps/21-labeled-answer/expected/commands/test.txt#L2-L5"
@@ -1136,13 +1142,13 @@ An operation performed inside the branch is seen by its sink, so the sink must a
 ```diff include="steps/19-branches..steps/22-effect-under-branch:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -17,2 +17,9 @@
+@@ -23,2 +23,9 @@
  
 +--- Greets a loyal customer at the checkout.
 +greet(spent: confidential Int) -> Unit
 +  uses @console: Console[print]
 +=
-+  if spent >= 50000
++  if spent >= free_from
 +    @console.print("thank you for shopping with us again")
 +
  --- A payment provider that accepts every charge, for this run.
@@ -1150,12 +1156,12 @@ An operation performed inside the branch is seen by its sink, so the sink must a
 
 ```text include="steps/22-effect-under-branch/expected/rendered.txt#L1-L9"
 [U4003] Error: `@console.print` accepts `public` data, and it runs under a `confidential` condition, which it would reveal
-    ╭─[ src/shipping.una:23:5 ]
+    ╭─[ src/shipping.una:29:5 ]
     │
- 22 │   if spent >= 50000
-    │      ───────┬──────
-    │             ╰──────── the labeled condition
- 23 │     @console.print("thank you for shopping with us again")
+ 28 │   if spent >= free_from
+    │      ─────────┬────────
+    │               ╰────────── the labeled condition
+ 29 │     @console.print("thank you for shopping with us again")
     │     ───────────────────────────┬──────────────────────────
     │                                ╰──────────────────────────── `@console.print` accepts `public` data, and it runs under a `confidential` condition, which it would reveal
 ```
@@ -1169,7 +1175,7 @@ The same rule covers calls of your own functions. Under a labeled program counte
 ```diff include="steps/19-branches..steps/23-call-under-branch:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -21,2 +21,15 @@
+@@ -27,2 +27,15 @@
  
 +--- Thanks a customer on the console.
 +thank() -> Unit
@@ -1181,7 +1187,7 @@ The same rule covers calls of your own functions. Under a labeled program counte
 +greet(spent: confidential Int) -> Unit
 +  uses @console: Console[print]
 +=
-+  if spent >= 50000
++  if spent >= free_from
 +    thank()
 +
  pub main() -> Unit
@@ -1189,12 +1195,12 @@ The same rule covers calls of your own functions. Under a labeled program counte
 
 ```text include="steps/23-call-under-branch/expected/rendered.txt#L1-L9"
 [U4002] Error: `thank` has effects that accept at most `public` data, and it is called under a `confidential` condition, which would be revealed
-    ╭─[ src/shipping.una:33:5 ]
+    ╭─[ src/shipping.una:39:5 ]
     │
- 32 │   if spent >= 50000
-    │      ───────┬──────
-    │             ╰──────── the labeled condition
- 33 │     thank()
+ 38 │   if spent >= free_from
+    │      ─────────┬────────
+    │               ╰────────── the labeled condition
+ 39 │     thank()
     │     ───┬───
     │        ╰───── `thank` has effects that accept at most `public` data, and it is called under a `confidential` condition, which would be revealed
 ```
@@ -1226,12 +1232,12 @@ A bulky item costs 15.00 to ship for every customer. Someone writes it with the 
 ```diff include="steps/19-branches..steps/24-flat-fee:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -10,2 +10,5 @@
- shipping_fee(spent: confidential Int) -> confidential Int = if spent >= 50000 then 0 else 790
-+
-+--- The fee for a bulky item, which every customer pays.
-+bulky_fee(spent: confidential Int) -> Int = if spent >= 50000 then 1500 else 1500
+@@ -17,2 +17,5 @@
  
++--- The fee for a bulky item, which every customer pays.
++bulky_fee(spent: confidential Int) -> Int = if spent >= free_from then 1500 else 1500
++
+ --- Charges an order's shipping fee.
 ```
 
 Both branches give 1500. Does `una check .` pass?
@@ -2288,10 +2294,10 @@ In [step 19](#a-fee-decided-by-a-branch), declare the fee as a plain `Int`:
 ```diff include="steps/19-branches..mistakes/3:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -9,3 +9,3 @@
- --- what the customer spent, so the fee is confidential, even though 0 and 790 are not.
--shipping_fee(spent: confidential Int) -> confidential Int = if spent >= 50000 then 0 else 790
-+shipping_fee(spent: confidential Int) -> Int = if spent >= 50000 then 0 else 790
+@@ -15,3 +15,3 @@
+ --- what the customer spent, so the fee is confidential, even though 0 and `fee_cents` are not.
+-shipping_fee(spent: confidential Int) -> confidential Int = if spent >= free_from then 0 else fee_cents
++shipping_fee(spent: confidential Int) -> Int = if spent >= free_from then 0 else fee_cents
  
 ```
 
@@ -2510,7 +2516,7 @@ The subject is `confidential` because a confidential flag chose it. The mail ser
 ### Exercise 3: a blocked domain
 
 ::::exercise
-A partner sends its own notices to the addresses at `blocked.example.invalid`, so the store must not mail them. The start package adds the variant `Blocked(id: Text)`, a customer at that domain, and this test:
+Partners send their own notices to the addresses at some domains, today only `blocked.example.invalid`, so the store must not mail them. The start package adds the variant `Blocked(id: Text)`, a customer at `blocked.example.invalid`, and this test:
 
 ```una include="exercises/3/start/src/notices.una#L184-L188" title="exercises/3/start/src/notices.una"
 test "an address at a blocked domain is rejected before any mail is sent"
@@ -2529,29 +2535,37 @@ The direct way, a branch on `customer.email.ends_with(suffix: "@blocked.example.
 ```
 
 :::hint
-*Hint:* `notify` needs one public fact about the address: is it at the blocked domain? A policy can release exactly that bit ([What to release](#what-to-release)), and `notify` can branch on a public `Bool` and fail. Add the policy to `privacy.una`, import it in `notices.una` next to `masked_email`, and add an `else if` branch to `notify`.
+*Hint:* `notify` needs one public fact about the address: is it at a blocked domain? Keep the domains in a module constant, a list, so that a second partner is one more element. A policy can release exactly that bit ([What to release](#what-to-release)), and `notify` can branch on a public `Bool` and fail. Add the policy to `privacy.una`, import it in `notices.una` next to `masked_email`, and add an `else if` branch to `notify`.
 :::
 
 Check your answer with `una test .`.
 
 :::answer Answer (*check, run, test*; `exercises/3/answer`).
-Add a policy to `privacy.una` that releases one `Bool`:
+Add the list of domains and a policy to `privacy.una` that releases one `Bool`. Its function splits the address at `@`, as `mask_email` does, and asks whether the list contains the domain:
 
 ```diff include="exercises/3/start..exercises/3/answer:src/privacy.una" context="1" title="src/privacy.una"
 --- a/src/privacy.una
 +++ b/src/privacy.una
-@@ -19 +19,11 @@
+@@ -19 +19,19 @@
      "{address.slice(start: 0, end: 1)}***@{domain}"
 +
-+--- Releases one fact about an address: whether it is at the blocked domain.
++--- The domains whose notices a partner sends, so the store does not mail them.
++const blocked_domains: List[Text] = ["blocked.example.invalid"]
++
++--- Releases one fact about an address: whether it is at a blocked domain.
 +pub policy blocked_domain
 +  from secret[PII] Text
 +  to public Bool
 +  via is_blocked
-+  purpose "skip the domain whose notices a partner sends"
++  purpose "skip the domains whose notices a partner sends"
 +  owner support
 +
-+is_blocked(address: secret[PII] Text) -> public Bool = address.ends_with(suffix: "@blocked.example.invalid")
++is_blocked(address: secret[PII] Text) -> public Bool
++=
++  const parts = address.split(on: "@")
++  when parts.at(index: 1)
++    is Some(domain) -> parts.len == 2 and blocked_domains.contains(item: domain)
++    is None -> false
 ```
 
 Import it in `notices.una`, and branch on it in `notify`:
