@@ -1,0 +1,20 @@
+--- a/src/intake.una
++++ b/src/intake.una
+@@ -16,13 +16,10 @@
+ --- character before the end, so the value is from 0 to 35.
+ value_of(c: Text) -> Option[Value]
+ =
+-  if c.len != 1
+-    None
+-  else
+-    const at = alphabet.find(text: c)
+-    when at
+-      is Some(i) -> Some(i)
+-      is None -> None
++  const at = alphabet.find(text: c)
++  when at
++    is Some(i) -> Some(i)
++    is None -> None
+ 
+ --- The remainder after one more character: a digit adds one decimal digit to the number, a letter
+ --- two, since its value is from 10 to 35.

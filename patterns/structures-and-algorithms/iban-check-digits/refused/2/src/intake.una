@@ -1,0 +1,156 @@
+module intake
+
+--- The remainder modulo 97 that the check keeps as it reads.
+pub kind Remainder = Int where 0 <= it and it < 97
+
+--- The value of one character of an IBAN: 0 to 9 for a digit, 10 to 35 for a letter A to Z.
+pub kind Value = Int where 0 <= it and it < 36
+
+--- What the check found.
+pub kind Verdict = Valid | TooShort | BadCharacter(position: Int) | BadCheck
+
+const alphabet: Text = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+--- The value of one character, or none if it is not a digit or an upper-case letter. The value
+--- is where the character is found in `alphabet`: `find`'s contract places a match of one
+--- character before the end, so the value is from 0 to 35.
+value_of(c: Text) -> Option[Value]
+=
+  if c.len != 1
+    None
+  else
+    const at = alphabet.find(text: c)
+    when at
+      is Some(i) -> Some(i)
+      is None -> None
+
+--- The remainder after one more character: a digit adds one decimal digit to the number, a letter
+--- two, since its value is from 10 to 35.
+feed(r: Remainder,
+  v: Value
+) -> Remainder = if v < 10 then (r * 10 + v) mod 97 else (r * 100 + v) mod 97
+
+--- Checks an IBAN written without spaces, by ISO 13616: the first four characters, the country
+--- and the check digits, move to the end, every letter becomes two digits, and the number must
+--- leave 1 when divided by 97. The number is never built: the remainder is kept, one character at a
+--- time, so it never passes 96.
+pub check(code: Text) -> Verdict
+=
+  if code.len < 3
+    TooShort
+  else
+    const moved = "{code.slice(start: 4, end: code.len)}{code.slice(start: 0, end: 4)}"
+    var r: Remainder = 0
+    var bad = -1
+    var position = 0
+    for c in moved.chars()
+      position = position + 1
+      when value_of(c)
+        is Some(v) ->
+          r = feed(r, v: v)
+        is None ->
+          const typed = (position + 3) mod code.len
+          if bad < 0 or typed < bad
+            bad = typed
+    if bad >= 0
+      BadCharacter(position: bad + 1)
+    else if r == 1
+      Valid
+    else
+      BadCheck
+
+--- What the intake says of one payee's IBAN.
+pub verdict_line(name: Text, code: Text) -> Text
+=
+  when check(code)
+    is Valid -> "{name}: accepted"
+    is TooShort -> "{name}: refused, too short to be an IBAN"
+    is BadCharacter(position) -> "{name}: refused, character {position} is not a digit or a capital"
+    is BadCheck -> "{name}: refused, the check digits do not match; ask the payee again"
+
+--- A payee as the portal holds it.
+pub kind Payee
+  name: Text
+  iban: Text
+
+--- The payees of this run.
+pub payees() -> List[Payee] = [Payee(name: "Harbor Lane Studio", iban: "GB82WEST12345698765432"),
+  Payee(name: "Ostkamm Werkstatt", iban: "DE66000000000000000042"),
+  Payee(name: "Atelier Ruelle", iban: "FR0999999000010000000001X17"),
+  Payee(name: "Polder Supplies", iban: "NL51XMPL0000000001"),
+  Payee(name: "Polder Supplies", iban: "NL51XMPL0000000010"),
+  Payee(name: "Polder Supplies", iban: "NL15XMPL0000000001"),
+  Payee(name: "Ostkamm Werkstatt", iban: "de66000000000000000042"),
+  Payee(name: "Atelier Ruelle", iban: "FR09")
+]
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  for payee in payees()
+    @console.print(verdict_line(payee.name, code: payee.iban))
+
+--- The IBAN with the character at `position` replaced by `c`.
+replaced(code: Text, position: Int, c: Text) -> Text
+=
+  if 0 <= position and position < code.len
+    "{code.slice(start: 0, end: position)}{c}{code.slice(start: position + 1, end: code.len)}"
+  else
+    code
+
+--- How many of the IBANs made from `code` by changing one digit to another digit `check` refuses.
+--- Every such change is a different number, and mod 97 catches every one.
+single_digit_errors_caught(code: Text) -> Int
+=
+  var caught = 0
+  for position in 0..code.len - 1
+    const here = code.slice(start: position, end: position + 1)
+    if position >= 2 and alphabet.slice(start: 0, end: 10).contains_text(part: here)
+      for d in 0..9
+        const other = "{d}"
+        if other != here
+          if check(replaced(code, position: position, c: other)) != Valid
+            caught = caught + 1
+  caught
+
+--- How many digit changes `single_digit_errors_caught` tries on `code`.
+single_digit_changes(code: Text) -> Int
+=
+  var count = 0
+  for position in 0..code.len - 1
+    const here = code.slice(start: position, end: position + 1)
+    if position >= 2 and alphabet.slice(start: 0, end: 10).contains_text(part: here)
+      count = count + 9
+  count
+
+test "the documentation sample is valid"
+  do check("GB82WEST12345698765432")
+  expect result == Valid
+
+test "an IBAN made for the example, with computed check digits, is valid"
+  do check("FR0999999000010000000001X17")
+  expect result == Valid
+
+test "two digits swapped are caught"
+  do check("NL51XMPL0000000010")
+  expect result == BadCheck
+
+test "a lower-case letter is refused, with its position"
+  do check("de66000000000000000042")
+  expect result == BadCharacter(position: 1)
+
+test "of several bad characters, the first as typed is reported"
+  do check("Gb82WEST1234569876543!")
+  expect result == BadCharacter(position: 2)
+
+test "a code shorter than five characters is refused"
+  do check("FR09")
+  expect result == TooShort
+
+test "every change of one digit to another, at every digit position, is caught"
+  do single_digit_errors_caught("GB82WEST12345698765432")
+  expect result == 144
+
+test "the sample has 144 changes of one digit to another"
+  do single_digit_changes("GB82WEST12345698765432")
+  expect result == 144

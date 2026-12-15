@@ -1,0 +1,8 @@
+Harbor Lane Studio: accepted
+Ostkamm Werkstatt: accepted
+Atelier Ruelle: accepted
+Polder Supplies: accepted
+Polder Supplies: refused, the check digits do not match; ask the payee again
+Polder Supplies: refused, the check digits do not match; ask the payee again
+Ostkamm Werkstatt: refused, character 1 is not a digit or a capital
+Atelier Ruelle: refused, too short to be an IBAN

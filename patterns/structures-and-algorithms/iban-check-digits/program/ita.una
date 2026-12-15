@@ -1,0 +1,8 @@
+ita intake
+  version 0.1.0
+  edition 0.5
+
+run
+  entry intake
+  grants
+    console

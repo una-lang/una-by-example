@@ -1,0 +1,11 @@
+$ una test .
+test intake "the documentation sample is valid" ... ok
+test intake "an IBAN made for the example, with computed check digits, is valid" ... ok
+test intake "two digits swapped are caught" ... ok
+test intake "a lower-case letter is refused, with its position" ... ok
+test intake "of several bad characters, the first as typed is reported" ... ok
+test intake "a code shorter than five characters is refused" ... ok
+test intake "every change of one digit to another, at every digit position, is caught" ... ok
+test intake "the sample has 144 changes of one digit to another" ... ok
+
+8 tests: 8 passed, 0 failed
