@@ -385,7 +385,7 @@ Add the message to the row, as a field labeled `secret[PII]`, and the row is leg
 ────╯
 ```
 
-Move the policy into `support`, a module that is not trusted, and the release is refused:
+Declare the policy in `support`, a module that is not trusted, and the release is refused:
 
 ```diff include="program..refused/4:src/support.una"
 --- a/src/support.una

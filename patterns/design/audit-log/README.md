@@ -28,7 +28,7 @@ flowchart LR
     accTitle: main binds the Audit capability with with. run_batch and decide hold Audit with append only, and write one entry per refund to the printed or the full handler. approvals_on_record holds Audit with read only, and reads the entries of the stored handler. Neither can store or return the capability
     M["main: binds @audit with with"] --> B["run_batch: Audit append"]
     B --> D["decide: Audit append"]
-    D -->|"append an entry, then return the decision"| L["printed or full handler"]
+    D -->|"append, on failure hold"| L["printed or full handler"]
     M --> R["approvals_on_record: Audit read"]
     R -->|"read"| S["stored handler"]
 ```
@@ -68,7 +68,7 @@ pub approvals_on_record() -> Int
   uses @audit: Audit[read]
 ```
 
-A capability is not a value: it cannot be the type of a field, a parameter, a result or an element of a list, and `@audit` cannot be used where a value goes ([authority](/learn/authority/)). It passes only by name, from a function that has it to a function it calls that declares it, and a caller can bind it to a handler with `with` for the calls it makes. A `pub` function declares its `uses`; a private function's are inferred from its body. So the authority of every function is, written or inferred, in its header, and `una report` lists it:
+A capability is not a value: it cannot be the type of a field, a parameter, a result or an element of a list, and `@audit` cannot be used where a value goes ([authority](/learn/authority/)). It passes only by name, from a function that has it to a function it calls that declares it, and a caller can bind it to a handler with `with` for the calls it makes. A `pub` function declares its `uses`; a private function with no `uses` line gets them inferred from its body. So the authority of every function is, written or inferred, in its header, and `una report` lists it:
 
 ```text include="program/expected/commands/report.txt#L8-L14"
 authority:
@@ -87,7 +87,7 @@ proven: 0 semantic obligations; security and authority by typing
 obligations: 0 proven, 0 refuted, 0 unknown; 0 cached
 ```
 
-"0 proven" there does not mean that nothing is proven: it means that nothing in this entry needed the solver. Every `proven` row of the table below is a rule of the type checker, or of the build report that lists its result.
+"0 proven" there does not mean that nothing is proven: it means that nothing in this entry needed the solver. Every `proven` row of the table below is a rule of the type checker.
 
 What makes the form Una's own is that least authority is not a discipline the code follows: a function cannot use an operation it did not declare, cannot keep the log, and cannot give it away, and the report lists who holds what.
 
@@ -274,7 +274,7 @@ test refunds "the auditor counts only the approvals" ... ok
 
 ## What is proven, tested and assumed
 
-Every `proven` row is a rule of the type checker or of the build report; this program has no solver obligations.
+Every `proven` row is a rule of the type checker; this program has no solver obligations.
 
 | Claim | Status | How |
 | --- | --- | --- |
@@ -282,7 +282,7 @@ Every `proven` row is a rule of the type checker or of the build report; this pr
 | A `pub` function that declares no `uses` cannot reach the log | proven | Typing: U3004; `refused/3`. A private function may omit `uses`; they are inferred from its body, and the build report marks them as inferred (the language specification, chapter 4, section 5, rule 3). |
 | `decide` and `run_batch` can append and cannot read | proven | Typing: U3002; `refused/4`. |
 | `approvals_on_record` can read and cannot append | proven | Typing: its `uses` lists `read` only, by the same rule. |
-| Who holds which operations is listed | proven | A rule of the build report: `authority:` and `handler authority:`, recorded in `expected/commands/report.txt`. |
+| Who holds which operations is listed | tested | The build report's `authority:` and `handler authority:` sections, recorded in `expected/commands/report.txt` and compared on every check. |
 | A decision is returned only after its entry is taken | tested | The test of a full log, and the run's second batch. |
 | One entry is written per refund | tested | The run's first batch prints three entries for three refunds. |
 | The batch counts approvals, rejections and held refunds | tested | The tests of `run_batch`; the run. |

@@ -8,7 +8,7 @@ codes: [U5001, U5002]
 
 # Knuth-Morris-Pratt string search
 
-Every match of a pattern in a text, found in one pass over the text: each fallback loop and every read of the text and of the table are proven, and the matches are tested against a plain search.
+Every match of a pattern in a text, found in one pass over the text: each fallback loop proven to end, every read of the text and of the table proven inside it, and the matches are tested against a plain search.
 
 ## The problem
 

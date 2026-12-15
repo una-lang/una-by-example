@@ -336,7 +336,7 @@ test depot "no parcels give no parcels" ... ok
 | Claim | Status | How |
 | --- | --- | --- |
 | Every digit is from 0 to 9 | proven | The refinement of `Digit`, an obligation at the result of `digit`; the division by a `Scale`, at least 1. |
-| Every read and write of the counts and of the start positions is inside the ten buckets | proven | Reads: the `None` arms call `outside`, whose `requires false` the verifier proves unreachable. Writes: the `requires` of `set`, from `Digit` and `Buckets`. |
+| Every read and write of the counts and of the start positions is inside the ten buckets | proven | Reads: the `None` arms call `outside`, whose `requires false` the verifier proves unreachable. Writes: the `requires` of `set`, from `Digit`, or the index of a loop over `0..9`, and `Buckets`. |
 | Each pass, and the whole sort, keeps the number of parcels | proven | The `ensures` of `sort_pass`, `pass_in_place` and `by_postal`. |
 | Every placement writes inside the output, and the start positions are the prefix sums, so no parcel is skipped | tested | Checked at use: the `if 0 <= at and at < out.len` guard drops a write that would fall outside. That it never drops one is tested: a skipped parcel would leave another in its place, which the tests would see. Not proven: a loop forgets the values of a list (ube#272, una#1623). |
 | The result is in postal-code order, and stable | tested | Three tests on the morning's and hand-made lists, and 200 random lists against `reference`. |
