@@ -44,7 +44,7 @@ For V stops and E edges, the search takes O(V + E) time and O(V) space. Each sto
 
 The waves are a `Queue` from `std.collections`, and the table of hops is a list with one entry per stop. Each entry is an `Option[Int]`: `Some(hops)` for a stop the search has reached, and `None` for one it has not, the value every entry starts with. "Not reached" is in the type, not in a number such as -1 that a caller could add to a count by mistake: a caller must take the `None` apart from the hops, with a `when`, `or_else` or `if none use`, before it can use them. The verifier proves the same facts as with plain numbers, since its contracts speak of the table's length, not of its entries. The header promises the table's size, and asks for a start that is a stop:
 
-```una include="program/src/routes.una#L5-L9"
+```una include="program/src/routes.una#hops:header"
 --- The number of hops from `start` to each stop of `graph`, or `None` for a stop it cannot reach.
 --- `graph` lists, for each stop, the stops one hop away.
 pub hops(graph: List[List[Int]], start: Int) -> List[Option[Int]]
