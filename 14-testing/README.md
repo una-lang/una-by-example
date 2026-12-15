@@ -2010,7 +2010,7 @@ Write `@mailer.sent` for `@mailer.send`:
 
 ```text include="mistakes/3/expected/rendered.txt#L1,L8"
 [U1001] Error: capability `Mailer` has no operation `sent`
-     │ Help: repair 1: write `send`; edit src/checkout.una:142:28..142:32 to "send"
+     │ Help: repair 1: write `send`; edit src/checkout.una:148:28..148:32 to "send"
 ```
 
 *Why:* `expect performed` names an operation of the capability, and the checker resolves it like a call. It happens because the line reads like English, where *sent* is natural. The help line gives the closest operation, and the exact edit.
@@ -2116,7 +2116,7 @@ test "a card that refuses every charge is Declined"
 `una test .` stops at the check, since no handler is called `refusing`:
 
 ```text include="exercises/1/start/expected/diagnostics.txt"
-error U1001 at src/checkout.una:185:21: cannot find handler `refusing` in this module, its imports or the prelude
+error U1001 at src/checkout.una:191:21: cannot find handler `refusing` in this module, its imports or the prelude
 ```
 
 :::hint
@@ -2165,7 +2165,7 @@ If you change only the code, `una test .` reports another test:
 
 ```text include="exercises/2/code-only/expected/commands/test.txt#L6-L8"
 test checkout "a declined card releases the stock and mails nothing" ... FAILED
-  src/checkout.una:177: expect not performed @mailer.send
+  src/checkout.una:183: expect not performed @mailer.send
   the trace has `@mailer.send` at event 4
 ```
 
@@ -2230,7 +2230,7 @@ test "a first line out of stock releases nothing"
 
 ```text include="exercises/3/start/expected/commands/test.txt#L8-L13"
 test checkout "a line out of stock releases the lines reserved before it" ... FAILED
-  src/checkout.una:191: expect performed @inventory.release
+  src/checkout.una:197: expect performed @inventory.release
   the trace has no `@inventory.release`
 test checkout "a first line out of stock releases nothing" ... ok
 
@@ -2421,7 +2421,7 @@ What you review: each changed `expect`, `given` line, fake and `ensures`; `una r
 And a diagnostic with an exact edit:
 
 ```json include="mistakes/3/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U1001","severity":"error","domain":"names","message":"capability `Mailer` has no operation `sent`","primary":{"file":"src/checkout.una","start":{"line":142,"col":28},"end":{"line":142,"col":32}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `send`","edit":{"file":"src/checkout.una","start":{"line":142,"col":28},"end":{"line":142,"col":32},"replacement":"send"}}],"explain":"una explain U1001"}],"fixable":1}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U1001","severity":"error","domain":"names","message":"capability `Mailer` has no operation `sent`","primary":{"file":"src/checkout.una","start":{"line":148,"col":28},"end":{"line":148,"col":32}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `send`","edit":{"file":"src/checkout.una","start":{"line":148,"col":28},"end":{"line":148,"col":32},"replacement":"send"}}],"explain":"una explain U1001"}],"fixable":1}
 ```
 :::
 
