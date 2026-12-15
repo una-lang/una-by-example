@@ -1,0 +1,7 @@
+$ una test .
+test gateway "a full ring refuses a push and keeps what it holds" ... ok
+test gateway "readings come back in the order they went in, through many wraps" ... ok
+test gateway "keeping the newest drops the oldest" ... ok
+test gateway "an empty ring gives nothing back" ... ok
+
+4 tests: 4 passed, 0 failed

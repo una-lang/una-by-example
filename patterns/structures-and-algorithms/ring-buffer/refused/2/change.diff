@@ -1,0 +1,18 @@
+--- a/src/gateway.una
++++ b/src/gateway.una
+@@ -51,12 +51,9 @@
+   ensures not result implies cells == old(cells)
+   ensures window.head == old(window).head
+ =
+-  if window.count == capacity
+-    false
+-  else
+-    edit cells.set(index: slot_after(window.head, steps: window.count), item: reading)
+-    window = Window(head: window.head, count: window.count + 1)
+-    true
++  edit cells.set(index: slot_after(window.head, steps: window.count), item: reading)
++  window = Window(head: window.head, count: window.count + 1)
++  true
+ 
+ --- Takes the oldest reading out of a ring that holds one.
+ pub pop(cells: Cells, edit window: Window) -> Reading

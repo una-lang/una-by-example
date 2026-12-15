@@ -1,0 +1,2 @@
+error U5001 at src/gateway.una:33:5: refinement `0 <= result and result < 4` is refuted
+  counterexample: result = 4, slot = 0, steps = 4

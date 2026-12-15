@@ -1,0 +1,17 @@
+uplink up: readings 1 to 3, then a send
+  sent cold-room-1: 4.1 C
+  sent cold-room-2: 4.2 C
+  sent cold-room-3: 4.3 C
+uplink down: readings 4 to 9, into a ring of 4
+  full: cold-room-8 refused
+  full: cold-room-9 refused
+uplink up: send
+  sent cold-room-4: 4.4 C
+  sent cold-room-5: 4.5 C
+  sent cold-room-6: 4.6 C
+  sent cold-room-7: 4.7 C
+the same outage, keeping the newest
+  sent cold-room-6: 4.6 C
+  sent cold-room-7: 4.7 C
+  sent cold-room-8: 4.8 C
+  sent cold-room-9: 4.9 C

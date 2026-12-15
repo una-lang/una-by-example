@@ -1,0 +1,10 @@
+--- a/src/gateway.una
++++ b/src/gateway.una
+@@ -60,7 +60,6 @@
+ 
+ --- Takes the oldest reading out of a ring that holds one.
+ pub pop(cells: Cells, edit window: Window) -> Reading
+-  requires window.count > 0
+   ensures window.count == old(window).count - 1
+ =
+   const oldest = when cells.at(index: window.head)
