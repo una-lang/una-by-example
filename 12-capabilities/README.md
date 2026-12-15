@@ -660,18 +660,24 @@ A clause under an operation, indented two spaces more, says how it can fail. `fa
 
 #### An operation with a contract: `requires` and `ensures`
 
-An operation can carry the contracts of [chapter 5](/learn/contracts/). The scale at the packing desk takes a SKU of at least four characters, and promises a weight of at least 1 gram:
+An operation can carry the contracts of [chapter 5](/learn/contracts/). The scale at the packing desk takes a SKU that is not empty, and promises a weight of at least 1 gram, within its capacity. Its limits are module constants ([section 5.3](/learn/contracts/#named-values-in-contracts-module-constants)), so the clauses read them by name:
 
 ```una include="steps/10-scale/src/scales.una#ScaleError..Scale" title="steps/10-scale/src/scales.una"
 --- How the scale can fail.
 kind ScaleError = | NotOnScale
 
+--- The heaviest item the scale at the packing desk weighs, in grams.
+const capacity_grams: Int = 30_000
+
+--- The weight of an empty shipping box, in grams.
+const box_grams: Int = 150
+
 --- The scale at the packing desk. The clauses of `weigh` are its contract: a caller passes a
---- SKU of at least four characters, and gets a weight of at least 1 gram back.
+--- SKU that is not empty, and gets back a weight of at least 1 gram, within the capacity.
 capability Scale
   op weigh(sku: Text) -> Int
-    requires sku.len >= 4
-    ensures result >= 1
+    requires sku.len > 0
+    ensures result >= 1 and result <= capacity_grams
     fails ScaleError
 ```
 
@@ -694,10 +700,10 @@ A handler is the word `handler`, a name, parameters in parentheses, `for` and th
 ```una include="steps/10-scale/src/scales.una#fixed" title="steps/10-scale/src/scales.una"
 --- A scale on a developer's machine: it weighs every item at the same weight.
 handler fixed(grams: Int) for Scale
-  op weigh(sku) = if grams < 1 then fail NotOnScale else grams
+  op weigh(sku) = if grams < 1 or grams > capacity_grams then fail NotOnScale else grams
 ```
 
-The operation's parameters take their names only: their types and the result type come from the capability. The body is ordinary Una code. Here it fails with a variant of the operation's error kind when the fixed weight makes no sense, and returns the weight otherwise.
+The operation's parameters take their names only: their types and the result type come from the capability. The body is ordinary Una code. Here it fails with a variant of the operation's error kind when the fixed weight makes no sense, below 1 gram or above the capacity, and returns the weight otherwise.
 
 #### Handler parameters
 
@@ -721,20 +727,20 @@ The code that installs the handler must hold those capabilities.
 A handler runs only where it is installed. `with @scale = fixed(850)`, at the end of a statement, installs the handler for the call in that statement:
 
 ```una include="steps/10-scale/src/scales.una#parcel_grams..main" title="steps/10-scale/src/scales.una"
---- A parcel's weight in grams: the item, and a box of 150 grams.
+--- A parcel's weight in grams: the item, and its box.
 parcel_grams(sku: Text) -> Int
-  requires sku.len >= 4
-  ensures result >= 151
+  requires sku.len > 0
+  ensures result > box_grams and result <= capacity_grams + box_grams
   uses @scale: Scale[weigh]
   fails ScaleError
 =
   const grams = @scale.weigh(sku)
     if error pass
-  grams + 150
+  grams + box_grams
 
 --- A scale on a developer's machine: it weighs every item at the same weight.
 handler fixed(grams: Int) for Scale
-  op weigh(sku) = if grams < 1 then fail NotOnScale else grams
+  op weigh(sku) = if grams < 1 or grams > capacity_grams then fail NotOnScale else grams
 
 pub main() -> Unit
   uses @console: Console[print]
@@ -751,7 +757,7 @@ pub main() -> Unit
 Ok(1000)
 ```
 
-The weight is the item's 850 grams and the box's 150. `parcel_grams` promises at least 151 grams, and the verifier proves it from the operation's `ensures result >= 1`, without knowing any handler. [Section 12.4](#s12-4) covers every form of `with`.
+The weight is the item's 850 grams and the box's 150, `box_grams`. `parcel_grams` promises more than `box_grams` and at most `capacity_grams + box_grams`, and the verifier proves both from the operation's `ensures`, without knowing any handler. [Section 12.4](#s12-4) covers every form of `with`.
 
 ### Receipts by email
 
@@ -921,38 +927,38 @@ The verifier checks each operation of a handler against the operation's `ensures
 ```diff include="steps/10-scale..steps/13-broken-promise:src/scales.una" context="1" title="src/scales.una"
 --- a/src/scales.una
 +++ b/src/scales.una
-@@ -26,3 +26,3 @@
+@@ -32,3 +32,3 @@
  handler fixed(grams: Int) for Scale
--  op weigh(sku) = if grams < 1 then fail NotOnScale else grams
+-  op weigh(sku) = if grams < 1 or grams > capacity_grams then fail NotOnScale else grams
 +  op weigh(sku) = grams
  
 ```
 
 ```text include="steps/13-broken-promise/expected/rendered.txt"
 [U5001] Error: postcondition of `weigh` is refuted
-    ╭─[ src/scales.una:27:19 ]
+    ╭─[ src/scales.una:33:19 ]
     │
- 11 │     ensures result >= 1
-    │             ─────┬─────
-    │                  ╰─────── ensures clause
+ 17 │     ensures result >= 1 and result <= capacity_grams
+    │             ────────────────────┬───────────────────
+    │                                 ╰───────────────────── ensures clause
     │
- 27 │   op weigh(sku) = grams
+ 33 │   op weigh(sku) = grams
     │                   ──┬──
     │                     ╰──── postcondition of `weigh` is refuted
     │
-    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result >= 1` holds
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `result >= 1 and result <= capacity_grams` holds
     │
     │ Help 2: repair 2: adjust the `ensures` clause
     │
-    │ Note 1: obligation ob-8bdfbdc534e5 (postcondition) is refuted: result >= 1
+    │ Note 1: obligation ob-01fb73887eb4 (postcondition) is refuted: result >= 1 and result <= capacity_grams
     │
-    │ Note 2: counterexample: grams = 0, result = 0, sku = Text#0, sku.len = 4
+    │ Note 2: counterexample: grams = 30001, result = 30001, sku = Text#0, sku.len = 1
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
 ```
 
-The diagnostic is U5001, the refuted postcondition of [section 5.2](/learn/contracts/#s5-2). The marks show the promise, `ensures result >= 1` on the operation, and the body that breaks it, `grams`. The counterexample, `grams = 0`, is a scale installed with a weight of 0. Callers rely on the promise, so a handler that breaks it does not check.
+The diagnostic is U5001, the refuted postcondition of [section 5.2](/learn/contracts/#s5-2). The marks show the promise, `ensures result >= 1 and result <= capacity_grams` on the operation, and the body that breaks it, `grams`. The counterexample, `grams = 30001`, is a scale installed with a weight one gram above the capacity; a weight of 0 breaks the promise too. Callers rely on the promise, so a handler that breaks it does not check.
 
 #### A handler is not a value
 
