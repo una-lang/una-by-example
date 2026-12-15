@@ -49,16 +49,23 @@ pub promoted(charge: Int, promotion: fn(Int) -> Int) -> Int
 =
   max(0, b: min(promotion(charge), b: charge))
 
---- Cents as an amount with two decimals, for an amount that is not negative.
-pub money(cents: Int) -> Text = "{cents / 100}.{cents mod 100 / 10}{cents mod 10}"
+--- Cents as an amount with two decimals.
+pub money(cents: Int) -> Text
+  requires cents >= 0
+=
+  "{cents / 100}.{cents mod 100 / 10}{cents mod 10}"
 
 --- The line of the shipping report for one order.
-pub report_line(order: Int,
-  charge: Int
-) -> Text = if charge == 0 then "order {order}: ships free" else "order {order}: {money(charge)}"
+pub report_line(order: Int, charge: Int) -> Text
+  requires charge >= 0
+=
+  if charge == 0 then "order {order}: ships free" else "order {order}: {money(charge)}"
 
 -- Prints one line of the report. It is private, so its `uses` is inferred from its body.
-show(order: Int, charge: Int) -> Unit = @console.print(report_line(order, charge))
+show(order: Int, charge: Int) -> Unit
+  requires charge >= 0
+=
+  @console.print(report_line(order, charge))
 
 --- Prints the shipping report of five orders of the day.
 pub main() -> Unit

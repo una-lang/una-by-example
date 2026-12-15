@@ -708,7 +708,7 @@ pub promoted(charge: Int, promotion: fn(Int) -> Int) -> Int
   max(0, b: min(promotion(charge), b: charge))
 ```
 
-```una include="steps/12-shipping-quotes/src/shipping.una#L71-L76" title="steps/12-shipping-quotes/src/shipping.una"
+```una include="steps/12-shipping-quotes/src/shipping.una#L78-L83" title="steps/12-shipping-quotes/src/shipping.una"
   const charge = quote(4_500, grams: 3_200, zone: World)
   show(1044, charge)
   const weekend = promoted(charge, promotion: half_off)
@@ -723,7 +723,7 @@ order 1045: 15.45
 order 1046: 6.32
 ```
 
-This is the design that [Why pass a function](#why-pass-a-function) asked for. `max` and `min` are written once, in `promoted`, and its `ensures` line promises every caller a charge from 0 to `charge`, whatever the promotion computes. `half_off` is passed by its name, and the members' rule of 20 percent off as a lambda, on `lamps`, the 790 cents of order 1042: 790 × 80 / 100 = 632, printed as 6.32. The day-to-day program of this chapter passes lambdas in the same way, to `map`, `fold` and `first_where`.
+This is the design that [Why pass a function](#why-pass-a-function) asked for. `max` and `min` are written once, in `promoted`, and its `ensures` line promises every caller a charge from 0 to `charge`, whatever the promotion computes. `main` relies on it: `show` requires a charge that is not negative, and the verifier proves that at the calls for the promoted orders from this `ensures`, and at the others from the `ensures` of `quote`. `half_off` is passed by its name, and the members' rule of 20 percent off as a lambda, on `lamps`, the 790 cents of order 1042: 790 × 80 / 100 = 632, printed as 6.32. The day-to-day program of this chapter passes lambdas in the same way, to `map`, `fold` and `first_where`.
 
 ### How function values behave
 
@@ -3092,7 +3092,7 @@ Name the members' rule of the shipping report before passing it:
 ```diff include="steps/12-shipping-quotes..mistakes/8:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -74,3 +74,4 @@
+@@ -81,3 +81,4 @@
    show(1045, charge: weekend)
 -  const members = promoted(lamps, promotion: fn(cents) -> cents * 80 / 100)
 +  const members_rule = fn(cents) -> cents * 80 / 100
@@ -3279,7 +3279,7 @@ Give `ranked` its body, and print its result in `main`:
 ::::exercise
 Members pay 300 cents less for shipping. Write `member_discount(charge)`, and print a sixth line of the shipping report, for order 1047, with the charge of order 1044 at the members' price. The start package ends with:
 
-```una include="exercises/4/start/src/shipping.una#L114-L123" title="exercises/4/start/src/shipping.una"
+```una include="exercises/4/start/src/shipping.una#L121-L130" title="exercises/4/start/src/shipping.una"
 --- A promotion for members: 300 cents off the charge.
 pub member_discount(charge: Int) -> Int = charge
 
@@ -3304,12 +3304,12 @@ Give `member_discount` its body, and print order 1047 in `main`:
 ```diff include="exercises/4/start..exercises/4/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -76,2 +76,4 @@
+@@ -83,2 +83,4 @@
    show(1046, charge: members)
 +  const member = promoted(charge, promotion: member_discount)
 +  show(1047, charge: member)
  
-@@ -114,3 +116,3 @@
+@@ -121,3 +123,3 @@
  --- A promotion for members: 300 cents off the charge.
 -pub member_discount(charge: Int) -> Int = charge
 +pub member_discount(charge: Int) -> Int = charge - 300
@@ -3325,7 +3325,7 @@ Give `member_discount` its body, and print order 1047 in `main`:
 ::::exercise
 Write `both(first, second)`, which gives back a new promotion: `first`, then `second` on what `first` gives. The start package ends with:
 
-```una include="exercises/5/start/src/shipping.una#L114-L123" title="exercises/5/start/src/shipping.una"
+```una include="exercises/5/start/src/shipping.una#L121-L130" title="exercises/5/start/src/shipping.una"
 --- A promotion made of two: `first`, then `second` on what `first` gives.
 pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
 
@@ -3350,7 +3350,7 @@ Give back a lambda that applies both:
 ```diff include="exercises/5/start..exercises/5/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -114,3 +114,5 @@
+@@ -121,3 +121,5 @@
  --- A promotion made of two: `first`, then `second` on what `first` gives.
 -pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
 +pub both(first: fn(Int) -> Int,
