@@ -1,6 +1,6 @@
 --- a/src/report.una
 +++ b/src/report.una
-@@ -106,7 +106,6 @@
+@@ -108,7 +108,6 @@
  =
    when best
      is Some(entry) -> "best seller: {entry.key}, {entry.value} units"

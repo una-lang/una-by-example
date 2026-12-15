@@ -39,25 +39,28 @@ int_field(fields: Map[Text, Json], name: Text) -> Option[Int]
 --- holds a negative quantity or price. A line without a category counts under "other".
 pub read_line(text: Text) -> Option[Line]
 =
-  const json = text.parse_json()
-  when json
-    is Object(fields) ->
-      const category = text_field(fields, name: "category").or_else(default: "other")
-      const sku = text_field(fields, name: "sku")
-      const quantity = int_field(fields, name: "quantity")
-      const cents = int_field(fields, name: "cents")
-      when sku
-        is None -> None
-        is Some(code) ->
-          when quantity
+  const outcome = text.parse_json()
+  when outcome
+    is Err(failure) -> None
+    is Ok(json) ->
+      when json
+        is Object(fields) ->
+          const category = text_field(fields, name: "category").or_else(default: "other")
+          const sku = text_field(fields, name: "sku")
+          const quantity = int_field(fields, name: "quantity")
+          const cents = int_field(fields, name: "cents")
+          when sku
             is None -> None
-            is Some(units) ->
-              when cents
+            is Some(code) ->
+              when quantity
                 is None -> None
-                is Some(price) -> if units < 0 or price < 0 then None else Some(Line(sku: code,
-                    category: category, quantity: units, cents: price
-                  ))
-    else -> None
+                is Some(units) ->
+                  when cents
+                    is None -> None
+                    is Some(price) -> if units < 0 or price < 0 then None else Some(Line(sku: code,
+                        category: category, quantity: units, cents: price
+                      ))
+        else -> None
 
 --- The lines that could be read, in the order of the export.
 pub read_all(export: List[Text]) -> List[Line]
@@ -97,7 +100,7 @@ pub units_by_sku(lines: List[Line]) -> Map[Text, Int]
 --- The SKU that sold the most units, the first in SKU order on a tie; `None` for no sales.
 pub best_seller(units: Map[Text, Int]) -> Option[Entry[Text, Int]]
 =
-  const most = units.values().fold(initial: 0, step: fn(top, n) -> max(top, b: n))
+  const most = units.values().fold(initial: 0, step: fn(best, sold) -> max(best, b: sold))
   units.entries().first_where(keep: fn(entry) -> entry.value == most)
 
 --- The report's line about the best seller.
