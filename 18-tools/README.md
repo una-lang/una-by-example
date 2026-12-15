@@ -839,7 +839,7 @@ A package that checks clean prints nothing, so a reviewer needs the list itself,
 
 ### From promises to obligations
 
-This step is the fixed sale price. The fix is the one value that [section 18.2](#s18-2) found:
+This step is the fixed sale price. The path that [section 18.2](#s18-2) found returns `cost` now: the clamp is the prelude's `max`, which keeps the larger of the discounted price and the cost, so no branch can return the wrong one:
 
 ```diff include="steps/09-refuted..steps/08-proven:src/discount.una" context="1" title="src/discount.una"
 --- a/src/discount.una
@@ -1832,7 +1832,7 @@ Return 0 where the price falls below cost, as if the clamp were at zero:
 
 *Why:* a large discount takes the price below cost, as in the counterexample, and then the changed line returns 0. Read the counterexample field by field: `product = Product#0` is a placeholder for the record, and its fields that matter follow, a cost and a price of 2. With `off = 90`, the discounted price is 2 - 2 * 90 / 100, which is 1 and below cost, so the changed line returns 0, and `result = 0` is not at least the cost of 2.
 
-*Fix:* return `product.cost` on that path. `una fix` has nothing to apply: the repairs have no edit. See [U5001](/docs/errors/U5001/).
+*Fix:* keep the larger of the two, `max(discounted, b: product.cost)`, so that the path returns `product.cost`. `una fix` has nothing to apply: the repairs have no edit. See [U5001](/docs/errors/U5001/).
 :::
 
 ### A requirement that does not exist (U1006)
@@ -1931,7 +1931,7 @@ error U5001 at src/pricetags.una:107:40: postcondition of `clearance_price` is r
 The first is the refinement of the result, a `Cents`; the second is the `ensures` clause. Both fail on the same path.
 
 :::hint
-*Hint:* compute the result for the counterexample by hand: a price of 1 and a cost of 0. The `if` takes its first branch, since 1 is above 0, and returns 1 - 500. The condition of the `if` compares the wrong value: it should ask whether the price after the 5.00 is still above cost.
+*Hint:* compute the result for the counterexample by hand: a price of 1 and a cost of 0. The `if` takes its first branch, since 1 is above 0, and returns 1 - 500. The condition of the `if` compares the wrong value: the price, not the price after the 5.00. What the function wants is the larger of the price after the 5.00 and the cost, which one call of the prelude computes, without an `if`.
 :::
 
 Check your answer with `una check .`, then `una test .`.

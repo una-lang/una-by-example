@@ -866,7 +866,7 @@ badge(spent: confidential Int) -> Tier = if spent >= gold_from then Gold else if
     │                                                      ╰────────── the result of `badge` is `public`, and which value it returns depends on this `confidential` condition: a flow from `confidential` to `public`
 ```
 
-`Gold`, `Silver` and `Standard` are constants, so each is public. But a reader who sees the badge learns whether `spent` is at least `gold_from`, 50000, or at least `silver_from`, 20000. The diagnostic says so, and points at the condition, `spent >= gold_from`, since that is where the information enters; a second one, the same, points at `spent >= 20000`. Without this rule, a program could copy a secret one bit at a time through branches, and no single value in it would carry a label.
+`Gold`, `Silver` and `Standard` are constants, so each is public. But a reader who sees the badge learns whether `spent` is at least `gold_from`, 50000, or at least `silver_from`, 20000. The diagnostic says so, and points at the condition, `spent >= gold_from`, since that is where the information enters; a second one, the same, points at `spent >= silver_from`. Without this rule, a program could copy a secret one bit at a time through branches, and no single value in it would carry a label.
 
 ### How the program counter rises
 
@@ -2516,7 +2516,7 @@ The subject is `confidential` because a confidential flag chose it. The mail ser
 ### Exercise 3: a blocked domain
 
 ::::exercise
-Partners send their own notices to the addresses at some domains, today only `blocked.example.invalid`, so the store must not mail them. The start package adds the variant `Blocked(id: Text)`, a customer at that domain, and this test:
+Partners send their own notices to the addresses at some domains, today only `blocked.example.invalid`, so the store must not mail them. The start package adds the variant `Blocked(id: Text)`, a customer at `blocked.example.invalid`, and this test:
 
 ```una include="exercises/3/start/src/notices.una#L184-L188" title="exercises/3/start/src/notices.una"
 test "an address at a blocked domain is rejected before any mail is sent"
@@ -2563,9 +2563,9 @@ Add the list of domains and a policy to `privacy.una` that releases one `Bool`. 
 +is_blocked(address: secret[PII] Text) -> public Bool
 +=
 +  const parts = address.split(on: "@")
-+  const domain = parts.at(index: 1)
-+    if none use ""
-+  parts.len == 2 and blocked_domains.contains(item: domain)
++  when parts.at(index: 1)
++    is Some(domain) -> parts.len == 2 and blocked_domains.contains(item: domain)
++    is None -> false
 ```
 
 Import it in `notices.una`, and branch on it in `notify`:

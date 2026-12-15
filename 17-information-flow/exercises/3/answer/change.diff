@@ -84,6 +84,6 @@
 +is_blocked(address: secret[PII] Text) -> public Bool
 +=
 +  const parts = address.split(on: "@")
-+  const domain = parts.at(index: 1)
-+    if none use ""
-+  parts.len == 2 and blocked_domains.contains(item: domain)
++  when parts.at(index: 1)
++    is Some(domain) -> parts.len == 2 and blocked_domains.contains(item: domain)
++    is None -> false
