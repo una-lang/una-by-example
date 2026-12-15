@@ -1,0 +1,9 @@
+[U4001] Error: field `minutes` of `Row` is `Int`, and this value is `secret[PII] Int`: a flow from `secret[PII]` to `public`
+    ╭─[ src/support.una:42:12 ]
+    │
+ 42 │   minutes: if t.body.len > 2000 then 0 else t.minutes, score: t.score
+    │            ─────────────────────┬────────────────────
+    │                                 ╰────────────────────── field `minutes` of `Row` is `Int`, and this value is `secret[PII] Int`: a flow from `secret[PII]` to `public`
+    │
+    │ Note: run `una explain U4001` for an explanation
+────╯

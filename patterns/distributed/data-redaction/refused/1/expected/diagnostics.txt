@@ -1,0 +1,1 @@
+error U4001 at src/support.una:41:59: field `company` of `Row` is `internal Text`, and this value is `secret[PII] Text`: a flow from `secret[PII]` to `internal`

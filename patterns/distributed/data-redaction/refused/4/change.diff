@@ -1,0 +1,25 @@
+--- a/src/support.una
++++ b/src/support.una
+@@ -1,6 +1,21 @@
+ module support
+ 
+-import redact (email_domain)
++--- Releases the domain of an address: which company a ticket came from, not who sent it.
++pub policy email_domain
++  from secret[PII] Text
++  to internal Text
++  via domain_of
++  purpose "count tickets per customer company for the vendor's dashboards"
++  owner support
++
++domain_of(address: secret[PII] Text) -> internal Text
++=
++  const parts = address.split(on: "@")
++  if parts.len != 2
++    "(unknown)"
++  else
++    parts.at(index: 1)
++      if none use "(unknown)"
+ 
+ --- A closed support ticket, as the help desk keeps it. The address and the message are personal
+ --- data; the product, the time spent and the score are not.

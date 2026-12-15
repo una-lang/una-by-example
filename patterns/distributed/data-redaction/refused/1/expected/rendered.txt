@@ -1,0 +1,9 @@
+[U4001] Error: field `company` of `Row` is `internal Text`, and this value is `secret[PII] Text`: a flow from `secret[PII]` to `internal`
+    ╭─[ src/support.una:41:59 ]
+    │
+ 41 │ pub row_of(t: Ticket) -> Row = Row(ticket: t.id, company: t.email, product: t.product,
+    │                                                           ───┬───
+    │                                                              ╰───── field `company` of `Row` is `internal Text`, and this value is `secret[PII] Text`: a flow from `secret[PII]` to `internal`
+    │
+    │ Note: run `una explain U4001` for an explanation
+────╯
