@@ -63,7 +63,7 @@ find(xs: List[Int], target: Int, low: Int, high: Int) -> Int
           find(xs, target, low: middle + 1, high: high)
         else
           find(xs, target, low: low, high: middle - 1)
-      is None -> -1
+      is None -> outside(place: middle)
 ```
 
 The `requires` clause is the invariant that other languages keep in a comment: the range never starts below 0 and never ends past the last element. The verifier checks it at every call, the two recursive calls included, and checks the `ensures` clause on every path that returns. So no answer of the search points outside the list. [Contracts](/learn/contracts/) teaches `requires` and `ensures`, and [collections](/learn/collections/) teaches lists and `at`.
@@ -72,6 +72,13 @@ The `requires` clause is the invariant that other languages keep in a comment: t
 
 ```una title="program/src/search.una" verified="check, run, test" include="program/src/search.una"
 module search
+
+--- The answer of a read that cannot miss. `requires false` holds at no call, so the verifier
+--- must prove that no call reaches it: a read whose index can fall outside the list is refused.
+outside(place: Int) -> Int
+  requires false
+=
+  -1
 
 --- Where `target` stands in `xs[low..high]`, or -1. `xs` is sorted ascending.
 find(xs: List[Int], target: Int, low: Int, high: Int) -> Int
@@ -90,7 +97,7 @@ find(xs: List[Int], target: Int, low: Int, high: Int) -> Int
           find(xs, target, low: middle + 1, high: high)
         else
           find(xs, target, low: low, high: middle - 1)
-      is None -> -1
+      is None -> outside(place: middle)
 
 --- Where `target` stands in `xs`, sorted ascending, or -1 when it is not there.
 pub position(xs: List[Int], target: Int) -> Int
@@ -171,7 +178,7 @@ Start the search one past the end of the list, the classic mistake, and the pack
 ```diff include="program..refused/1:src/search.una"
 --- a/src/search.una
 +++ b/src/search.una
-@@ -23,7 +23,7 @@
+@@ -30,7 +30,7 @@
  pub position(xs: List[Int], target: Int) -> Int
    ensures -1 <= result and result < xs.len
  =
@@ -211,6 +218,17 @@ Start the search one past the end of the list, the classic mistake, and the pack
 Read one past the middle, the off-by-one that a `None` arm returning -1 would hide, and the package is refused too:
 
 ```diff include="program..refused/2:src/search.una"
+--- a/src/search.una
++++ b/src/search.una
+@@ -16,7 +16,7 @@
+     -1
+   else
+     const middle = low + (high - low) / 2
+-    when xs.at(index: middle)
++    when xs.at(index: middle + 1)
+       is Some(value) ->
+         if value == target
+           middle
 ```
 
 `una check .` answers with [U5001](/docs/errors/U5001/): the read can miss, so the call to `outside` can be reached:
