@@ -8,8 +8,11 @@ test shipping "the weekend offer rounds up to a whole cent" ... ok
 test shipping "the weekend offer of nothing is nothing" ... ok
 test shipping "an amount keeps its zero cents" ... ok
 test shipping "a free order says so" ... ok
-test shipping "two orders pay the charge of each" ... FAILED
-  src/shipping.una:139: expect result == 2_180
+test shipping "two orders in one parcel pay one rate" ... FAILED
+  src/shipping.una:152: expect result == 790
+  it is false, with `result` = `0`
+test shipping "two orders abroad pay one rate and one surcharge" ... FAILED
+  src/shipping.una:158: expect result == 2_590
   it is false, with `result` = `0`
 
-10 tests: 9 passed, 1 failed
+11 tests: 9 passed, 2 failed

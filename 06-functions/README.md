@@ -948,15 +948,27 @@ kind Order
 
 ### The rates
 
-```una include="day-to-day/src/shipping.una#base_rate..rate" title="day-to-day/src/shipping.una" caption="the rates"
---- The rate for `grams` grams within the country, in cents: 790 up to 2 kg, and 250 more
---- for each kilogram or part of one above 2 kg.
+```una include="day-to-day/src/shipping.una#first_rate..rate" title="day-to-day/src/shipping.una" caption="the rates"
+--- The rate of a parcel within the country up to `included_grams`, in cents.
+const first_rate: Int = 790
+
+--- The weight the first rate covers, in grams.
+const included_grams: Int = 2_000
+
+--- What each kilogram, or part of one, above `included_grams` adds, in cents.
+const per_extra_kilo: Int = 250
+
+--- The goods, in cents, from which an order within the country ships free.
+const free_from: Int = 10_000
+
+--- The rate for `grams` grams within the country, in cents: `first_rate` up to
+--- `included_grams`, and `per_extra_kilo` more for each kilogram or part of one above it.
 pub base_rate(grams: Int) -> Int
   requires grams > 0
-  ensures result >= 790
+  ensures result >= first_rate
 =
-  const extra_kilos = (grams - 2_000 + 999) / 1_000
-  if grams <= 2_000 then 790 else 790 + extra_kilos * 250
+  const extra_kilos = (grams - included_grams + 999) / 1_000
+  if grams <= included_grams then first_rate else first_rate + extra_kilos * per_extra_kilo
 
 --- What a zone adds to the rate, in cents.
 pub surcharge(zone: Zone) -> Int
@@ -970,22 +982,22 @@ pub surcharge(zone: Zone) -> Int
 --- The rate of a parcel: the rate for its weight, and the surcharge of its zone.
 pub rate(parcel: Parcel) -> Int
   requires parcel.grams > 0
-  ensures result >= 790
+  ensures result >= first_rate
 =
   base_rate(parcel.grams) + parcel.zone.surcharge
 ```
 
-`base_rate` gives the rate for a weight: 790 cents up to 2 kg, and 250 more for each kilogram or part of one above that. Its first line names `extra_kilos`, the started kilograms above 2 kg, and its last line, a one-line `if`, is the result. `requires grams > 0` rules out an empty parcel, and `ensures result >= 790` promises the lowest rate to every caller.
+`base_rate` gives the rate for a weight: `first_rate`, 790 cents, up to `included_grams`, 2 kg, and `per_extra_kilo`, 250 cents, more for each kilogram or part of one above that. The rates and limits are module constants ([section 5.3](/learn/contracts/#named-values-in-contracts-module-constants)), so each number is written once, and the contracts and the bodies share it. Its first line names `extra_kilos`, the started kilograms above 2 kg, and its last line, a one-line `if`, is the result. `requires grams > 0` rules out an empty parcel, and `ensures result >= first_rate` promises the lowest rate to every caller.
 
 `surcharge` takes a zone apart with `when` ([section 4.3](/learn/kinds/#s4-3)), one arm per zone. Its `ensures result >= 0` looks obvious from the body, and it matters all the same: the callers of `surcharge` see its header, not its body.
 
-`rate` puts the two together for a parcel. Its last line calls `base_rate` with a plain call, and `surcharge` with method syntax: `parcel.zone.surcharge` reads the zone of the parcel, then its surcharge. The verifier proves `rate`'s promise from the headers alone: at least 790 from `base_rate`, and at least 0 from `surcharge`. It also proves the precondition of `base_rate` at the call, from `rate`'s own `requires parcel.grams > 0`.
+`rate` puts the two together for a parcel. Its last line calls `base_rate` with a plain call, and `surcharge` with method syntax: `parcel.zone.surcharge` reads the zone of the parcel, then its surcharge. The verifier proves `rate`'s promise from the headers alone: at least `first_rate` from `base_rate`, and at least 0 from `surcharge`. It also proves the precondition of `base_rate` at the call, from `rate`'s own `requires parcel.grams > 0`.
 
 ### The quote
 
 ```una include="day-to-day/src/shipping.una#ships_free..quote" title="day-to-day/src/shipping.una" caption="the quote"
---- Whether an order ships free: 10000 cents of goods or more, within the country.
-pub ships_free(order: Order) -> Bool = order.goods >= 10_000 and order.parcel.zone is Home
+--- Whether an order ships free: `free_from` cents of goods or more, within the country.
+pub ships_free(order: Order) -> Bool = order.goods >= free_from and order.parcel.zone is Home
 
 --- What shipping costs for an order, in cents.
 pub quote(order: Order) -> Int
@@ -995,9 +1007,9 @@ pub quote(order: Order) -> Int
   if order.ships_free then 0 else order.parcel.rate
 ```
 
-`ships_free` answers a question about an order with a `Bool`: 10000 cents of goods or more, and a parcel that stays in the country. The `is` test of [section 4.2](/learn/kinds/#s4-2) checks the zone.
+`ships_free` answers a question about an order with a `Bool`: `free_from` cents of goods or more, and a parcel that stays in the country. The `is` test of [section 4.2](/learn/kinds/#s4-2) checks the zone.
 
-`quote` reads as the rule itself: if the order ships free, nothing, else the rate of its parcel. Both calls are method calls, `order.ships_free` and `order.parcel.rate`. Its `requires` passes the weight rule on to its own callers, and its `ensures result >= 0` follows from `rate`'s promise: 0 when the order ships free, at least 790 otherwise.
+`quote` reads as the rule itself: if the order ships free, nothing, else the rate of its parcel. Both calls are method calls, `order.ships_free` and `order.parcel.rate`. Its `requires` passes the weight rule on to its own callers, and its `ensures result >= 0` follows from `rate`'s promise: 0 when the order ships free, at least `first_rate` otherwise.
 
 ### The weekend offer
 
@@ -1022,10 +1034,10 @@ pub money(cents: Int) -> Text
   const digits = "{size / 100}.{size mod 100 / 10}{size mod 10}"
   if cents < 0 then "-{digits}" else digits
 
---- The line of the report for one order.
+--- The line of the report for one order: an order that ships free says so, whatever its charge.
 pub report_line(order: Order,
   charge: Int
-) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
+) -> Text = if order.ships_free then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
 
 --- Prints one line of the report.
 show(order: Order, charge: Int) -> Unit
@@ -1049,7 +1061,7 @@ pub main() -> Unit
   show(mugs, charge: mugs.quote)
 ```
 
-`money` writes cents as an amount with two decimals, and a refund with its sign, as in [chapter 3](/learn/text-and-conditions/#s3-5); `report_line` chooses the text of one line with a one-line `if`. Both are pure, so tests can check them. `show` prints one line, and is private. `main` builds five orders and prints a line for each.
+`money` writes cents as an amount with two decimals, and a refund with its sign, as in [chapter 3](/learn/text-and-conditions/#s3-5); `report_line` chooses the text of one line with a one-line `if`, on `order.ships_free`: the line says "ships free" because the rule says so, not because the charge happens to be 0. Both are pure, so tests can check them. `show` prints one line, and is private. `main` builds five orders and prints a line for each.
 
 Every call in `main` that prints stands on a line of its own, and every argument only computes: `lamp.quote` and `weekend_price(chair.quote)` are evaluated before `show` runs. `weekend_price(chair.quote)` checks because of a header: `weekend_price` requires a charge that is not negative, and the verifier knows that `chair.quote` is not negative from `quote`'s `ensures`. The promise of one function is what makes the call of the next one safe.
 
@@ -1099,14 +1111,26 @@ kind Order
   goods: Int
   parcel: Parcel
 
---- The rate for `grams` grams within the country, in cents: 790 up to 2 kg, and 250 more
---- for each kilogram or part of one above 2 kg.
+--- The rate of a parcel within the country up to `included_grams`, in cents.
+const first_rate: Int = 790
+
+--- The weight the first rate covers, in grams.
+const included_grams: Int = 2_000
+
+--- What each kilogram, or part of one, above `included_grams` adds, in cents.
+const per_extra_kilo: Int = 250
+
+--- The goods, in cents, from which an order within the country ships free.
+const free_from: Int = 10_000
+
+--- The rate for `grams` grams within the country, in cents: `first_rate` up to
+--- `included_grams`, and `per_extra_kilo` more for each kilogram or part of one above it.
 pub base_rate(grams: Int) -> Int
   requires grams > 0
-  ensures result >= 790
+  ensures result >= first_rate
 =
-  const extra_kilos = (grams - 2_000 + 999) / 1_000
-  if grams <= 2_000 then 790 else 790 + extra_kilos * 250
+  const extra_kilos = (grams - included_grams + 999) / 1_000
+  if grams <= included_grams then first_rate else first_rate + extra_kilos * per_extra_kilo
 
 --- What a zone adds to the rate, in cents.
 pub surcharge(zone: Zone) -> Int
@@ -1120,12 +1144,12 @@ pub surcharge(zone: Zone) -> Int
 --- The rate of a parcel: the rate for its weight, and the surcharge of its zone.
 pub rate(parcel: Parcel) -> Int
   requires parcel.grams > 0
-  ensures result >= 790
+  ensures result >= first_rate
 =
   base_rate(parcel.grams) + parcel.zone.surcharge
 
---- Whether an order ships free: 10000 cents of goods or more, within the country.
-pub ships_free(order: Order) -> Bool = order.goods >= 10_000 and order.parcel.zone is Home
+--- Whether an order ships free: `free_from` cents of goods or more, within the country.
+pub ships_free(order: Order) -> Bool = order.goods >= free_from and order.parcel.zone is Home
 
 --- What shipping costs for an order, in cents.
 pub quote(order: Order) -> Int
@@ -1148,10 +1172,10 @@ pub money(cents: Int) -> Text
   const digits = "{size / 100}.{size mod 100 / 10}{size mod 10}"
   if cents < 0 then "-{digits}" else digits
 
---- The line of the report for one order.
+--- The line of the report for one order: an order that ships free says so, whatever its charge.
 pub report_line(order: Order,
   charge: Int
-) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
+) -> Text = if order.ships_free then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
 
 --- Prints one line of the report.
 show(order: Order, charge: Int) -> Unit
@@ -1219,7 +1243,7 @@ test "a free order says so"
 
 Each test calls one pure function and states its result, in the form of [section 1.7](/learn/hello/#s1-7). The first ones test the rates at their edges: the last weight at the lowest rate, the first weights of a started kilogram above it, and the far zone:
 
-```una include="day-to-day/src/shipping.una#L94-L104" title="day-to-day/src/shipping.una" caption="the rates"
+```una include="day-to-day/src/shipping.una#L106-L116" title="day-to-day/src/shipping.una" caption="the rates"
 test "a parcel up to 2 kg ships at the lowest rate"
   do base_rate(2_000)
   expect result == 790
@@ -1237,7 +1261,7 @@ test "the rest of the world adds 1800 cents"
 
 The quotes are the results the report depends on. One test ships a large order free within the country; the next sends the same order to a neighboring country, where it pays 6890 cents: 6290 for 24 kg and 600 for the zone. Each test builds its order in place, as the argument of `quote`:
 
-```una include="day-to-day/src/shipping.una#L106-L112" title="day-to-day/src/shipping.una" caption="the quotes"
+```una include="day-to-day/src/shipping.una#L118-L124" title="day-to-day/src/shipping.una" caption="the quotes"
 test "a large order within the country ships free"
   do quote(Order(number: 1, goods: 15_900, parcel: Parcel(grams: 24_000, zone: Home)))
   expect result == 0
@@ -1251,7 +1275,7 @@ test "a large order abroad pays shipping"
 
 The weekend offer has a test for its rounding, and one for a charge of nothing. `money` and `report_line` each have one for the case that is easiest to get wrong, an amount with a zero in its cents and an order that ships free:
 
-```una include="day-to-day/src/shipping.una#L114-L130" title="day-to-day/src/shipping.una" caption="the offer and the report"
+```una include="day-to-day/src/shipping.una#L126-L142" title="day-to-day/src/shipping.una" caption="the offer and the report"
 test "the weekend offer rounds up to a whole cent"
   do weekend_price(3_091)
   expect result == 1_546
@@ -1303,7 +1327,7 @@ Pass the charge without its label:
 ```diff include="day-to-day..mistakes/1:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -83,3 +83,3 @@
+@@ -95,3 +95,3 @@
    const lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))
 -  show(lamp, charge: lamp.quote)
 +  show(lamp, lamp.quote)
@@ -1312,7 +1336,7 @@ Pass the charge without its label:
 
 ```text include="mistakes/1/expected/rendered.txt#L1,L8"
 [U2004] Error: argument 2 of `show` needs a label; only the first argument may go without one
-    │ Help: repair 1: label it `charge`; `show` takes `(order: Order, charge: Int)`; edit src/shipping.una:84:14..84:24 to "charge: lamp.quote"
+    │ Help: repair 1: label it `charge`; `show` takes `(order: Order, charge: Int)`; edit src/shipping.una:96:14..96:24 to "charge: lamp.quote"
 ```
 
 *Why:* in many languages arguments are matched by their place, so this habit comes first. In Una only the first argument may go without a label. The message names the argument by its place, 2, and the marks point at it, `lamp.quote`: a call, not the name `charge`, so punning does not apply.
@@ -1328,11 +1352,11 @@ Give back the number itself when the order does not ship free:
 ```diff include="day-to-day..mistakes/2:src/shipping.una" context="2"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -69,5 +69,5 @@
+@@ -81,5 +81,5 @@
  pub report_line(order: Order,
    charge: Int
--) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
-+) -> Text = if charge == 0 then "order {order.number}: ships free" else charge
+-) -> Text = if order.ships_free then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
++) -> Text = if order.ships_free then "order {order.number}: ships free" else charge
  
  --- Prints one line of the report.
 ```
@@ -1354,7 +1378,7 @@ Work out a quote on a line of its own, before printing it:
 ```diff include="day-to-day..mistakes/3:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -83,2 +83,3 @@
+@@ -95,2 +95,3 @@
    const lamp = Order(number: 1042, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home))
 +  lamp.quote
    show(lamp, charge: lamp.quote)
@@ -1362,9 +1386,9 @@ Work out a quote on a line of its own, before printing it:
 
 ```text include="mistakes/3/expected/rendered.txt#L1-L6"
 [U2011] Error: this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `const`
-    ╭─[ src/shipping.una:84:3 ]
+    ╭─[ src/shipping.una:96:3 ]
     │
- 84 │   lamp.quote
+ 96 │   lamp.quote
     │   ─────┬────
     │        ╰────── this statement has type `Int`, and only `Unit` values can be discarded; bind the value with `const`
 ```
@@ -1382,7 +1406,7 @@ Remove the postcondition of `quote`:
 ```diff include="day-to-day..mistakes/4:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -49,3 +49,2 @@
+@@ -61,3 +61,2 @@
    requires order.parcel.grams > 0
 -  ensures result >= 0
  =
@@ -1390,15 +1414,15 @@ Remove the postcondition of `quote`:
 
 ```text include="mistakes/4/expected/rendered.txt#L1-L10"
 [U5001] Error: precondition `chair.quote >= 0` of this call is refuted
-    ╭─[ src/shipping.una:89:23 ]
-    │
- 55 │   requires charge >= 0
-    │            ─────┬─────
-    │                 ╰─────── requires clause
-    │
- 89 │   show(chair, charge: weekend_price(chair.quote))
-    │                       ─────────────┬────────────
-    │                                    ╰────────────── precondition `chair.quote >= 0` of this call is refuted
+     ╭─[ src/shipping.una:101:23 ]
+     │
+  67 │   requires charge >= 0
+     │            ─────┬─────
+     │                 ╰─────── requires clause
+     │
+ 101 │   show(chair, charge: weekend_price(chair.quote))
+     │                       ─────────────┬────────────
+     │                                    ╰────────────── precondition `chair.quote >= 0` of this call is refuted
 ```
 
 *Why:* the verifier proves the call of `weekend_price` with the header of `quote`, not its body. Without its `ensures`, a quote could be any `Int`, a negative one too, so the precondition of `weekend_price`, `chair.quote >= 0`, cannot be proved. The body never gives back a negative number, which is why the clause looked unneeded. The first mark shows the clause that asks, and the second the call that cannot give it.
@@ -1414,7 +1438,7 @@ Make `show` public, in the short form, without its `uses` line:
 ```diff include="day-to-day..mistakes/5:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -73,6 +73,3 @@
+@@ -85,6 +85,3 @@
  --- Prints one line of the report.
 -show(order: Order, charge: Int) -> Unit
 -  uses @console: Console[print]
@@ -1426,9 +1450,9 @@ Make `show` public, in the short form, without its `uses` line:
 
 ```text include="mistakes/5/expected/rendered.txt#L1-L6"
 [U3004] Error: `@console` is used here, but this code declares no `uses`, so it is pure
-    ╭─[ src/shipping.una:74:47 ]
+    ╭─[ src/shipping.una:86:47 ]
     │
- 74 │ pub show(order: Order, charge: Int) -> Unit = @console.print(report_line(order, charge))
+ 86 │ pub show(order: Order, charge: Int) -> Unit = @console.print(report_line(order, charge))
     │                                               ────┬───
     │                                                   ╰───── `@console` is used here, but this code declares no `uses`, so it is pure
 ```
@@ -1446,15 +1470,15 @@ Write `ships_free` with `=` on its own line:
 ```diff include="day-to-day..mistakes/6:src/shipping.una" context="0"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -45 +45,3 @@
--pub ships_free(order: Order) -> Bool = order.goods >= 10_000 and order.parcel.zone is Home
+@@ -57 +57,3 @@
+-pub ships_free(order: Order) -> Bool = order.goods >= free_from and order.parcel.zone is Home
 +pub ships_free(order: Order) -> Bool
 +=
-+  order.goods >= 10_000 and order.parcel.zone is Home
++  order.goods >= free_from and order.parcel.zone is Home
 ```
 
 ```text include="mistakes/6/expected/rendered.txt#L1"
-[U7001] Error: lines 45 to 47 are not in canonical form
+[U7001] Error: lines 57 to 59 are not in canonical form
 ```
 
 *Why:* a function without clauses whose body is one line has one canonical form, the short one. The long form looks tidier to many readers, but Una keeps one layout per function, so that every program reads the same way. The message names the lines, and the `Help` line holds the canonical text.
@@ -1476,7 +1500,7 @@ The exercises come with the chapter's download, `06-functions.tar.gz`. Each one 
 ::::exercise
 Write `delivery_days(zone)`: 2 days within the country, 4 to a neighboring country, and 9 to the rest of the world. The start package ends with:
 
-```una include="exercises/1/start/src/shipping.una#L132-L142" title="exercises/1/start/src/shipping.una"
+```una include="exercises/1/start/src/shipping.una#L144-L154" title="exercises/1/start/src/shipping.una"
 --- The days an order takes to arrive: 2 within the country, 4 to a neighboring country, and 9
 --- to the rest of the world.
 pub delivery_days(zone: Zone) -> Int = 0
@@ -1498,10 +1522,10 @@ Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L11-L18"
 test shipping "an order within the country arrives in two days" ... FAILED
-  src/shipping.una:138: expect result == 2
+  src/shipping.una:150: expect result == 2
   it is false, with `result` = `0`
 test shipping "an order to the rest of the world takes nine days" ... FAILED
-  src/shipping.una:142: expect result == 9
+  src/shipping.una:154: expect result == 9
   it is false, with `result` = `0`
 
 11 tests: 9 passed, 2 failed
@@ -1513,7 +1537,7 @@ Give `delivery_days` a `when` with one arm per zone:
 ```diff include="exercises/1/start..exercises/1/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -133,3 +133,8 @@
+@@ -145,3 +145,8 @@
  --- to the rest of the world.
 -pub delivery_days(zone: Zone) -> Int = 0
 +pub delivery_days(zone: Zone) -> Int
@@ -1534,7 +1558,7 @@ The result type is `Int`, so each arm gives an `Int`, and the `when`, the functi
 ::::exercise
 Members pay 20 percent less for shipping, rounded down to a whole cent. Write `members_price(charge)`, with a header that promises, like `weekend_price`, that the price is never negative and never more than the charge. Then print order 1047 in `main`: 2500 cents of goods, 800 g, to a neighboring country, at the members' price. The start package ends with:
 
-```una include="exercises/2/start/src/shipping.una#L132-L137" title="exercises/2/start/src/shipping.una"
+```una include="exercises/2/start/src/shipping.una#L144-L149" title="exercises/2/start/src/shipping.una"
 --- The members' price: 20 percent off the charge, rounded down. It never raises the charge.
 pub members_price(charge: Int) -> Int = 0
 
@@ -1555,12 +1579,12 @@ Give `members_price` its clauses and its body, and print the new order:
 ```diff include="exercises/2/start..exercises/2/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -92,2 +92,4 @@
+@@ -104,2 +104,4 @@
    show(mugs, charge: mugs.quote)
 +  const member = Order(number: 1047, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor))
 +  show(member, charge: members_price(member.quote))
  
-@@ -132,3 +134,7 @@
+@@ -144,3 +146,7 @@
  --- The members' price: 20 percent off the charge, rounded down. It never raises the charge.
 -pub members_price(charge: Int) -> Int = 0
 +pub members_price(charge: Int) -> Int
@@ -1578,44 +1602,52 @@ The clauses take the long form. The verifier proves both promises for every char
 ### Exercise 3: two orders packed together
 
 ::::exercise
-Two orders to the same customer are packed together, and pay the charge of each. Write `pair_quote(first, second)`, which gives back the sum of the two quotes, with a header that promises a result that is not negative. The start package ends with:
+Two orders to the same customer, in the same zone, are packed together in one parcel: it weighs what both parcels weigh, and carries the goods of both orders, so it pays one rate and one surcharge, and ships free when the goods together reach `free_from`. Write `pair_quote(first, second)`, which quotes that parcel, with a header that requires a weight for each parcel and one zone for both, and promises a result that is not negative. The start package ends with:
 
-```una include="exercises/3/start/src/shipping.una#L132-L139" title="exercises/3/start/src/shipping.una"
---- What shipping costs for two orders packed together, in cents: the charge of each.
+```una include="exercises/3/start/src/shipping.una#L144-L158" title="exercises/3/start/src/shipping.una"
+--- What shipping costs for two orders packed together, in cents: one parcel that weighs what
+--- both parcels weigh, for the goods of both orders.
 pub pair_quote(first: Order, second: Order) -> Int = 0
 
-test "two orders pay the charge of each"
+test "two orders in one parcel pay one rate"
   do pair_quote(Order(number: 1, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home)),
-    second: Order(number: 2, goods: 2_500, parcel: Parcel(grams: 800, zone: Neighbor))
+    second: Order(number: 2, goods: 2_500, parcel: Parcel(grams: 800, zone: Home))
   )
-  expect result == 2_180
+  expect result == 790
+
+test "two orders abroad pay one rate and one surcharge"
+  do pair_quote(Order(number: 1, goods: 3_980, parcel: Parcel(grams: 1_200, zone: World)),
+    second: Order(number: 2, goods: 2_500, parcel: Parcel(grams: 800, zone: World))
+  )
+  expect result == 2_590
 ```
 
 :::hint
-*Hint:* the body is one line, with two method calls: `first.quote + second.quote`. Each call of `quote` has a precondition, so `pair_quote` must require it for both orders. The verifier then proves your `ensures` from `quote`'s own.
+*Hint:* build the combined `Parcel` with `const`, then an `Order` that carries it, and call `.quote` on that order. `quote` requires a weight above 0: the sum of two weights above 0 is one, so the verifier proves the call from your `requires`. Compare the zones with `==`, as in [section 4.2](/learn/kinds/#s4-2). The verifier then proves your `ensures` from `quote`'s own.
 :::
 
 Check your answer with `una test .`.
 
 :::answer Answer (*check, run, test*; `exercises/3/answer`).
-Require a weight for each parcel, and promise a sum that is not negative:
+Require a weight for each parcel and one zone for both, build the combined parcel, and quote it:
 
 ```diff include="exercises/3/start..exercises/3/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -132,3 +132,8 @@
- --- What shipping costs for two orders packed together, in cents: the charge of each.
+@@ -145,3 +145,9 @@
+ --- both parcels weigh, for the goods of both orders.
 -pub pair_quote(first: Order, second: Order) -> Int = 0
 +pub pair_quote(first: Order, second: Order) -> Int
-+  requires first.parcel.grams > 0
-+  requires second.parcel.grams > 0
++  requires first.parcel.grams > 0 and second.parcel.grams > 0
++  requires first.parcel.zone == second.parcel.zone
 +  ensures result >= 0
 +=
-+  first.quote + second.quote
++  const parcel = Parcel(grams: first.parcel.grams + second.parcel.grams, zone: first.parcel.zone)
++  Order(number: first.number, goods: first.goods + second.goods, parcel: parcel).quote
  
 ```
 
-Without the two `requires` lines, the calls of `quote` do not check: nothing tells the verifier that each parcel weighs something. Without the `ensures`, the function checks, but a caller of `pair_quote` would know nothing about its result.
+Without the first `requires`, the call of `quote` does not check: nothing tells the verifier that the combined parcel weighs something. Without the second, the function checks, but it would quote a parcel to the first order's zone for goods bound for two places. Without the `ensures`, the function checks, but a caller of `pair_quote` would know nothing about its result.
 :::
 ::::
 
@@ -1645,7 +1677,7 @@ authority:
 U3004, as the agent reads it in `una --json check .`:
 
 ```json include="mistakes/5/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3004","severity":"error","domain":"authority","message":"`@console` is used here, but this code declares no `uses`, so it is pure","primary":{"file":"src/shipping.una","start":{"line":74,"col":47},"end":{"line":74,"col":55}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"widens":{"kind":"authority","cost":"the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job"},"description":"declare `uses @console: ...` in the header, with the capability and the operations used","edit":null}],"explain":"una explain U3004"}],"fixable":0}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3004","severity":"error","domain":"authority","message":"`@console` is used here, but this code declares no `uses`, so it is pure","primary":{"file":"src/shipping.una","start":{"line":86,"col":47},"end":{"line":86,"col":55}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"widens":{"kind":"authority","cost":"the function then holds this authority, and every caller must hold it too: check that the operation belongs to this function's job"},"description":"declare `uses @console: ...` in the header, with the capability and the operations used","edit":null}],"explain":"una explain U3004"}],"fixable":0}
 ```
 :::
 

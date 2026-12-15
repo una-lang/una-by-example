@@ -1,9 +1,9 @@
 [U2001] Error: `report_line` returns `Text`, found `Int`
-    ╭─[ src/shipping.una:71:73 ]
+    ╭─[ src/shipping.una:83:78 ]
     │
- 71 │ ) -> Text = if charge == 0 then "order {order.number}: ships free" else charge
-    │                                                                         ───┬──
-    │                                                                            ╰──── `report_line` returns `Text`, found `Int`
+ 83 │ ) -> Text = if order.ships_free then "order {order.number}: ships free" else charge
+    │                                                                              ───┬──
+    │                                                                                 ╰──── `report_line` returns `Text`, found `Int`
     │
     │ Note: run `una explain U2001` for an explanation
 ────╯

@@ -1,11 +1,11 @@
 [U2004] Error: argument 2 of `show` needs a label; only the first argument may go without one
-    ╭─[ src/shipping.una:84:14 ]
+    ╭─[ src/shipping.una:96:14 ]
     │
- 84 │   show(lamp, lamp.quote)
+ 96 │   show(lamp, lamp.quote)
     │              ─────┬────
     │                   ╰────── argument 2 of `show` needs a label; only the first argument may go without one
     │
-    │ Help: repair 1: label it `charge`; `show` takes `(order: Order, charge: Int)`; edit src/shipping.una:84:14..84:24 to "charge: lamp.quote"
+    │ Help: repair 1: label it `charge`; `show` takes `(order: Order, charge: Int)`; edit src/shipping.una:96:14..96:24 to "charge: lamp.quote"
     │
     │ Note: run `una explain U2004` for an explanation
 ────╯

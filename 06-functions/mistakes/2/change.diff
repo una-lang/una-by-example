@@ -1,11 +1,11 @@
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -68,7 +68,7 @@
- --- The line of the report for one order.
+@@ -80,7 +80,7 @@
+ --- The line of the report for one order: an order that ships free says so, whatever its charge.
  pub report_line(order: Order,
    charge: Int
--) -> Text = if charge == 0 then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
-+) -> Text = if charge == 0 then "order {order.number}: ships free" else charge
+-) -> Text = if order.ships_free then "order {order.number}: ships free" else "order {order.number}: {money(charge)}"
++) -> Text = if order.ships_free then "order {order.number}: ships free" else charge
  
  --- Prints one line of the report.
  show(order: Order, charge: Int) -> Unit
