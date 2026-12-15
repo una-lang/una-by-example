@@ -29,15 +29,17 @@ intern(edit pool: SharedStrings, text: Text) -> Int
   ensures 0 <= result and result < pool.texts.len
   ensures pool.texts.len <= old(pool).texts.len + 1
 =
-  const known = pool.index.get(key: text)
-    if none use -1
-  if 0 <= known and known < pool.texts.len
-    known
-  else
-    const id = pool.texts.len
-    pool.texts = pool.texts.append(item: text)
-    edit pool.index.set(key: text, value: id)
-    id
+  const found = pool.index.get(key: text)
+  const known = when found
+    is Some(at) -> if 0 <= at and at < pool.texts.len then Some(at) else None
+    is None -> None
+  when known
+    is Some(at) -> at
+    is None ->
+      const id = pool.texts.len
+      pool.texts = pool.texts.append(item: text)
+      edit pool.index.set(key: text, value: id)
+      id
 
 --- The column, with each distinct text stored once.
 pub store(values: List[Text]) -> Column

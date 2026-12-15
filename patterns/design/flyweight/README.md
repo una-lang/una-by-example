@@ -57,15 +57,17 @@ intern(edit pool: SharedStrings, text: Text) -> Int
   ensures 0 <= result and result < pool.texts.len
   ensures pool.texts.len <= old(pool).texts.len + 1
 =
-  const known = pool.index.get(key: text)
-    if none use -1
-  if 0 <= known and known < pool.texts.len
-    known
-  else
-    const id = pool.texts.len
-    pool.texts = pool.texts.append(item: text)
-    edit pool.index.set(key: text, value: id)
-    id
+  const found = pool.index.get(key: text)
+  const known = when found
+    is Some(at) -> if 0 <= at and at < pool.texts.len then Some(at) else None
+    is None -> None
+  when known
+    is Some(at) -> at
+    is None ->
+      const id = pool.texts.len
+      pool.texts = pool.texts.append(item: text)
+      edit pool.index.set(key: text, value: id)
+      id
 ```
 
 The verifier proves both clauses for every call. The first says the position is in the list as it is after the call. The second says the list grows by at most one, and `old(pool)` is the table as the call found it. [Contracts](/learn/contracts/), [collections](/learn/collections/) and [memory](/learn/memory/) are the chapters behind this page.
@@ -104,15 +106,17 @@ intern(edit pool: SharedStrings, text: Text) -> Int
   ensures 0 <= result and result < pool.texts.len
   ensures pool.texts.len <= old(pool).texts.len + 1
 =
-  const known = pool.index.get(key: text)
-    if none use -1
-  if 0 <= known and known < pool.texts.len
-    known
-  else
-    const id = pool.texts.len
-    pool.texts = pool.texts.append(item: text)
-    edit pool.index.set(key: text, value: id)
-    id
+  const found = pool.index.get(key: text)
+  const known = when found
+    is Some(at) -> if 0 <= at and at < pool.texts.len then Some(at) else None
+    is None -> None
+  when known
+    is Some(at) -> at
+    is None ->
+      const id = pool.texts.len
+      pool.texts = pool.texts.append(item: text)
+      edit pool.index.set(key: text, value: id)
+      id
 
 --- The column, with each distinct text stored once.
 pub store(values: List[Text]) -> Column
@@ -193,7 +197,7 @@ first cells: [0, 1, 2, 3, 3, 2, 4, 3, 1, 4]
 Three things to read in it:
 
 - The first text seen gets position 0, the next new one 1, and so on. A cell that repeats a text gets the position it already has.
-- `intern` looks the text up in the map, and checks that the position it finds is in the list before it trusts it. The map's values are plain numbers to the verifier, and the check is what lets it prove the first clause. The second refusal below takes the check away.
+- `intern` looks the text up in the map, a `when` on the `Option` it answers, and checks that the position it finds is in the list before it trusts it: a position outside the list counts as not found. No number stands for "not in the map". The map's values are plain numbers to the verifier, and the check is what lets it prove the first clause. The second refusal below takes the check away.
 - The cost is a formula, not a measurement: the bytes of each distinct text once, and four bytes of index per cell. 66 bytes of names and 4000 bytes of indexes replace 13087 bytes of copies.
 
 `una test .` prints:
@@ -226,15 +230,15 @@ Append first and take the length after, and the position is off by one:
 ```diff include="program..refused/1:src/sheet.una"
 --- a/src/sheet.una
 +++ b/src/sheet.una
-@@ -34,8 +34,8 @@
-   if 0 <= known and known < pool.texts.len
-     known
-   else
-+    pool.texts = pool.texts.append(item: text)
-     const id = pool.texts.len
--    pool.texts = pool.texts.append(item: text)
-     edit pool.index.set(key: text, value: id)
-     id
+@@ -36,8 +36,8 @@
+   when known
+     is Some(at) -> at
+     is None ->
++      pool.texts = pool.texts.append(item: text)
+       const id = pool.texts.len
+-      pool.texts = pool.texts.append(item: text)
+       edit pool.index.set(key: text, value: id)
+       id
  
 ```
 
@@ -242,15 +246,15 @@ Append first and take the length after, and the position is off by one:
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: postcondition of `intern` is refuted
-    ╭─[ src/sheet.una:40:5 ]
+    ╭─[ src/sheet.una:42:7 ]
     │
  29 │   ensures 0 <= result and result < pool.texts.len
     │           ───────────────────┬───────────────────
     │                              ╰───────────────────── ensures clause
     │
- 40 │     id
-    │     ─┬
-    │      ╰── postcondition of `intern` is refuted
+ 42 │       id
+    │       ─┬
+    │        ╰── postcondition of `intern` is refuted
     │
     │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `0 <= result and result < pool.texts.len` holds
     │
@@ -258,7 +262,7 @@ Append first and take the length after, and the position is off by one:
     │
     │ Note 1: obligation ob-aa5b3f15f2d2 (postcondition) is refuted: 0 <= result and result < pool.texts.len
     │
-    │ Note 2: counterexample: pool = SharedStrings#0, pool.index = Map#0, pool.texts = List#1, pool.texts.len = 0, text = Text#0
+    │ Note 2: counterexample: pool = SharedStrings#0, pool.index = Map#0, pool.texts = List#0, pool.texts.len = 0, text = Text#0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
@@ -271,28 +275,28 @@ Trust the map without checking the position it gives:
 +++ b/src/sheet.una
 @@ -31,7 +31,7 @@
  =
-   const known = pool.index.get(key: text)
-     if none use -1
--  if 0 <= known and known < pool.texts.len
-+  if known >= 0
-     known
-   else
-     const id = pool.texts.len
+   const found = pool.index.get(key: text)
+   const known = when found
+-    is Some(at) -> if 0 <= at and at < pool.texts.len then Some(at) else None
++    is Some(at) -> if at >= 0 then Some(at) else None
+     is None -> None
+   when known
+     is Some(at) -> at
 ```
 
-`una check .` answers with [U5001](/docs/errors/U5001/) at `known`. Nothing ties the numbers in the map to the length of the list, so the verifier cannot rule out a position past the end:
+`una check .` answers with [U5001](/docs/errors/U5001/) at the `at` that the found path returns. Nothing ties the numbers in the map to the length of the list, so the verifier cannot rule out a position past the end:
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: postcondition of `intern` is refuted
-    ╭─[ src/sheet.una:35:5 ]
+    ╭─[ src/sheet.una:37:20 ]
     │
  29 │   ensures 0 <= result and result < pool.texts.len
     │           ───────────────────┬───────────────────
     │                              ╰───────────────────── ensures clause
     │
- 35 │     known
-    │     ──┬──
-    │       ╰──── postcondition of `intern` is refuted
+ 37 │     is Some(at) -> at
+    │                    ─┬
+    │                     ╰── postcondition of `intern` is refuted
     │
     │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `0 <= result and result < pool.texts.len` holds
     │
@@ -300,7 +304,7 @@ Trust the map without checking the position it gives:
     │
     │ Note 1: obligation ob-aa5b3f15f2d2 (postcondition) is refuted: 0 <= result and result < pool.texts.len
     │
-    │ Note 2: counterexample: pool = SharedStrings#0, pool.index = Map#2, pool.texts = List#3, text = Text#0
+    │ Note 2: counterexample: found.value = 0, known.value = 0, pool = SharedStrings#0, pool.index = Map#2, pool.texts = List#3, text = Text#0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
