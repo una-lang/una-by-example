@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `cost` is refuted
-    ╭─[ src/checkout.una:78:21 ]
+    ╭─[ src/checkout.una:85:21 ]
     │
  11 │     ensures result >= 0
     │             ─────┬─────
     │                  ╰─────── ensures clause
     │
- 78 │   op cost(parcel) = 0 - amount
+ 85 │   op cost(parcel) = 0 - amount
     │                     ─────┬────
     │                          ╰────── postcondition of `cost` is refuted
     │
