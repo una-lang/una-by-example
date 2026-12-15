@@ -1,0 +1,147 @@
+module refunds
+
+--- How the audit log can fail to take an entry.
+pub kind AuditError = | Full
+
+--- The audit log: a service of its own, which keeps every entry it takes. A function reaches it
+--- only through the operations it declares.
+pub capability Audit
+  op append(entry: Text) -> Unit
+    fails AuditError
+  op read() -> List[Text]
+
+--- A refund a customer asked for.
+pub kind Refund
+  order: Text
+  cents: Int
+
+--- What the service decided, and why.
+pub kind Decision = Approved(order: Text) | Rejected(order: Text, reason: Text)
+
+--- Why a refund was not decided: the log did not take its entry.
+pub kind HoldError = | Unlogged
+
+--- Decides one refund and records the decision. A refund above `limit` cents needs a person, so
+--- it is rejected here. The entry is written before the decision is returned: a decision the log
+--- did not take is never returned.
+pub decide(refund: Refund, limit: Int) -> Decision
+  uses @audit: Audit[append]
+  fails HoldError
+=
+  if refund.cents <= limit
+    @audit.append("approved {refund.order} {refund.cents}")
+      if error fail Unlogged
+    Approved(order: refund.order)
+  else
+    @audit.append("rejected {refund.order} {refund.cents} above {limit}")
+      if error fail Unlogged
+    Rejected(order: refund.order, reason: "above the limit of {limit}")
+
+--- A clerk who keeps the log, to write to it later.
+pub kind Clerk
+  name: Text
+  log: Audit
+
+--- What a batch of refunds came to.
+pub kind Tally
+  approved: Int
+  rejected: Int
+  held: Int
+
+--- Decides every refund of a batch. A refund whose entry the log did not take is held, not paid,
+--- and the batch goes on.
+pub run_batch(refunds: List[Refund], limit: Int) -> Tally
+  uses @audit: Audit[append]
+=
+  var approved = 0
+  var rejected = 0
+  var held = 0
+  for refund in refunds
+    const outcome = attempt decide(refund, limit: limit)
+    when outcome
+      is Ok(decision) ->
+        when decision
+          is Approved(order) ->
+            approved = approved + 1
+          is Rejected(order, reason) ->
+            rejected = rejected + 1
+      is Err(problem) ->
+        held = held + 1
+  Tally(approved: approved, rejected: rejected, held: held)
+
+--- How many approvals the log holds: what an auditor checks against the payments made. It may
+--- read the log and cannot write to it.
+pub approvals_on_record() -> Int
+  uses @audit: Audit[read]
+=
+  const entries = @audit.read()
+  entries.filter(keep: fn(entry) -> entry.starts_with(prefix: "approved ")).len
+
+--- A log that prints each entry it takes, for this run.
+handler printed() for Audit
+  uses @console: Console[print]
+  op append(entry) = @console.print("  audit: {entry}")
+  op read() = []
+
+--- A log that takes every entry and shows none, for the tests.
+handler accepting() for Audit
+  op append(entry) = unit
+  op read() = []
+
+--- A log whose storage is full: it takes no entry.
+handler full() for Audit
+  op append(entry) = fail Full
+  op read() = []
+
+--- A log that already holds `entries`, as an auditor finds it.
+handler stored(entries: List[Text]) for Audit
+  op append(entry) = fail Full
+  op read() = entries
+
+--- The refunds of one afternoon. Every order number is invented.
+pub afternoon() -> List[Refund] = [Refund(order: "R-2201", cents: 1250),
+  Refund(order: "R-2202", cents: 48000), Refund(order: "R-2203", cents: 899)
+]
+
+--- A line for the operator.
+summary(t: Tally) -> Text = "approved {t.approved}, rejected {t.rejected}, held {t.held}"
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  @console.print("the log is up")
+  const first = run_batch(afternoon(), limit: 20000) with @audit = printed()
+  @console.print(summary(first))
+  @console.print("the log is full")
+  const second = run_batch(afternoon(), limit: 20000) with @audit = full()
+  @console.print(summary(second))
+  const record = ["approved R-2201 1250", "rejected R-2202 48000 above 20000",
+    "approved R-2203 899"
+  ]
+  const count = approvals_on_record() with @audit = stored(record)
+  @console.print("the auditor finds {count} approvals on record")
+
+test "a refund within the limit is approved"
+  given @audit = accepting()
+  do decide(Refund(order: "R-1", cents: 500), limit: 1000)
+  expect result == Approved(order: "R-1")
+
+test "a refund above the limit is rejected, with the reason"
+  given @audit = accepting()
+  do decide(Refund(order: "R-2", cents: 5000), limit: 1000)
+  expect result == Rejected(order: "R-2", reason: "above the limit of 1000")
+
+test "a refund the log cannot record is not decided"
+  given @audit = full()
+  do decide(Refund(order: "R-3", cents: 500), limit: 1000)
+  expect fails Unlogged
+
+test "when the log is full, every refund of a batch is held"
+  given @audit = full()
+  do run_batch(afternoon(), limit: 20000)
+  expect result == Tally(approved: 0, rejected: 0, held: 3)
+
+test "the auditor counts only the approvals"
+  given @audit = stored(["approved A 1", "rejected B 2 above 1", "approved C 3"])
+  do approvals_on_record()
+  expect result == 2

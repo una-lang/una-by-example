@@ -28,3 +28,4 @@ The problems the design patterns solve, and the form each solution takes in Una.
 - [Mediator](/patterns/design/mediator/): parts that send requests as data, and one function that owns the shared state, the only channel back and a proven rule.
 - [Memento](/patterns/design/memento/): snapshots that are plain values, in an undo history whose bound is part of its type.
 - [Verified component](/patterns/design/verified-component/): one decision proven in Una, built into an executable, and called from Python over HTTP and JSON, with no foreign code.
+- [Capability-scoped audit log](/patterns/design/audit-log/): append without read for the deciding code, read without append for the auditor, and no way to keep the log.

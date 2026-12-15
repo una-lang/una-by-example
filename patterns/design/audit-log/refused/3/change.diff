@@ -1,0 +1,10 @@
+--- a/src/refunds.una
++++ b/src/refunds.una
+@@ -25,7 +25,6 @@
+ --- it is rejected here. The entry is written before the decision is returned: a decision the log
+ --- did not take is never returned.
+ pub decide(refund: Refund, limit: Int) -> Decision
+-  uses @audit: Audit[append]
+   fails HoldError
+ =
+   if refund.cents <= limit

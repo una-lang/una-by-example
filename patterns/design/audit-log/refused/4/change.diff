@@ -1,0 +1,10 @@
+--- a/src/refunds.una
++++ b/src/refunds.una
+@@ -28,6 +28,7 @@
+   uses @audit: Audit[append]
+   fails HoldError
+ =
++  const before = @audit.read()
+   if refund.cents <= limit
+     @audit.append("approved {refund.order} {refund.cents}")
+       if error fail Unlogged

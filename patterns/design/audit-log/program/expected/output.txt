@@ -1,0 +1,8 @@
+the log is up
+  audit: approved R-2201 1250
+  audit: rejected R-2202 48000 above 20000
+  audit: approved R-2203 899
+approved 2, rejected 1, held 0
+the log is full
+approved 0, rejected 0, held 3
+the auditor finds 2 approvals on record
