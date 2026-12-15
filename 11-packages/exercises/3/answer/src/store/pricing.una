@@ -5,7 +5,10 @@ import store.money (Cents, format)
 --- The price of `quantity` units at `cents` each.
 pub line_cents(cents: Cents, quantity: Nat) -> Cents = cents * quantity
 
---- What a member pays: 10 percent off, rounded in the store's favor.
+--- The members' discount, in percent.
+const member_percent: Int = 10
+
+--- What a member pays: `member_percent` percent off, rounded in the store's favor.
 pub member_price(cents: Cents) -> Int
   ensures result >= 0 and result <= cents
 =
@@ -15,7 +18,7 @@ pub member_price(cents: Cents) -> Int
 discount(cents: Cents) -> Int
   ensures result >= 0 and result <= cents
 =
-  cents / 10
+  cents * member_percent / 100
 
 --- What a member pays, as a person reads it.
 pub format_member(cents: Cents) -> Text = format(member_price(cents))

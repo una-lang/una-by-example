@@ -1,7 +1,7 @@
 --- a/src/store/invoice.una
 +++ b/src/store/invoice.una
 @@ -3,6 +3,7 @@
- import store.catalog (Product, find)
+ import store.catalog (Product, catalog_of, find)
  import store.money (format)
  import store.pricing (line_cents, member_price)
 +import store.shipping (shipping_fee)
@@ -17,10 +17,10 @@
 +
  test "a known SKU is found"
    do product_of(OrderLine(sku: "LAMP-01", quantity: 2),
-     catalog: [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)]
+     catalog: catalog_of([Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)])
 @@ -41,3 +45,11 @@
  test "an unknown SKU is UnknownSku"
-   do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: [])
+   do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: catalog_of([]))
    expect fails UnknownSku
 +
 +test "an order of 49.99 pays 4.90 of shipping"

@@ -952,16 +952,18 @@ pub show_price(sku: Text) -> Int
 =
   @prices.price(sku)
 
---- Takes `percent` off the price of a SKU, and records it. A dry run changes no price.
+--- Takes `percent` off the price of a SKU, and records the change. A dry run changes no price,
+--- and records what the price would become.
 pub apply_sale(sku: Text, percent: Percent, dry_run: Bool) -> Int
   uses @prices: PriceList[price, set_price where not dry_run]
   uses @audit: Audit[record]
 =
   const cents = @prices.price(sku)
   const sale = cents - cents * percent / 100
+  const change = if dry_run then "{sku}: would go from {cents} to {sale}" else "{sku}: {cents} to {sale}"
   if not dry_run
     @prices.set_price(sku, cents: sale)
-  @audit.record("{sku}: {cents} to {sale}")
+  @audit.record(change)
   sale
 ```
 
@@ -994,11 +996,11 @@ pub main() -> Unit
 
 ```text include="steps/14-lock-forms/expected/output.txt"
 LAMP-01 costs 1990
-audit: LAMP-01: 1990 to 1791
+audit: LAMP-01: would go from 1990 to 1791
 a dry run plans 1791
 ```
 
-The dry run reads the price and writes the audit line, and sets no price.
+The dry run reads the price and sets none. Its audit line says what the price would become, "would go from 1990 to 1791", so the log never records a change that did not happen.
 
 ### A sale that cannot lose its dry run
 
@@ -1343,7 +1345,7 @@ pub run_sale(items: List[Item], percent: Percent, dry_run: Bool) -> Int
 ```una include="day-to-day/src/store/app.una" title="day-to-day/src/store/app.una" verified="check, run"
 module store.app
 
-import store.sale (Item, PriceList, run_sale)
+import store.sale (Item, Percent, PriceList, run_sale)
 
 --- A price list that prints each change instead of storing it.
 handler printed() for PriceList
@@ -1363,15 +1365,16 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const items = spring_items()
-  @console.print("Dry run: 20 percent off")
-  const planned = run_sale(items, percent: 20, dry_run: true) with @prices = printed()
+  const percent: Percent = 20
+  @console.print("Dry run: {percent} percent off")
+  const planned = run_sale(items, percent, dry_run: true) with @prices = printed()
   @console.print("The dry run plans {planned} cents off")
-  @console.print("Sale: 20 percent off")
-  const saved = run_sale(items, percent: 20, dry_run: false) with @prices = printed()
+  @console.print("Sale: {percent} percent off")
+  const saved = run_sale(items, percent, dry_run: false) with @prices = printed()
   @console.print("The sale took {saved} cents off")
 ```
 
-The handler `printed` stands in for the price list: it prints each change instead of storing it, so the output shows exactly when `set_price` runs. `main` calls `run_sale` twice on the same items: first with `dry_run: true`, then with `dry_run: false`.
+The handler `printed` stands in for the price list: it prints each change instead of storing it, so the output shows exactly when `set_price` runs. `main` names the discount once, `percent`, a `Percent`, and calls `run_sale` twice on the same items with it: first with `dry_run: true`, then with `dry_run: false`, so the rehearsal and the sale cannot differ by a typed number.
 
 ### Running it
 
@@ -1746,14 +1749,17 @@ The exercises come with the chapter's download, `13-authority.tar.gz`. Each star
 ### Exercise 1: a clearance that keeps its dry run
 
 ::::exercise
-At the end of a season, the store halves the price of some products. A product of 1000 cents or less is cheap already, and keeps its price. The start package adds `clearance`, whose header allows `set_price` only where `not dry_run and item.cents > 1000` holds, and three tests:
+At the end of a season, the store halves the price of some products. A product of 1000 cents or less, `cheap_up_to`, is cheap already, and keeps its price. The start package adds the constant and `clearance`, whose header allows `set_price` only where `not dry_run and item.cents > cheap_up_to` holds, and three tests. A condition reads a module constant as a contract does, so the limit is written once:
 
-```una include="exercises/1/start/src/store/sale.una#L90-L113" title="exercises/1/start/src/store/sale.una"
+```una include="exercises/1/start/src/store/sale.una#L90-L116" title="exercises/1/start/src/store/sale.una"
+--- The highest price, in cents, that a clearance leaves alone.
+const cheap_up_to: Int = 1000
+
 --- Halves the price of an item at the end of a season, and gives back its new price. An item of
---- 1000 cents or less is cheap already, and keeps its price. A dry run changes no price. Exercise 1:
+--- `cheap_up_to` cents or less is cheap already, and keeps its price. A dry run changes no price. Exercise 1:
 --- make the body keep its header.
 pub clearance(item: Item, dry_run: Bool) -> Int
-  uses @prices: PriceList[set_price where not dry_run and item.cents > 1000]
+  uses @prices: PriceList[set_price where not dry_run and item.cents > cheap_up_to]
 =
   const half = item.cents / 2
   @prices.set_price(item.sku, cents: half)
@@ -1778,7 +1784,7 @@ test "a cheap item keeps its price"
 `una check .` reports:
 
 ```text include="exercises/1/start/expected/diagnostics.txt"
-error U5001 at src/store/sale.una:97:3: `@prices.set_price` may run where `not dry_run and item.cents > 1000` is not proven
+error U5001 at src/store/sale.una:100:3: `@prices.set_price` may run where `not dry_run and item.cents > cheap_up_to` is not proven
   counterexample: dry_run = true, half = 500, item = "Item#0", item.cents = 1001, item.sku = "Text#0"
 ```
 
@@ -1796,18 +1802,18 @@ Keep a cheap item's price, and guard the operation in the branch that halves it:
 ```diff include="exercises/1/start..exercises/1/answer:src/store/sale.una" context="1" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -90,4 +90,3 @@
+@@ -93,4 +93,3 @@
  --- Halves the price of an item at the end of a season, and gives back its new price. An item of
----- 1000 cents or less is cheap already, and keeps its price. A dry run changes no price. Exercise 1:
+---- `cheap_up_to` cents or less is cheap already, and keeps its price. A dry run changes no price. Exercise 1:
 ---- make the body keep its header.
-+--- 1000 cents or less is cheap already, and keeps its price. A dry run changes no price.
++--- `cheap_up_to` cents or less is cheap already, and keeps its price. A dry run changes no price.
  pub clearance(item: Item, dry_run: Bool) -> Int
-@@ -95,5 +94,9 @@
+@@ -98,5 +97,9 @@
  =
 -  const half = item.cents / 2
 -  @prices.set_price(item.sku, cents: half)
 -  half
-+  if item.cents <= 1000
++  if item.cents <= cheap_up_to
 +    item.cents
 +  else
 +    const half = item.cents / 2
@@ -1817,7 +1823,7 @@ Keep a cheap item's price, and guard the operation in the branch that halves it:
  
 ```
 
-Inside the `else`, `item.cents > 1000` holds, and inside the guard `not dry_run` holds, so both parts of the condition are proven where `set_price` runs.
+Inside the `else`, `item.cents > cheap_up_to` holds, and inside the guard `not dry_run` holds, so both parts of the condition are proven where `set_price` runs.
 :::
 ::::
 
@@ -1919,73 +1925,75 @@ The header now keeps the lock, and the body keeps the header: two separate proof
 ### Exercise 3: end the sale for every item
 
 ::::exercise
-The start package adds `put_back`, which sets one item back to its old price, and `end_all`, which calls it for every item and counts them. `end_all` promises that a dry run sets no price, but its loop calls `put_back` on every turn:
+The start package adds `put_back`, which sets one item back to its old price, and `end_all`, which calls it for every item and adds up the prices it restores. `end_all` promises that a dry run sets no price, but its loop calls `put_back` on every turn:
 
-```una include="exercises/3/start/src/store/sale.una#L90-L119" title="exercises/3/start/src/store/sale.una"
+```una include="exercises/3/start/src/store/sale.una#L90-L120" title="exercises/3/start/src/store/sale.una"
 --- Sets one item back to its price before the sale.
 pub put_back(item: Item) -> Unit
   uses @prices: PriceList[set_price]
 =
   @prices.set_price(item.sku, cents: item.cents)
 
---- Ends the sale for every item, and gives back how many prices it puts back. A dry run only
---- counts them. Exercise 3: make the dry run set no price.
+--- Ends the sale for every item, and gives back the total of the prices it puts back, in cents. A
+--- dry run puts none back, and gives the total it would restore. Exercise 3: make the
+--- dry run set no price.
 pub end_all(items: List[Item], dry_run: Bool) -> Int
   uses @prices: PriceList[set_price where not dry_run]
 =
-  var count = 0
+  var restored = 0
   for item in items
     put_back(item)
-    count = count + 1
-  count
+    restored = restored + item.cents
+  restored
 
-test "a dry run counts the prices"
+test "a dry run gives the total it would restore"
   given @prices = ignored()
   do end_all([Item(sku: "RUG-07", name: "Wool rug", cents: 4500),
       Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990)
     ], dry_run: true)
-  expect result == 2
+  expect result == 6_490
 
-test "the end of the sale counts every price it puts back"
+test "the end of the sale restores every price"
   given @prices = ignored()
   do end_all([Item(sku: "RUG-07", name: "Wool rug", cents: 4500),
       Item(sku: "LAMP-01", name: "Desk lamp", cents: 1990)
     ], dry_run: false)
-  expect result == 2
+  expect result == 6_490
 ```
 
 `una check .` reports:
 
 ```text include="exercises/3/start/expected/diagnostics.txt"
-error U5001 at src/store/sale.una:103:5: `@prices.set_price` may run where `not dry_run` is not proven
-  counterexample: count = 0, dry_run = true, items = "List#0", items.len = 1
+error U5001 at src/store/sale.una:104:5: `@prices.set_price` may run where `not dry_run` is not proven
+  counterexample: dry_run = true, items = "List#0", items.len = 1, restored = 0
 ```
 
-Change `end_all` so that a dry run still counts every item, sets no price, and both tests pass. Do not change `put_back`.
+Change `end_all` so that a dry run still adds up every price, sets none, and both tests pass. Do not change `put_back`.
 
 :::hint
-*Hint:* the diagnostic is at the call of `put_back`, not at an operation: its header has no condition, so it may set a price on every call. `put_back` has no `dry_run` parameter, so a condition in its header could not name one. Guard the call instead, and keep the count outside the guard.
+*Hint:* the diagnostic is at the call of `put_back`, not at an operation: its header has no condition, so it may set a price on every call. `put_back` has no `dry_run` parameter, so a condition in its header could not name one. Guard the call instead, and keep the sum outside the guard.
 :::
 
 Check your answer with `una test .`.
 
 :::answer Answer (*check, run, test*; `exercises/3/answer`).
-Guard the call, and count on every turn:
+Guard the call, and add on every turn:
 
 ```diff include="exercises/3/start..exercises/3/answer:src/store/sale.una" context="1" title="src/store/sale.una"
 --- a/src/store/sale.una
 +++ b/src/store/sale.una
-@@ -96,3 +96,3 @@
- --- Ends the sale for every item, and gives back how many prices it puts back. A dry run only
----- counts them. Exercise 3: make the dry run set no price.
-+--- counts them.
+@@ -96,4 +96,3 @@
+ --- Ends the sale for every item, and gives back the total of the prices it puts back, in cents. A
+---- dry run puts none back, and gives the total it would restore. Exercise 3: make the
+---- dry run set no price.
++--- dry run puts none back, and gives the total it would restore.
  pub end_all(items: List[Item], dry_run: Bool) -> Int
-@@ -102,3 +102,4 @@
+@@ -103,3 +102,4 @@
    for item in items
 -    put_back(item)
 +    if not dry_run
 +      put_back(item)
-     count = count + 1
+     restored = restored + item.cents
 ```
 
 A call of a function that may perform the operation is checked as the operation is. Inside the guard, `dry_run` is false, so the condition of `end_all` holds at the call.

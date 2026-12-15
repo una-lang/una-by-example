@@ -12,13 +12,16 @@ pub capability Stock
 pub capability Mailer
   op send(to: Text, body: Text) -> Unit
 
---- Mails the buyer when a SKU runs low, with fewer than 3 units left. Says whether it did.
+--- The stock below which a SKU runs low, in units.
+const low_mark: Int = 3
+
+--- Mails the buyer when a SKU runs low, with fewer than `low_mark` units left. Says whether it did.
 pub warn_if_low(sku: Text) -> Bool
   uses @stock: Stock[left]
   uses @mailer: Mailer[send]
 =
   const units = @stock.left(sku)
-  if units < 3
+  if units < low_mark
     @mailer.send("buyer@example.invalid", body: "{sku}: {units} left")
     true
   else

@@ -2,7 +2,7 @@
 +++ b/src/store/invoice.una
 @@ -2,7 +2,7 @@
  
- import store.catalog (Product, find)
+ import store.catalog (Product, catalog_of, find)
  import store.money (format)
 -import store.pricing (line_cents, member_price)
 +import store.pricing (discount, line_cents, member_price)
@@ -18,10 +18,10 @@
 +
  test "a known SKU is found"
    do product_of(OrderLine(sku: "LAMP-01", quantity: 2),
-     catalog: [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)]
+     catalog: catalog_of([Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)])
 @@ -41,3 +44,7 @@
  test "an unknown SKU is UnknownSku"
-   do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: [])
+   do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: catalog_of([]))
    expect fails UnknownSku
 +
 +test "a note says what a member saves on one unit"
@@ -29,7 +29,7 @@
 +  expect result == "members save 1.99"
 --- a/src/store/pricing.una
 +++ b/src/store/pricing.una
-@@ -12,7 +12,7 @@
+@@ -15,7 +15,7 @@
    cents - discount(cents)
  
  --- The members' discount, rounded down to a whole cent.
@@ -37,4 +37,4 @@
 +pub discount(cents: Cents) -> Int
    ensures result >= 0 and result <= cents
  =
-   cents / 10
+   cents * member_percent / 100

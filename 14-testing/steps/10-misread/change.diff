@@ -1,6 +1,6 @@
 --- a/src/coupons.una
 +++ b/src/coupons.una
-@@ -36,18 +36,10 @@
+@@ -40,18 +40,10 @@
    const winter = attempt apply_coupon("WINTER5", cents: 5000)
    @console.print("{spring} {winter}")
  

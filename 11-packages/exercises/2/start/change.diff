@@ -9,10 +9,10 @@
 +
  test "a known SKU is found"
    do product_of(OrderLine(sku: "LAMP-01", quantity: 2),
-     catalog: [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)]
+     catalog: catalog_of([Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)])
 @@ -41,3 +44,7 @@
  test "an unknown SKU is UnknownSku"
-   do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: [])
+   do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: catalog_of([]))
    expect fails UnknownSku
 +
 +test "a note says what a member saves on one unit"

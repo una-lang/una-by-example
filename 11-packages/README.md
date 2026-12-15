@@ -185,13 +185,13 @@ The tax module knows the store's sales tax, and has a `format` of its own, for p
 module store.tax.rates
 
 --- The store's sales tax, in percent.
-pub rate() -> Int = 8
+const rate: Int = 8
 
 --- The tax on an amount, in cents, rounded down.
-pub tax_cents(cents: Int) -> Int = cents * rate() / 100
+pub tax_cents(cents: Int) -> Int = cents * rate / 100
 
 --- The rate as a person reads it: 8 is "8%".
-pub rate_text() -> Text = format(rate())
+pub rate_text() -> Text = format(rate)
 
 --- A percentage as a person reads it.
 format(percent: Int) -> Text = "{percent}%"
@@ -1408,7 +1408,7 @@ The dependency reads a clock that always says 0, and the host's clock stays out 
 Now the program from the start of the chapter. An order is a list of SKUs with quantities. The invoice looks each SKU up in the catalog, prices the line, shows what a member would pay for one unit, and names the SKUs the catalog does not list. Five modules under `src/store/` share the work, each about one subject:
 
 - `money.una`: `Cents`, and `format` for amounts as people read them;
-- `catalog.una`: `Product`, and `find`, which looks a product up in a list of products;
+- `catalog.una`: `Product`, `catalog_of`, which keys a list of products by SKU in a map, and `find`, which looks a SKU up in that map;
 - `pricing.una`: line prices and the members' price;
 - `invoice.una`: order lines, lookups, and the text of each line;
 - `app.una`: `main`, the entry of the package.
@@ -1423,7 +1423,7 @@ Each import goes from a module that knows more to one that knows less. `money` k
 
 ### The interface of each module
 
-The `pub` lines are the interface of each module. `money` shares `Cents` and `format`. `catalog` shares all it declares. `pricing` shares `line_cents` and `member_price`, and keeps `discount`. `invoice` shares its two kinds and its two functions. `app` shares only `main`, which `una run` needs, since the entry's `main` must be `pub`.
+The `pub` lines are the interface of each module. `money` shares `Cents` and `format`. `catalog` shares all it declares. `pricing` shares `line_cents` and `member_price`, and keeps `discount` and `member_percent`. `invoice` shares its two kinds and its two functions. `app` shares only `main`, which `una run` needs, since the entry's `main` must be `pub`.
 
 ### Money
 
@@ -1462,7 +1462,7 @@ The tests sit in the module, next to the function they test, as [Testing it](#s1
 
 ### The catalog
 
-Unchanged from [section 11.2](#s11-2): the record, and the lookup. `find` takes the catalog, the list of products, as a parameter, so the app and each test pass the catalog they need, and the module keeps no product list of its own.
+The record of [section 11.2](#s11-2), and a lookup that no longer walks a list. A store's catalog grows to thousands of products, and an order looks up each of its lines, so `catalog_of` puts each product under its SKU in a `Map` ([section 10.4](/learn/collections/#s10-4)), once, and `find` is a `get` on it: O(log n) steps for a catalog of n products, where `first_where` walked up to all n. `find` still takes the catalog as a parameter, so the app and each test pass the catalog they need, and the module keeps no product list of its own.
 
 ```una include="day-to-day/src/store/catalog.una" title="day-to-day/src/store/catalog.una" verified="check"
 module store.catalog
@@ -1475,10 +1475,18 @@ pub kind Product
   name: Text
   cents: Cents
 
---- The product with a SKU in a catalog, or `None` for a SKU the catalog does not list.
-pub find(catalog: List[Product],
-  sku: Text
-) -> Option[Product] = catalog.first_where(keep: fn(product) -> product.sku == sku)
+--- A catalog: each product under its SKU, so that a lookup does not walk every product. Building
+--- it takes O(n log n) steps for n products, once; a SKU listed twice keeps its last product.
+pub catalog_of(products: List[Product]) -> Map[Text, Product]
+=
+  var catalog: Map[Text, Product] = empty_map()
+  for product in products
+    edit catalog.set(key: product.sku, value: product)
+  catalog
+
+--- The product with a SKU in a catalog, or `None` for a SKU the catalog does not list. A
+--- lookup takes O(log n) steps in a catalog of n products.
+pub find(catalog: Map[Text, Product], sku: Text) -> Option[Product] = catalog.get(key: sku)
 ```
 
 ### Pricing
@@ -1493,7 +1501,10 @@ import store.money (Cents)
 --- The price of `quantity` units at `cents` each.
 pub line_cents(cents: Cents, quantity: Nat) -> Cents = cents * quantity
 
---- What a member pays: 10 percent off, rounded in the store's favor.
+--- The members' discount, in percent.
+const member_percent: Int = 10
+
+--- What a member pays: `member_percent` percent off, rounded in the store's favor.
 pub member_price(cents: Cents) -> Int
   ensures result >= 0 and result <= cents
 =
@@ -1503,7 +1514,7 @@ pub member_price(cents: Cents) -> Int
 discount(cents: Cents) -> Int
   ensures result >= 0 and result <= cents
 =
-  cents / 10
+  cents * member_percent / 100
 
 test "members pay 10 percent less"
   do member_price(24900)
@@ -1516,7 +1527,7 @@ test "the discount rounds down"
 
 `line_cents` returns a `Cents`. Its `quantity` is a `Nat`, a whole number of 0 or more, as the `quantity` of an order line is, and the verifier knows that a product of two values that are at least 0 is at least 0, so it proves the result. With a plain `Int` quantity, a line of -1 units would give a negative total, and the `Cents` result would be refuted (U5001, with `quantity = -1`). `format` still takes any `Int`, since a refund is negative.
 
-`member_price` promises that a member never pays more than the price, nor less than 0. The verifier proves that promise from `discount`'s header, not from its body, so `discount` states its own bounds in `ensures`. Both take a `Cents`, so neither can be called with a negative price. `discount` stays private: the invoice shows what a member pays, not how the discount is computed. [Exercise 2](#exercise-2-show-what-a-member-saves) changes that decision on purpose.
+`member_percent` names the members' discount once, as a module constant ([section 5.3](/learn/contracts/#named-values-in-contracts-module-constants)), and `discount` computes `cents * member_percent / 100`; a discount of 15 percent changes that line and the two tests that pin the amounts. `member_price` promises that a member never pays more than the price, nor less than 0. The verifier proves that promise from `discount`'s header, not from its body, so `discount` states its own bounds in `ensures`. Both take a `Cents`, so neither can be called with a negative price. `discount` stays private: the invoice shows what a member pays, not how the discount is computed. [Exercise 2](#exercise-2-show-what-a-member-saves) changes that decision on purpose.
 
 ### The invoice
 
@@ -1525,7 +1536,7 @@ It imports from three modules, and is the only module that knows how an invoice 
 ```una include="day-to-day/src/store/invoice.una#L1-L27" title="day-to-day/src/store/invoice.una"
 module store.invoice
 
-import store.catalog (Product, find)
+import store.catalog (Product, catalog_of, find)
 import store.money (format)
 import store.pricing (line_cents, member_price)
 
@@ -1538,7 +1549,7 @@ pub kind OrderLine
   quantity: Nat
 
 --- The product an order line names, looked up in a catalog.
-pub product_of(line: OrderLine, catalog: List[Product]) -> Product
+pub product_of(line: OrderLine, catalog: Map[Text, Product]) -> Product
   fails InvoiceError
 =
   find(catalog, sku: line.sku)
@@ -1556,21 +1567,22 @@ pub describe(line: OrderLine, product: Product) -> Text
 
 ### The app
 
-It holds the catalog and the order, both as lists, and runs the order against the catalog. `attempt` keeps each lookup's outcome, so an unknown SKU becomes a line of the invoice instead of stopping it:
+It holds the products and the order as lists, builds the catalog from the products with `catalog_of`, and runs the order against the catalog. `attempt` keeps each lookup's outcome, so an unknown SKU becomes a line of the invoice instead of stopping it:
 
 ```una include="day-to-day/src/store/app.una" title="day-to-day/src/store/app.una" verified="check, run"
 module store.app
 
-import store.catalog (Product)
+import store.catalog (Product, catalog_of)
 import store.invoice (OrderLine, describe, product_of)
 
 --- Prints the invoice of one order.
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const catalog = [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990),
+  const products = [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990),
     Product(sku: "DESK-02", name: "Oak desk", cents: 24900)
   ]
+  const catalog = catalog_of(products)
   const order = [OrderLine(sku: "LAMP-01", quantity: 2), OrderLine(sku: "DESK-02", quantity: 1),
     OrderLine(sku: "CHAIR-09", quantity: 1)
   ]
@@ -1622,7 +1634,7 @@ Two of the invoice's tests look products up, and each passes the catalog it need
 ```una include="day-to-day/src/store/invoice.una#L29-L43" title="day-to-day/src/store/invoice.una" caption="the invoice's tests"
 test "a known SKU is found"
   do product_of(OrderLine(sku: "LAMP-01", quantity: 2),
-    catalog: [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)]
+    catalog: catalog_of([Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)])
   )
   expect result.name == "Desk lamp"
 
@@ -1633,11 +1645,11 @@ test "a line shows the members' price of one unit"
   expect result == "2 x Desk lamp at 19.90 (members 17.91): 39.80"
 
 test "an unknown SKU is UnknownSku"
-  do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: [])
+  do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: catalog_of([]))
   expect fails UnknownSku
 ```
 
-The first test passes a catalog of one product and expects it back; the third passes the empty list, `[]`, so every SKU is unknown, and expects the failure, `expect fails UnknownSku`, as [section 7.8](/learn/failure/#the-failure-paths-expect-fails) showed. Since the catalog is a parameter, a test needs nothing but values. The `Product` it builds is the record that `store.invoice` imports from `store.catalog`, so the tests use the same import as the code. When a function uses a service outside the program in place of a parameter, a test gives it a stand-in for that service, which [section 14.3](/learn/testing/#s14-3) shows.
+The first test builds a catalog of one product with `catalog_of` and expects it back; the third passes an empty catalog, `catalog_of([])`, so every SKU is unknown, and expects the failure, `expect fails UnknownSku`, as [section 7.8](/learn/failure/#the-failure-paths-expect-fails) showed. Since the catalog is a parameter, a test needs nothing but values. The `Product` it builds is the record that `store.invoice` imports from `store.catalog`, so the tests use the same import as the code. When a function uses a service outside the program in place of a parameter, a test gives it a stand-in for that service, which [section 14.3](/learn/testing/#s14-3) shows.
 
 ### An entry module with no tests
 
@@ -1655,8 +1667,14 @@ Add `src/store/shipping.una`, and name the module after the file alone:
 ```una include="mistakes/1/src/store/shipping.una" title="mistakes/1/src/store/shipping.una"
 module shipping
 
---- The shipping fee in cents: 4.90, and nothing from 50.00 on.
-pub fee(subtotal: Int) -> Int = if subtotal >= 5000 then 0 else 490
+--- The subtotal, in cents, from which an order ships for free: 50.00.
+const free_from: Int = 5000
+
+--- The shipping fee below `free_from`, in cents: 4.90.
+const fee_cents: Int = 490
+
+--- The shipping fee in cents: `fee_cents` below `free_from`, and nothing from it on.
+pub fee(subtotal: Int) -> Int = if subtotal >= free_from then 0 else fee_cents
 ```
 
 ```text include="mistakes/1/expected/rendered.txt"
@@ -1797,7 +1815,7 @@ Put `store.money` before `store.catalog`:
 @@ -2,4 +2,4 @@
  
 +import store.money (format)
- import store.catalog (Product, find)
+ import store.catalog (Product, catalog_of, find)
 -import store.money (format)
  import store.pricing (line_cents, member_price)
 ```
@@ -1864,10 +1882,10 @@ error U1001 at src/store/invoice.una:6:8: module `store.shipping` is not a modul
 error U1001 at src/store/invoice.una:31:54: cannot find name `shipping_fee` in this module, its imports or the prelude
 ```
 
-Create the file, write its `module` line, and write the function. Amounts are in cents, so 50.00 is `5000` and 4.90 is `490`.
+Create the file, write its `module` line, and write the function. Amounts are in cents, so 50.00 is `5000` and 4.90 is `490`; name each once, as a module constant ([section 5.3](/learn/contracts/#named-values-in-contracts-module-constants)).
 
 :::hint
-*Hint:* the module `store.shipping` lives in `src/store/shipping.una`, and its function must be `pub` for the invoice to import it. One `if … then … else …` on one line is enough.
+*Hint:* the module `store.shipping` lives in `src/store/shipping.una`, and its function must be `pub` for the invoice to import it. Two constants and one `if … then … else …` on one line are enough.
 :::
 
 Check your answer with `una test .`.
@@ -1878,11 +1896,17 @@ Add the module:
 ```una include="exercises/1/answer/src/store/shipping.una" title="exercises/1/answer/src/store/shipping.una" verified="check, run, test"
 module store.shipping
 
---- The shipping fee of an order, in cents: 4.90, and nothing from 50.00 on.
-pub shipping_fee(subtotal: Int) -> Int = if subtotal >= 5000 then 0 else 490
+--- The subtotal, in cents, from which an order ships for free: 50.00.
+const free_from: Int = 5000
+
+--- The shipping fee below `free_from`, in cents: 4.90.
+const fee_cents: Int = 490
+
+--- The shipping fee of an order, in cents: `fee_cents` below `free_from`, and nothing from it on.
+pub shipping_fee(subtotal: Int) -> Int = if subtotal >= free_from then 0 else fee_cents
 ```
 
-`5000` is the first subtotal that ships for free, so the comparison is `>=`, and both tests pass.
+`free_from`, 5000, is the first subtotal that ships for free, so the comparison is `>=`, and both tests pass. The constants are private: the invoice needs only `shipping_fee`.
 :::
 ::::
 
@@ -1917,7 +1941,7 @@ Make `discount` public in `store.pricing`:
 ```diff include="day-to-day..exercises/2/answer:src/store/pricing.una" context="1" title="src/store/pricing.una"
 --- a/src/store/pricing.una
 +++ b/src/store/pricing.una
-@@ -14,3 +14,3 @@
+@@ -17,3 +17,3 @@
  --- The members' discount, rounded down to a whole cent.
 -discount(cents: Cents) -> Int
 +pub discount(cents: Cents) -> Int
@@ -2020,13 +2044,13 @@ Put them in `store.pricing`, which takes `format` from `store.money` next to `Ce
 -import store.money (Cents)
 +import store.money (Cents, format)
  
-@@ -19,2 +19,5 @@
+@@ -22,2 +22,5 @@
  
 +--- What a member pays, as a person reads it.
 +pub format_member(cents: Cents) -> Text = format(member_price(cents))
 +
  test "members pay 10 percent less"
-@@ -26 +29,5 @@
+@@ -29 +32,5 @@
    expect result == 199
 +
 +test "a member's price, as a person reads it"

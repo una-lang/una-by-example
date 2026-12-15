@@ -534,7 +534,7 @@ Every check passes. Yet a customer who mistypes `SPRING10` pays full price and i
 
 ### The failure paths of a coupon
 
-This step applies a coupon code to a cart. A code can be unknown, and a coupon needs a cart of at least 20.00:
+This step applies a coupon code to a cart. A code can be unknown, and a coupon needs a cart of at least 20.00, `minimum_cents`, named once and read both by the comparison in `apply_coupon` and by the failure it reports:
 
 :::steps
 ```una include="steps/09-failures/src/coupons.una" title="steps/09-failures/src/coupons.una" verified="check, run, test"
@@ -558,14 +558,18 @@ pub percent_off(code: Text) -> Int
   codes().get(key: code)
     if none fail Unknown(code)
 
---- The price of a cart after a coupon, in cents. A coupon needs a cart of at least 20.00.
+--- The smallest cart, in cents, that a coupon applies to: 20.00.
+const minimum_cents: Int = 2000
+
+--- The price of a cart after a coupon, in cents. A coupon needs a cart of at least
+--- `minimum_cents`.
 pub apply_coupon(code: Text, cents: Int) -> Int
   fails CouponError
 =
   const percent = percent_off(code)
     if error pass
-  if cents < 2000
-    fail BelowMinimum(minimum: 2000)
+  if cents < minimum_cents
+    fail BelowMinimum(minimum: minimum_cents)
   else
     cents - cents * percent / 100
 
@@ -616,7 +620,7 @@ test coupons "the code is checked before the amount" ... ok
 
 The expectations of a test are checked in order, and the first that does not hold fails it. Two mistakes are common. Here are both, written on purpose:
 
-```una include="steps/10-misread/src/coupons.una#L39-L45" title="steps/10-misread/src/coupons.una"
+```una include="steps/10-misread/src/coupons.una#L43-L49" title="steps/10-misread/src/coupons.una"
 test "SPRING10 on 50.00 is refused"
   do apply_coupon("SPRING10", cents: 5000)
   expect fails BelowMinimum
@@ -629,10 +633,10 @@ test "WINTER5 takes 5 percent off"
 ```text include="steps/10-misread/expected/commands/test.txt"
 $ una test .
 test coupons "SPRING10 on 50.00 is refused" ... FAILED
-  src/coupons.una:41: expect fails BelowMinimum
+  src/coupons.una:45: expect fails BelowMinimum
   the `do` line completed with `4500`
 test coupons "WINTER5 takes 5 percent off" ... FAILED
-  src/coupons.una:45: expect result == 4750
+  src/coupons.una:49: expect result == 4750
   the `do` line failed with `Unknown("WINTER5")`, so `result` has no value
 
 2 tests: 0 passed, 2 failed
@@ -653,7 +657,7 @@ A `do` line may nest several calls, and more than one of them may fail or use a 
 
 A `do` line takes no handling clause. Handle the unknown code on the `do` line of a new test, as a statement elsewhere would:
 
-```una include="steps/11-clause-on-do/src/coupons.una#L55-L58" title="steps/11-clause-on-do/src/coupons.una"
+```una include="steps/11-clause-on-do/src/coupons.una#L59-L62" title="steps/11-clause-on-do/src/coupons.una"
 test "an unknown code, handled on the do line"
   do apply_coupon("WINTER5", cents: 5000)
     if error use 0
@@ -666,7 +670,7 @@ test "an unknown code, handled on the do line"
 
 The test ends at the `do` line, so Una expects an `expect` line where the clause stands. To look at the failure as a value instead, put `attempt` in front of the call ([section 7.4](/learn/failure/#s7-4)). The `do` line then gives a `Result`, `Err` for a failure, and an `expect` line can test its variant with `is`:
 
-```una include="steps/12-attempt-on-do/src/coupons.una#L55-L57" title="steps/12-attempt-on-do/src/coupons.una"
+```una include="steps/12-attempt-on-do/src/coupons.una#L59-L61" title="steps/12-attempt-on-do/src/coupons.una"
 test "an unknown code, kept as a value"
   do attempt apply_coupon("WINTER5", cents: 5000)
   expect result is Err
@@ -697,7 +701,7 @@ Prefer `expect fails Unknown`: it names the variant and reads as the rule. Use `
 
 A new test, at the end of the coupon step:
 
-```una include="steps/13-wrong-order/src/coupons.una#L55-L57" title="steps/13-wrong-order/src/coupons.una"
+```una include="steps/13-wrong-order/src/coupons.una#L59-L61" title="steps/13-wrong-order/src/coupons.una"
 test "a small cart with a lowercase code is BelowMinimum"
   do apply_coupon("vip25", cents: 1500)
   expect fails BelowMinimum
@@ -710,7 +714,7 @@ No:
 
 ```text include="steps/13-wrong-order/expected/commands/test.txt#L6-L8"
 test coupons "a small cart with a lowercase code is BelowMinimum" ... FAILED
-  src/coupons.una:57: expect fails BelowMinimum
+  src/coupons.una:61: expect fails BelowMinimum
   the `do` line failed with `Unknown("vip25")`
 ```
 
@@ -741,13 +745,16 @@ pub capability Stock
 pub capability Mailer
   op send(to: Text, body: Text) -> Unit
 
---- Mails the buyer when a SKU runs low, with fewer than 3 units left. Says whether it did.
+--- The stock below which a SKU runs low, in units.
+const low_mark: Int = 3
+
+--- Mails the buyer when a SKU runs low, with fewer than `low_mark` units left. Says whether it did.
 pub warn_if_low(sku: Text) -> Bool
   uses @stock: Stock[left]
   uses @mailer: Mailer[send]
 =
   const units = @stock.left(sku)
-  if units < 3
+  if units < low_mark
     @mailer.send("buyer@example.invalid", body: "{sku}: {units} left")
     true
   else
@@ -756,7 +763,7 @@ pub warn_if_low(sku: Text) -> Bool
 
 A test of it calls it with nothing standing in for the warehouse or the mail service:
 
-```una include="steps/14-no-given/src/restock.una#L42-L44" title="steps/14-no-given/src/restock.una"
+```una include="steps/14-no-given/src/restock.una#L45-L47" title="steps/14-no-given/src/restock.una"
 test "two units left mails the buyer"
   do warn_if_low("LAMP-01")
   expect result
@@ -765,8 +772,8 @@ test "two units left mails the buyer"
 `una check .` refuses it, once for each service:
 
 ```text include="steps/14-no-given/expected/diagnostics.txt"
-error U3001 at src/restock.una:43:6: `warn_if_low` needs `@stock: Stock[left]`, which no `given` line binds
-error U3001 at src/restock.una:43:6: `warn_if_low` needs `@mailer: Mailer[send]`, which no `given` line binds
+error U3001 at src/restock.una:46:6: `warn_if_low` needs `@stock: Stock[left]`, which no `given` line binds
+error U3001 at src/restock.una:46:6: `warn_if_low` needs `@mailer: Mailer[send]`, which no `given` line binds
 ```
 
 Both diagnostics are U3001: `warn_if_low` needs `@stock` and `@mailer`, and nothing in the test provides them. The words `given` and `binds` in the message name the line that would: a `given` line, which installs a fake for one service and is the subject of the next subsection. A test never falls back to a real service. A function that needs a host capability, such as the console, gets a fake of it too ([A fake of a host capability](#a-fake-of-a-host-capability)).
@@ -928,13 +935,16 @@ pub capability Stock
 pub capability Mailer
   op send(to: Text, body: Text) -> Unit
 
---- Mails the buyer when a SKU runs low, with fewer than 3 units left. Says whether it did.
+--- The stock below which a SKU runs low, in units.
+const low_mark: Int = 3
+
+--- Mails the buyer when a SKU runs low, with fewer than `low_mark` units left. Says whether it did.
 pub warn_if_low(sku: Text) -> Bool
   uses @stock: Stock[left]
   uses @mailer: Mailer[send]
 =
   const units = @stock.left(sku)
-  if units < 3
+  if units < low_mark
     @mailer.send("buyer@example.invalid", body: "{sku}: {units} left")
     true
   else
@@ -1201,7 +1211,7 @@ A fake is a handler, and the verifier checks every handler against the operation
 ```diff include="steps/16-fakes..steps/20-dishonest-fake:src/restock.una" context="1" title="src/restock.una"
 --- a/src/restock.una
 +++ b/src/restock.una
-@@ -27,3 +27,3 @@
+@@ -30,3 +30,3 @@
  --- A fake warehouse that holds `units` of every SKU.
 -handler flat_stock(units: Units) for Stock
 +handler flat_stock(units: Int) for Stock
@@ -1261,7 +1271,7 @@ The report names the failure, and says that no `expect fails` line expects it. A
 
 The restock step gains a test with exactly 3 units left:
 
-```una include="steps/22-three-units/src/restock.una#L56-L60" title="steps/22-three-units/src/restock.una"
+```una include="steps/22-three-units/src/restock.una#L59-L63" title="steps/22-three-units/src/restock.una"
 test "three units left mails the buyer"
   given @stock = flat_stock(3)
   given @mailer = outbox()
@@ -1276,11 +1286,11 @@ No:
 
 ```text include="steps/22-three-units/expected/commands/test.txt#L4-L6"
 test restock "three units left mails the buyer" ... FAILED
-  src/restock.una:60: expect performed @mailer.send
+  src/restock.una:63: expect performed @mailer.send
   the trace has no `@mailer.send`
 ```
 
-`warn_if_low` mails when fewer than 3 units are left, `units < 3`, so 3 units send nothing, and the trace has no `send`. The fake did its job: it gave the stock the test chose, and the trace shows what the code did with it. A boundary like this one is where tests earn their place.
+`warn_if_low` mails when fewer than `low_mark` units are left, `units < low_mark`, and `low_mark` is 3, so 3 units send nothing, and the trace has no `send`. The fake did its job: it gave the stock the test chose, and the trace shows what the code did with it. A boundary like this one is where tests earn their place.
 :::
 
 ## 14.4 What the verifier proves, and what tests show
@@ -1436,7 +1446,7 @@ error U5001 at src/shipping.una:15:35: postcondition of `shipping_fee` is refute
   counterexample: result = 500, subtotal = 4999
 ```
 
-500 is above the bound of the first `ensures`, `result <= 490`, so the verifier refutes it, with an order of 49.99 as the counterexample. The test would catch it too, but `una test` checks the package first and runs nothing when it does not check. A bug that breaks a contract is caught for every input that meets `requires`; a bug that stays inside the contract, like the dropped zero, needs a test.
+500 is above the bound of the first `ensures`, `result <= 490`, so the verifier refutes it, with an order of 49.99 as the counterexample. The contract catches it because it writes 490 apart from the body: it restates the store's terms, and a fee changed in the body breaks it. With one module constant for both, the change would move the contract too, and only the test would see it. Here the test would see it as well, but `una test` checks the package first and runs nothing when it does not check. A bug that breaks a contract is caught for every input that meets `requires`; a bug that stays inside the contract, like the dropped zero, needs a test.
 :::
 
 ## 14.5 Day-to-day: checkout
@@ -1483,15 +1493,15 @@ pub capability Mailer
 
 ### The total, a pure step
 
-`shipping_fee` is the function of [section 14.4](#why-one-kind-is-not-enough), with its contract and without the requirement. `total` adds the lines and the fee. A line's `quantity` and `unit_cents` are `Nat`s ([section 5.3](/learn/contracts/#s5-3)), so a line cannot carry a negative amount into the charge. The running `subtotal` is a `Nat` too: a loop keeps only the facts its variables' types state ([section 9.3](/learn/loops/#s9-3)), and this one is what lets the verifier prove `ensures result >= 0`. `total` performs no operation, so its tests need no fakes.
+`shipping_fee` is the function of [section 14.4](#why-one-kind-is-not-enough), with its contract and without the requirement, and with its two amounts named once, as module constants: in a program that grows, the store's terms then live in one place, and a change of terms is a change of two lines. Its contract now reads the same constants as its body, so a changed fee moves both, and the contract no longer catches it on its own as in [Check yourself](#check-yourself-proofs-and-tests); the test "a cart under 50.00 pays shipping" pins the exact amount instead. `total` adds the lines and the fee. A line's `quantity` and `unit_cents` are `Nat`s ([section 5.3](/learn/contracts/#s5-3)), so a line cannot carry a negative amount into the charge. The running `subtotal` is a `Nat` too: a loop keeps only the facts its variables' types state ([section 9.3](/learn/loops/#s9-3)), and this one is what lets the verifier prove `ensures result >= 0`. `total` performs no operation, so its tests need no fakes.
 
 ```una include="day-to-day/src/checkout.una#shipping_fee..total" title="day-to-day/src/checkout.una"
---- The shipping fee in cents: 4.90, and nothing from 50.00 on.
+--- The shipping fee in cents: `fee_cents`, and nothing from `free_from` on.
 pub shipping_fee(subtotal: Int) -> Int
-  ensures result >= 0 and result <= 490
-  ensures subtotal >= 5000 implies result == 0
+  ensures result >= 0 and result <= fee_cents
+  ensures subtotal >= free_from implies result == 0
 =
-  if subtotal >= 5000 then 0 else 490
+  if subtotal >= free_from then 0 else fee_cents
 
 --- What the customer pays for a cart, shipping included.
 pub total(lines: List[Line]) -> Int
@@ -1669,12 +1679,18 @@ pub capability Payments
 pub capability Mailer
   op send(to: Text, body: Text) -> Unit
 
---- The shipping fee in cents: 4.90, and nothing from 50.00 on.
+--- The shipping fee below `free_from`, in cents: 4.90.
+const fee_cents: Int = 490
+
+--- The subtotal, in cents, from which an order ships for free: 50.00.
+const free_from: Int = 5000
+
+--- The shipping fee in cents: `fee_cents`, and nothing from `free_from` on.
 pub shipping_fee(subtotal: Int) -> Int
-  ensures result >= 0 and result <= 490
-  ensures subtotal >= 5000 implies result == 0
+  ensures result >= 0 and result <= fee_cents
+  ensures subtotal >= free_from implies result == 0
 =
-  if subtotal >= 5000 then 0 else 490
+  if subtotal >= free_from then 0 else fee_cents
 
 --- What the customer pays for a cart, shipping included.
 pub total(lines: List[Line]) -> Int
@@ -1830,7 +1846,7 @@ test "a card processor that does not answer is PaymentDown"
 
 Each test covers one path through `checkout`, and each states both the outcome and the effects that matter for that path:
 
-```una include="day-to-day/src/checkout.una#L132-L181" title="day-to-day/src/checkout.una" caption="the tests"
+```una include="day-to-day/src/checkout.una#L138-L187" title="day-to-day/src/checkout.una" caption="the tests"
 test "a cart under 50.00 pays shipping"
   do total([Line(sku: "MUG-03", quantity: 1, unit_cents: 4999)])
   expect result == 5489
@@ -1937,7 +1953,7 @@ Add a test that runs the whole program:
 ```diff include="day-to-day..mistakes/1:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -181 +181,5 @@
+@@ -187 +187,5 @@
    expect performed @inventory.release
 +
 +test "the log shows four checkouts"
@@ -1962,7 +1978,7 @@ Leave out the card processor in the happy-path test:
 ```diff include="day-to-day..mistakes/2:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -137,3 +137,2 @@
+@@ -143,3 +143,2 @@
    given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
 -  given @payments = card(limit: 10000)
    given @mailer = outbox()
@@ -1985,7 +2001,7 @@ Write `@mailer.sent` for `@mailer.send`:
 ```diff include="day-to-day..mistakes/3:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -141,3 +141,3 @@
+@@ -147,3 +147,3 @@
    expect result == "PAY-4470"
 -  expect performed @mailer.send
 +  expect performed @mailer.sent
@@ -1994,7 +2010,7 @@ Write `@mailer.sent` for `@mailer.send`:
 
 ```text include="mistakes/3/expected/rendered.txt#L1,L8"
 [U1001] Error: capability `Mailer` has no operation `sent`
-     │ Help: repair 1: write `send`; edit src/checkout.una:142:28..142:32 to "send"
+     │ Help: repair 1: write `send`; edit src/checkout.una:148:28..148:32 to "send"
 ```
 
 *Why:* `expect performed` names an operation of the capability, and the checker resolves it like a call. It happens because the line reads like English, where *sent* is natural. The help line gives the closest operation, and the exact edit.
@@ -2010,7 +2026,7 @@ Expect `Refused`, what the card processor says, instead of `Declined`, what the 
 ```diff include="day-to-day..mistakes/4:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -170,3 +170,3 @@
+@@ -176,3 +176,3 @@
    )
 -  expect fails Declined
 +  expect fails Refused
@@ -2034,7 +2050,7 @@ Copy the first test and change only its body:
 ```diff include="day-to-day..mistakes/5:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -135,2 +135,6 @@
+@@ -141,2 +141,6 @@
  
 +test "a cart under 50.00 pays shipping"
 +  do total([Line(sku: "LAMP-01", quantity: 2, unit_cents: 1990)])
@@ -2060,7 +2076,7 @@ Move the card processor from a `given` line to the `do` line:
 ```diff include="day-to-day..mistakes/6:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -176,5 +176,4 @@
+@@ -182,5 +182,4 @@
    given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
 -  given @payments = processor_down()
    given @mailer = outbox()
@@ -2087,7 +2103,7 @@ Each exercise starts from `exercises/N/start`, a package of the chapter's downlo
 ::::exercise
 The start package has a test that needs a fake card processor which refuses every charge, whatever the amount:
 
-```una include="exercises/1/start/src/checkout.una#L183-L189" title="exercises/1/start/src/checkout.una"
+```una include="exercises/1/start/src/checkout.una#L189-L195" title="exercises/1/start/src/checkout.una"
 test "a card that refuses every charge is Declined"
   given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
   given @payments = refusing()
@@ -2100,7 +2116,7 @@ test "a card that refuses every charge is Declined"
 `una test .` stops at the check, since no handler is called `refusing`:
 
 ```text include="exercises/1/start/expected/diagnostics.txt"
-error U1001 at src/checkout.una:185:21: cannot find handler `refusing` in this module, its imports or the prelude
+error U1001 at src/checkout.una:191:21: cannot find handler `refusing` in this module, its imports or the prelude
 ```
 
 :::hint
@@ -2115,7 +2131,7 @@ Add the handler next to the other fakes:
 ```diff include="exercises/1/start..exercises/1/answer:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -109,2 +109,6 @@
+@@ -115,2 +115,6 @@
  
 +--- A fake card processor that refuses every charge.
 +handler refusing() for Payments
@@ -2131,7 +2147,7 @@ Add the handler next to the other fakes:
 ::::exercise
 When the card is declined, the store wants to mail the customer, so that they can try another card. The start package has this test:
 
-```una include="exercises/2/start/src/checkout.una#L183-L189" title="exercises/2/start/src/checkout.una"
+```una include="exercises/2/start/src/checkout.una#L189-L195" title="exercises/2/start/src/checkout.una"
 test "a declined card mails the customer"
   given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
   given @payments = card(limit: 1000)
@@ -2149,7 +2165,7 @@ If you change only the code, `una test .` reports another test:
 
 ```text include="exercises/2/code-only/expected/commands/test.txt#L6-L8"
 test checkout "a declined card releases the stock and mails nothing" ... FAILED
-  src/checkout.una:177: expect not performed @mailer.send
+  src/checkout.una:183: expect not performed @mailer.send
   the trace has `@mailer.send` at event 4
 ```
 
@@ -2163,7 +2179,7 @@ Mail the customer in the `Refused` arm, and update the test that said no mail go
 ```diff include="exercises/2/start..exercises/2/answer:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -82,3 +82,7 @@
+@@ -88,3 +88,7 @@
          when problem
 -          is Refused -> fail Declined(cents)
 +          is Refused ->
@@ -2172,12 +2188,12 @@ Mail the customer in the `Refused` arm, and update the test that said no mail go
 +            )
 +            fail Declined(cents)
            is Unreachable -> fail PaymentDown
-@@ -163,3 +167,3 @@
+@@ -169,3 +173,3 @@
  
 -test "a declined card releases the stock and mails nothing"
 +test "a declined card releases the stock"
    given @inventory = shelf(empty_map().with(key: "DESK-02", value: 1))
-@@ -172,3 +176,2 @@
+@@ -178,3 +182,2 @@
    expect performed @inventory.release
 -  expect not performed @mailer.send
  
@@ -2190,7 +2206,7 @@ Mail the customer in the `Refused` arm, and update the test that said no mail go
 ::::exercise
 Fix the gap named in [section 14.5](#running-it). The start package has two tests. The first fails: a cart whose second line is out of stock must release the first. The second passes, and must keep passing: a cart whose first line is out of stock has nothing to release.
 
-```una include="exercises/3/start/src/checkout.una#L183-L201" title="exercises/3/start/src/checkout.una"
+```una include="exercises/3/start/src/checkout.una#L189-L207" title="exercises/3/start/src/checkout.una"
 test "a line out of stock releases the lines reserved before it"
   given @inventory = shelf(empty_map().with(key: "LAMP-01", value: 4))
   given @payments = card(limit: 100000)
@@ -2214,7 +2230,7 @@ test "a first line out of stock releases nothing"
 
 ```text include="exercises/3/start/expected/commands/test.txt#L8-L13"
 test checkout "a line out of stock releases the lines reserved before it" ... FAILED
-  src/checkout.una:191: expect performed @inventory.release
+  src/checkout.una:197: expect performed @inventory.release
   the trace has no `@inventory.release`
 test checkout "a first line out of stock releases nothing" ... ok
 
@@ -2233,7 +2249,7 @@ Track the reserved lines, and release them at the first line that cannot be held
 ```diff include="exercises/3/start..exercises/3/answer:src/checkout.una" context="1" title="src/checkout.una"
 --- a/src/checkout.una
 +++ b/src/checkout.una
-@@ -44,7 +44,9 @@
+@@ -50,7 +50,9 @@
  
 ---- Reserves the units of every line, and fails at the first line the warehouse cannot hold.
 +--- Reserves the units of every line. At the first line the warehouse cannot hold, it releases
@@ -2245,7 +2261,7 @@ Track the reserved lines, and release them at the first line that cannot be held
  =
 +  var reserved: List[Line] = []
    for line in lines
-@@ -52,3 +54,5 @@
+@@ -58,3 +60,5 @@
      if not held
 +      release_all(reserved)
        fail OutOfStock(sku: line.sku)
@@ -2405,7 +2421,7 @@ What you review: each changed `expect`, `given` line, fake and `ensures`; `una r
 And a diagnostic with an exact edit:
 
 ```json include="mistakes/3/expected/commands/json.txt#L2"
-{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U1001","severity":"error","domain":"names","message":"capability `Mailer` has no operation `sent`","primary":{"file":"src/checkout.una","start":{"line":142,"col":28},"end":{"line":142,"col":32}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `send`","edit":{"file":"src/checkout.una","start":{"line":142,"col":28},"end":{"line":142,"col":32},"replacement":"send"}}],"explain":"una explain U1001"}],"fixable":1}
+{"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U1001","severity":"error","domain":"names","message":"capability `Mailer` has no operation `sent`","primary":{"file":"src/checkout.una","start":{"line":148,"col":28},"end":{"line":148,"col":32}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"write `send`","edit":{"file":"src/checkout.una","start":{"line":148,"col":28},"end":{"line":148,"col":32},"replacement":"send"}}],"explain":"una explain U1001"}],"fixable":1}
 ```
 :::
 

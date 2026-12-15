@@ -5,4 +5,4 @@
 +module tax.rates
  
  --- The store's sales tax, in percent.
- pub rate() -> Int = 8
+ const rate: Int = 8

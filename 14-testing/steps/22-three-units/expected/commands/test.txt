@@ -2,7 +2,7 @@ $ una test .
 test restock "two units left mails the buyer" ... ok
 test restock "forty units left mails nobody" ... ok
 test restock "three units left mails the buyer" ... FAILED
-  src/restock.una:60: expect performed @mailer.send
+  src/restock.una:63: expect performed @mailer.send
   the trace has no `@mailer.send`
 
 3 tests: 2 passed, 1 failed

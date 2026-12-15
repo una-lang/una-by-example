@@ -1,7 +1,7 @@
 --- a/src/store/invoice.una
 +++ b/src/store/invoice.una
 @@ -3,6 +3,7 @@
- import store.catalog (Product, find)
+ import store.catalog (Product, catalog_of, find)
  import store.money (format)
  import store.pricing (line_cents, member_price)
 +import store.shipping (shipping_fee)
@@ -17,10 +17,10 @@
 +
  test "a known SKU is found"
    do product_of(OrderLine(sku: "LAMP-01", quantity: 2),
-     catalog: [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)]
+     catalog: catalog_of([Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)])
 @@ -41,3 +45,11 @@
  test "an unknown SKU is UnknownSku"
-   do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: [])
+   do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: catalog_of([]))
    expect fails UnknownSku
 +
 +test "an order of 49.99 pays 4.90 of shipping"
@@ -32,8 +32,14 @@
 +  expect result == 5000
 --- /dev/null
 +++ b/src/store/shipping.una
-@@ -0,0 +1,4 @@
+@@ -0,0 +1,10 @@
 +module store.shipping
 +
-+--- The shipping fee of an order, in cents: 4.90, and nothing from 50.00 on.
-+pub shipping_fee(subtotal: Int) -> Int = if subtotal >= 5000 then 0 else 490
++--- The subtotal, in cents, from which an order ships for free: 50.00.
++const free_from: Int = 5000
++
++--- The shipping fee below `free_from`, in cents: 4.90.
++const fee_cents: Int = 490
++
++--- The shipping fee of an order, in cents: `fee_cents` below `free_from`, and nothing from it on.
++pub shipping_fee(subtotal: Int) -> Int = if subtotal >= free_from then 0 else fee_cents

@@ -1,21 +1,21 @@
-[U5001] Error: `@prices.set_price` may run where `not dry_run and item.cents > 1000` is not proven
-    ╭─[ src/store/sale.una:97:3 ]
-    │
- 94 │   uses @prices: PriceList[set_price where not dry_run and item.cents > 1000]
-    │                                           ────────────────┬────────────────
-    │                                                           ╰────────────────── condition
-    │
- 97 │   @prices.set_price(item.sku, cents: half)
-    │   ────────────────────┬───────────────────
-    │                       ╰───────────────────── `@prices.set_price` may run where `not dry_run and item.cents > 1000` is not proven
-    │
-    │ Help 1: repair 1: guard the operation with `if not dry_run and item.cents > 1000`
-    │
-    │ Help 2: repair 2: add `requires not dry_run and item.cents > 1000` to the enclosing function; its callers then prove it
-    │
-    │ Note 1: obligation ob-0d81ec9ce509 (effect_condition) is refuted: not dry_run and item.cents > 1000
-    │
-    │ Note 2: counterexample: dry_run = true, half = 500, item = Item#0, item.cents = 1001, item.sku = Text#0
-    │
-    │ Note 3: run `una explain U5001` for an explanation
-────╯
+[U5001] Error: `@prices.set_price` may run where `not dry_run and item.cents > cheap_up_to` is not proven
+     ╭─[ src/store/sale.una:100:3 ]
+     │
+  97 │   uses @prices: PriceList[set_price where not dry_run and item.cents > cheap_up_to]
+     │                                           ────────────────────┬───────────────────
+     │                                                               ╰───────────────────── condition
+     │
+ 100 │   @prices.set_price(item.sku, cents: half)
+     │   ────────────────────┬───────────────────
+     │                       ╰───────────────────── `@prices.set_price` may run where `not dry_run and item.cents > cheap_up_to` is not proven
+     │
+     │ Help 1: repair 1: guard the operation with `if not dry_run and item.cents > cheap_up_to`
+     │
+     │ Help 2: repair 2: add `requires not dry_run and item.cents > cheap_up_to` to the enclosing function; its callers then prove it
+     │
+     │ Note 1: obligation ob-29101255a529 (effect_condition) is refuted: not dry_run and item.cents > cheap_up_to
+     │
+     │ Note 2: counterexample: dry_run = true, half = 500, item = Item#0, item.cents = 1001, item.sku = Text#0
+     │
+     │ Note 3: run `una explain U5001` for an explanation
+─────╯

@@ -1,6 +1,6 @@
 ["label LAMP-01", "label DESK-02", "label RUG-07"]
 []
-[7, 14, 21]
+[1990, 3980, 5970]
 []
 ["1692 cents, 298 off", "13515 cents, 2385 off", "3825 cents, 675 off"]
 [["label LAMP-01"], ["label DESK-02", "label DESK-05"]]
