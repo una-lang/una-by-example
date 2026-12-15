@@ -40,6 +40,9 @@ pub main() -> Unit
   @console.print("flat: 900")
 """
 
+# A group line whose description, "Strategy in Una: <line>", the site keeps whole.
+LINE = "a rule you can swap for each caller, with a promise that every rule must keep."
+
 PAGE = """---
 pattern: 1
 title: Strategy
@@ -118,7 +121,7 @@ def entry(root, group="design", slug="strategy"):
           "[U3007] Error: `parse_order` can fail\n    ╭─[ src/rules.una:5:3 ]\n 5 │  BAD\n    │ Note: in src/rules.una\n────╯\n")
     write(os.path.join(directory, "README.md"), PAGE)
     write(os.path.join(top, "README.md"), f"# Patterns\n\n- [A group](/patterns/{group}/): entries.\n")
-    write(os.path.join(top, group, "README.md"), f"# A group\n\n- [Strategy](/patterns/{group}/{slug}/): a rule.\n")
+    write(os.path.join(top, group, "README.md"), f"# A group\n\n- [Strategy](/patterns/{group}/{slug}/): {LINE}\n")
     changed, problems = patterns.fill(root)
     assert not problems, problems
     return directory
@@ -373,6 +376,25 @@ class Patterns(shared.Base):
     def test_symbolic_links(self):
         os.symlink(os.path.join(self.entry, "program", "src", "rules.una"), os.path.join(self.entry, "program", "src", "link.una"))
         self.assertFails("a symbolic link; una-by-example holds none")
+
+    def test_a_group_line_gives_a_whole_description(self):
+        # The site describes an entry as "<title> in Una: <line>" only when that text is from 70 to
+        # 158 characters (una-by-example#220); inline code counts as its two quotes.
+        group = os.path.join(self.root, "patterns", "design", "README.md")
+        self.assertEqual(self.run_patterns()[0], [])
+        edit(group, LINE, "a rule you can swap.")
+        self.assertFails("patterns/design/README.md:3: the description of Strategy")
+        self.assertFails("has 37 characters; the site keeps it only from 70 to 158")
+        edit(group, "a rule you can swap.", "a rule " + "that you can swap " * 8 + "out.")
+        self.assertFails("has 172 characters")
+        edit(group, "a rule " + "that you can swap " * 8 + "out.", LINE[:-1])
+        self.assertFails("patterns/design/README.md:3: the line of Strategy ends with a period")
+        self.assertEqual(patterns.description("Decorator", "stacked with `with`."), "Decorator in Una: stacked with \u201cwith\u201d.")
+        # The description leads with the entry's own title, which the link may shorten.
+        edit(group, LINE[:-1], LINE)
+        self.assertEqual(self.run_patterns()[0], [])
+        edit(self.page, "title: Strategy\n", "title: Strategy" + ", a rule chosen per caller" * 3 + "\n")
+        self.assertFails("the description of Strategy, a rule chosen per caller")
 
     def test_index_pages(self):
         group = os.path.join(self.root, "patterns", "design", "README.md")
@@ -877,7 +899,7 @@ class Served(shared.Base):
     def test_each_served_entry_has_a_port_of_its_own(self):
         served_entry(self.root, slug="adapter")
         edit(os.path.join(self.root, "patterns", "design", "README.md"), "\n- [Strategy]",
-             "\n- [Adapter](/patterns/design/adapter/): a port.\n- [Strategy]")
+             f"\n- [Adapter](/patterns/design/adapter/): {LINE}\n- [Strategy]")
         self.assertFails("patterns/design/strategy/program: the port 8090 is already served by patterns/design/adapter")
 
     def test_a_chapter_never_serves(self):

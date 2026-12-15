@@ -8,7 +8,7 @@ codes: [U3008, U3009, U5001]
 
 # Chain of responsibility
 
-The chain is data, a list of approvers built as a value, and one function walks it, with a contract on the one it finds and a declared failure when nobody takes the request.
+The chain is data, a list of approvers built as a value, and one function walks it, with a contract the verifier proves on the one it finds (design by contract) and a declared failure when nobody takes the request.
 
 ## The problem
 

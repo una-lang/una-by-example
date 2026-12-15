@@ -340,6 +340,44 @@ def check_index(path, where, wanted, failures):
             failures.add(where, f"no link to {target}")
 
 
+# The site describes an entry page as "<title> in Una: <line>", the line its group's page lists it
+# with, with inline code shown in two typographic quotes (website#232). It keeps that text only
+# when it is whole: from 70 characters up to its limit, 160, less two for room (una-by-example#220).
+DESCRIPTION_MIN = 70
+DESCRIPTION_MAX = 158
+GROUP_LINE = re.compile(r"^- \[([^\]]+)\]\((/patterns/[^)]+/)\): (.*)$")
+
+
+def description(title, line):
+    """The site's description of an entry: its title, `in Una:`, and its group line."""
+    return f"{title} in Una: " + re.sub(r"`([^`]*)`", "\u201c\\1\u201d", line)
+
+
+def entry_title(path):
+    """The `title` of an entry's front matter, or None."""
+    if not os.path.isfile(path) or os.path.islink(path):
+        return None
+    found = re.search(r"^title: (.+)$", base.read(path), re.M)
+    return found.group(1).strip() if found else None
+
+
+def check_group_lines(text, where, titles, failures):
+    """Each entry line of a group's page gives a whole description, its entry's `title`, `in Una:`
+    and the line: 70 to 158 characters, ending with a period. `titles` maps a route to its title."""
+    for number, line in enumerate(text.split("\n"), 1):
+        found = GROUP_LINE.match(line)
+        if not found:
+            continue
+        link, target, said = found.groups()
+        title = titles.get(target) or link
+        whole = description(title, said)
+        if not DESCRIPTION_MIN <= len(whole) <= DESCRIPTION_MAX:
+            failures.add(f"{where}:{number}", f"the description of {title}, \"{title} in Una: \" and its line, has "
+                         f"{len(whole)} characters; the site keeps it only from {DESCRIPTION_MIN} to {DESCRIPTION_MAX}")
+        if not whole.endswith("."):
+            failures.add(f"{where}:{number}", f"the line of {title} ends with a period")
+
+
 def check_patterns(root, una_path, failures, scratch):
     """Every entry of patterns/ and its index pages. Returns (entries, packages, commands)."""
     counted = [0, 0, 0]
@@ -372,6 +410,11 @@ def check_patterns(root, una_path, failures, scratch):
             continue
         check_index(os.path.join(top, group, "README.md"), f"{DIRECTORY}/{group}/README.md",
                     [route(g, slug) for g, slug in found if g == group], failures)
+        index = os.path.join(top, group, "README.md")
+        if os.path.isfile(index) and not os.path.islink(index):
+            titles = {route(g, slug): entry_title(os.path.join(top, g, slug, "README.md"))
+                      for g, slug in found if g == group}
+            check_group_lines(base.read(index), f"{DIRECTORY}/{group}/README.md", titles, failures)
     ports = {}
     for group, slug in found:
         if os.path.islink(os.path.join(top, group)):

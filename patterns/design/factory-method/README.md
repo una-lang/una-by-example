@@ -8,7 +8,7 @@ codes: [U5001]
 
 # Factory method
 
-The step that creates is an operation of a capability, and the procedure calls it: each handler makes the value its own way, and every handler keeps the promise the procedure relies on.
+The step that creates is an operation of a capability, and the procedure calls it: each handler makes the value its own way, and every handler is proven to keep the contract the procedure relies on (design by contract).
 
 ## The problem
 

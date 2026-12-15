@@ -8,7 +8,7 @@ codes: [U2019, U5001]
 
 # Idempotent receiver
 
-A ledger of keys in a hash set that the receiver owns as a value, passed with `edit`, and a contract that lets the bank be debited only for a key the ledger does not hold.
+A ledger of keys in a hash set that the receiver owns as a value, passed with `edit`, and a contract, proven by the verifier (design by contract), that lets the bank be debited only for a key the ledger does not hold.
 
 ## The problem
 

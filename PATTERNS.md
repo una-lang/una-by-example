@@ -80,9 +80,12 @@ For each entry, `scripts/check.py` checks that:
 - each `refused/N` copy is its `program/` file with `change.diff` applied, hunk by hunk at the lines it names, with no fuzz, and `change.diff` is in the form `overlay.py record` writes;
 - the page has `pattern: 1`, the fields above and no others, its title line, the seven parts in order, and `codes` equal to the codes its packages show;
 - the page has one diagram, in `## How it works`, and it follows the rules above;
-- every block is an include whose body is the included text, and every package is shown.
+- every block is an include whose body is the included text, and every package is shown;
+- each entry's line on its group's page gives a description, `<title> in Una: <line>`, of 70 to 158 characters that ends with a period.
 
 The two index pages hold prose and links only, and a group's page links every entry of the group.
+
+A group's page lists each entry on one line, `- [<title>](/patterns/<group>/<slug>/): <line>`. The line says what the entry's form is and what Una establishes about it, in the terms of its "What is proven, tested and assumed" part, and never more. The site describes the entry's page with `<title> in Una: <line>`. Here `<title>` is the `title` of the entry's front matter (the link may be shorter), and inline code is shown in two typographic quotes. The site keeps that text only when it is whole. So it is 70 to 158 characters long and ends with a period, and the check holds every line to it.
 
 ## A served entry
 

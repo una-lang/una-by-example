@@ -8,7 +8,7 @@ codes: [U5001]
 
 # Strategy
 
-A rule you can swap, with a promise it must keep.
+A rule you can swap, and a contract that every rule is proven to keep (design by contract): no rule gives a negative price, and the customer never pays less than the parcel's value.
 
 ## The problem
 

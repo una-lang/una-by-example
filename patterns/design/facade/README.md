@@ -8,7 +8,7 @@ codes: [U3002]
 
 # Facade
 
-One function in front of three services, with a header that lists everything it may touch.
+One function in front of three services, with a header whose capabilities list everything it may touch.
 
 ## The problem
 
