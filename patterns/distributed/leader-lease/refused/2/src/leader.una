@@ -5,8 +5,11 @@ import std.time (Millisecond, millisecond)
 --- A time of the cluster, in milliseconds from its start.
 pub kind Moment = Int of Millisecond where it >= 0
 
+--- A length of time, in milliseconds, of at least zero.
+pub kind Delay = Int of Millisecond where it >= 0
+
 --- How long a lease lasts after a grant or a renewal.
-const term: Moment = 3000 * millisecond
+const term: Delay = 3000 * millisecond
 
 --- A lease on the leader's role: who holds it, its fencing token, and the time at which it ends.
 --- The lease of token 0 is the vacant one, before any grant: no node holds it.
@@ -89,9 +92,12 @@ holding(lease: Lease) -> Text
     is None -> "no node holds the lease"
 
 --- Why `node` could not renew.
-refusal(node: Text,
-  lease: Lease
-) -> Text = if lease.holder == Some(node) then "its lease ended at {lease.expires}" else holding(lease)
+refusal(node: Text, lease: Lease) -> Text
+=
+  if lease.holder == Some(node)
+    "its lease ended at {lease.expires}"
+  else
+    holding(lease)
 
 --- What `node` does at time `at`, on the cluster's lease, storage and tokens, as a line of the
 --- log. A node writes with the token it was last granted, whether or not its lease is still in
@@ -181,5 +187,5 @@ test "a renewal keeps the token and moves the end"
   expect result == Lease(holder: Some("node-1"), token: 1, expires: 4000 * millisecond)
 
 test "a node with no lease does not write"
-  do replay([Step(node: "node-3", at: 0 * millisecond, action: Write(value: "balance=0"))]).store
+  do replay([Step(node: "node-3", at: 0 * millisecond, action: Write(value: "balance=50"))]).store
   expect result == opening()

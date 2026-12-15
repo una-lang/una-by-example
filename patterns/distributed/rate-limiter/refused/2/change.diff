@@ -1,6 +1,6 @@
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -28,7 +28,7 @@
+@@ -34,7 +34,7 @@
    ensures result.tokens >= bucket.tokens
  =
    const earned = (now - bucket.counted) / period

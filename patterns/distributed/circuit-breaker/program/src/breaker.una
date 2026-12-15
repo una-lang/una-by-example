@@ -5,6 +5,9 @@ import std.time (Millisecond, millisecond)
 --- A time of the day, in milliseconds from its start.
 pub kind Moment = Int of Millisecond where it >= 0
 
+--- A length of time, in milliseconds, of at least zero.
+pub kind Delay = Int of Millisecond where it >= 0
+
 --- How a call to the inventory service can fail.
 pub kind FetchError = | Unavailable
 
@@ -17,7 +20,7 @@ pub capability Inventory
 pub const trip_after: Nat = 3
 
 --- How long an open breaker refuses every call.
-pub const cool_down: Moment = 1000 * millisecond
+pub const cool_down: Delay = 1000 * millisecond
 
 --- The failures in a row since the last answer, below the `trip_after` that open the breaker.
 pub kind Count = Int where it >= 0 and it < trip_after

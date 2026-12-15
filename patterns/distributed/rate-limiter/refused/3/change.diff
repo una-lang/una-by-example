@@ -1,6 +1,6 @@
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -95,6 +95,11 @@
+@@ -104,6 +104,11 @@
  pub handler silent() for Notifier
    op notify(customer) = unit
  

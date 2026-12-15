@@ -52,7 +52,7 @@ Here the lease, the storage and both nodes are steps of one loop with one clock,
 
 ## Una's form
 
-A lease is a value of a kind of its own: its holder, an `Option` that is `None` before the first grant, its token, and the time it ends, a `Moment`: milliseconds, a unit the checker keeps apart from plain numbers ([Kinds](/learn/kinds/), and `std.time` in [Loops](/learn/loops/#s9-4)). Granting it and renewing it are functions that take it as an `edit` parameter, and their contracts say what a grant gives: only after the last lease has ended, with a token one above the last ([Contracts](/learn/contracts/), [Memory](/learn/memory/)):
+A lease is a value of a kind of its own: its holder, an `Option` that is `None` before the first grant, its token, and the time it ends, a `Moment`: milliseconds, a unit the checker keeps apart from plain numbers. The lease's length, `term`, is a `Delay` in the same unit ([Kinds](/learn/kinds/), and `std.time` in [Loops](/learn/loops/#a-time-limit-for-each-turn-for-ever-within)). Granting it and renewing it are functions that take it as an `edit` parameter, and their contracts say what a grant gives: only after the last lease has ended, with a token one above the last ([Contracts](/learn/contracts/), [Memory](/learn/memory/)):
 
 ```una include="program/src/leader.una#acquire"
 --- Grants the lease to `holder` at time `now`, if the last one has ended. A grant carries a
@@ -100,8 +100,11 @@ import std.time (Millisecond, millisecond)
 --- A time of the cluster, in milliseconds from its start.
 pub kind Moment = Int of Millisecond where it >= 0
 
+--- A length of time, in milliseconds, of at least zero.
+pub kind Delay = Int of Millisecond where it >= 0
+
 --- How long a lease lasts after a grant or a renewal.
-const term: Moment = 3000 * millisecond
+const term: Delay = 3000 * millisecond
 
 --- A lease on the leader's role: who holds it, its fencing token, and the time at which it ends.
 --- The lease of token 0 is the vacant one, before any grant: no node holds it.
@@ -187,9 +190,12 @@ holding(lease: Lease) -> Text
     is None -> "no node holds the lease"
 
 --- Why `node` could not renew.
-refusal(node: Text,
-  lease: Lease
-) -> Text = if lease.holder == Some(node) then "its lease ended at {lease.expires}" else holding(lease)
+refusal(node: Text, lease: Lease) -> Text
+=
+  if lease.holder == Some(node)
+    "its lease ended at {lease.expires}"
+  else
+    holding(lease)
 
 --- What `node` does at time `at`, on the cluster's lease, storage and tokens, as a line of the
 --- log. A node writes with the token it was last granted, whether or not its lease is still in
@@ -279,7 +285,7 @@ test "a renewal keeps the token and moves the end"
   expect result == Lease(holder: Some("node-1"), token: 1, expires: 4000 * millisecond)
 
 test "a node with no lease does not write"
-  do replay([Step(node: "node-3", at: 0 * millisecond, action: Write(value: "balance=0"))]).store
+  do replay([Step(node: "node-3", at: 0 * millisecond, action: Write(value: "balance=50"))]).store
   expect result == opening()
 ```
 
@@ -340,7 +346,7 @@ A lock service that grants a lease still in force is refused. Here `acquire` los
 ```diff include="program..refused/1:src/leader.una"
 --- a/src/leader.una
 +++ b/src/leader.una
-@@ -26,11 +26,8 @@
+@@ -29,11 +29,8 @@
    ensures result implies lease.expires == now + term
    ensures not result implies lease == old(lease)
  =
@@ -360,13 +366,13 @@ A lock service that grants a lease still in force is refused. Here `acquire` los
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: postcondition of `acquire` is refuted
-    ╭─[ src/leader.una:30:3 ]
+    ╭─[ src/leader.una:33:3 ]
     │
- 24 │   ensures result implies old(lease).expires <= now
+ 27 │   ensures result implies old(lease).expires <= now
     │           ────────────────────┬───────────────────
     │                               ╰───────────────────── ensures clause
     │
- 30 │   true
+ 33 │   true
     │   ──┬─
     │     ╰─── postcondition of `acquire` is refuted
     │
@@ -387,7 +393,7 @@ A storage that trusts every writer is refused too. Here `write` takes any token:
 ```diff include="program..refused/2:src/leader.una"
 --- a/src/leader.una
 +++ b/src/leader.una
-@@ -61,11 +61,8 @@
+@@ -64,11 +64,8 @@
    ensures result implies store.fence == token and store.value == value
    ensures not result implies store == old(store)
  =
@@ -407,13 +413,13 @@ A storage that trusts every writer is refused too. Here `write` takes any token:
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: postcondition of `write` is refuted
-    ╭─[ src/leader.una:65:3 ]
+    ╭─[ src/leader.una:68:3 ]
     │
- 59 │   ensures store.fence >= old(store).fence
+ 62 │   ensures store.fence >= old(store).fence
     │           ───────────────┬───────────────
     │                          ╰───────────────── ensures clause
     │
- 65 │   true
+ 68 │   true
     │   ──┬─
     │     ╰─── postcondition of `write` is refuted
     │
@@ -428,13 +434,13 @@ A storage that trusts every writer is refused too. Here `write` takes any token:
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
 [U5001] Error: postcondition of `write` is refuted
-    ╭─[ src/leader.una:65:3 ]
+    ╭─[ src/leader.una:68:3 ]
     │
- 60 │   ensures result == (token >= old(store).fence)
+ 63 │   ensures result == (token >= old(store).fence)
     │           ──────────────────┬──────────────────
     │                             ╰──────────────────── ensures clause
     │
- 65 │   true
+ 68 │   true
     │   ──┬─
     │     ╰─── postcondition of `write` is refuted
     │

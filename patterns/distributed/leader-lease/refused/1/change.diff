@@ -1,6 +1,6 @@
 --- a/src/leader.una
 +++ b/src/leader.una
-@@ -26,11 +26,8 @@
+@@ -29,11 +29,8 @@
    ensures result implies lease.expires == now + term
    ensures not result implies lease == old(lease)
  =

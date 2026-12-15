@@ -1,1 +1,1 @@
-error U4003 at src/notices.una:101:25: `@console.print` accepts `public` data, and it runs in an operation body whose callers may pass `internal` data, which it would reveal
+error U4003 at src/notices.una:110:25: `@console.print` accepts `public` data, and it runs in an operation body whose callers may pass `internal` data, which it would reveal

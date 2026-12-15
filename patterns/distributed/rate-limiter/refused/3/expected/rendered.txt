@@ -1,7 +1,7 @@
 [U4003] Error: `@console.print` accepts `public` data, and it runs in an operation body whose callers may pass `internal` data, which it would reveal
-     ╭─[ src/notices.una:101:25 ]
+     ╭─[ src/notices.una:110:25 ]
      │
- 101 │   op notify(customer) = @console.print("notify {customer}")
+ 110 │   op notify(customer) = @console.print("notify {customer}")
      │                         ─────────────────┬─────────────────
      │                                          ╰─────────────────── `@console.print` accepts `public` data, and it runs in an operation body whose callers may pass `internal` data, which it would reveal
      │

@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `acquire` is refuted
-    ╭─[ src/leader.una:30:3 ]
+    ╭─[ src/leader.una:33:3 ]
     │
- 24 │   ensures result implies old(lease).expires <= now
+ 27 │   ensures result implies old(lease).expires <= now
     │           ────────────────────┬───────────────────
     │                               ╰───────────────────── ensures clause
     │
- 30 │   true
+ 33 │   true
     │   ──┬─
     │     ╰─── postcondition of `acquire` is refuted
     │

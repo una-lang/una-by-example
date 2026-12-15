@@ -36,14 +36,14 @@ Many breakers add a third state, half-open, that lets one trial call through bef
 
 ## Una's form
 
-A handler in Una keeps no state between calls, so a breaker cannot be a hidden object that wraps the client ([Capabilities](/learn/capabilities/)). Its state is a value of a kind of its own, and the count of failures has a refinement type that states its limit. The limit and the pause are named once, and the type, the body and the contracts read those names. Times are a `Moment`, an `Int of Millisecond` from `std.time`, so the pause and the clock cannot be mixed up with a count ([Kinds](/learn/kinds/), [Contracts](/learn/contracts/), `std.time` in [Loops](/learn/loops/#s9-4)):
+A handler in Una keeps no state between calls, so a breaker cannot be a hidden object that wraps the client ([Capabilities](/learn/capabilities/)). Its state is a value of a kind of its own, and the count of failures has a refinement type that states its limit. The limit and the pause are named once, and the type, the body and the contracts read those names. Points in time are a `Moment` and the pause a `Delay`, both an `Int of Millisecond` from `std.time`, so neither can be mixed up with a count ([Kinds](/learn/kinds/), [Contracts](/learn/contracts/), `std.time` in [Loops](/learn/loops/#a-time-limit-for-each-turn-for-ever-within)):
 
 ```una include="program/src/breaker.una#trip_after..Breaker"
 --- The failures in a row that open the breaker.
 pub const trip_after: Nat = 3
 
 --- How long an open breaker refuses every call.
-pub const cool_down: Moment = 1000 * millisecond
+pub const cool_down: Delay = 1000 * millisecond
 
 --- The failures in a row since the last answer, below the `trip_after` that open the breaker.
 pub kind Count = Int where it >= 0 and it < trip_after
@@ -92,6 +92,9 @@ import std.time (Millisecond, millisecond)
 --- A time of the day, in milliseconds from its start.
 pub kind Moment = Int of Millisecond where it >= 0
 
+--- A length of time, in milliseconds, of at least zero.
+pub kind Delay = Int of Millisecond where it >= 0
+
 --- How a call to the inventory service can fail.
 pub kind FetchError = | Unavailable
 
@@ -104,7 +107,7 @@ pub capability Inventory
 pub const trip_after: Nat = 3
 
 --- How long an open breaker refuses every call.
-pub const cool_down: Moment = 1000 * millisecond
+pub const cool_down: Delay = 1000 * millisecond
 
 --- The failures in a row since the last answer, below the `trip_after` that open the breaker.
 pub kind Count = Int where it >= 0 and it < trip_after
@@ -244,7 +247,7 @@ A breaker that forgets to look at its own state is refused. Here `call` calls th
 ```diff include="program..refused/1:src/breaker.una"
 --- a/src/breaker.una
 +++ b/src/breaker.una
-@@ -40,20 +40,17 @@
+@@ -43,20 +43,17 @@
    ensures now < old(breaker).open_until implies breaker == old(breaker)
    uses @inventory: Inventory[units]
  =
@@ -282,13 +285,13 @@ A breaker that forgets to look at its own state is refused. Here `call` calls th
 
 ```text include="refused/1/expected/rendered.txt#L1-L19"
 [U5001] Error: postcondition of `call` is refuted
-    ╭─[ src/breaker.una:53:7 ]
+    ╭─[ src/breaker.una:56:7 ]
     │
- 39 │   ensures now < old(breaker).open_until implies result is Refused
+ 42 │   ensures now < old(breaker).open_until implies result is Refused
     │           ───────────────────────────┬───────────────────────────
     │                                      ╰───────────────────────────── ensures clause
     │
- 53 │       Failed
+ 56 │       Failed
     │       ───┬──
     │          ╰──── postcondition of `call` is refuted
     │
@@ -307,7 +310,7 @@ A breaker whose count runs past its limit is refused too. Here it opens one fail
 ```diff include="program..refused/2:src/breaker.una"
 --- a/src/breaker.una
 +++ b/src/breaker.una
-@@ -49,7 +49,7 @@
+@@ -52,7 +52,7 @@
          breaker = Breaker(failures: 0, open_until: breaker.open_until)
          Answered(units)
        is Err(failure) ->
@@ -322,13 +325,13 @@ A breaker whose count runs past its limit is refused too. Here it opens one fail
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: refinement `(breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3` is refuted
-    ╭─[ src/breaker.una:55:29 ]
+    ╭─[ src/breaker.una:58:29 ]
     │
- 23 │ pub kind Count = Int where it >= 0 and it < trip_after
+ 26 │ pub kind Count = Int where it >= 0 and it < trip_after
     │                            ─────────────┬─────────────
     │                                         ╰─────────────── where clause
     │
- 55 │           Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
+ 58 │           Breaker(failures: breaker.failures + 1, open_until: breaker.open_until)
     │                             ──────────┬─────────
     │                                       ╰─────────── refinement `(breaker.failures + 1) >= 0 and (breaker.failures + 1) < 3` is refuted
     │

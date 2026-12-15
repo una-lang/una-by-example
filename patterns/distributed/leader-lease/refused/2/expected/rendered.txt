@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `write` is refuted
-    ╭─[ src/leader.una:65:3 ]
+    ╭─[ src/leader.una:68:3 ]
     │
- 59 │   ensures store.fence >= old(store).fence
+ 62 │   ensures store.fence >= old(store).fence
     │           ───────────────┬───────────────
     │                          ╰───────────────── ensures clause
     │
- 65 │   true
+ 68 │   true
     │   ──┬─
     │     ╰─── postcondition of `write` is refuted
     │
@@ -20,13 +20,13 @@
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
 [U5001] Error: postcondition of `write` is refuted
-    ╭─[ src/leader.una:65:3 ]
+    ╭─[ src/leader.una:68:3 ]
     │
- 60 │   ensures result == (token >= old(store).fence)
+ 63 │   ensures result == (token >= old(store).fence)
     │           ──────────────────┬──────────────────
     │                             ╰──────────────────── ensures clause
     │
- 65 │   true
+ 68 │   true
     │   ──┬─
     │     ╰─── postcondition of `write` is refuted
     │
