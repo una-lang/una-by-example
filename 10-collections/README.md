@@ -3076,7 +3076,7 @@ Write a JSON object in a text literal without escaping its braces:
 
 ```text include="mistakes/7/expected/rendered.txt#L1,L8"
 [U0007] Error: unescaped `{` in text, where no interpolation can start; write `\{`
-     │ Help: repair 1: write `\{`; edit src/report.una:140:31..140:32 to "\\{"
+     │ Help: repair 1: write `\{`; edit src/report.una:142:31..142:32 to "\\{"
 ```
 
 *Why:* JSON is full of braces, and in a Una text `{` starts an interpolation. The message says that the brace cannot start one here, and the help line gives the exact edit, with the line and the columns of the brace.
@@ -3139,7 +3139,7 @@ Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L11-L16"
 test report "each SKU of a category appears once" ... FAILED
-  src/report.una:200: expect result == ["LAMP-01", "SHADE-05"]
+  src/report.una:202: expect result == ["LAMP-01", "SHADE-05"]
   it is false, with `result` = `[]`
 test report "a category that sold nothing has no SKUs" ... ok
 
