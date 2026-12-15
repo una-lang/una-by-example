@@ -2700,30 +2700,31 @@ The exercises come with the chapter's download, `05-contracts.tar.gz`. Each star
 ### Exercise 1: free shipping
 
 ::::exercise
-Shipping costs 4.95, and nothing from 50.00. The start package has `shipping` with its contract and a body that always charges 4.95. `una check .` refutes it:
+Shipping costs 4.95, and nothing from 50.00. The start package names the fee and the threshold once, as module constants, and has `shipping` with its contract and a body that always charges the fee. `una check .` refutes it:
 
 ```una include="exercises/1/start/src/billing.una#shipping" title="exercises/1/start/src/billing.una"
---- What shipping costs for an invoice of `total` cents: 4.95, and nothing from 50.00.
+--- What shipping costs for an invoice of `total` cents: `shipping_fee`, and nothing from
+--- `free_from`.
 --- Exercise 1: make the body keep the contract.
 pub shipping(total: Cents) -> Cents
-  ensures result <= 495
-  ensures total >= 5000 implies result == 0
+  ensures result <= shipping_fee
+  ensures total >= free_from implies result == 0
 =
-  495
+  shipping_fee
 ```
 
 ```text include="exercises/1/start/expected/rendered.txt#L1,L18"
 [U5001] Error: postcondition of `shipping` is refuted
-    │ Note 2: counterexample: result = 495, total = 5000
+     │ Note 2: counterexample: result = 495, total = 5000
 ```
 
 :::hint
-*Hint:* read the counterexample as a test case: here the body has no calls, so it is one. For an invoice of exactly 50.00, the body charges 4.95, which breaks the second clause. The body needs two cases, so write it as `if <condition> then <one price> else <the other>`, with the condition the clause names. A branch on `total > 5000` is refuted with the same counterexample: 5000 itself must ship free.
+*Hint:* read the counterexample as a test case: here the body has no calls, so it is one. For an invoice of exactly 50.00, the body charges 4.95, which breaks the second clause. The body needs two cases, so write it as `if <condition> then <one price> else <the other>`, with the condition the clause names. A branch on `total > free_from` is refuted with the same counterexample: 5000 itself must ship free.
 :::
 
 Check your answer with `una check .`, then `una test .`, which runs these tests:
 
-```una include="exercises/1/start/src/billing.una#L172-L178" title="exercises/1/start/src/billing.una"
+```una include="exercises/1/start/src/billing.una#L179-L185" title="exercises/1/start/src/billing.una"
 test "an invoice from 50.00 ships free"
   do shipping(5000)
   expect result == 0
@@ -2739,14 +2740,14 @@ Give the body a branch:
 ```diff include="exercises/1/start..exercises/1/answer:src/billing.una" context="1" title="src/billing.una"
 --- a/src/billing.una
 +++ b/src/billing.una
-@@ -89,3 +89,2 @@
- --- What shipping costs for an invoice of `total` cents: 4.95, and nothing from 50.00.
+@@ -96,3 +96,2 @@
+ --- `free_from`.
 ---- Exercise 1: make the body keep the contract.
  pub shipping(total: Cents) -> Cents
-@@ -94,3 +93,3 @@
+@@ -101,3 +100,3 @@
  =
--  495
-+  if total >= 5000 then 0 else 495
+-  shipping_fee
++  if total >= free_from then 0 else shipping_fee
  
 ```
 :::
@@ -2805,68 +2806,71 @@ Add the variant, and an arm with a guard:
 ### Exercise 3: a second refund
 
 ::::exercise
-A customer can ask for a refund in parts. Write `refund_again(paid, already, asked)`, which pays back `asked` when the refunds together stay within what was paid, and pays back nothing, 0, otherwise. The start package has the header, with its contract, and a body that forgets the refunds already made. `una check .` refutes it:
+A customer can ask for a refund in parts. Write `refund_again(paid, already, asked)`, which pays back `asked` when the refunds together stay within what was paid, and otherwise only what is left of `paid`. The start package has the header, with its contract, and a body that forgets the refunds already made. `una check .` refutes it:
 
 ```una include="exercises/3/start/src/billing.una#refund_again" title="exercises/3/start/src/billing.una"
---- A further refund, after `already` was paid back: the refunds together never pay back more
---- than the customer paid, and a refund that would go above `paid` pays back nothing.
---- Exercise 3: refuse what would go above `paid`.
+--- A further refund, after `already` was paid back: `asked`, or what is left of `paid` when
+--- `asked` is more, so that the refunds together never pay back more than the customer paid.
+--- Exercise 3: pay back no more than what is left.
 pub refund_again(paid: Cents, already: Cents, asked: Cents) -> Cents
   requires already <= paid
   ensures already + result <= paid
+  ensures result <= asked
   derived from BILLING_2
 =
-  if asked > paid then 0 else asked
+  min(asked, b: paid)
 ```
 
 ```text include="exercises/3/start/expected/rendered.txt#L1,L18"
 [U5001] Error: postcondition of `refund_again` is refuted
-    │ Note 2: counterexample: already = 1, asked = 1, paid = 1, result = 1
+    │ Note 2: counterexample: already = 1, asked = 2, paid = 1, result = 1
 ```
 
-The counterexample is a real run: a customer paid 0.01, already got 0.01 back, and asks for 0.01 again. `asked` is not more than `paid`, so the body pays it back, and the refunds together come to 0.02.
+The counterexample is a real run: a customer paid 0.01, already got 0.01 back, and asks for 0.02. The body caps the refund at `paid`, not at what is left of it, so it pays back 0.01, and the refunds together come to 0.02.
 
 :::hint
-*Hint:* the body may not compare `asked` with `paid` alone, since that test knows nothing of `already`. Write the test yourself: compare `already + asked` with `paid`, return 0 when it is more, and return `asked` otherwise. In the `else` branch, the verifier then knows `already + asked <= paid`, which is the promise.
+*Hint:* what is left is `paid - already`, not `paid`. Cap the refund at it with the prelude's `min`. The `requires` keeps what is left at 0 or more, so the result is still a `Cents`, and the verifier proves both promises from the contract of `min`: the result is at most each of its two arguments.
 :::
 
 Check your answer with `una test .`, which runs these tests:
 
-```una include="exercises/3/start/src/billing.una#L174-L180" title="exercises/3/start/src/billing.una"
-test "a second refund cannot pass what is left"
+```una include="exercises/3/start/src/billing.una#L175-L181" title="exercises/3/start/src/billing.una"
+test "a second refund pays back only what is left"
   do refund_again(16992, already: 10000, asked: 8000)
-  expect result == 0
-
-test "a second refund within what is left is paid back"
-  do refund_again(16992, already: 10000, asked: 6992)
   expect result == 6992
+
+test "a second refund within what is left is paid back in full"
+  do refund_again(16992, already: 10000, asked: 5000)
+  expect result == 5000
 ```
 
 :::answer Answer (*check, run, test*; `exercises/3/answer`).
-Refuse what would take the refunds above `paid`:
+Cap the refund at what is left:
 
 ```diff include="exercises/3/start..exercises/3/answer:src/billing.una" context="1" title="src/billing.una"
 --- a/src/billing.una
 +++ b/src/billing.una
 @@ -90,3 +90,2 @@
- --- than the customer paid, and a refund that would go above `paid` pays back nothing.
----- Exercise 3: refuse what would go above `paid`.
+ --- `asked` is more, so that the refunds together never pay back more than the customer paid.
+---- Exercise 3: pay back no more than what is left.
  pub refund_again(paid: Cents, already: Cents, asked: Cents) -> Cents
-@@ -96,3 +95,3 @@
+@@ -97,3 +96,3 @@
  =
--  if asked > paid then 0 else asked
-+  if already + asked > paid then 0 else asked
+-  min(asked, b: paid)
++  min(asked, b: paid - already)
  
 ```
 
 The function is `derived from BILLING_2`, so `una trace BILLING_2` now lists it next to `refund`, with its proofs:
 
-```text include="exercises/3/answer/expected/commands/trace.txt#L16-L20"
+```text include="exercises/3/answer/expected/commands/trace.txt#L16-L22"
 billing.refund_again
   requires already <= paid
   ensures already + result <= paid
+  ensures result <= asked
   proven   ob-f4387ed6cf13 refinement    result >= 0
   proven   ob-0b04b97219e5 postcondition already + result <= paid
+  proven   ob-77a05d0586b8 postcondition result <= asked
 ```
 :::
 ::::
