@@ -1,0 +1,2 @@
+error U5001 at src/scan.una:19:24: postcondition of `border_at` is refuted
+  counterexample: borders = "List#0", borders.len = 1, matched = 1, result = -1

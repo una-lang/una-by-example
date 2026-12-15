@@ -1,0 +1,177 @@
+module scan
+
+--- What a read outside a list would give. `requires false` holds at no call, so the verifier
+--- must prove every arm that calls it unreachable.
+outside(index: Int) -> Int
+  requires false
+=
+  index
+
+--- How far the pattern still matches after `matched` of its characters matched and the next one
+--- did not: the border the table holds for that prefix. The table's builder makes every border
+--- shorter than its prefix; the clamp makes that a fact the verifier sees, and never changes a
+--- value the builder wrote.
+border_at(borders: List[Int], matched: Int) -> Int
+  requires 0 < matched and matched <= borders.len
+  ensures 0 <= result and result < matched
+=
+  when borders.at(index: matched - 1)
+    is Some(border) -> if 0 <= border and border < matched then border else 0
+    is None -> outside(matched - 1)
+
+--- What a read outside the text or the pattern would do: `requires false`, so the verifier must
+--- prove that such a read never happens.
+skip(index: Int) -> Unit
+  requires false
+=
+  unit
+
+--- The failure table of `pattern`: for each prefix, the length of its longest border, the
+--- longest proper prefix of it that is also a suffix of it.
+pub failure_table(pattern: List[Text]) -> List[Int]
+  ensures result.len == pattern.len
+=
+  var borders: List[Int] = pattern.map(each: fn(c) -> 0)
+  var k: Nat = 0
+  for i in 1..pattern.len
+    when pattern.at(index: i)
+      is None -> skip(i)
+      is Some(here) ->
+        for until k == 0 or k > borders.len decreases k
+          stop when pattern.at(index: k) == Some(here)
+          k = border_at(borders, matched: k)
+        if pattern.at(index: k) == Some(here)
+          k = k + 1
+        edit borders.set(index: i, item: k)
+  borders
+
+--- Every position of `text` where `pattern` starts, in order, overlapping ones included. Each
+--- character of `text` is read once, and the matched length only falls back along the table:
+--- O(n + m) for a text of n characters and a pattern of m.
+pub find_all(text: List[Text], pattern: List[Text]) -> List[Int]
+  requires pattern.len > 0
+=
+  const borders = failure_table(pattern)
+  var found: List[Int] = []
+  var k: Nat = 0
+  for i in 0..text.len - 1
+    when text.at(index: i)
+      is None -> skip(i)
+      is Some(here) ->
+        for until k == 0 or k > borders.len decreases k
+          stop when pattern.at(index: k) == Some(here)
+          k = border_at(borders, matched: k)
+        if pattern.at(index: k) == Some(here)
+          k = k + 1
+        if k == pattern.len
+          found = found.append(item: i + 1 - k)
+          k = border_at(borders, matched: k)
+  found
+
+--- One signature the scanner looks for, and what it means.
+pub kind Signature
+  name: Text
+  token: Text
+
+--- The signatures of a request that tries to leave the web root: a parent directory, written
+--- plainly or percent-encoded, and a file no request should name.
+pub signatures() -> List[Signature] = [Signature(name: "parent directory", token: "../"),
+  Signature(name: "encoded parent directory", token: "%2e%2e%2f"),
+  Signature(name: "password file", token: "/etc/passwd")
+]
+
+--- What the scanner says of one line: each signature found in it, with the columns where it
+--- starts, counted from 1.
+pub report(number: Int, line: Text) -> List[Text]
+=
+  const chars = line.chars()
+  var out: List[Text] = []
+  for signature in signatures()
+    const token = signature.token.chars()
+    if token.len > 0
+      const at = find_all(chars, pattern: token)
+      if at.len > 0
+        const columns = at.map(each: fn(p) -> p + 1)
+        out = out.append(item: "line {number}: {signature.name} at columns {columns}")
+  out
+
+--- Requests from one access log.
+pub morning_log() -> List[Text] = ["GET /index.html HTTP/1.1",
+  "GET /static/../../../etc/passwd HTTP/1.1", "GET /files?name=%2e%2e%2f%2e%2e%2fboot.ini HTTP/1.1",
+  "GET /docs/release-notes.html HTTP/1.1", "GET /a/..%2f../b HTTP/1.1"
+]
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  var number = 0
+  var flagged = 0
+  const lines = morning_log()
+  for line in lines
+    number = number + 1
+    const said = report(number, line)
+    if said.len > 0
+      flagged = flagged + 1
+    for each in said
+      @console.print(each)
+  @console.print("{flagged} of {lines.len} requests flagged")
+
+--- Every position where `pattern` starts in `text`, found by comparing at each position in
+--- turn: O(n * m), the reference the tests hold `find_all` to.
+naive_find(text: List[Text], pattern: List[Text]) -> List[Int]
+=
+  var found: List[Int] = []
+  for start in 0..text.len - pattern.len
+    var same = true
+    for j in 0..pattern.len - 1
+      if text.at(index: start + j) != pattern.at(index: j)
+        same = false
+    if same
+      found = found.append(item: start)
+  found
+
+--- The next state of a linear congruential generator, with the constants of the C standard's
+--- example `rand`.
+next_seed(seed: Nat) -> Nat = (seed * 1103515245 + 12345) mod 2147483648
+
+--- `length` characters, each `a` or `b`, from the generator started at `seed`.
+random_text(length: Nat, seed: Nat) -> List[Text]
+=
+  var out: List[Text] = []
+  var state: Nat = seed
+  for k in 1..length
+    state = next_seed(state)
+    out = out.append(item: if (state / 65536) mod 2 == 0 then "a" else "b")
+  out
+
+--- How many of `rounds` random texts and patterns `find_all` and `naive_find` agree on.
+agreements(rounds: Nat) -> Int
+=
+  var agreed = 0
+  for round in 1..rounds
+    const text = random_text(length: 60, seed: round)
+    const pattern = random_text(length: 1 + round mod 5, seed: round + 7919)
+    if pattern.len > 0
+      if find_all(text, pattern) == naive_find(text, pattern)
+        agreed = agreed + 1
+  agreed
+
+test "the failure table of a pattern with repeats"
+  do failure_table("ababcabab".chars())
+  expect result == [0, 0, 1, 2, 0, 1, 2, 3, 4]
+
+test "overlapping matches are all found"
+  do find_all("aaaaaa".chars(), pattern: "aaa".chars())
+  expect result == [0, 1, 2, 3]
+
+test "a pattern longer than the text is found nowhere"
+  do find_all("ab".chars(), pattern: "abc".chars())
+  expect result == []
+
+test "two hundred random texts give the positions a comparison at each position gives"
+  do agreements(rounds: 200)
+  expect result == 200
+
+test "a line with no signature says nothing"
+  do report(number: 1, line: "GET /index.html HTTP/1.1")
+  expect result == []
