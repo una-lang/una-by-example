@@ -1,0 +1,30 @@
+[U5002] Error: the measure `k` may not decrease in this iteration (the loop forgets every fact about the list `borders` and `k` but the refinements of their types, and the length of `borders` when the loop only `set`s its elements, so the counterexample sets `borders` and `k` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
+    ╭─[ src/scan.una:40:45 ]
+    │
+ 40 │         for until k == 0 or k > borders.len decreases k
+    │                                             ────┬────
+    │                                                 ╰────── the measure `k` may not decrease in this iteration (the loop forgets every fact about the list `borders` and `k` but the refinements of their types, and the length of `borders` when the loop only `set`s its elements, so the counterexample sets `borders` and `k` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
+    │
+    │ Help 1: repair 1: make every iteration that goes on decrease `k`, or end it with `stop`
+    │
+    │ Help 2: repair 2: choose a measure that each iteration decreases
+    │
+    │ Note 1: obligation ob-bbede3e523e0 (decreases_step) is unknown: k
+    │
+    │ Note 2: run `una explain U5002` for an explanation
+────╯
+[U5002] Error: the measure `k` may not decrease in this iteration (the loop forgets every fact about `k` but the refinements of its type, so the counterexample sets `k` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
+    ╭─[ src/scan.una:61:45 ]
+    │
+ 61 │         for until k == 0 or k > borders.len decreases k
+    │                                             ────┬────
+    │                                                 ╰────── the measure `k` may not decrease in this iteration (the loop forgets every fact about `k` but the refinements of its type, so the counterexample sets `k` freely; guard the use with an `if`, or move the update into a helper with an `edit` parameter whose `ensures` states what the use needs)
+    │
+    │ Help 1: repair 1: make every iteration that goes on decrease `k`, or end it with `stop`
+    │
+    │ Help 2: repair 2: choose a measure that each iteration decreases
+    │
+    │ Note 1: obligation ob-ff87dd654d21 (decreases_step) is unknown: k
+    │
+    │ Note 2: run `una explain U5002` for an explanation
+────╯

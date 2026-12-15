@@ -1,0 +1,11 @@
+--- a/src/scan.una
++++ b/src/scan.una
+@@ -13,7 +13,7 @@
+ --- value the builder wrote.
+ border_at(borders: List[Int], matched: Int) -> Int
+   requires 0 < matched and matched <= borders.len
+-  ensures 0 <= result and result < matched
++  ensures 0 <= result and result <= matched
+ =
+   when borders.at(index: matched - 1)
+     is Some(border) -> if 0 <= border and border < matched then border else 0

@@ -1,0 +1,8 @@
+$ una test .
+test scan "the failure table of a pattern with repeats" ... ok
+test scan "overlapping matches are all found" ... ok
+test scan "a pattern longer than the text is found nowhere" ... ok
+test scan "two hundred random texts give the positions a comparison at each position gives" ... ok
+test scan "a line with no signature says nothing" ... ok
+
+5 tests: 5 passed, 0 failed

@@ -1,0 +1,11 @@
+--- a/src/scan.una
++++ b/src/scan.una
+@@ -33,7 +33,7 @@
+ =
+   var borders: List[Int] = pattern.map(each: fn(c) -> 0)
+   var k: Nat = 0
+-  for i in 1..pattern.len - 1
++  for i in 1..pattern.len
+     when pattern.at(index: i)
+       is None -> skip(i)
+       is Some(here) ->
