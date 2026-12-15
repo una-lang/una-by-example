@@ -1,6 +1,6 @@
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -37,6 +37,14 @@
+@@ -47,6 +47,14 @@
    uses @carrier: CarrierRates[rate]
    op cost(grams) = @carrier.rate(billed_pounds(grams))
  

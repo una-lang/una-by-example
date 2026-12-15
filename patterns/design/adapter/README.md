@@ -62,15 +62,18 @@ pub capability CarrierRates
 
 The adapter is a handler of the shop's capability that uses the carrier's. The translation is a function of its own, and its `ensures` state the rounding: enough pounds to hold the weight, one fewer would not, and never fewer than one:
 
-```una include="program/src/shipping.una#billed_pounds"
---- The whole pounds a parcel of `grams` is billed for, at 454 g to the pound: enough pounds to
---- hold its weight and no more, and never fewer than one.
+```una include="program/src/shipping.una#grams_per_pound..billed_pounds"
+--- The grams in one pound, rounded as the carrier rounds them.
+const grams_per_pound: Nat = 454
+
+--- The whole pounds a parcel of `grams` is billed for: enough pounds to hold its weight and no
+--- more, and never fewer than one.
 pub billed_pounds(grams: Nat) -> Nat
   ensures result >= 1
-  ensures 454 * result >= grams
-  ensures result == 1 or 454 * (result - 1) < grams
+  ensures grams_per_pound * result >= grams
+  ensures result == 1 or grams_per_pound * (result - 1) < grams
 =
-  max((grams + 453) / 454, b: 1)
+  max((grams + grams_per_pound - 1) / grams_per_pound, b: 1)
 ```
 
 ```una include="program/src/shipping.una#by_carrier"
@@ -106,18 +109,28 @@ pub total(value: Nat, grams: Nat) -> Int
   const delivery = @shipping.cost(grams)
   value + delivery
 
---- The carrier's table: 5.00 for the first pound, 2.00 for each one after it.
-handler carrier_table() for CarrierRates
-  op rate(pounds) = 500 + (pounds - 1) * 200
+--- What the carrier charges for the first pound, in cents: 5.00.
+const first_pound_cents: Int = 500
 
---- The whole pounds a parcel of `grams` is billed for, at 454 g to the pound: enough pounds to
---- hold its weight and no more, and never fewer than one.
+--- What the carrier charges for each pound after the first, in cents: 2.00.
+const next_pound_cents: Int = 200
+
+--- The carrier's table: `first_pound_cents` for the first pound, `next_pound_cents` for each one
+--- after it.
+handler carrier_table() for CarrierRates
+  op rate(pounds) = first_pound_cents + (pounds - 1) * next_pound_cents
+
+--- The grams in one pound, rounded as the carrier rounds them.
+const grams_per_pound: Nat = 454
+
+--- The whole pounds a parcel of `grams` is billed for: enough pounds to hold its weight and no
+--- more, and never fewer than one.
 pub billed_pounds(grams: Nat) -> Nat
   ensures result >= 1
-  ensures 454 * result >= grams
-  ensures result == 1 or 454 * (result - 1) < grams
+  ensures grams_per_pound * result >= grams
+  ensures result == 1 or grams_per_pound * (result - 1) < grams
 =
-  max((grams + 453) / 454, b: 1)
+  max((grams + grams_per_pound - 1) / grams_per_pound, b: 1)
 
 --- The shop's capability, over the carrier's: grams become the pounds they are billed for.
 handler by_carrier() for Shipping
@@ -203,16 +216,16 @@ Drop the floor of one pound, with the promise of it, and a parcel of no weight a
 ```diff include="program..refused/1:src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -26,11 +26,10 @@
- --- The whole pounds a parcel of `grams` is billed for, at 454 g to the pound: enough pounds to
- --- hold its weight and no more, and never fewer than one.
+@@ -36,11 +36,10 @@
+ --- The whole pounds a parcel of `grams` is billed for: enough pounds to hold its weight and no
+ --- more, and never fewer than one.
  pub billed_pounds(grams: Nat) -> Nat
 -  ensures result >= 1
-   ensures 454 * result >= grams
-   ensures result == 1 or 454 * (result - 1) < grams
+   ensures grams_per_pound * result >= grams
+   ensures result == 1 or grams_per_pound * (result - 1) < grams
  =
--  max((grams + 453) / 454, b: 1)
-+  (grams + 453) / 454
+-  max((grams + grams_per_pound - 1) / grams_per_pound, b: 1)
++  (grams + grams_per_pound - 1) / grams_per_pound
  
  --- The shop's capability, over the carrier's: grams become the pounds they are billed for.
  handler by_carrier() for Shipping
@@ -222,13 +235,13 @@ Drop the floor of one pound, with the promise of it, and a parcel of no weight a
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: precondition `billed_pounds(grams) >= 1` of this call is refuted
-    ╭─[ src/shipping.una:37:20 ]
+    ╭─[ src/shipping.una:47:20 ]
     │
  11 │     requires pounds >= 1
     │              ─────┬─────
     │                   ╰─────── requires clause
     │
- 37 │   op cost(grams) = @carrier.rate(billed_pounds(grams))
+ 47 │   op cost(grams) = @carrier.rate(billed_pounds(grams))
     │                    ─────────────────┬─────────────────
     │                                     ╰─────────────────── precondition `billed_pounds(grams) >= 1` of this call is refuted
     │
@@ -249,7 +262,7 @@ Write a second adapter that takes the shop's part of the cost off the carrier's 
 ```diff include="program..refused/2:src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -37,6 +37,14 @@
+@@ -47,6 +47,14 @@
    uses @carrier: CarrierRates[rate]
    op cost(grams) = @carrier.rate(billed_pounds(grams))
  
@@ -269,7 +282,7 @@ Write a second adapter that takes the shop's part of the cost off the carrier's 
 `una check .` answers with [U5001](/docs/errors/U5001/) again. The verifier does not use the carrier's table, which charges 5.00 for a pound; it uses only the carrier's promise, at least 1.00, and 1.00 less 1.50 is below zero:
 
 ```text include="refused/2/expected/diagnostics.txt"
-error U5001 at src/shipping.una:46:5: postcondition of `cost` is refuted
+error U5001 at src/shipping.una:56:5: postcondition of `cost` is refuted
   counterexample: grams = 0, result = -50
 ```
 
