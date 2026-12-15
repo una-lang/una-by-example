@@ -1,6 +1,6 @@
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -19,6 +19,19 @@
+@@ -25,6 +25,19 @@
  handler accepting() for Payments
    op charge(order, cents) = unit
  
@@ -14,7 +14,7 @@
 +greet(spent: confidential Int) -> Unit
 +  uses @console: Console[print]
 +=
-+  if spent >= 50000
++  if spent >= free_from
 +    thank()
 +
  pub main() -> Unit

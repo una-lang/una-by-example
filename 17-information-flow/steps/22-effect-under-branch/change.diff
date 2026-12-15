@@ -1,6 +1,6 @@
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -15,6 +15,13 @@
+@@ -21,6 +21,13 @@
  =
    @payments.charge(order, cents: shipping_fee(spent))
  
@@ -8,7 +8,7 @@
 +greet(spent: confidential Int) -> Unit
 +  uses @console: Console[print]
 +=
-+  if spent >= 50000
++  if spent >= free_from
 +    @console.print("thank you for shopping with us again")
 +
  --- A payment provider that accepts every charge, for this run.

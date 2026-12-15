@@ -1,10 +1,10 @@
 [U4002] Error: `thank` has effects that accept at most `public` data, and it is called under a `confidential` condition, which would be revealed
-    ╭─[ src/shipping.una:33:5 ]
+    ╭─[ src/shipping.una:39:5 ]
     │
- 32 │   if spent >= 50000
-    │      ───────┬──────
-    │             ╰──────── the labeled condition
- 33 │     thank()
+ 38 │   if spent >= free_from
+    │      ─────────┬────────
+    │               ╰────────── the labeled condition
+ 39 │     thank()
     │     ───┬───
     │        ╰───── `thank` has effects that accept at most `public` data, and it is called under a `confidential` condition, which would be revealed
     │
