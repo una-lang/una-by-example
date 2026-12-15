@@ -73,7 +73,7 @@ The `requires` clause is the invariant that other languages keep in a comment: t
 ```una title="program/src/search.una" verified="check, run, test" include="program/src/search.una"
 module search
 
---- The answer of a read that cannot miss. `requires false` holds at no call, so the verifier
+--- What a read outside the list would answer. `requires false` holds at no call, so the verifier
 --- must prove that no call reaches it: a read whose index can fall outside the list is refused.
 outside(place: Int) -> Int
   requires false

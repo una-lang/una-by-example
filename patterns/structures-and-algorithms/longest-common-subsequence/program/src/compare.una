@@ -16,7 +16,7 @@ pub common(first: Text, second: Text) -> Int
 --- `columns`, so `common` passes the shorter text as `columns`.
 by_rows(rows: List[Text], columns: List[Text]) -> Int
 =
-  var previous: List[Int] = columns.map(each: fn(letter) -> 0).append(item: 0)
+  var previous: List[Int] = columns.map(each: fn(other) -> 0).append(item: 0)
   for letter in rows
     var current: List[Int] = columns.map(each: fn(other) -> 0).append(item: 0)
     for column in 1..columns.len
@@ -32,7 +32,7 @@ by_rows(rows: List[Text], columns: List[Text]) -> Int
     previous = current
   previous.at(index: columns.len).or_else(default: 0)
 
---- The entry of a read that cannot miss. `requires false` holds at no call, so the verifier
+--- What a read outside the row would give. `requires false` holds at no call, so the verifier
 --- must prove that no call reaches it: a read of `current` outside its row is refused.
 outside(place: Int) -> Int
   requires false

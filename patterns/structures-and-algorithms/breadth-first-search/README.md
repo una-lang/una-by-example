@@ -153,7 +153,7 @@ test routes "an edge to a stop that does not exist is ignored" ... ok
 | Every write to the table of hops is inside the table | proven | The precondition of `set`, at both calls. |
 | The table has one entry per stop | proven | The `ensures` of `hops`, through the length frame of the loops. |
 | The search ends, on any network | by construction | Both loops walk a range or a list fixed before they start. |
-| A stop taken from the queue always has its hops, so the inner `is None` arm never runs | tested | The run and four tests: a read of `dist` one index off fails all four. `una check` accepts that read, since the verifier knows nothing of what the queue holds, nor, inside the loop, of the table's entries. |
+| A stop taken from the queue always has its hops, so the inner `is None` arm is not taken | tested | The run and four tests: a read of `dist` one index off fails all four. `una check` accepts that read, since the verifier knows nothing of what the queue holds, nor, inside the loop, of the table's entries. |
 | Each stop enters the queue at most once | by construction | A stop is pushed only as its entry leaves `None`, and no entry returns to `None`. No contract states it. |
 | The hops are the fewest rides | tested | The run and four tests, for the networks they name. |
 | An edge to a missing stop is ignored | tested | The last test. |

@@ -62,7 +62,7 @@ pub common(first: Text, second: Text) -> Int
 --- `columns`, so `common` passes the shorter text as `columns`.
 by_rows(rows: List[Text], columns: List[Text]) -> Int
 =
-  var previous: List[Int] = columns.map(each: fn(letter) -> 0).append(item: 0)
+  var previous: List[Int] = columns.map(each: fn(other) -> 0).append(item: 0)
   for letter in rows
     var current: List[Int] = columns.map(each: fn(other) -> 0).append(item: 0)
     for column in 1..columns.len
@@ -79,7 +79,7 @@ by_rows(rows: List[Text], columns: List[Text]) -> Int
   previous.at(index: columns.len).or_else(default: 0)
 ```
 
-Each `set` has a precondition, an index inside the list. The inner loop's variable carries the fact `1 <= column <= columns.len`, and the row's length is `columns.len + 1`, so the verifier proves every write. Reads use `at`, which gives `None` outside the list and never fails. The read of `current` is also proven inside its row: its `None` arm calls `outside`, whose `requires false` holds at no call. The two reads of `previous` keep a default of 0. The loop forgets the length of `previous` when it assigns the new row to it, so una 0.5.6 answers a proof of those reads with [U5002](/docs/errors/U5002/), "could not be proven". [Loops](/learn/loops/), [collections](/learn/collections/) and [contracts](/learn/contracts/) teach the parts.
+Each `set` has a precondition, an index inside the list. The inner loop's variable carries the fact `1 <= column <= columns.len`, and the row's length is `columns.len + 1`, so the verifier proves every write. Reads use `at`, which gives `None` outside the list and never fails. The read of `current` is also proven inside its row: its `None` arm calls `outside`, whose `requires false` holds at no call. The three reads of `previous`, two in the loop and one after it, keep a default of 0. The loop forgets the length of `previous` when it assigns the new row to it, so una 0.5.6 answers a proof of those reads with [U5002](/docs/errors/U5002/), "could not be proven". [Loops](/learn/loops/), [collections](/learn/collections/) and [contracts](/learn/contracts/) teach the parts.
 
 ## The program
 
@@ -102,7 +102,7 @@ pub common(first: Text, second: Text) -> Int
 --- `columns`, so `common` passes the shorter text as `columns`.
 by_rows(rows: List[Text], columns: List[Text]) -> Int
 =
-  var previous: List[Int] = columns.map(each: fn(letter) -> 0).append(item: 0)
+  var previous: List[Int] = columns.map(each: fn(other) -> 0).append(item: 0)
   for letter in rows
     var current: List[Int] = columns.map(each: fn(other) -> 0).append(item: 0)
     for column in 1..columns.len
@@ -118,7 +118,7 @@ by_rows(rows: List[Text], columns: List[Text]) -> Int
     previous = current
   previous.at(index: columns.len).or_else(default: 0)
 
---- The entry of a read that cannot miss. `requires false` holds at no call, so the verifier
+--- What a read outside the row would give. `requires false` holds at no call, so the verifier
 --- must prove that no call reaches it: a read of `current` outside its row is refused.
 outside(place: Int) -> Int
   requires false
@@ -186,7 +186,7 @@ test compare "an empty text shares nothing" ... ok
 | --- | --- | --- |
 | Every write to a row is inside the row | proven | The precondition of `set`, at both calls. |
 | The read of `current` is inside the row | proven | Its `None` arm calls `outside`, whose `requires false` the verifier must prove unreachable at that call. |
-| The reads of `previous` are inside the row | not checked | They keep a default of 0. The loop forgets the length of `previous` once it is reassigned, so una 0.5.6 cannot prove them. |
+| The reads of `previous` are inside the row | not checked | All three keep a default of 0. The loop forgets the length of `previous` once it is reassigned, so una 0.5.6 cannot prove them. |
 | The computation ends | by construction | Both loops walk a list or a range fixed before they start. |
 | The result is the length of a longest common subsequence | tested | The run and five tests, for the texts they name. |
 | The result is at least 0 and at most the shorter length | not checked | It follows from the recurrence, but no contract states it. |

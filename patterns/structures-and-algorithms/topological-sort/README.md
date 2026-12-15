@@ -175,7 +175,7 @@ a cycle: 3 steps left
 
 Three things to read in it:
 
-- `main` calls `order_of` with `attempt`, which gives a `Result`, and `report` reads both cases. It names each step through `name_of`, which prints `step 7` for a step that has no name in `steps`, a shorter list than the plan, since `at` gives `None` past the end of a list. A step is never printed as a placeholder that hides which one it was. A call with neither `attempt` nor an `if error` clause is refused with U3007.
+- `main` calls `order_of` with `attempt`, which gives a `Result`, and `report` reads both cases. It names each step through `name_of`, which prints `step 1` for a step that has no name in `steps`, a shorter list than the plan, since `at` gives `None` past the end of a list. A step is never printed as a placeholder that hides which one it was. A call with neither `attempt` nor an `if error` clause is refused with U3007.
 - A step is pushed onto the queue exactly when its count falls from 1 to 0, so each step enters the queue at most once, and `unlocks.len` turns are enough.
 - Each write to `waits` sits in an arm where `at` gave `Some`, so the verifier knows the index is inside the list, and a step number that does not exist is skipped.
 

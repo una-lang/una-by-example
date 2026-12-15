@@ -1,0 +1,11 @@
+--- a/src/roads.una
++++ b/src/roads.una
+@@ -34,7 +34,7 @@
+         const town = ranked.item
+         const here = ranked.priority
+         if dist.at(index: town) == Some(Some(here))
+-          const out = when map.at(index: town)
++          const out = when map.at(index: town + 1)
+             is Some(listed) -> listed
+             is None -> outside(town)
+           for road in out
