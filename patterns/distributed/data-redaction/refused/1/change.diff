@@ -1,0 +1,11 @@
+--- a/src/support.una
++++ b/src/support.una
+@@ -38,7 +38,7 @@
+   first_failed: Option[Text]
+ 
+ --- The row for one ticket.
+-pub row_of(t: Ticket) -> Row = Row(ticket: t.id, company: email_domain(t.email), product: t.product,
++pub row_of(t: Ticket) -> Row = Row(ticket: t.id, company: t.email, product: t.product,
+   minutes: t.minutes, score: t.score
+ )
+ 

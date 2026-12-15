@@ -1,0 +1,147 @@
+module support
+
+--- Releases the domain of an address: which company a ticket came from, not who sent it.
+pub policy email_domain
+  from secret[PII] Text
+  to internal Text
+  via domain_of
+  purpose "count tickets per customer company for the vendor's dashboards"
+  owner support
+
+domain_of(address: secret[PII] Text) -> internal Text
+=
+  const parts = address.split(on: "@")
+  if parts.len != 2
+    "(unknown)"
+  else
+    parts.at(index: 1)
+      if none use "(unknown)"
+
+--- A closed support ticket, as the help desk keeps it. The address and the message are personal
+--- data; the product, the time spent and the score are not.
+pub kind Ticket
+  id: Text
+  email: secret[PII] Text
+  body: secret[PII] Text
+  product: Text
+  minutes: Int
+  score: Int
+
+--- What the analytics vendor receives for one ticket: the company in place of the address, and
+--- no message.
+pub kind Row
+  ticket: Text
+  company: internal Text
+  product: Text
+  minutes: Int
+  score: Int
+
+--- How the vendor's service can fail.
+pub kind VendorError = | Unavailable
+
+--- The analytics vendor, a service outside the company. Nothing above `internal` may be sent to
+--- it.
+pub capability Vendor
+  op upload(row: Row) -> Unit
+    fails VendorError
+    accepts internal
+
+--- What an export did, for the operator: how many rows went out and how many must be sent again.
+pub kind Summary
+  sent: Int
+  failed: Int
+  first_failed: Option[Text]
+
+--- The row for one ticket.
+pub row_of(t: Ticket) -> Row = Row(ticket: t.id, company: email_domain(t.email), product: t.product,
+  minutes: t.minutes, score: t.score
+)
+
+--- Sends one row for every ticket. A failed upload does not stop the export: it is counted, and
+--- the first ticket that failed is kept for the operator.
+pub export(tickets: List[Ticket]) -> Summary
+  uses @vendor: Vendor[upload]
+=
+  var sent = 0
+  var failed = 0
+  var first_failed: Option[Text] = None
+  for t in tickets
+    const outcome = attempt @vendor.upload(row_of(t))
+    when outcome
+      is Ok(done) ->
+        sent = sent + 1
+      is Err(problem) ->
+        failed = failed + 1
+        if first_failed == None
+          first_failed = Some(t.id)
+  Summary(sent: sent, failed: failed, first_failed: first_failed)
+
+--- A line for the operator's log. A summary holds counts and ticket ids, nothing personal.
+pub summary_line(summary: Summary) -> Text
+=
+  when summary.first_failed
+    is None -> "sent {summary.sent} rows, none failed"
+    is Some(id) -> "sent {summary.sent} rows, {summary.failed} failed, the first of them {id}"
+
+--- A vendor that accepts every row and keeps none: a stand-in for this run and for tests.
+handler accepting() for Vendor
+  op upload(row) = unit
+
+--- A vendor whose service does not answer.
+handler unavailable() for Vendor
+  op upload(row) = fail Unavailable
+
+--- The tickets of this run and of the tests. Every name, address and message is invented, and
+--- every domain is under `example`, which is reserved for examples.
+pub sample_tickets() -> List[Ticket] = [Ticket(id: "T-4101", email: "r.okafor@tidewater.example",
+    body: "The export to CSV drops the last column.", product: "ledger", minutes: 34, score: 4
+  ),
+  Ticket(id: "T-4102", email: "m.lindqvist@kestrel-labs.example",
+    body: "Please call me at 555-0142 about the invoice.", product: "billing", minutes: 12, score: 5
+  ),
+  Ticket(id: "T-4103", email: "a.haddad@orchard.example", body: "Login fails after the update.",
+    product: "accounts", minutes: 58, score: 2
+  ),
+  Ticket(id: "T-4104", email: "j.mwangi@tidewater.example",
+    body: "The invoice shows the wrong tax rate.", product: "billing", minutes: 21, score: 3
+  )
+]
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const tickets = sample_tickets()
+  @console.print("the vendor is up")
+  const first = export(tickets) with @vendor = accepting()
+  @console.print(summary_line(first))
+  @console.print("the vendor is down")
+  const second = export(tickets) with @vendor = unavailable()
+  @console.print(summary_line(second))
+
+test "a row holds the company, not the address"
+  do row_of(Ticket(id: "T-1", email: "s.tanaka@orchard.example", body: "Anything at all.",
+      product: "ledger", minutes: 5, score: 4
+    )).company
+  expect result == "orchard.example"
+
+test "an address without one at sign gives no company"
+  do row_of(Ticket(id: "T-2", email: "not an address", body: "", product: "ledger", minutes: 1,
+      score: 1
+    )).company
+  expect result == "(unknown)"
+
+test "an address with two at signs gives no company"
+  do row_of(Ticket(id: "T-3", email: "a@b@orchard.example", body: "", product: "ledger", minutes: 1,
+      score: 1
+    )).company
+  expect result == "(unknown)"
+
+test "every ticket is sent when the vendor is up"
+  given @vendor = accepting()
+  do export(sample_tickets())
+  expect result == Summary(sent: 4, failed: 0, first_failed: None)
+
+test "a failed upload is counted, and the export goes on to the next ticket"
+  given @vendor = unavailable()
+  do export(sample_tickets())
+  expect result == Summary(sent: 0, failed: 4, first_failed: Some("T-4101"))

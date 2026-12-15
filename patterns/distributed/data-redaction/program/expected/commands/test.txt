@@ -1,0 +1,8 @@
+$ una test .
+test support "a row holds the company, not the address" ... ok
+test support "an address without one at sign gives no company" ... ok
+test support "an address with two at signs gives no company" ... ok
+test support "every ticket is sent when the vendor is up" ... ok
+test support "a failed upload is counted, and the export goes on to the next ticket" ... ok
+
+5 tests: 5 passed, 0 failed

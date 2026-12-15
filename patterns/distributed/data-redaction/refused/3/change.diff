@@ -1,0 +1,21 @@
+--- a/src/support.una
++++ b/src/support.una
+@@ -17,6 +17,7 @@
+ pub kind Row
+   ticket: Text
+   company: internal Text
++  note: secret[PII] Text
+   product: Text
+   minutes: Int
+   score: Int
+@@ -38,8 +39,8 @@
+   first_failed: Option[Text]
+ 
+ --- The row for one ticket.
+-pub row_of(t: Ticket) -> Row = Row(ticket: t.id, company: email_domain(t.email), product: t.product,
+-  minutes: t.minutes, score: t.score
++pub row_of(t: Ticket) -> Row = Row(ticket: t.id, company: email_domain(t.email), note: t.body,
++  product: t.product, minutes: t.minutes, score: t.score
+ )
+ 
+ --- Sends one row for every ticket. A failed upload does not stop the export: it is counted, and

@@ -1,0 +1,4 @@
+the vendor is up
+sent 4 rows, none failed
+the vendor is down
+sent 0 rows, 4 failed, the first of them T-4101
