@@ -3279,17 +3279,17 @@ Give `ranked` its body, and print its result in `main`:
 ::::exercise
 Members pay 300 cents less for shipping. Write `member_discount(charge)`, and print a sixth line of the shipping report, for order 1047, with the charge of order 1044 at the members' price. The start package ends with:
 
-```una include="exercises/4/start/src/shipping.una#L114-L123" title="exercises/4/start/src/shipping.una"
-  do promoted(790, promotion: fn(cents) -> cents - 1_000)
-  expect result == 0
-
-test "a free order says so"
-  do report_line(1043, charge: 0)
-  expect result == "order 1043: ships free"
-
+```una include="exercises/4/start/src/shipping.una#L121-L130" title="exercises/4/start/src/shipping.una"
 --- A promotion for members: 300 cents off the charge.
 pub member_discount(charge: Int) -> Int = charge
 
+test "members pay 300 cents less"
+  do promoted(3_090, promotion: member_discount)
+  expect result == 2_790
+
+test "a member never pays less than nothing"
+  do promoted(200, promotion: member_discount)
+  expect result == 0
 ```
 
 :::hint
@@ -3325,17 +3325,17 @@ Give `member_discount` its body, and print order 1047 in `main`:
 ::::exercise
 Write `both(first, second)`, which gives back a new promotion: `first`, then `second` on what `first` gives. The start package ends with:
 
-```una include="exercises/5/start/src/shipping.una#L114-L123" title="exercises/5/start/src/shipping.una"
-  do promoted(790, promotion: fn(cents) -> cents - 1_000)
-  expect result == 0
-
-test "a free order says so"
-  do report_line(1043, charge: 0)
-  expect result == "order 1043: ships free"
-
+```una include="exercises/5/start/src/shipping.una#L121-L130" title="exercises/5/start/src/shipping.una"
 --- A promotion made of two: `first`, then `second` on what `first` gives.
 pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
 
+test "half off twice is a quarter, rounded up each time"
+  do promoted(3_090, promotion: both(half_off, second: half_off))
+  expect result == 773
+
+test "the second promotion applies to what the first gives"
+  do both(half_off, second: fn(cents) -> cents - 300)(3_090)
+  expect result == 1_245
 ```
 
 :::hint
