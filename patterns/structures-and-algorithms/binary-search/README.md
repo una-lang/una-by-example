@@ -28,7 +28,7 @@ flowchart TD
     B -->|"yes, the range is empty"| N["Return -1"]
     B -->|no| M["middle = low + (high - low) / 2"]
     M --> R{"xs.at(index: middle)"}
-    R -->|"None (middle is always in the list)"| N2["Return -1"]
+    R -->|"None: proven never to happen"| N2["outside(middle), which no call can reach"]
     R -->|"Some(value)"| V{"How does value compare with target?"}
     V -->|equal| F["Return middle"]
     V -->|"less than target"| L["Call find with low = middle + 1"]
@@ -138,7 +138,7 @@ test "a price below the first gives -1"
 
 Three things to read in it:
 
-- `xs.at(index: middle)` gives an `Option`: reading a list in Una never fails, and an index outside the list gives `None`. Here `middle` always lies between `low` and `high`, so the `None` arm is there for the type, not for a case that happens.
+- `xs.at(index: middle)` gives an `Option`: reading a list in Una never fails, and an index outside the list gives `None`. A `None` arm that returned a default would hide a wrong index: an off-by-one read would answer -1, which the `ensures` accepts. So the arm calls `outside`, whose `requires false` holds at no call. The verifier must then prove that the arm is never taken, which it does from the `requires` of `find`: `middle` lies between `low` and `high`, inside the list.
 - The middle is `low + (high - low) / 2`. `Int` in Una has no bound, so `(low + high) / 2` would not overflow either; the form is kept because it is the one a reader knows.
 - `position` is the only public function. It starts the search on the whole list, `0` to `xs.len - 1`, and an empty list gives the range `0` to `-1`, which is empty.
 
@@ -161,6 +161,7 @@ test search "a price below the first gives -1" ... ok
 | --- | --- | --- |
 | Every range the search visits lies inside the list | proven | The `requires` of `find`, at the first call and at both recursive calls. |
 | Every answer is -1 or an index of the list | proven | The `ensures` of `find` and of `position`, on every path. |
+| Every read of the list finds an element: the `None` arm is never taken | proven | The `None` arm calls `outside`, whose `requires false` the verifier must prove unreachable at that call. |
 | An answer other than -1 holds the target | by construction | The only such answer is `middle` after `value == target`. No contract states it: reading an element is outside the language of contracts. |
 | The search finds a value that is in the list | tested | Five tests and the run, for the lists they name, the first and last elements and a target below the first included. It depends on the list being sorted, which nothing checks. |
 | The search ends | not checked | The range shrinks by at least one at each call, but the verifier does not check that a recursion ends. |
@@ -205,6 +206,16 @@ Start the search one past the end of the list, the classic mistake, and the pack
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
+```
+
+Read one past the middle, the off-by-one that a `None` arm returning -1 would hide, and the package is refused too:
+
+```diff include="program..refused/2:src/search.una"
+```
+
+`una check .` answers with [U5001](/docs/errors/U5001/): the read can miss, so the call to `outside` can be reached:
+
+```text include="refused/2/expected/rendered.txt"
 ```
 
 ## What it replaces elsewhere
