@@ -2505,7 +2505,7 @@ pub read_line(text: Text) -> Option[Line]
         else -> None
 ```
 
-The export comes from another system, so a line may not be JSON at all. `attempt` keeps the parse's outcome, and its `Err` arm gives `None`: the line is skipped, and a broken text is never mistaken for JSON `null` ([section 10.5](#s10-5)). A missing category has a sensible default, so `or_else` gives "other". A missing SKU, quantity or price has none: the line cannot be used, so the result is `None`. Each `when` handles one of these fields, and the three nest: the `Line` is built only in the innermost arm, where all three are `Some`. Even there, a negative quantity or price gives `None`: the export comes from another system, and a line of -2 lamps is an error in the data, not a refund. That `if` is also what lets the checker prove that `units` is a `Units` and `price` a `Cents`.
+The export comes from another system, so a line may not be JSON at all. `attempt` keeps the parse's outcome, and its `Err` arm gives `None`: the line is skipped, and a broken text is never mistaken for JSON `null` ([section 10.5](#s10-5)). A missing category has a sensible default, so `or_else` gives "other". A missing SKU, quantity or price has none: the line cannot be used, so the result is `None`. One `when` handles each of these fields, and the three nest inside the arms over the outcome and the object: the `Line` is built only in the innermost arm, where all three are `Some`. Even there, a negative quantity or price gives `None`: a line of -2 lamps is an error in the data, not a refund. That `if` is also what lets the checker prove that `units` is a `Units` and `price` a `Cents`.
 
 ### Keeping the lines that could be read
 
@@ -2848,9 +2848,7 @@ test "amounts keep two digits of cents"
 
 Each path through the program gets a test: a complete line, a line that uses the default category, a line without a quantity, a line with a negative quantity, a line that is not JSON, two lines of one category, a tie for the best seller, a day without sales, and an amount with a leading zero in its cents. Each test calls one function with a `do` line and checks the result with an `expect` line, as in [chapter 1](/learn/hello/#s1-7), so each one names the case it covers. [Chapter 14](/learn/testing/#s14-1) covers tests in full.
 
-```una include="day-to-day/src/report.una#L157-L193" title="day-to-day/src/report.una" caption="the tests"
-  @console.print(totals_json(summaries, skipped: skipped))
-
+```una include="day-to-day/src/report.una#L159-L195" title="day-to-day/src/report.una" caption="the tests"
 test "a line with every field is read"
   do read_line("\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": 2, \"cents\": 1990\}")
   expect result == Some(Line(sku: "LAMP-01", category: "lighting", quantity: 2, cents: 1990))
@@ -2886,6 +2884,8 @@ test "a day without sales has no best seller"
   expect result == "no sales"
 
 test "amounts keep two digits of cents"
+  do money(1205)
+  expect result == "12.05"
 ```
 
 ### Ties and empty days
@@ -3056,7 +3056,7 @@ Remove `attempt` from `read_line`:
 [U3007] Error: `parse_json` can fail with `JsonError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
 ```
 
-*Why:* `parse_json` can fail with `JsonError`, and a call that can fail takes a clause on the line under it. The message names the call, the kind it fails with, and the two ways to handle it: an `if error` clause, or `attempt`.
+*Why:* `parse_json` can fail with `JsonError`, and a call that can fail is handled where it is made: by a clause on the line under it, or by `attempt` around it. The message names the call, the kind it fails with, and both ways. A second error, U1001, follows at the `is Err` arm: without `attempt` the call would give a `Json`, and `Json` has no variant `Err`. It goes away with the first.
 
 *Fix:* put `attempt` back, and handle the `Err` in the `when`, as [section 10.5](#s10-5) shows. A clause such as `if error use Null` would also compile, but it would turn a broken line into JSON `null`. See [U3007](/docs/errors/U3007/).
 :::
@@ -3118,9 +3118,7 @@ The exercises come with the chapter's download, `10-collections.tar.gz`. Each st
 ::::exercise
 Write `skus_in(lines, category)`, the SKUs sold in one category, each once, in SKU order. The start package ends with:
 
-```una include="exercises/1/start/src/report.una#L195-L204" title="exercises/1/start/src/report.una"
-  expect result == "12.05"
-
+```una include="exercises/1/start/src/report.una#L197-L206" title="exercises/1/start/src/report.una"
 --- The SKUs sold in `category`, each once, in SKU order.
 pub skus_in(lines: List[Line], category: Text) -> List[Text] = []
 
@@ -3129,6 +3127,8 @@ test "each SKU of a category appears once"
   expect result == ["LAMP-01", "SHADE-05"]
 
 test "a category that sold nothing has no SKUs"
+  do skus_in(read_all(sample_export()), category: "garden")
+  expect result == []
 ```
 
 :::hint
@@ -3171,13 +3171,13 @@ Give `skus_in` its body:
 ::::exercise
 The report says how many lines it skipped. Write `skipped_lines(export)`, the numbers of those lines in the export, counting from 1, and print them on the first line of the report: `8 lines, 1 skipped: [5]`. The start package ends with:
 
-```una include="exercises/2/start/src/report.una#L195-L200" title="exercises/2/start/src/report.una"
-  expect result == "12.05"
-
+```una include="exercises/2/start/src/report.una#L197-L202" title="exercises/2/start/src/report.una"
 --- The numbers of the lines that could not be read, counting from 1.
 pub skipped_lines(export: List[Text]) -> List[Int] = []
 
 test "the skipped lines are numbered from 1"
+  do skipped_lines(["LAMP-01", "\{\"sku\": \"RUG-07\", \"quantity\": 1, \"cents\": 4500\}", "\{\}"])
+  expect result == [1, 3]
 ```
 
 :::hint
@@ -3222,9 +3222,7 @@ The test covers a line that is not JSON and an object without a SKU, around a li
 ::::exercise
 Write `ranked(summaries)`, the categories from the highest revenue to the lowest, and print them after the category lines: `by revenue: furniture, textiles, lighting, other`. When two categories have the same revenue, they keep the order of `summaries`. The start package ends with:
 
-```una include="exercises/3/start/src/report.una#L195-L204" title="exercises/3/start/src/report.una"
-  expect result == "12.05"
-
+```una include="exercises/3/start/src/report.una#L197-L206" title="exercises/3/start/src/report.una"
 --- The categories, the highest revenue first. On a tie they keep the order of `summaries`,
 --- which is name order when they come from `by_category`.
 pub ranked(summaries: List[Summary]) -> List[Text] = []
@@ -3233,6 +3231,8 @@ test "categories with the same revenue keep the order of the summaries"
   do ranked([Summary(category: "lighting", units: 1, cents: 500),
       Summary(category: "garden", units: 2, cents: 900),
       Summary(category: "textiles", units: 5, cents: 500)
+    ])
+  expect result == ["garden", "lighting", "textiles"]
 ```
 
 :::hint
