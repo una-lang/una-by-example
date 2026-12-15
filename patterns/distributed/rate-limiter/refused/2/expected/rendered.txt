@@ -1,11 +1,11 @@
 [U5001] Error: refinement `tokens >= 0 and tokens <= 3` is refuted
-    ╭─[ src/notices.una:26:18 ]
+    ╭─[ src/notices.una:32:18 ]
     │
-  7 │ pub kind Tokens = Int where it >= 0 and it <= 3
-    │                             ─────────┬─────────
-    │                                      ╰─────────── where clause
+ 13 │ pub kind Tokens = Int where it >= 0 and it <= burst
+    │                             ───────────┬───────────
+    │                                        ╰───────────── where clause
     │
- 26 │   Bucket(tokens: tokens, counted: bucket.counted + earned * 500)
+ 32 │   Bucket(tokens: tokens, counted: bucket.counted + earned * period)
     │                  ───┬──
     │                     ╰──── refinement `tokens >= 0 and tokens <= 3` is refuted
     │

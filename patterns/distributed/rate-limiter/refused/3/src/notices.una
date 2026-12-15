@@ -3,17 +3,23 @@ module notices
 import std.limit (Limit, limiter)
 import std.time (millisecond)
 
---- What the bucket holds: from none to a burst of 3.
-pub kind Tokens = Int where it >= 0 and it <= 3
+--- The most calls the bucket lets through at once.
+const burst: Int = 3
+
+--- The time, in ms, after which one token comes back.
+const period: Int = 500
+
+--- What the bucket holds: from none to `burst`.
+pub kind Tokens = Int where it >= 0 and it <= burst
 
 --- A token bucket: the tokens left, and the time, in ms, up to which refills are counted.
---- One token comes back every 500 ms, up to 3.
+--- One token comes back every `period`, up to `burst`.
 pub kind Bucket
   tokens: Tokens
   counted: Int
 
 --- A full bucket at time `now`.
-pub full(now: Int) -> Bucket = Bucket(tokens: 3, counted: now)
+pub full(now: Int) -> Bucket = Bucket(tokens: burst, counted: now)
 
 --- The bucket at time `now`, with the tokens earned since it was last counted.
 refill(bucket: Bucket, now: Int) -> Bucket
@@ -21,15 +27,15 @@ refill(bucket: Bucket, now: Int) -> Bucket
   ensures result.counted <= now
   ensures result.tokens >= bucket.tokens
 =
-  const earned = (now - bucket.counted) / 500
-  const tokens = if bucket.tokens + earned > 3 then 3 else bucket.tokens + earned
-  Bucket(tokens: tokens, counted: bucket.counted + earned * 500)
+  const earned = (now - bucket.counted) / period
+  const tokens = min(bucket.tokens + earned, b: burst)
+  Bucket(tokens: tokens, counted: bucket.counted + earned * period)
 
 --- Takes a token at time `now`, if one is left. Holds back the call otherwise.
 pub admit(now: Int, edit bucket: Bucket) -> Bool
   requires now >= bucket.counted
   ensures bucket.counted <= now
-  ensures result implies bucket.tokens < 3
+  ensures result implies bucket.tokens < burst
 =
   const ready = refill(bucket, now: now)
   if ready.tokens >= 1
@@ -114,29 +120,30 @@ pub send_limited(notices: List[Notice]) -> internal Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const sent = send_all(morning()) with @api = printing()
-  @console.print("{sent} of 7 sent")
+  const notices = morning()
+  const sent = send_all(notices) with @api = printing()
+  @console.print("{sent} of {notices.len} sent")
 
 test "a burst passes 3, and refills let more through later"
   given @api = quiet()
   do send_all(morning())
   expect result == 5
 
-test "notices 500 ms apart all pass"
+test "notices one period apart all pass"
   given @api = quiet()
-  do send_all([Notice(customer: "a", at: 0), Notice(customer: "b", at: 500),
-      Notice(customer: "c", at: 1000), Notice(customer: "d", at: 1500)
+  do send_all([Notice(customer: "customer-1", at: 0), Notice(customer: "customer-2", at: period),
+      Notice(customer: "customer-3", at: 2 * period), Notice(customer: "customer-4", at: 3 * period)
     ])
   expect result == 4
 
 test "with a queue, the limiter makes every notice wait its turn"
   given @notifier = silent()
-  given @limit = limiter(at_most: 3, per: 1500 * millisecond, waiting: 10)
+  given @limit = limiter(at_most: burst, per: burst * period * millisecond, waiting: 10)
   do send_limited(morning())
   expect result == 7
 
 test "with no queue, a notice that finds no token is held back"
   given @notifier = silent()
-  given @limit = limiter(at_most: 3, per: 1500 * millisecond, waiting: 0)
+  given @limit = limiter(at_most: burst, per: burst * period * millisecond, waiting: 0)
   do send_limited(morning())
   expect result == 3

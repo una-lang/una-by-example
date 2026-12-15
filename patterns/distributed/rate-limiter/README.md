@@ -39,14 +39,20 @@ A notice held back here is dropped, so customer-4 and customer-5 are never sent,
 
 ## Una's form
 
-The bucket is a kind of its own, and its count of tokens has a refinement type: a value from 0 to 3 ([Kinds](/learn/kinds/), [Contracts](/learn/contracts/)). Every place that builds a bucket is an obligation that the count is in range:
+The bucket is a kind of its own, and its count of tokens has a refinement type: a value from 0 to `burst`, 3 ([Kinds](/learn/kinds/), [Contracts](/learn/contracts/)). The burst and the period are module constants, so the refinement, the refill and the tests read the same numbers. Every place that builds a bucket is an obligation that the count is in range:
 
-```una include="program/src/notices.una#Tokens..Bucket"
---- What the bucket holds: from none to a burst of 3.
-pub kind Tokens = Int where it >= 0 and it <= 3
+```una include="program/src/notices.una#burst..Bucket"
+--- The most calls the bucket lets through at once.
+const burst: Int = 3
+
+--- The time, in ms, after which one token comes back.
+const period: Int = 500
+
+--- What the bucket holds: from none to `burst`.
+pub kind Tokens = Int where it >= 0 and it <= burst
 
 --- A token bucket: the tokens left, and the time, in ms, up to which refills are counted.
---- One token comes back every 500 ms, up to 3.
+--- One token comes back every `period`, up to `burst`.
 pub kind Bucket
   tokens: Tokens
   counted: Int
@@ -59,7 +65,7 @@ A handler in Una keeps no state between calls, so the bucket cannot hide inside 
 pub admit(now: Int, edit bucket: Bucket) -> Bool
   requires now >= bucket.counted
   ensures bucket.counted <= now
-  ensures result implies bucket.tokens < 3
+  ensures result implies bucket.tokens < burst
 =
   const ready = refill(bucket, now: now)
   if ready.tokens >= 1
@@ -72,7 +78,7 @@ pub admit(now: Int, edit bucket: Bucket) -> Bool
 
 What makes the form Una's own is that the bucket's rules are types and contracts, held on every path: no subtraction can take the count below zero, no refill can push it past the burst, and the verifier finds the path that would.
 
-Una also has a limiter of its own, `limiter` in the standard module `std.limit`, which the program uses beside its bucket. The runtime keeps its bucket, so there is no Una source to verify, and it is a handler of the capability `Limit`, installed with `with` or a test's `given` like any other ([Capabilities](/learn/capabilities/)). `limiter(at_most: 3, per: 1500 * millisecond, waiting: 10)` holds a burst of 3 and gives one token back every 500 ms, the service's allowance again. A call of `@limit.acquire()` takes a token at once when one is left and no call is waiting. Otherwise it waits in the limiter's queue, first come first served, on the run's clock. When `waiting` calls already wait, it fails at once with `RateLimited`, the one variant of `Limited`. With `waiting: 0`, a call that finds no token fails at once.
+Una also has a limiter of its own, `limiter` in the standard module `std.limit`, which the program uses beside its bucket. The runtime keeps its bucket, so there is no Una source to verify, and it is a handler of the capability `Limit`, installed with `with` or a test's `given` like any other ([Capabilities](/learn/capabilities/)). `limiter(at_most: burst, per: burst * period * millisecond, waiting: 10)` holds a burst of 3 and gives one token back every 500 ms, the service's allowance again. A call of `@limit.acquire()` takes a token at once when one is left and no call is waiting. Otherwise it waits in the limiter's queue, first come first served, on the run's clock. When `waiting` calls already wait, it fails at once with `RateLimited`, the one variant of `Limited`. With `waiting: 0`, a call that finds no token fails at once.
 
 Whether a call got a token depends on timing: how fast the code before it ran, and what other tasks sharing the limiter did. So Una labels that outcome `internal`, an information-flow label ([Information flow](/learn/information-flow/)). Code that branches on it runs under an `internal` condition, and may only perform operations that accept `internal`. That is why the service has a second capability here, whose operation says so, and why the count that comes back is an `internal Int`:
 
@@ -114,17 +120,23 @@ module notices
 import std.limit (Limit, limiter)
 import std.time (millisecond)
 
---- What the bucket holds: from none to a burst of 3.
-pub kind Tokens = Int where it >= 0 and it <= 3
+--- The most calls the bucket lets through at once.
+const burst: Int = 3
+
+--- The time, in ms, after which one token comes back.
+const period: Int = 500
+
+--- What the bucket holds: from none to `burst`.
+pub kind Tokens = Int where it >= 0 and it <= burst
 
 --- A token bucket: the tokens left, and the time, in ms, up to which refills are counted.
---- One token comes back every 500 ms, up to 3.
+--- One token comes back every `period`, up to `burst`.
 pub kind Bucket
   tokens: Tokens
   counted: Int
 
 --- A full bucket at time `now`.
-pub full(now: Int) -> Bucket = Bucket(tokens: 3, counted: now)
+pub full(now: Int) -> Bucket = Bucket(tokens: burst, counted: now)
 
 --- The bucket at time `now`, with the tokens earned since it was last counted.
 refill(bucket: Bucket, now: Int) -> Bucket
@@ -132,15 +144,15 @@ refill(bucket: Bucket, now: Int) -> Bucket
   ensures result.counted <= now
   ensures result.tokens >= bucket.tokens
 =
-  const earned = (now - bucket.counted) / 500
-  const tokens = if bucket.tokens + earned > 3 then 3 else bucket.tokens + earned
-  Bucket(tokens: tokens, counted: bucket.counted + earned * 500)
+  const earned = (now - bucket.counted) / period
+  const tokens = min(bucket.tokens + earned, b: burst)
+  Bucket(tokens: tokens, counted: bucket.counted + earned * period)
 
 --- Takes a token at time `now`, if one is left. Holds back the call otherwise.
 pub admit(now: Int, edit bucket: Bucket) -> Bool
   requires now >= bucket.counted
   ensures bucket.counted <= now
-  ensures result implies bucket.tokens < 3
+  ensures result implies bucket.tokens < burst
 =
   const ready = refill(bucket, now: now)
   if ready.tokens >= 1
@@ -220,30 +232,31 @@ pub send_limited(notices: List[Notice]) -> internal Int
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const sent = send_all(morning()) with @api = printing()
-  @console.print("{sent} of 7 sent")
+  const notices = morning()
+  const sent = send_all(notices) with @api = printing()
+  @console.print("{sent} of {notices.len} sent")
 
 test "a burst passes 3, and refills let more through later"
   given @api = quiet()
   do send_all(morning())
   expect result == 5
 
-test "notices 500 ms apart all pass"
+test "notices one period apart all pass"
   given @api = quiet()
-  do send_all([Notice(customer: "a", at: 0), Notice(customer: "b", at: 500),
-      Notice(customer: "c", at: 1000), Notice(customer: "d", at: 1500)
+  do send_all([Notice(customer: "customer-1", at: 0), Notice(customer: "customer-2", at: period),
+      Notice(customer: "customer-3", at: 2 * period), Notice(customer: "customer-4", at: 3 * period)
     ])
   expect result == 4
 
 test "with a queue, the limiter makes every notice wait its turn"
   given @notifier = silent()
-  given @limit = limiter(at_most: 3, per: 1500 * millisecond, waiting: 10)
+  given @limit = limiter(at_most: burst, per: burst * period * millisecond, waiting: 10)
   do send_limited(morning())
   expect result == 7
 
 test "with no queue, a notice that finds no token is held back"
   given @notifier = silent()
-  given @limit = limiter(at_most: 3, per: 1500 * millisecond, waiting: 0)
+  given @limit = limiter(at_most: burst, per: burst * period * millisecond, waiting: 0)
   do send_limited(morning())
   expect result == 3
 ```
@@ -271,7 +284,7 @@ Four things to read in it:
 ```text include="program/expected/commands/test.txt"
 $ una test .
 test notices "a burst passes 3, and refills let more through later" ... ok
-test notices "notices 500 ms apart all pass" ... ok
+test notices "notices one period apart all pass" ... ok
 test notices "with a queue, the limiter makes every notice wait its turn" ... ok
 test notices "with no queue, a notice that finds no token is held back" ... ok
 
@@ -282,12 +295,12 @@ test notices "with no queue, a notice that finds no token is held back" ... ok
 
 | Claim | Status | How |
 | --- | --- | --- |
-| The count of tokens stays from 0 to 3 | proven | The refinement of `Tokens`, an obligation at each `Bucket(...)`, in `refill` and in `admit`. |
+| The count of tokens stays from 0 to `burst` | proven | The refinement of `Tokens`, an obligation at each `Bucket(...)`, in `refill` and in `admit`. |
 | A refill never takes tokens away, and never counts time that has not passed | proven | The two `ensures` of `refill`. |
 | Admitting a call never takes the count below zero, and an admitted call leaves the bucket short of full | proven | The refinement of `Tokens` at the subtraction, which the guard `ready.tokens >= 1` makes hold, and the `ensures` of `admit`. |
 | A call is admitted only when a token is left, and takes one | by construction | The two branches of `admit`; the tests show it. |
 | A notice is sent only when admitted | by construction | The `if admitted` around the one call of `@api.notify`. |
-| A burst passes 3 and refills let more through; notices 500 ms apart all pass | tested | Two tests, for the schedules they name. |
+| A burst passes 3 and refills let more through; notices one period apart all pass | tested | Two tests, for the schedules they name. |
 | A notice goes to the limited service only with a token from `@limit` | by construction | The `Ok` arm of the `when` in `send_limited` around the one call of `@notifier.notify`. |
 | The limiter's arguments are in range: `at_most` and `per` at least 1, `waiting` at least 0 | proven | Refinement obligations at each installation of `limiter`. |
 | No outcome of the limiter reaches the console | proven | The information-flow rules: `Limited` is labeled `internal`, and the console accepts `public` only (refused change 3). |
@@ -300,8 +313,8 @@ A bucket that hands out tokens it does not have is refused. Here `admit` loses i
 ```diff include="program..refused/1:src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -32,12 +32,8 @@
-   ensures result implies bucket.tokens < 3
+@@ -38,12 +38,8 @@
+   ensures result implies bucket.tokens < burst
  =
    const ready = refill(bucket, now: now)
 -  if ready.tokens >= 1
@@ -321,13 +334,13 @@ A bucket that hands out tokens it does not have is refused. Here `admit` loses i
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: refinement `(ready.tokens - 1) >= 0 and (ready.tokens - 1) <= 3` is refuted
-    ╭─[ src/notices.una:35:27 ]
+    ╭─[ src/notices.una:41:27 ]
     │
-  7 │ pub kind Tokens = Int where it >= 0 and it <= 3
-    │                             ─────────┬─────────
-    │                                      ╰─────────── where clause
+ 13 │ pub kind Tokens = Int where it >= 0 and it <= burst
+    │                             ───────────┬───────────
+    │                                        ╰───────────── where clause
     │
- 35 │   bucket = Bucket(tokens: ready.tokens - 1, counted: ready.counted)
+ 41 │   bucket = Bucket(tokens: ready.tokens - 1, counted: ready.counted)
     │                           ────────┬───────
     │                                   ╰───────── refinement `(ready.tokens - 1) >= 0 and (ready.tokens - 1) <= 3` is refuted
     │
@@ -348,13 +361,13 @@ A refill without its cap is refused too. Here a long quiet spell adds every toke
 ```diff include="program..refused/2:src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -22,7 +22,7 @@
+@@ -28,7 +28,7 @@
    ensures result.tokens >= bucket.tokens
  =
-   const earned = (now - bucket.counted) / 500
--  const tokens = if bucket.tokens + earned > 3 then 3 else bucket.tokens + earned
+   const earned = (now - bucket.counted) / period
+-  const tokens = min(bucket.tokens + earned, b: burst)
 +  const tokens = bucket.tokens + earned
-   Bucket(tokens: tokens, counted: bucket.counted + earned * 500)
+   Bucket(tokens: tokens, counted: bucket.counted + earned * period)
  
  --- Takes a token at time `now`, if one is left. Holds back the call otherwise.
 ```
@@ -363,13 +376,13 @@ A refill without its cap is refused too. Here a long quiet spell adds every toke
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: refinement `tokens >= 0 and tokens <= 3` is refuted
-    ╭─[ src/notices.una:26:18 ]
+    ╭─[ src/notices.una:32:18 ]
     │
-  7 │ pub kind Tokens = Int where it >= 0 and it <= 3
-    │                             ─────────┬─────────
-    │                                      ╰─────────── where clause
+ 13 │ pub kind Tokens = Int where it >= 0 and it <= burst
+    │                             ───────────┬───────────
+    │                                        ╰───────────── where clause
     │
- 26 │   Bucket(tokens: tokens, counted: bucket.counted + earned * 500)
+ 32 │   Bucket(tokens: tokens, counted: bucket.counted + earned * period)
     │                  ───┬──
     │                     ╰──── refinement `tokens >= 0 and tokens <= 3` is refuted
     │
@@ -390,7 +403,7 @@ A stand-in for the limited service that prints each call is refused as well. Her
 ```diff include="program..refused/3:src/notices.una"
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -89,6 +89,11 @@
+@@ -95,6 +95,11 @@
  pub handler silent() for Notifier
    op notify(customer) = unit
  
@@ -408,14 +421,14 @@ A stand-in for the limited service that prints each call is refused as well. Her
 
 ```text include="refused/3/expected/rendered.txt"
 [U4003] Error: `@console.print` accepts `public` data, and it runs in an operation body whose callers may pass `internal` data, which it would reveal
-    ╭─[ src/notices.una:95:25 ]
-    │
- 95 │   op notify(customer) = @console.print("notify {customer}")
-    │                         ─────────────────┬─────────────────
-    │                                          ╰─────────────────── `@console.print` accepts `public` data, and it runs in an operation body whose callers may pass `internal` data, which it would reveal
-    │
-    │ Note: run `una explain U4003` for an explanation
-────╯
+     ╭─[ src/notices.una:101:25 ]
+     │
+ 101 │   op notify(customer) = @console.print("notify {customer}")
+     │                         ─────────────────┬─────────────────
+     │                                          ╰─────────────────── `@console.print` accepts `public` data, and it runs in an operation body whose callers may pass `internal` data, which it would reveal
+     │
+     │ Note: run `una explain U4003` for an explanation
+─────╯
 ```
 
 ## What it replaces elsewhere

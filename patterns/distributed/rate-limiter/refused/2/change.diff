@@ -1,11 +1,11 @@
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -22,7 +22,7 @@
+@@ -28,7 +28,7 @@
    ensures result.tokens >= bucket.tokens
  =
-   const earned = (now - bucket.counted) / 500
--  const tokens = if bucket.tokens + earned > 3 then 3 else bucket.tokens + earned
+   const earned = (now - bucket.counted) / period
+-  const tokens = min(bucket.tokens + earned, b: burst)
 +  const tokens = bucket.tokens + earned
-   Bucket(tokens: tokens, counted: bucket.counted + earned * 500)
+   Bucket(tokens: tokens, counted: bucket.counted + earned * period)
  
  --- Takes a token at time `now`, if one is left. Holds back the call otherwise.
