@@ -1,6 +1,6 @@
 --- a/src/choices.una
 +++ b/src/choices.una
-@@ -1,24 +1,13 @@
+@@ -1,7 +1,7 @@
  module choices
  
  --- Whether a parcel counts as heavy: an `if` as a function's whole body.
@@ -9,10 +9,10 @@
  
  --- How soon a parcel arrives, by how far it travels: an `else if` chain.
  delivery_time(km: Int) -> Text = if km <= 10 then "same day" else if km <= 300 then "next day" else "three days"
+@@ -15,17 +15,6 @@
+   const free_from = 10_000
+   base + (if goods >= free_from then 0 else small_order)
  
- --- The handling fee of an order: an `if` in parentheses, as one part of a sum.
- handling(goods: Int) -> Int = 190 + (if goods >= 10_000 then 0 else 300)
--
 ---- The box a parcel needs: an `if` over several lines, with a block in each branch.
 -box_for(grams: Int) -> Text
 -=
@@ -23,10 +23,11 @@
 -    "medium box for {kilos} kg"
 -  else
 -    "large box"
- 
+-
  --- Prints one line for each place an `if` can stand.
  pub main() -> Unit
-@@ -27,7 +16,6 @@
+   uses @console: Console[print]
+@@ -33,7 +22,6 @@
    @console.print("{weight_class(2_300)}, {weight_class(800)}")
    @console.print("{delivery_time(4)}, {delivery_time(120)}, {delivery_time(900)}")
    @console.print("{handling(4_500)}, {handling(12_000)}")

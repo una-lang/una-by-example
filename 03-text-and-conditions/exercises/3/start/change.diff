@@ -1,6 +1,6 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -103,9 +103,13 @@
+@@ -118,9 +118,13 @@
    do valid_sku("A-1")
    expect not result
  

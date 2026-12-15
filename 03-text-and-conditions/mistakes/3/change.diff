@@ -1,11 +1,11 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -44,7 +44,7 @@
+@@ -53,7 +53,7 @@
+ =
    const regular = money(cents)
    const sale = "{regular}, now {money(sale_cents(cents, percent: percent))} ({percent}% off)"
-   const weighed = "{regular} ({money(per_kilo(cents, grams: grams))} per kg)"
--  if on_sale(percent) then sale else if grams > 0 then weighed else regular
-+  if percent then sale else if grams > 0 then weighed else regular
- 
- --- A note on the stock left, for a shelf with fewer than five units.
- pub stock_note(units: Int) -> Text = if units <= 0 then "sold out" else "only {units} left"
+-  if on_sale(percent)
++  if percent
+     sale
+   else if grams > 0
+     "{regular} ({money(per_kilo(cents, grams: grams))} per kg)"

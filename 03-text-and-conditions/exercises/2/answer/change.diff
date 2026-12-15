@@ -1,15 +1,15 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -47,7 +47,7 @@
-   if on_sale(percent) then sale else if grams > 0 then weighed else regular
+@@ -61,7 +61,7 @@
+     regular
  
- --- A note on the stock left, for a shelf with fewer than five units.
+ --- A note on the stock left, for a shelf that runs low.
 -pub stock_note(units: Int) -> Text = if units <= 0 then "sold out" else "only {units} left"
 +pub stock_note(units: Int) -> Text = if units <= 0 then "sold out" else if units == 1 then "last one" else "only {units} left"
  
  --- The label of one product. A SKU that does not look right gives a line that asks for a check,
- --- and a shelf with fewer than five units gets a note on its stock.
-@@ -77,6 +77,9 @@
+ --- and a shelf with fewer than `low` units gets a note on its stock.
+@@ -92,6 +92,9 @@
      ))
    @console.print(shelf_label("mug 4", name: "Tea mug, blue", cents: 650, percent: 0, grams: 0,
        units: 8
@@ -19,7 +19,7 @@
      ))
  
  test "a SKU loses its spaces and is written in capitals"
-@@ -143,6 +146,10 @@
+@@ -158,6 +161,10 @@
    do stock_note(0)
    expect result == "sold out"
  

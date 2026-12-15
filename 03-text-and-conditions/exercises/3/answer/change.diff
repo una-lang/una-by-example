@@ -1,15 +1,15 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -14,7 +14,7 @@
-   sku.len >= 4 and sku.contains_text(part: dash) and inside
- 
- --- A product name cut to the 24 characters a label has room for.
--pub fit_name(name: Text) -> Text = if name.len > 24 then name.slice(start: 0, end: 24) else name
-+pub fit_name(name: Text) -> Text = if name.len > 24 then "{name.slice(start: 0, end: 21).trim_end}..." else name
+@@ -18,7 +18,7 @@
+ pub fit_name(name: Text) -> Text
+ =
+   const room = 24
+-  if name.len > room then name.slice(start: 0, end: room) else name
++  if name.len > room then "{name.slice(start: 0, end: room - 3).trim_end}..." else name
  
  --- Cents as an amount with two decimals: 1990 is "19.90", and a refund of -150 is "-1.50".
  pub money(cents: Int) -> Text
-@@ -103,9 +103,13 @@
+@@ -118,9 +118,13 @@
    do valid_sku("A-1")
    expect not result
  

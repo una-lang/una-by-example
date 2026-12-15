@@ -1,6 +1,6 @@
 --- a/src/labels.una
 +++ b/src/labels.una
-@@ -143,6 +143,10 @@
+@@ -158,6 +158,10 @@
    do stock_note(0)
    expect result == "sold out"
  

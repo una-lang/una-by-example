@@ -1,7 +1,7 @@
 [U2001] Error: the condition of `if` must be `Bool`, found `Int`
-    ╭─[ src/labels.una:47:6 ]
+    ╭─[ src/labels.una:56:6 ]
     │
- 47 │   if percent then sale else if grams > 0 then weighed else regular
+ 56 │   if percent
     │      ───┬───
     │         ╰───── the condition of `if` must be `Bool`, found `Int`
     │
