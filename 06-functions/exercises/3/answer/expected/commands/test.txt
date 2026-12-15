@@ -8,7 +8,8 @@ test shipping "the weekend offer rounds up to a whole cent" ... ok
 test shipping "the weekend offer of nothing is nothing" ... ok
 test shipping "an amount keeps its zero cents" ... ok
 test shipping "a free order says so" ... ok
-test shipping "two orders in one parcel pay one rate" ... ok
+test shipping "two orders in one parcel pay one rate for the weight of both" ... ok
+test shipping "two orders whose goods together reach the threshold ship free" ... ok
 test shipping "two orders abroad pay one rate and one surcharge" ... ok
 
-11 tests: 11 passed, 0 failed
+12 tests: 12 passed, 0 failed

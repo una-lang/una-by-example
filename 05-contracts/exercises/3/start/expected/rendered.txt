@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `refund_again` is refuted
-    ╭─[ src/billing.una:98:3 ]
+    ╭─[ src/billing.una:99:3 ]
     │
  94 │   ensures already + result <= paid
     │           ────────────┬───────────
     │                       ╰───────────── ensures clause
     │
- 98 │   min(asked, b: paid)
+ 99 │   min(asked, b: paid)
     │   ─────────┬─────────
     │            ╰─────────── postcondition of `refund_again` is refuted
     │

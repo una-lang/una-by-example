@@ -456,7 +456,7 @@ The step tries each operator on a shelf of 7 units, packed 2 to a box:
   const per_box = 2
   @console.print("{units + per_box} after a box arrives, {units - per_box} after one is sold, {units * per_box} in {units} boxes")
   @console.print("{units / per_box} full boxes, {units mod per_box} unit left over")
-  @console.print("{-units} is the change a sale of {units} makes, {per_box - units} is a shelf of {per_box} after it")
+  @console.print("{-units} is the change a sale of {units} makes, {per_box - units} is a shelf of {per_box} after an order of {units}")
   @console.print("{units + 5 * per_box} after 5 boxes arrive, {(units + per_box - 1) / per_box} boxes to pack them")
   @console.print("{units - 2 - 3} left after sales of 2 and 3")
   @console.print("{30_000_000_000_000 * 100} cents in 30 trillion units of money")
@@ -465,13 +465,13 @@ The step tries each operator on a shelf of 7 units, packed 2 to a box:
 ```text include="steps/10-operators/expected/output.txt#L1-L6"
 9 after a box arrives, 5 after one is sold, 14 in 7 boxes
 3 full boxes, 1 unit left over
--7 is the change a sale of 7 makes, -5 is a shelf of 2 after it
+-7 is the change a sale of 7 makes, -5 is a shelf of 2 after an order of 7
 17 after 5 boxes arrive, 4 boxes to pack them
 2 left after sales of 2 and 3
 3000000000000000 cents in 30 trillion units of money
 ```
 
-`units + per_box` and `units - per_box` are the shelf after a box arrives and after one is sold, and `units * per_box` is the units in 7 full boxes. `-units` is a sale of 7 written as a change of the count, and `per_box - units` is a shelf of 2 after that sale: a count below zero, which an `Int` holds. `7 / 2` gives 3 full boxes and drops the half, and `7 mod 2` gives the 1 unit left over. In `units + 5 * per_box`, the multiplication comes first: 7 + 10 is 17. `(units + per_box - 1) / per_box` computes the parentheses first: 8 / 2 is 4, the boxes that hold all 7 units, the last one half full. `units - 2 - 3` goes from left to right: 7 − 2 is 5, then 5 − 3 is 2. `30_000_000_000_000 * 100` is exact, with all its zeros.
+`units + per_box` and `units - per_box` are the shelf after a box arrives and after one is sold, and `units * per_box` is the units in 7 full boxes. `-units` is a sale of 7 written as a change of the count, and `per_box - units` is a shelf of 2 that takes an order of 7: −5, the 5 units the store owes on back order. A count below zero is an `Int` too. `7 / 2` gives 3 full boxes and drops the half, and `7 mod 2` gives the 1 unit left over. In `units + 5 * per_box`, the multiplication comes first: 7 + 10 is 17. `(units + per_box - 1) / per_box` computes the parentheses first: 8 / 2 is 4, the boxes that hold all 7 units, the last one half full. `units - 2 - 3` goes from left to right: 7 − 2 is 5, then 5 − 3 is 2. `30_000_000_000_000 * 100` is exact, with all its zeros.
 
 ### Money as `Int` cents
 
@@ -1635,7 +1635,7 @@ Each function uses an idea of this chapter:
 - `title` and `ship_to` take a `U32`. The warehouse keeps the numbers of orders and customers in 32 bits, so their type says so, and a number that does not fit is refused at the call.
 - `item`, `count_line`, `box_line` and `total_line` put their parameters into a text with interpolation. `item` starts with two spaces, inside the text, so that the item lines stand out on paper.
 - `line_cents` gives back an `Int`, not a text: it multiplies two `Int` values with `*`.
-- `boxes` names the size of a box once, `units_per_box`, and divides with `/`, which drops the remainder. Adding `units_per_box - 1` before dividing turns "rounded down" into "rounded up": with 2 to a box, 3 units need 2 boxes, and 4 units need 2 as well. A box of 3 is a change of one line. Its `requires units >= 0` is a precondition, as on `copies` in [section 2.3](#s2-3): an order never holds fewer than 0 units, and for -3 units the formula would give -1 boxes. `una check` proves it at each call: in `main`, `units` is the sum of two counts written in the program, and the tests pass numbers that are not negative.
+- `boxes` names the size of a box once, `units_per_box`, on a `const` line of its body; the body's last line is its result, a form that [section 3.4](/learn/text-and-conditions/#over-several-lines-a-block-in-each-branch) explains. It divides with `/`, which drops the remainder. Adding `units_per_box - 1` before dividing turns "rounded down" into "rounded up": with 2 to a box, 3 units need 2 boxes, and 4 units need 2 as well. A box of 3 is a change of one line. Its `requires units >= 0` is a precondition, as on `copies` in [section 2.3](#s2-3): an order never holds fewer than 0 units, and for -3 units the formula would give -1 boxes. `una check` proves it at each call: in `main`, `units` is the sum of two counts written in the program, and the tests pass numbers that are not negative.
 - `closing` takes no parameters and always gives back the same text.
 
 Money is in cents, as an `Int`: 1990 is 19 units of money and 90 cents. Whole cents never round, so the total is exact. [Exercise 3](#exercise-3-amounts-with-two-decimals) prints them with two decimals.
@@ -2129,7 +2129,7 @@ Give both functions their bodies, and print the new lines in `main`:
  
 ```
 
-`goods` names the sum once and `shipping` the charge once, and two lines use each, so the slip cannot print one charge and add another. `to_pay(goods, shipping: shipping)` labels its second argument, as every argument after the first is labeled, even when the value has the label's name.
+`goods` names the sum once and `shipping` the charge once, and two lines use each, so the slip cannot print one charge and add another. `to_pay(goods, shipping: shipping)` labels its second argument, as every argument after the first is labeled. When the value is a name equal to the label, the label may be left out, which [section 6.1](/learn/functions/#s6-1) teaches; this chapter writes it in full.
 :::
 ::::
 

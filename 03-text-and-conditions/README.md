@@ -1810,20 +1810,20 @@ Cut every name to `room` characters, without the `if`:
  
 ```
 
-```text include="mistakes/5/expected/rendered.txt#L1-L6,L10,L16"
+```text include="mistakes/5/expected/rendered.txt#L1-L6,L8,L14"
 [U5001] Error: precondition `0 <= 0 and 0 <= room and room <= name.len` of this call is refuted
     ╭─[ src/labels.una:21:3 ]
     │
  21 │   name.slice(start: 0, end: room)
     │   ───────────────┬───────────────
     │                  ╰───────────────── precondition `0 <= 0 and 0 <= room and room <= name.len` of this call is refuted
-    │ Help 2: repair 2 (escape: checked; a runtime test replaces the static proof: the program fails at run time where the proof would have rejected it; it counts against `checked per module` in the `escapes` section of ita.una and is listed in the build report): check the value with `checked(value, 0 <= 0 and 0 <= room and room <= name.len) else fail <Variant>`
-    │ Note 3: run `una explain U5001` for an explanation
+    │ Help 1: repair 1: add a guard (`if` or a `when` arm) that handles the values where `0 <= 0 and 0 <= room and room <= name.len` does not hold
+    │ Note 2: counterexample: name = Text#0, name.len = 0, room = 24
 ```
 
 *Why:* `slice` requires `room <= name.len`, and nothing says that a name has `room` characters. The counterexample is an empty name, of length 0, with `room` at 24: no 24 characters can be cut from it. The checker refuses the program rather than let it stop on a short name.
 
-*Fix:* put the `if` back, so that only a name longer than `room` characters is cut, as the second repair of the diagnostic suggests. See [U5001](/docs/errors/U5001/).
+*Fix:* put the `if` back, so that only a name longer than `room` characters is cut, as the first repair of the diagnostic suggests. See [U5001](/docs/errors/U5001/).
 :::
 
 ### An `if` without `else` (U0101)
@@ -2008,7 +2008,7 @@ The loop for this chapter: `una --json check .`, then `una fix .`, then `una tes
 
 A rule to paste into the agent's instructions: *join texts with interpolation, never `+`; a condition is a `Bool`, and comparisons do not chain; a one-line `if` has `else` and branches of one type; guard a `slice` or a division with `if` or `and`.*
 
-Not for the agent to decide alone: two of the repairs U5001 offers in [Cutting a text without a guard](#cutting-a-text-without-a-guard-u5001). A refined parameter type changes the header, so every caller must then prove it. `checked(...) else fail` is an escape, which the build report lists and the escape budget counts ([chapter 7](/learn/failure/#s7-5)).
+Not for the agent to decide alone: the second repair U5001 offers in [Cutting a text without a guard](#cutting-a-text-without-a-guard-u5001), and any change to a header. A changed header, such as a refined parameter type, means every caller must then prove it. `checked(...) else fail` is an escape, which the build report lists and the escape budget counts ([chapter 7](/learn/failure/#s7-5)).
 
 What you review: guards against the counterexample, and any changed header or `checked`, which `una report .` lists under `escapes`. The diagnostic, as the agent reads it:
 

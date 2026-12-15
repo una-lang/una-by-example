@@ -1602,24 +1602,30 @@ The clauses take the long form. The verifier proves both promises for every char
 ### Exercise 3: two orders packed together
 
 ::::exercise
-Two orders to the same customer, in the same zone, are packed together in one parcel: it weighs what both parcels weigh, and carries the goods of both orders, so it pays one rate and one surcharge, and ships free when the goods together reach `free_from`. Write `pair_quote(first, second)`, which quotes that parcel, with a header that requires a weight for each parcel and one zone for both, and promises a result that is not negative. The start package ends with:
+Two orders to the same customer, in the same zone, are packed together in one parcel: it weighs what both parcels weigh, and carries the goods of both orders, so it pays one rate and one surcharge, and, within the country, ships free when the goods together reach `free_from`. Write `pair_quote(first, second)`, which quotes that parcel, with a header that requires a weight for each parcel and one zone for both, and promises a result that is not negative. The start package ends with:
 
-```una include="exercises/3/start/src/shipping.una#L144-L158" title="exercises/3/start/src/shipping.una"
+```una include="exercises/3/start/src/shipping.una#L144-L164" title="exercises/3/start/src/shipping.una"
 --- What shipping costs for two orders packed together, in cents: one parcel that weighs what
 --- both parcels weigh, for the goods of both orders.
 pub pair_quote(first: Order, second: Order) -> Int = 0
 
-test "two orders in one parcel pay one rate"
+test "two orders in one parcel pay one rate for the weight of both"
   do pair_quote(Order(number: 1, goods: 3_980, parcel: Parcel(grams: 1_200, zone: Home)),
-    second: Order(number: 2, goods: 2_500, parcel: Parcel(grams: 800, zone: Home))
+    second: Order(number: 2, goods: 2_500, parcel: Parcel(grams: 1_300, zone: Home))
   )
-  expect result == 790
+  expect result == 1_040
+
+test "two orders whose goods together reach the threshold ship free"
+  do pair_quote(Order(number: 1, goods: 6_000, parcel: Parcel(grams: 1_200, zone: Home)),
+    second: Order(number: 2, goods: 4_000, parcel: Parcel(grams: 800, zone: Home))
+  )
+  expect result == 0
 
 test "two orders abroad pay one rate and one surcharge"
   do pair_quote(Order(number: 1, goods: 3_980, parcel: Parcel(grams: 1_200, zone: World)),
-    second: Order(number: 2, goods: 2_500, parcel: Parcel(grams: 800, zone: World))
+    second: Order(number: 2, goods: 2_500, parcel: Parcel(grams: 1_300, zone: World))
   )
-  expect result == 2_590
+  expect result == 2_840
 ```
 
 :::hint

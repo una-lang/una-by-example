@@ -572,7 +572,7 @@ free_shipping(total: Int) -> Bool
   total >= 5000
 ```
 
-`result == (total >= 5000)` compares two `Bool` values: the result is `true` exactly when the total is at least 5000. The limit 5000 is written twice, in the clause and in the body, so a change must find both; [module constants](#named-values-in-contracts-module-constants), in section 5.3, name it once.
+`result == (total >= 5000)` compares two `Bool` values: the result is `true` exactly when the total is at least 5000. The limits of this step, such as 5000 here and 10 in `status`, are written twice, in a clause and in the body, so a change must find both; [module constants](#named-values-in-contracts-module-constants), in section 5.3, name each once.
 
 #### Fields of the result
 
@@ -2816,6 +2816,7 @@ pub refund_again(paid: Cents, already: Cents, asked: Cents) -> Cents
   requires already <= paid
   ensures already + result <= paid
   ensures result <= asked
+  ensures already + asked <= paid implies result == asked
   derived from BILLING_2
 =
   min(asked, b: paid)
@@ -2829,12 +2830,12 @@ pub refund_again(paid: Cents, already: Cents, asked: Cents) -> Cents
 The counterexample is a real run: a customer paid 0.01, already got 0.01 back, and asks for 0.02. The body caps the refund at `paid`, not at what is left of it, so it pays back 0.01, and the refunds together come to 0.02.
 
 :::hint
-*Hint:* what is left is `paid - already`, not `paid`. Cap the refund at it with the prelude's `min`. The `requires` keeps what is left at 0 or more, so the result is still a `Cents`, and the verifier proves both promises from the contract of `min`: the result is at most each of its two arguments.
+*Hint:* what is left is `paid - already`, not `paid`. Cap the refund at it with the prelude's `min`. The `requires` keeps what is left at 0 or more, so the result is still a `Cents`, and the verifier proves the three promises from the contract of `min`: the result is at most each of its two arguments, and it is the smaller one. The third promise is the one a refusal would break: a refund that fits within what is left is paid back in full.
 :::
 
 Check your answer with `una test .`, which runs these tests:
 
-```una include="exercises/3/start/src/billing.una#L175-L181" title="exercises/3/start/src/billing.una"
+```una include="exercises/3/start/src/billing.una#L176-L182" title="exercises/3/start/src/billing.una"
 test "a second refund pays back only what is left"
   do refund_again(16992, already: 10000, asked: 8000)
   expect result == 6992
@@ -2854,7 +2855,7 @@ Cap the refund at what is left:
  --- `asked` is more, so that the refunds together never pay back more than the customer paid.
 ---- Exercise 3: pay back no more than what is left.
  pub refund_again(paid: Cents, already: Cents, asked: Cents) -> Cents
-@@ -97,3 +96,3 @@
+@@ -98,3 +97,3 @@
  =
 -  min(asked, b: paid)
 +  min(asked, b: paid - already)
@@ -2863,14 +2864,16 @@ Cap the refund at what is left:
 
 The function is `derived from BILLING_2`, so `una trace BILLING_2` now lists it next to `refund`, with its proofs:
 
-```text include="exercises/3/answer/expected/commands/trace.txt#L16-L22"
+```text include="exercises/3/answer/expected/commands/trace.txt#L16-L24"
 billing.refund_again
   requires already <= paid
   ensures already + result <= paid
   ensures result <= asked
+  ensures already + asked <= paid implies result == asked
   proven   ob-f4387ed6cf13 refinement    result >= 0
   proven   ob-0b04b97219e5 postcondition already + result <= paid
   proven   ob-77a05d0586b8 postcondition result <= asked
+  proven   ob-d9c563d90c66 postcondition already + asked <= paid implies result == asked
 ```
 :::
 ::::
