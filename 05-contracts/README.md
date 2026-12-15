@@ -572,7 +572,7 @@ free_shipping(total: Int) -> Bool
   total >= 5000
 ```
 
-`result == (total >= 5000)` compares two `Bool` values: the result is `true` exactly when the total is at least 5000.
+`result == (total >= 5000)` compares two `Bool` values: the result is `true` exactly when the total is at least 5000. The limit 5000 is written twice, in the clause and in the body, so a change must find both; [module constants](#named-values-in-contracts-module-constants), in section 5.3, name it once.
 
 #### Fields of the result
 
