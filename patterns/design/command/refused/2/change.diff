@@ -1,6 +1,6 @@
 --- a/src/home.una
 +++ b/src/home.una
-@@ -28,7 +28,7 @@
+@@ -30,7 +30,7 @@
    const room = command.room
    when command.act
      is On -> Command(room, act: Off)

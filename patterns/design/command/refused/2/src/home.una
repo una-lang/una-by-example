@@ -1,5 +1,7 @@
 module home
 
+import std.collections (to_stack)
+
 --- A level of light, in percent of full.
 pub kind Percent = Int in 0..100
 
@@ -83,7 +85,7 @@ pub main() -> Unit
   for command in scene
     @console.print("recorded: {describe(command)}")
   perform_all(scene) with @lights = printed()
-  const undoing = scene.map(each: fn(command) -> undo(command))
+  const undoing = scene.to_stack().items().map(each: fn(command) -> undo(command))
   for command in undoing
     @console.print("undo: {describe(command)}")
   perform_all(undoing) with @lights = printed()

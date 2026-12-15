@@ -16,7 +16,7 @@ The problems of programs that talk to other programs over a network: calls that 
 - [Consistent hashing](/patterns/distributed/consistent-hashing/): keys and virtual nodes on a ring, an owner found by binary search in O(log n), and every position proven in range.
 - [Logical clocks](/patterns/distributed/logical-clocks/): Lamport times and vector clocks, with contracts on the order they keep, and conflicts found.
 - [Bulkhead](/patterns/distributed/bulkhead/): a pool of slots per dependency, a refinement type that bounds each pool, and a proof that filling one leaves the others unchanged.
-- [Backpressure](/patterns/distributed/backpressure/): a buffer that a refinement type bounds, that tells its producer to slow down, and a rate that halves and recovers.
+- [Backpressure](/patterns/distributed/backpressure/): a buffer, bounded by a refinement type, that tells its producer to slow down, and a rate that halves and recovers.
 - [Dead-letter queue](/patterns/distributed/dead-letter-queue/): bounded tries, then the message set aside with its reason, and a refinement type that keeps handled plus set aside equal to taken.
 - [Hedged requests](/patterns/distributed/hedged-requests/): a second request after a percentile delay, the first answer taken, and a budget on hedges.
 - [Heartbeat](/patterns/distributed/heartbeat/): a standby the host calls every 500 ms, a count of silent ticks with proven rules, and a takeover that is never undone.

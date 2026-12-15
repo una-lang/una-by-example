@@ -22,7 +22,7 @@ In this entry's program, the commands are made with no authority, and one functi
 
 ```mermaid
 flowchart TD
-    accTitle: evening builds three commands as plain data with no uses clause, main describes them, perform_all hands each one to perform, the only function that uses the lights, and main maps undo over the recorded commands and hands the opposites to perform_all
+    accTitle: evening builds three commands as plain data with no uses clause, main describes them, perform_all hands each one to perform, the only function that uses the lights, and main maps undo over the recorded commands, from the last back, and hands the opposites to perform_all
     E["evening, with no uses: hall On, lounge Dim(level: 30, was: 100), kitchen Off"] --> L["a List of Command, plain data"]
     L --> D["main: describe each, a recorded line"]
     L --> PA["perform_all, with @lights = printed()"]
@@ -33,7 +33,7 @@ flowchart TD
     S1 --> H["handler printed: prints a lights line"]
     S2 --> H
     S3 --> H
-    L -->|"each recorded command"| U{"undo: when command.act"}
+    L -->|"each recorded command, from the last back"| U{"undo: when command.act"}
     U -->|On| U1["same room, Off"]
     U -->|Off| U2["same room, On"]
     U -->|"Dim(level, was)"| U3["same room, Dim(level: was, was: level)"]
@@ -101,6 +101,8 @@ What makes the form Una's own is that a command cannot be an object that carries
 
 ```una title="program/src/home.una" verified="check, run, test" include="program/src/home.una"
 module home
+
+import std.collections (to_stack)
 
 --- A level of light, in percent of full.
 pub kind Percent = Int in 0..100
@@ -185,7 +187,7 @@ pub main() -> Unit
   for command in scene
     @console.print("recorded: {describe(command)}")
   perform_all(scene) with @lights = printed()
-  const undoing = scene.map(each: fn(command) -> undo(command))
+  const undoing = scene.to_stack().items().map(each: fn(command) -> undo(command))
   for command in undoing
     @console.print("undo: {describe(command)}")
   perform_all(undoing) with @lights = printed()
@@ -205,7 +207,7 @@ test "carrying out a dimming dims the lights and switches none"
   expect not performed @lights.switch
 ```
 
-`una run .` prints the scene as it was recorded, then what the lights are told when it runs, then the undo of the scene: `main` turns each recorded command into its opposite with `undo`, and carries the opposites out the same way:
+`una run .` prints the scene as it was recorded, then what the lights are told when it runs, then the undo of the scene. `main` takes the recorded commands from the last back, with `to_stack` and `items` of `std.collections` ([section 10.6](/learn/collections/the-collections-module/#s10-6)), turns each into its opposite with `undo`, and carries the opposites out the same way:
 
 ```text include="program/expected/output.txt"
 recorded: hall on
@@ -214,12 +216,12 @@ recorded: kitchen off
   lights: hall on
   lights: lounge at 30%
   lights: kitchen off
-undo: hall off
-undo: lounge from 30% to 100%
 undo: kitchen on
-  lights: hall off
-  lights: lounge at 100%
+undo: lounge from 30% to 100%
+undo: hall off
   lights: kitchen on
+  lights: lounge at 100%
+  lights: hall off
 ```
 
 Three things to read in it:
@@ -248,6 +250,7 @@ test home "carrying out a dimming dims the lights and switches none" ... ok
 | Undo keeps the room, turns on into off and off into on, and a dimming into a dimming | proven | The four `ensures` of `undo`, for every command. |
 | Every act is handled by `undo`, `perform` and `describe` | proven | A rule of the checker: a `when` over a sum kind with no `else` names every variant. |
 | Undoing a dimming restores the level, and undoing twice gives the command back | tested | Two tests, for the inputs they name. The `ensures` do not state the swap of the two levels. |
+| The undo runs from the last command back | tested | `una run .` prints the undo lines in that order, as `expected/output.txt` holds them. |
 | `perform` dims the lights for a dimming and switches none | tested | One test, with `expect performed` and `expect not performed` on a stand-in that does nothing. |
 | The house's lights do what they are told | assumed | `printed` stands in for them here; real lights would be a handler over a service of the host. |
 
@@ -256,7 +259,7 @@ Try to make a command that carries its own action, as an object with an execute 
 ```diff include="program..refused/1:src/home.una"
 --- a/src/home.una
 +++ b/src/home.una
-@@ -12,6 +12,11 @@
+@@ -14,6 +14,11 @@
  pub kind Command
    room: Text
    act: Act
@@ -274,9 +277,9 @@ Try to make a command that carries its own action, as an object with an execute 
 
 ```text include="refused/1/expected/rendered.txt"
 [U3006] Error: field `run` of `Task` has a function type with `uses` or `fails`, which a kind cannot store
-    ╭─[ src/home.una:19:8 ]
+    ╭─[ src/home.una:21:8 ]
     │
- 19 │   run: fn() -> Unit uses @lights: Lights[switch, dim]
+ 21 │   run: fn() -> Unit uses @lights: Lights[switch, dim]
     │        ───────────────────────┬──────────────────────
     │                               ╰──────────────────────── field `run` of `Task` has a function type with `uses` or `fails`, which a kind cannot store
     │
@@ -289,7 +292,7 @@ Get the undo of `Off` wrong, and two promises of `undo` are broken at once:
 ```diff include="program..refused/2:src/home.una"
 --- a/src/home.una
 +++ b/src/home.una
-@@ -28,7 +28,7 @@
+@@ -30,7 +30,7 @@
    const room = command.room
    when command.act
      is On -> Command(room, act: Off)
@@ -303,9 +306,9 @@ Get the undo of `Off` wrong, and two promises of `undo` are broken at once:
 `una check .` answers with [U5001](/docs/errors/U5001/) twice, with the same counterexample: an `Off` command whose undo is `Off` again.
 
 ```text include="refused/2/expected/diagnostics.txt"
-error U5001 at src/home.una:31:15: postcondition of `undo` is refuted
+error U5001 at src/home.una:33:15: postcondition of `undo` is refuted
   counterexample: command = "Command#0", command.act = "Off", command.room = "Text#0", result = "Command#1", result.act = "Off"
-error U5001 at src/home.una:31:15: postcondition of `undo` is refuted
+error U5001 at src/home.una:33:15: postcondition of `undo` is refuted
   counterexample: command = "Command#0", command.act = "Off", command.room = "Text#0", result = "Command#1", result.act = "Off"
 ```
 
@@ -321,4 +324,4 @@ In Una the request is open data, and the action is one interpreter with a `uses`
 - The verifier does not run `undo` inside a contract: a clause may call only predicates. So "undo twice gives the command back" is tested, not proven, and the `ensures` state only the shape of the opposite.
 - `undo` trusts `was`. A dimming recorded with the wrong starting level is undone to the wrong level; nothing reads the lights to check it.
 - A handler holds no state between calls, so the history for undo is a value the program keeps and passes, not something the lights remember.
-- The undo runs in the order the scene was recorded. That is right here, since each room appears once; a scene that touches a room twice must be undone from its last command back, and the prelude of 0.5.6 has no function that reverses a list.
+- The undo turns the scene around as a whole. A history of many scenes, undone one scene at a time, would be a `Stack` of scenes the program keeps, as the [saga](/patterns/distributed/saga/) entry keeps its compensations.

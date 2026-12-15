@@ -1,7 +1,7 @@
 [U3006] Error: field `run` of `Task` has a function type with `uses` or `fails`, which a kind cannot store
-    ╭─[ src/home.una:19:8 ]
+    ╭─[ src/home.una:21:8 ]
     │
- 19 │   run: fn() -> Unit uses @lights: Lights[switch, dim]
+ 21 │   run: fn() -> Unit uses @lights: Lights[switch, dim]
     │        ───────────────────────┬──────────────────────
     │                               ╰──────────────────────── field `run` of `Task` has a function type with `uses` or `fails`, which a kind cannot store
     │
