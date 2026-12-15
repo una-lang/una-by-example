@@ -1,11 +1,11 @@
 [U5001] Error: precondition `product.cost <= product.price` of this call is refuted
-     ╭─[ src/pricetags.una:112:16 ]
+     ╭─[ src/pricetags.una:115:16 ]
      │
   28 │   requires product.cost <= product.price
      │            ──────────────┬──────────────
      │                          ╰──────────────── requires clause
      │
- 112 │   const sale = sale_price(product, off: off)
+ 115 │   const sale = sale_price(product, off: off)
      │                ──────────────┬──────────────
      │                              ╰──────────────── precondition `product.cost <= product.price` of this call is refuted
      │

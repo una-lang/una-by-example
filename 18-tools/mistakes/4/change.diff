@@ -8,4 +8,4 @@
 +  derived from PRICING_2
  =
    const discounted = product.price - product.price * off / 100
-   if discounted < product.cost then product.cost else discounted
+   max(discounted, b: product.cost)

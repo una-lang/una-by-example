@@ -22,26 +22,28 @@ pub sale_price(price: Cents, cost: Cents, off: Percent) -> Cents
   ensures result >= cost and result <= price
 =
   const discounted = price - price * off / 100
-  if discounted < cost then cost else discounted
+  max(discounted, b: cost)
 
 --- A percent typed by a person, such as "30".
 parse_percent(raw: Text) -> Percent
 =
-  const n = raw.trim.to_int()
+  const percent = raw.trim.to_int()
     if none fail NotANumber(raw)
-  if n < 0 or n > 90
-    fail OutOfRange(value: n)
+  if percent < 0 or percent > 90
+    fail OutOfRange(value: percent)
   else
-    n
+    percent
 
 pub main() -> Unit
   uses @console: Console[print]
 =
-  const off = parse_percent(" 30")
-    if error use 0
-  const lamp = sale_price(1990, cost: 1200, off: off)
-  const desk = sale_price(12900, cost: 11000, off: off)
-  @console.print("LAMP-01 {lamp}, DESK-02 {desk}")
+  const typed = attempt parse_percent(" 30")
+  when typed
+    is Ok(off) ->
+      const lamp = sale_price(1990, cost: 1200, off: off)
+      const desk = sale_price(12900, cost: 11000, off: off)
+      @console.print("LAMP-01 {lamp}, DESK-02 {desk}")
+    is Err(failure) -> @console.print("no sale prices: {failure}")
 
 test "30 percent off a lamp"
   do sale_price(1990, cost: 1200, off: 30)
