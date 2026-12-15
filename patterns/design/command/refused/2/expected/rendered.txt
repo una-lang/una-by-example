@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `undo` is refuted
-    ╭─[ src/home.una:28:15 ]
+    ╭─[ src/home.una:31:15 ]
     │
- 21 │   ensures (command.act is On) == (result.act is Off)
+ 24 │   ensures (command.act is On) == (result.act is Off)
     │           ─────────────────────┬────────────────────
     │                                ╰────────────────────── ensures clause
     │
- 28 │     is Off -> Command(room, act: Off)
+ 31 │     is Off -> Command(room, act: Off)
     │               ───────────┬───────────
     │                          ╰───────────── postcondition of `undo` is refuted
     │
@@ -20,13 +20,13 @@
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
 [U5001] Error: postcondition of `undo` is refuted
-    ╭─[ src/home.una:28:15 ]
+    ╭─[ src/home.una:31:15 ]
     │
- 22 │   ensures (command.act is Off) == (result.act is On)
+ 25 │   ensures (command.act is Off) == (result.act is On)
     │           ─────────────────────┬────────────────────
     │                                ╰────────────────────── ensures clause
     │
- 28 │     is Off -> Command(room, act: Off)
+ 31 │     is Off -> Command(room, act: Off)
     │               ───────────┬───────────
     │                          ╰───────────── postcondition of `undo` is refuted
     │

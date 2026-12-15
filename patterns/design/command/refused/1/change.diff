@@ -1,6 +1,6 @@
 --- a/src/home.una
 +++ b/src/home.una
-@@ -9,6 +9,11 @@
+@@ -12,6 +12,11 @@
  pub kind Command
    room: Text
    act: Act
