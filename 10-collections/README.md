@@ -2481,29 +2481,31 @@ int_field(fields: Map[Text, Json], name: Text) -> Option[Int]
 --- holds a negative quantity or price. A line without a category counts under "other".
 pub read_line(text: Text) -> Option[Line]
 =
-  const json = text.parse_json()
-    if error use Null
-  when json
-    is Object(fields) ->
-      const category = text_field(fields, name: "category").or_else(default: "other")
-      const sku = text_field(fields, name: "sku")
-      const quantity = int_field(fields, name: "quantity")
-      const cents = int_field(fields, name: "cents")
-      when sku
-        is None -> None
-        is Some(code) ->
-          when quantity
+  const outcome = attempt text.parse_json()
+  when outcome
+    is Err(failure) -> None
+    is Ok(json) ->
+      when json
+        is Object(fields) ->
+          const category = text_field(fields, name: "category").or_else(default: "other")
+          const sku = text_field(fields, name: "sku")
+          const quantity = int_field(fields, name: "quantity")
+          const cents = int_field(fields, name: "cents")
+          when sku
             is None -> None
-            is Some(units) ->
-              when cents
+            is Some(code) ->
+              when quantity
                 is None -> None
-                is Some(price) -> if units < 0 or price < 0 then None else Some(Line(sku: code,
-                    category: category, quantity: units, cents: price
-                  ))
-    else -> None
+                is Some(units) ->
+                  when cents
+                    is None -> None
+                    is Some(price) -> if units < 0 or price < 0 then None else Some(Line(sku: code,
+                        category: category, quantity: units, cents: price
+                      ))
+        else -> None
 ```
 
-A missing category has a sensible default, so `or_else` gives "other". A missing SKU, quantity or price has none: the line cannot be used, so the result is `None`. Each `when` handles one of these fields, and the three nest: the `Line` is built only in the innermost arm, where all three are `Some`. Even there, a negative quantity or price gives `None`: the export comes from another system, and a line of -2 lamps is an error in the data, not a refund. That `if` is also what lets the checker prove that `units` is a `Units` and `price` a `Cents`.
+The export comes from another system, so a line may not be JSON at all. `attempt` keeps the parse's outcome, and its `Err` arm gives `None`: the line is skipped, and a broken text is never mistaken for JSON `null` ([section 10.5](#s10-5)). A missing category has a sensible default, so `or_else` gives "other". A missing SKU, quantity or price has none: the line cannot be used, so the result is `None`. One `when` handles each of these fields, and the three nest inside the arms over the outcome and the object: the `Line` is built only in the innermost arm, where all three are `Some`. Even there, a negative quantity or price gives `None`: a line of -2 lamps is an error in the data, not a refund. That `if` is also what lets the checker prove that `units` is a `Units` and `price` a `Cents`.
 
 ### Keeping the lines that could be read
 
@@ -2562,7 +2564,7 @@ The default for a new category is a `Summary` with zeros, so the same lines hand
 --- The SKU that sold the most units, the first in SKU order on a tie; `None` for no sales.
 pub best_seller(units: Map[Text, Int]) -> Option[Entry[Text, Int]]
 =
-  const most = units.values().fold(initial: 0, step: fn(top, n) -> max(top, b: n))
+  const most = units.values().fold(initial: 0, step: fn(best, sold) -> max(best, b: sold))
   units.entries().first_where(keep: fn(entry) -> entry.value == most)
 
 --- The report's line about the best seller.
@@ -2684,26 +2686,28 @@ int_field(fields: Map[Text, Json], name: Text) -> Option[Int]
 --- holds a negative quantity or price. A line without a category counts under "other".
 pub read_line(text: Text) -> Option[Line]
 =
-  const json = text.parse_json()
-    if error use Null
-  when json
-    is Object(fields) ->
-      const category = text_field(fields, name: "category").or_else(default: "other")
-      const sku = text_field(fields, name: "sku")
-      const quantity = int_field(fields, name: "quantity")
-      const cents = int_field(fields, name: "cents")
-      when sku
-        is None -> None
-        is Some(code) ->
-          when quantity
+  const outcome = attempt text.parse_json()
+  when outcome
+    is Err(failure) -> None
+    is Ok(json) ->
+      when json
+        is Object(fields) ->
+          const category = text_field(fields, name: "category").or_else(default: "other")
+          const sku = text_field(fields, name: "sku")
+          const quantity = int_field(fields, name: "quantity")
+          const cents = int_field(fields, name: "cents")
+          when sku
             is None -> None
-            is Some(units) ->
-              when cents
+            is Some(code) ->
+              when quantity
                 is None -> None
-                is Some(price) -> if units < 0 or price < 0 then None else Some(Line(sku: code,
-                    category: category, quantity: units, cents: price
-                  ))
-    else -> None
+                is Some(units) ->
+                  when cents
+                    is None -> None
+                    is Some(price) -> if units < 0 or price < 0 then None else Some(Line(sku: code,
+                        category: category, quantity: units, cents: price
+                      ))
+        else -> None
 
 --- The lines that could be read, in the order of the export.
 pub read_all(export: List[Text]) -> List[Line]
@@ -2743,7 +2747,7 @@ pub units_by_sku(lines: List[Line]) -> Map[Text, Int]
 --- The SKU that sold the most units, the first in SKU order on a tie; `None` for no sales.
 pub best_seller(units: Map[Text, Int]) -> Option[Entry[Text, Int]]
 =
-  const most = units.values().fold(initial: 0, step: fn(top, n) -> max(top, b: n))
+  const most = units.values().fold(initial: 0, step: fn(best, sold) -> max(best, b: sold))
   units.entries().first_where(keep: fn(entry) -> entry.value == most)
 
 --- The report's line about the best seller.
@@ -2844,7 +2848,7 @@ test "amounts keep two digits of cents"
 
 Each path through the program gets a test: a complete line, a line that uses the default category, a line without a quantity, a line with a negative quantity, a line that is not JSON, two lines of one category, a tie for the best seller, a day without sales, and an amount with a leading zero in its cents. Each test calls one function with a `do` line and checks the result with an `expect` line, as in [chapter 1](/learn/hello/#s1-7), so each one names the case it covers. [Chapter 14](/learn/testing/#s14-1) covers tests in full.
 
-```una include="day-to-day/src/report.una#L157-L193" title="day-to-day/src/report.una" caption="the tests"
+```una include="day-to-day/src/report.una#L159-L195" title="day-to-day/src/report.una" caption="the tests"
 test "a line with every field is read"
   do read_line("\{\"sku\": \"LAMP-01\", \"category\": \"lighting\", \"quantity\": 2, \"cents\": 1990\}")
   expect result == Some(Line(sku: "LAMP-01", category: "lighting", quantity: 2, cents: 1990))
@@ -2922,7 +2926,7 @@ Read the first line of the export as `export[0]`:
 ```diff include="day-to-day..mistakes/1:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -148,2 +148,3 @@
+@@ -150,2 +150,3 @@
    const lines = read_all(export)
 +  const first = export[0]
    const skipped = export.len - lines.len
@@ -2945,7 +2949,7 @@ Leave out the default when reading the units so far:
 ```diff include="day-to-day..mistakes/2:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -93,3 +93,3 @@
+@@ -95,3 +95,3 @@
    for line in lines
 -    const before = units.get(key: line.sku).or_else(default: 0)
 +    const before = units.get(key: line.sku)
@@ -2969,7 +2973,7 @@ Remove the `is None` arm of `headline`:
 ```diff include="day-to-day..mistakes/3:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -108,3 +108,2 @@
+@@ -110,3 +110,2 @@
      is Some(entry) -> "best seller: {entry.key}, {entry.value} units"
 -    is None -> "no sales"
  
@@ -2993,7 +2997,7 @@ Sort the lines as they are read:
 ```diff include="day-to-day..mistakes/4:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -147,3 +147,3 @@
+@@ -149,3 +149,3 @@
    const export = sample_export()
 -  const lines = read_all(export)
 +  const lines = read_all(export).sort()
@@ -3017,7 +3021,7 @@ Write the update in `units_by_sku` as a plain call:
 ```diff include="day-to-day..mistakes/5:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -94,3 +94,3 @@
+@@ -96,3 +96,3 @@
      const before = units.get(key: line.sku).or_else(default: 0)
 -    edit units.set(key: line.sku, value: before + line.quantity)
 +    units.set(key: line.sku, value: before + line.quantity)
@@ -3033,27 +3037,28 @@ Write the update in `units_by_sku` as a plain call:
 *Fix:* `edit units.set(...)`, as the message says. See [U2020](/docs/errors/U2020/).
 :::
 
-### Parsing JSON without a clause (U3007)
+### Parsing JSON without `attempt` (U3007)
 
 :::mistake
-Remove `if error use Null` from `read_line`:
+Remove `attempt` from `read_line`:
 
 ```diff include="day-to-day..mistakes/6:src/report.una" context="1"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -42,3 +42,2 @@
-   const json = text.parse_json()
--    if error use Null
-   when json
+@@ -41,3 +41,3 @@
+ =
+-  const outcome = attempt text.parse_json()
++  const outcome = text.parse_json()
+   when outcome
 ```
 
 ```text include="mistakes/6/expected/rendered.txt#L1"
 [U3007] Error: `parse_json` can fail with `JsonError`; handle the failure with an `if error` clause, or wrap the call in `attempt`
 ```
 
-*Why:* `parse_json` can fail with `JsonError`, and a call that can fail takes a clause on the line under it. The message names the call, the kind it fails with, and the two ways to handle it: an `if error` clause, or `attempt`.
+*Why:* `parse_json` can fail with `JsonError`, and a call that can fail is handled where it is made: by a clause on the line under it, or by `attempt` around it. The message names the call, the kind it fails with, and both ways. A second error, U1001, follows at the `is Err` arm: without `attempt` the call would give a `Json`, and `Json` has no variant `Err`. It goes away with the first.
 
-*Fix:* add a clause, such as `if error use Null`, as [section 7.3](/learn/failure/#s7-3) shows. See [U3007](/docs/errors/U3007/).
+*Fix:* put `attempt` back, and handle the `Err` in the `when`, as [section 10.5](#s10-5) shows. A clause such as `if error use Null` would also compile, but it would turn a broken line into JSON `null`. See [U3007](/docs/errors/U3007/).
 :::
 
 ### A brace in JSON text (U0007)
@@ -3064,14 +3069,14 @@ Write a JSON object in a text literal without escaping its braces:
 ```diff include="day-to-day..mistakes/7:src/report.una" context="0"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -140 +140 @@
+@@ -142 +142 @@
 -  lines = lines.append(item: "\{\"sku\": \"VASE-03\", \"quantity\": 2, \"cents\": 2400\}")
 +  lines = lines.append(item: "{\"sku\": \"VASE-03\", \"quantity\": 2, \"cents\": 2400}")
 ```
 
 ```text include="mistakes/7/expected/rendered.txt#L1,L8"
 [U0007] Error: unescaped `{` in text, where no interpolation can start; write `\{`
-     │ Help: repair 1: write `\{`; edit src/report.una:140:31..140:32 to "\\{"
+     │ Help: repair 1: write `\{`; edit src/report.una:142:31..142:32 to "\\{"
 ```
 
 *Why:* JSON is full of braces, and in a Una text `{` starts an interpolation. The message says that the brace cannot start one here, and the help line gives the exact edit, with the line and the columns of the brace.
@@ -3113,7 +3118,7 @@ The exercises come with the chapter's download, `10-collections.tar.gz`. Each st
 ::::exercise
 Write `skus_in(lines, category)`, the SKUs sold in one category, each once, in SKU order. The start package ends with:
 
-```una include="exercises/1/start/src/report.una#L195-L204" title="exercises/1/start/src/report.una"
+```una include="exercises/1/start/src/report.una#L197-L206" title="exercises/1/start/src/report.una"
 --- The SKUs sold in `category`, each once, in SKU order.
 pub skus_in(lines: List[Line], category: Text) -> List[Text] = []
 
@@ -3134,7 +3139,7 @@ Check your answer with `una test .`. On the start package it reports:
 
 ```text include="exercises/1/start/expected/commands/test.txt#L11-L16"
 test report "each SKU of a category appears once" ... FAILED
-  src/report.una:200: expect result == ["LAMP-01", "SHADE-05"]
+  src/report.una:202: expect result == ["LAMP-01", "SHADE-05"]
   it is false, with `result` = `[]`
 test report "a category that sold nothing has no SKUs" ... ok
 
@@ -3147,7 +3152,7 @@ Give `skus_in` its body:
 ```diff include="exercises/1/start..exercises/1/answer:src/report.una" context="1" title="src/report.una"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -195,3 +195,6 @@
+@@ -197,3 +197,6 @@
  --- The SKUs sold in `category`, each once, in SKU order.
 -pub skus_in(lines: List[Line], category: Text) -> List[Text] = []
 +pub skus_in(lines: List[Line], category: Text) -> List[Text]
@@ -3166,7 +3171,7 @@ Give `skus_in` its body:
 ::::exercise
 The report says how many lines it skipped. Write `skipped_lines(export)`, the numbers of those lines in the export, counting from 1, and print them on the first line of the report: `8 lines, 1 skipped: [5]`. The start package ends with:
 
-```una include="exercises/2/start/src/report.una#L195-L200" title="exercises/2/start/src/report.una"
+```una include="exercises/2/start/src/report.una#L197-L202" title="exercises/2/start/src/report.una"
 --- The numbers of the lines that could not be read, counting from 1.
 pub skipped_lines(export: List[Text]) -> List[Int] = []
 
@@ -3187,12 +3192,12 @@ Give `skipped_lines` its body, and print its result in `main`:
 ```diff include="exercises/2/start..exercises/2/answer:src/report.una" context="1" title="src/report.una"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -149,3 +149,3 @@
+@@ -151,3 +151,3 @@
    const skipped = export.len - lines.len
 -  @console.print("{export.len} lines, {skipped} skipped")
 +  @console.print("{export.len} lines, {skipped} skipped: {skipped_lines(export)}")
    const summaries = by_category(lines).values()
-@@ -195,3 +195,12 @@
+@@ -197,3 +197,12 @@
  --- The numbers of the lines that could not be read, counting from 1.
 -pub skipped_lines(export: List[Text]) -> List[Int] = []
 +pub skipped_lines(export: List[Text]) -> List[Int]
@@ -3217,7 +3222,7 @@ The test covers a line that is not JSON and an object without a SKU, around a li
 ::::exercise
 Write `ranked(summaries)`, the categories from the highest revenue to the lowest, and print them after the category lines: `by revenue: furniture, textiles, lighting, other`. When two categories have the same revenue, they keep the order of `summaries`. The start package ends with:
 
-```una include="exercises/3/start/src/report.una#L195-L204" title="exercises/3/start/src/report.una"
+```una include="exercises/3/start/src/report.una#L197-L206" title="exercises/3/start/src/report.una"
 --- The categories, the highest revenue first. On a tie they keep the order of `summaries`,
 --- which is name order when they come from `by_category`.
 pub ranked(summaries: List[Summary]) -> List[Text] = []
@@ -3242,12 +3247,12 @@ Give `ranked` its body, and print its result in `main`:
 ```diff include="exercises/3/start..exercises/3/answer:src/report.una" context="1" title="src/report.una"
 --- a/src/report.una
 +++ b/src/report.una
-@@ -153,2 +153,4 @@
+@@ -155,2 +155,4 @@
      @console.print("{summary.category}: {summary.units} units, {money(summary.cents)}")
 +  const order = ranked(summaries).join(separator: ", ")
 +  @console.print("by revenue: {order}")
    @console.print(headline(best_seller(units_by_sku(lines))))
-@@ -196,3 +198,14 @@
+@@ -198,3 +200,14 @@
  --- which is name order when they come from `by_category`.
 -pub ranked(summaries: List[Summary]) -> List[Text] = []
 +pub ranked(summaries: List[Summary]) -> List[Text]
@@ -3371,9 +3376,9 @@ Not for the agent to decide alone:
 
 - A rule that prints, passed where `fn(Int) -> Int` is expected (U3003, [section 10.2](#s10-2)). Letting it through takes `uses of` on the function that receives it ([section 12.4](/learn/capabilities/#s12-4)), so every rule passed there may print.
 - The answer of a `None` arm, such as "no sales" in [A `when` that forgets `None`](#a-when-that-forgets-none-u2007).
-- A line that does not parse, skipped by `is None -> unit` in [Keeping the lines that could be read](#keeping-the-lines-that-could-be-read): skipping it changes the report's totals.
+- A line that does not parse, which the `Err` arm of `read_line` turns into `None` and `is None -> unit` skips in [Keeping the lines that could be read](#keeping-the-lines-that-could-be-read): skipping it changes the report's totals.
 
-What you review: every new `uses` line, each `None` arm and each clause after a parse, and the `authority:` part of `una report .`. U3001 and U3003, as the agent reads them in `una --json check .`:
+What you review: every new `uses` line, each `None` arm and each `Err` arm after a parse, and the `authority:` part of `una report .`. U3001 and U3003, as the agent reads them in `una --json check .`:
 
 ```json include="steps/09-lambda-prints/expected/commands/json.txt#L2"
 {"schema":"una.diagnostics/1","diagnostics":[{"schema":"una.diagnostic/1","code":"U3001","severity":"error","domain":"authority","message":"no caller of `logged` binds `@console`, so its capability cannot be inferred","primary":{"file":"src/pricing.una","start":{"line":12,"col":3},"end":{"line":12,"col":11}},"related":[],"repairs":[{"rank":1,"escape_cost":0,"description":"declare `uses @console: <capability>[print]` in the header; this states authority its callers are already charged for","edit":null}],"explain":"una explain U3001"},{"schema":"una.diagnostic/1","code":"U3003","severity":"error","domain":"authority","message":"this function uses `@console: ?[print]`, which the expected function type does not allow","primary":{"file":"src/pricing.una","start":{"line":19,"col":40},"end":{"line":19,"col":46}},"related":[],"repairs":[],"explain":"una explain U3003"}],"fixable":0}
