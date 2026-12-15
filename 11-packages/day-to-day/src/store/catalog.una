@@ -8,7 +8,14 @@ pub kind Product
   name: Text
   cents: Cents
 
---- The product with a SKU in a catalog, or `None` for a SKU the catalog does not list.
-pub find(catalog: List[Product],
-  sku: Text
-) -> Option[Product] = catalog.first_where(keep: fn(product) -> product.sku == sku)
+--- A catalog: each product under its SKU, so that a lookup does not walk every product.
+pub catalog_of(products: List[Product]) -> Map[Text, Product]
+=
+  var catalog: Map[Text, Product] = empty_map()
+  for product in products
+    edit catalog.set(key: product.sku, value: product)
+  catalog
+
+--- The product with a SKU in a catalog, or `None` for a SKU the catalog does not list. A
+--- lookup takes O(log n) steps in a catalog of n products.
+pub find(catalog: Map[Text, Product], sku: Text) -> Option[Product] = catalog.get(key: sku)

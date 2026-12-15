@@ -1,6 +1,6 @@
 module store.invoice
 
-import store.catalog (Product, find)
+import store.catalog (Product, catalog_of, find)
 import store.money (format)
 import store.pricing (discount, line_cents, member_price)
 
@@ -13,7 +13,7 @@ pub kind OrderLine
   quantity: Nat
 
 --- The product an order line names, looked up in a catalog.
-pub product_of(line: OrderLine, catalog: List[Product]) -> Product
+pub product_of(line: OrderLine, catalog: Map[Text, Product]) -> Product
   fails InvoiceError
 =
   find(catalog, sku: line.sku)
@@ -31,7 +31,7 @@ pub saving_note(product: Product) -> Text = "members save {format(discount(produ
 
 test "a known SKU is found"
   do product_of(OrderLine(sku: "LAMP-01", quantity: 2),
-    catalog: [Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)]
+    catalog: catalog_of([Product(sku: "LAMP-01", name: "Desk lamp", cents: 1990)])
   )
   expect result.name == "Desk lamp"
 
@@ -42,7 +42,7 @@ test "a line shows the members' price of one unit"
   expect result == "2 x Desk lamp at 19.90 (members 17.91): 39.80"
 
 test "an unknown SKU is UnknownSku"
-  do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: [])
+  do product_of(OrderLine(sku: "CHAIR-09", quantity: 1), catalog: catalog_of([]))
   expect fails UnknownSku
 
 test "a note says what a member saves on one unit"
