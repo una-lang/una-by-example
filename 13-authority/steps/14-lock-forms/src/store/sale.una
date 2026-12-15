@@ -18,14 +18,16 @@ pub show_price(sku: Text) -> Int
 =
   @prices.price(sku)
 
---- Takes `percent` off the price of a SKU, and records it. A dry run changes no price.
+--- Takes `percent` off the price of a SKU, and records the change. A dry run changes no price,
+--- and records what the price would become.
 pub apply_sale(sku: Text, percent: Percent, dry_run: Bool) -> Int
   uses @prices: PriceList[price, set_price where not dry_run]
   uses @audit: Audit[record]
 =
   const cents = @prices.price(sku)
   const sale = cents - cents * percent / 100
+  const change = if dry_run then "{sku}: would go from {cents} to {sale}" else "{sku}: {cents} to {sale}"
   if not dry_run
     @prices.set_price(sku, cents: sale)
-  @audit.record("{sku}: {cents} to {sale}")
+  @audit.record(change)
   sale

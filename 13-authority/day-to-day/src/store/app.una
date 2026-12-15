@@ -1,6 +1,6 @@
 module store.app
 
-import store.sale (Item, PriceList, run_sale)
+import store.sale (Item, Percent, PriceList, run_sale)
 
 --- A price list that prints each change instead of storing it.
 handler printed() for PriceList
@@ -20,9 +20,10 @@ pub main() -> Unit
   uses @console: Console[print]
 =
   const items = spring_items()
-  @console.print("Dry run: 20 percent off")
-  const planned = run_sale(items, percent: 20, dry_run: true) with @prices = printed()
+  const percent: Percent = 20
+  @console.print("Dry run: {percent} percent off")
+  const planned = run_sale(items, percent, dry_run: true) with @prices = printed()
   @console.print("The dry run plans {planned} cents off")
-  @console.print("Sale: 20 percent off")
-  const saved = run_sale(items, percent: 20, dry_run: false) with @prices = printed()
+  @console.print("Sale: {percent} percent off")
+  const saved = run_sale(items, percent, dry_run: false) with @prices = printed()
   @console.print("The sale took {saved} cents off")

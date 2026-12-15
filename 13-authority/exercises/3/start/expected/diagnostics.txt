@@ -1,2 +1,2 @@
-error U5001 at src/store/sale.una:103:5: `@prices.set_price` may run where `not dry_run` is not proven
-  counterexample: count = 0, dry_run = true, items = "List#0", items.len = 1
+error U5001 at src/store/sale.una:104:5: `@prices.set_price` may run where `not dry_run` is not proven
+  counterexample: dry_run = true, items = "List#0", items.len = 1, restored = 0
