@@ -48,7 +48,7 @@ For V steps and E edges, Kahn's method takes O(V + E) time and O(V) space. Count
 
 The cycle is not a special value hidden in the result. It is a failure, declared in the header with `fails`, and so is a step that unlocks a step the plan does not have: `Missing` names it, where skipping it would give a plan that leaves a wait out. The header also promises that a plan that comes back holds one entry per step:
 
-```una include="program/src/build.una#L5-L14"
+```una include="program/src/build.una#Planning..order_of:header"
 --- Why no order exists: steps that wait for each other, or a step that is not in the plan.
 pub kind Planning = Cycle(left: Int) | Missing(step: Int)
 

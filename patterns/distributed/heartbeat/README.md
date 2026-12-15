@@ -99,10 +99,13 @@ Three rules of the host shape the module, and `una check` enforces each:
 
 A `requires` is refused on `step`, but an `ensures` is not: it states what every tick does, whatever the host gives it. `step` promises the two facts the standby depends on most, with `old(state)` the state the tick started from:
 
-```una include="program/src/standby.una#L88-L90"
+```una include="program/src/standby.una#step:header"
+--- Reads the primary's newest heartbeat once for each tick, and takes over after
+--- `silence_limit` ticks of silence.
 pub step(edit state: Standby, input: Tick) -> Unit
   ensures old(state).promoted implies state.promoted
   ensures state.last >= old(state).last
+  uses @console: Console[print]
 ```
 
 What makes the form Una's own is that the loop, the clock and the stop belong to the host, so the standby's logic is a few ordinary functions: the verifier proves their contracts, and the tests call them with any state, without a clock or a running loop.

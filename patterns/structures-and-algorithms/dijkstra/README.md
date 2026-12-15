@@ -58,7 +58,7 @@ pub kind Road
 
 The waiting towns are a `PriorityQueue` from `std.collections`, made with `lowest_first()`, so `pop_ranked` gives the town of the least distance, with that distance. Each entry of the table is an `Option[Int]`: `Some(km)` for a town the search has reached, and `None` for one it has not, the value every entry starts with. "Not reached" is in the type, not in a number such as -1 that a caller could add to a distance by mistake. `shorter` compares a new way with what is known, and a town not reached yet loses to any way at all. The verifier proves the same facts as with plain numbers, since its contracts speak of the table's length, not of its entries. The header of `shortest` promises one entry per town, and asks for a depot that is a town:
 
-```una include="program/src/roads.una#L10-L21"
+```una include="program/src/roads.una#shorter..shortest:header"
 --- Whether a way of `through` km beats the distance `known` so far, `None` for a town not reached yet.
 shorter(through: Int, known: Option[Int]) -> Bool
 =
