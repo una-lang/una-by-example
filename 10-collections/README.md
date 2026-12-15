@@ -708,7 +708,7 @@ pub promoted(charge: Int, promotion: fn(Int) -> Int) -> Int
   max(0, b: min(promotion(charge), b: charge))
 ```
 
-```una include="steps/12-shipping-quotes/src/shipping.una#L71-L76" title="steps/12-shipping-quotes/src/shipping.una"
+```una include="steps/12-shipping-quotes/src/shipping.una#L78-L83" title="steps/12-shipping-quotes/src/shipping.una"
   const charge = quote(4_500, grams: 3_200, zone: World)
   show(1044, charge)
   const weekend = promoted(charge, promotion: half_off)
@@ -3092,7 +3092,7 @@ Name the members' rule of the shipping report before passing it:
 ```diff include="steps/12-shipping-quotes..mistakes/8:src/shipping.una" context="1"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -74,3 +74,4 @@
+@@ -81,3 +81,4 @@
    show(1045, charge: weekend)
 -  const members = promoted(lamps, promotion: fn(cents) -> cents * 80 / 100)
 +  const members_rule = fn(cents) -> cents * 80 / 100
@@ -3280,16 +3280,16 @@ Give `ranked` its body, and print its result in `main`:
 Members pay 300 cents less for shipping. Write `member_discount(charge)`, and print a sixth line of the shipping report, for order 1047, with the charge of order 1044 at the members' price. The start package ends with:
 
 ```una include="exercises/4/start/src/shipping.una#L114-L123" title="exercises/4/start/src/shipping.una"
+  do promoted(790, promotion: fn(cents) -> cents - 1_000)
+  expect result == 0
+
+test "a free order says so"
+  do report_line(1043, charge: 0)
+  expect result == "order 1043: ships free"
+
 --- A promotion for members: 300 cents off the charge.
 pub member_discount(charge: Int) -> Int = charge
 
-test "members pay 300 cents less"
-  do promoted(3_090, promotion: member_discount)
-  expect result == 2_790
-
-test "a member never pays less than nothing"
-  do promoted(200, promotion: member_discount)
-  expect result == 0
 ```
 
 :::hint
@@ -3304,12 +3304,12 @@ Give `member_discount` its body, and print order 1047 in `main`:
 ```diff include="exercises/4/start..exercises/4/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -76,2 +76,4 @@
+@@ -83,2 +83,4 @@
    show(1046, charge: members)
 +  const member = promoted(charge, promotion: member_discount)
 +  show(1047, charge: member)
  
-@@ -114,3 +116,3 @@
+@@ -121,3 +123,3 @@
  --- A promotion for members: 300 cents off the charge.
 -pub member_discount(charge: Int) -> Int = charge
 +pub member_discount(charge: Int) -> Int = charge - 300
@@ -3326,16 +3326,16 @@ Give `member_discount` its body, and print order 1047 in `main`:
 Write `both(first, second)`, which gives back a new promotion: `first`, then `second` on what `first` gives. The start package ends with:
 
 ```una include="exercises/5/start/src/shipping.una#L114-L123" title="exercises/5/start/src/shipping.una"
+  do promoted(790, promotion: fn(cents) -> cents - 1_000)
+  expect result == 0
+
+test "a free order says so"
+  do report_line(1043, charge: 0)
+  expect result == "order 1043: ships free"
+
 --- A promotion made of two: `first`, then `second` on what `first` gives.
 pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
 
-test "half off twice is a quarter, rounded up each time"
-  do promoted(3_090, promotion: both(half_off, second: half_off))
-  expect result == 773
-
-test "the second promotion applies to what the first gives"
-  do both(half_off, second: fn(cents) -> cents - 300)(3_090)
-  expect result == 1_245
 ```
 
 :::hint
@@ -3350,7 +3350,7 @@ Give back a lambda that applies both:
 ```diff include="exercises/5/start..exercises/5/answer:src/shipping.una" context="1" title="src/shipping.una"
 --- a/src/shipping.una
 +++ b/src/shipping.una
-@@ -114,3 +114,5 @@
+@@ -121,3 +121,5 @@
  --- A promotion made of two: `first`, then `second` on what `first` gives.
 -pub both(first: fn(Int) -> Int, second: fn(Int) -> Int) -> fn(Int) -> Int = first
 +pub both(first: fn(Int) -> Int,
