@@ -105,7 +105,8 @@ pub report(sku: Text) -> Text
     is Ok(units) -> "{sku}: {units} units"
     is Err(failure) -> "{sku}: gave up, {failure}"
 
---- The units of `sku`, or none when the tries give up or take `budget` or longer.
+--- The units of `sku`, or none when the service rejects the request, the tries give up, or
+--- they take `budget` or longer.
 pub stock_within(sku: Text, budget: Delay) -> Option[Int]
   requires budget >= 1 * millisecond
   uses @inventory: Inventory[units]

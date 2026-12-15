@@ -1,6 +1,6 @@
 --- a/src/leader.una
 +++ b/src/leader.una
-@@ -53,11 +53,8 @@
+@@ -64,11 +64,8 @@
    ensures result implies store.fence == token and store.value == value
    ensures not result implies store == old(store)
  =

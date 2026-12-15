@@ -52,12 +52,12 @@ Here the lease, the storage and both nodes are steps of one loop with one clock,
 
 ## Una's form
 
-A lease is a value of a kind of its own: its holder, its token and the time it ends ([Kinds](/learn/kinds/)). Granting it and renewing it are functions that take it as an `edit` parameter, and their contracts say what a grant gives: only after the last lease has ended, with a token one above the last ([Contracts](/learn/contracts/), [Memory](/learn/memory/)):
+A lease is a value of a kind of its own: its holder, an `Option` that is `None` before the first grant, its token, and the time it ends, a `Moment`: milliseconds, a unit the checker keeps apart from plain numbers. The lease's length, `term`, is a `Delay` in the same unit ([Kinds](/learn/kinds/), and `std.time` in [Loops](/learn/loops/#a-time-limit-for-each-turn-for-ever-within)). Granting it and renewing it are functions that take it as an `edit` parameter, and their contracts say what a grant gives: only after the last lease has ended, with a token one above the last ([Contracts](/learn/contracts/), [Memory](/learn/memory/)):
 
 ```una include="program/src/leader.una#acquire"
 --- Grants the lease to `holder` at time `now`, if the last one has ended. A grant carries a
 --- token one above the last, so above every token granted before it.
-pub acquire(holder: Text, now: Nat, edit lease: Lease) -> Bool
+pub acquire(holder: Text, now: Moment, edit lease: Lease) -> Bool
   ensures result implies old(lease).expires <= now
   ensures result implies lease.token == old(lease).token + 1
   ensures result implies lease.expires == now + term
@@ -66,11 +66,11 @@ pub acquire(holder: Text, now: Nat, edit lease: Lease) -> Bool
   if now < lease.expires
     false
   else
-    lease = Lease(holder: holder, token: lease.token + 1, expires: now + term)
+    lease = Lease(holder: Some(holder), token: lease.token + 1, expires: now + term)
     true
 ```
 
-The storage keeps the highest token it has seen, its fence. Its `write` takes the writer's token, and its contract says the whole rule: the fence never goes down, a write passes exactly when its token is at least the fence, and a write that is refused changes nothing:
+The storage keeps the highest token it has seen, its fence. It starts from the opening balance, under token 0, below every grant. Its `write` takes the writer's token, and its contract says the whole rule: the fence never goes down, a write passes exactly when its token is at least the fence, and a write that is refused changes nothing:
 
 ```una include="program/src/leader.una#write"
 --- Writes `value` for a writer that holds `token`, unless the storage has seen a higher one.
@@ -95,22 +95,30 @@ A handler in Una keeps no state between calls ([Capabilities](/learn/capabilitie
 ```una title="program/src/leader.una" verified="check, run, test" include="program/src/leader.una"
 module leader
 
---- How long a lease lasts after a grant or a renewal, in ms.
-const term: Nat = 3000
+import std.time (Millisecond, millisecond)
 
---- A lease on the leader's role: who holds it, its fencing token, and the time, in ms, at
---- which it ends. The lease of token 0 is the vacant one, before any grant.
+--- A time of the cluster, in milliseconds from its start.
+pub kind Moment = Int of Millisecond where it >= 0
+
+--- A length of time, in milliseconds, of at least zero.
+pub kind Delay = Int of Millisecond where it >= 0
+
+--- How long a lease lasts after a grant or a renewal.
+const term: Delay = 3000 * millisecond
+
+--- A lease on the leader's role: who holds it, its fencing token, and the time at which it ends.
+--- The lease of token 0 is the vacant one, before any grant: no node holds it.
 pub kind Lease
-  holder: Text
+  holder: Option[Text]
   token: Nat
-  expires: Nat
+  expires: Moment
 
 --- The lease before any node has asked for one.
-pub vacant() -> Lease = Lease(holder: "", token: 0, expires: 0)
+pub vacant() -> Lease = Lease(holder: None, token: 0, expires: 0 * millisecond)
 
 --- Grants the lease to `holder` at time `now`, if the last one has ended. A grant carries a
 --- token one above the last, so above every token granted before it.
-pub acquire(holder: Text, now: Nat, edit lease: Lease) -> Bool
+pub acquire(holder: Text, now: Moment, edit lease: Lease) -> Bool
   ensures result implies old(lease).expires <= now
   ensures result implies lease.token == old(lease).token + 1
   ensures result implies lease.expires == now + term
@@ -119,19 +127,19 @@ pub acquire(holder: Text, now: Nat, edit lease: Lease) -> Bool
   if now < lease.expires
     false
   else
-    lease = Lease(holder: holder, token: lease.token + 1, expires: now + term)
+    lease = Lease(holder: Some(holder), token: lease.token + 1, expires: now + term)
     true
 
 --- Extends the lease of `holder` at time `now`, only while it is still in force. A renewal
 --- keeps the token.
-pub renew(holder: Text, now: Nat, edit lease: Lease) -> Bool
+pub renew(holder: Text, now: Moment, edit lease: Lease) -> Bool
   ensures result implies now < old(lease).expires
   ensures result implies lease.token == old(lease).token
   ensures result implies lease.expires == now + term
   ensures not result implies lease == old(lease)
 =
-  if now < lease.expires and lease.holder == holder
-    lease = Lease(holder: holder, token: lease.token, expires: now + term)
+  if now < lease.expires and lease.holder == Some(holder)
+    lease = Lease(holder: Some(holder), token: lease.token, expires: now + term)
     true
   else
     false
@@ -140,6 +148,9 @@ pub renew(holder: Text, now: Nat, edit lease: Lease) -> Bool
 pub kind Store
   value: Text
   fence: Nat
+
+--- The storage as the cluster starts: the opening balance, under token 0, below every grant.
+pub opening() -> Store = Store(value: "balance=0", fence: 0)
 
 --- Writes `value` for a writer that holds `token`, unless the storage has seen a higher one.
 pub write(value: Text, token: Nat, edit store: Store) -> Bool
@@ -157,10 +168,10 @@ pub write(value: Text, token: Nat, edit store: Store) -> Bool
 --- What a node does at one step: asks for the lease, renews it, or writes a value.
 pub kind Action = Acquire | Renew | Write(value: Text)
 
---- One step of the cluster's life: a node, the time, in ms, and what it does.
+--- One step of the cluster's life: a node, the time, and what it does.
 pub kind Step
   node: Text
-  at: Nat
+  at: Moment
   action: Action
 
 --- The cluster: the lock service's lease, the storage, the token each node was last granted,
@@ -171,18 +182,25 @@ pub kind Cluster
   held: Map[Text, Nat]
   log: List[Text]
 
+--- Who holds `lease`, and until when, for a line of the log.
+holding(lease: Lease) -> Text
+=
+  when lease.holder
+    is Some(holder) -> "{holder} holds the lease with token {lease.token} until {lease.expires}"
+    is None -> "no node holds the lease"
+
 --- Why `node` could not renew.
 refusal(node: Text, lease: Lease) -> Text
 =
-  if lease.holder == node
+  if lease.holder == Some(node)
     "its lease ended at {lease.expires}"
   else
-    "{lease.holder} holds the lease with token {lease.token}"
+    holding(lease)
 
 --- What `node` does at time `at`, on the cluster's lease, storage and tokens, as a line of the
 --- log. A node writes with the token it was last granted, whether or not its lease is still in
 --- force: it cannot know that.
-act(node: Text, at: Nat, action: Action, edit lease: Lease, edit store: Store,
+act(node: Text, at: Moment, action: Action, edit lease: Lease, edit store: Store,
   edit held: Map[Text, Nat]
 ) -> Text
 =
@@ -193,7 +211,7 @@ act(node: Text, at: Nat, action: Action, edit lease: Lease, edit store: Store,
         edit held.set(key: node, value: lease.token)
         "{at} ms: {node} acquires the lease with token {lease.token}, until {lease.expires}"
       else
-        "{at} ms: {node} is refused, {lease.holder} holds the lease until {lease.expires}"
+        "{at} ms: {node} is refused, {holding(lease)}"
     is Renew ->
       const renewed = renew(node, now: at, edit lease)
       if renewed
@@ -214,7 +232,7 @@ act(node: Text, at: Nat, action: Action, edit lease: Lease, edit store: Store,
 pub replay(steps: List[Step]) -> Cluster
 =
   var lease = vacant()
-  var store = Store(value: "", fence: 0)
+  var store = opening()
   var held: Map[Text, Nat] = empty_map()
   var log: List[Text] = []
   for step in steps
@@ -224,13 +242,15 @@ pub replay(steps: List[Step]) -> Cluster
 
 --- Node 1 leads, then stalls for 4.5 seconds, long past its lease; node 2 takes over, and
 --- node 1 wakes up still sure that it leads.
-pub schedule() -> List[Step] = [Step(node: "node-1", at: 0, action: Acquire),
-  Step(node: "node-2", at: 500, action: Acquire),
-  Step(node: "node-1", at: 1000, action: Write(value: "balance=100")),
-  Step(node: "node-1", at: 2000, action: Renew), Step(node: "node-2", at: 5500, action: Acquire),
-  Step(node: "node-2", at: 6000, action: Write(value: "balance=80")),
-  Step(node: "node-1", at: 6500, action: Write(value: "balance=120")),
-  Step(node: "node-1", at: 7000, action: Renew), Step(node: "node-2", at: 7500, action: Renew)
+pub schedule() -> List[Step] = [Step(node: "node-1", at: 0 * millisecond, action: Acquire),
+  Step(node: "node-2", at: 500 * millisecond, action: Acquire),
+  Step(node: "node-1", at: 1000 * millisecond, action: Write(value: "balance=100")),
+  Step(node: "node-1", at: 2000 * millisecond, action: Renew),
+  Step(node: "node-2", at: 5500 * millisecond, action: Acquire),
+  Step(node: "node-2", at: 6000 * millisecond, action: Write(value: "balance=80")),
+  Step(node: "node-1", at: 6500 * millisecond, action: Write(value: "balance=120")),
+  Step(node: "node-1", at: 7000 * millisecond, action: Renew),
+  Step(node: "node-2", at: 7500 * millisecond, action: Renew)
 ]
 
 --- Plays the schedule, and prints each step and what the storage holds at the end.
@@ -247,26 +267,26 @@ test "a stale leader's write is refused, and the new leader's write stays"
   expect result == Store(value: "balance=80", fence: 2)
 
 test "a lease cannot be taken while it is in force"
-  do replay([Step(node: "node-1", at: 0, action: Acquire),
-      Step(node: "node-2", at: 2999, action: Acquire)
+  do replay([Step(node: "node-1", at: 0 * millisecond, action: Acquire),
+      Step(node: "node-2", at: 2999 * millisecond, action: Acquire)
     ]).lease
-  expect result == Lease(holder: "node-1", token: 1, expires: 3000)
+  expect result == Lease(holder: Some("node-1"), token: 1, expires: 3000 * millisecond)
 
 test "an ended lease goes to the next node, with a higher token"
-  do replay([Step(node: "node-1", at: 0, action: Acquire),
-      Step(node: "node-2", at: 3000, action: Acquire)
+  do replay([Step(node: "node-1", at: 0 * millisecond, action: Acquire),
+      Step(node: "node-2", at: 3000 * millisecond, action: Acquire)
     ]).lease
-  expect result == Lease(holder: "node-2", token: 2, expires: 6000)
+  expect result == Lease(holder: Some("node-2"), token: 2, expires: 6000 * millisecond)
 
 test "a renewal keeps the token and moves the end"
-  do replay([Step(node: "node-1", at: 0, action: Acquire),
-      Step(node: "node-1", at: 1000, action: Renew)
+  do replay([Step(node: "node-1", at: 0 * millisecond, action: Acquire),
+      Step(node: "node-1", at: 1000 * millisecond, action: Renew)
     ]).lease
-  expect result == Lease(holder: "node-1", token: 1, expires: 4000)
+  expect result == Lease(holder: Some("node-1"), token: 1, expires: 4000 * millisecond)
 
 test "a node with no lease does not write"
-  do replay([Step(node: "node-3", at: 0, action: Write(value: "balance=0"))]).store
-  expect result == Store(value: "", fence: 0)
+  do replay([Step(node: "node-3", at: 0 * millisecond, action: Write(value: "balance=50"))]).store
+  expect result == opening()
 ```
 
 1. **`Cluster(lease, store, held, log)`.** A constructor of two or more fields labels every field, the first one too, so a bare name there is short for the field of that name: `lease` is `lease: lease`, and the same for `store`, `held` and `log`, each a local named like the field it fills ([Building a value](/learn/kinds/records/#building-a-value)).
@@ -276,13 +296,13 @@ test "a node with no lease does not write"
 
 ```text include="program/expected/output.txt"
 0 ms: node-1 acquires the lease with token 1, until 3000
-500 ms: node-2 is refused, node-1 holds the lease until 3000
+500 ms: node-2 is refused, node-1 holds the lease with token 1 until 3000
 1000 ms: node-1 writes balance=100 with token 1: stored
 2000 ms: node-1 renews the lease with token 1, until 5000
 5500 ms: node-2 acquires the lease with token 2, until 8500
 6000 ms: node-2 writes balance=80 with token 2: stored
 6500 ms: node-1 writes balance=120 with token 1: refused, the storage has seen token 2
-7000 ms: node-1 cannot renew, node-2 holds the lease with token 2
+7000 ms: node-1 cannot renew, node-2 holds the lease with token 2 until 8500
 7500 ms: node-2 renews the lease with token 2, until 10500
 the storage holds balance=80, written with token 2
 ```
@@ -313,7 +333,7 @@ test leader "a node with no lease does not write" ... ok
 | A lease is granted only once the last one has ended | proven | The first `ensures` of `acquire`. |
 | A grant's token is one above the last, and a renewal keeps it | proven | The `ensures` of `acquire` and `renew`. |
 | Every grant's token is above every earlier one | by construction | The lease passes from step to step only through `acquire` and `renew`, so the step above holds at each grant. |
-| A lease is renewed only while it is in force, and ends `term` ms after its grant or renewal | proven | The `ensures` of `renew` and `acquire`. |
+| A lease is renewed only while it is in force, and ends `term`, 3000 ms, after its grant or renewal | proven | The `ensures` of `renew` and `acquire`. |
 | The storage's fence never goes down, a write passes exactly when its token is at least the fence, and a refused write changes nothing | proven | The four `ensures` of `write`. |
 | A node writes with the token it was last granted | by construction | The `Write` arm of `act` reads it from `held`, which only a grant sets. |
 | A stale leader's write is refused, and the new leader's value stays | tested | A test of the schedule, and four more on grants, renewals and a node with no lease. |
@@ -326,16 +346,16 @@ A lock service that grants a lease still in force is refused. Here `acquire` los
 ```diff include="program..refused/1:src/leader.una"
 --- a/src/leader.una
 +++ b/src/leader.una
-@@ -21,11 +21,8 @@
+@@ -29,11 +29,8 @@
    ensures result implies lease.expires == now + term
    ensures not result implies lease == old(lease)
  =
 -  if now < lease.expires
 -    false
 -  else
--    lease = Lease(holder: holder, token: lease.token + 1, expires: now + term)
+-    lease = Lease(holder: Some(holder), token: lease.token + 1, expires: now + term)
 -    true
-+  lease = Lease(holder: holder, token: lease.token + 1, expires: now + term)
++  lease = Lease(holder: Some(holder), token: lease.token + 1, expires: now + term)
 +  true
  
  --- Extends the lease of `holder` at time `now`, only while it is still in force. A renewal
@@ -346,13 +366,13 @@ A lock service that grants a lease still in force is refused. Here `acquire` los
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: postcondition of `acquire` is refuted
-    ╭─[ src/leader.una:25:3 ]
+    ╭─[ src/leader.una:33:3 ]
     │
- 19 │   ensures result implies old(lease).expires <= now
+ 27 │   ensures result implies old(lease).expires <= now
     │           ────────────────────┬───────────────────
     │                               ╰───────────────────── ensures clause
     │
- 25 │   true
+ 33 │   true
     │   ──┬─
     │     ╰─── postcondition of `acquire` is refuted
     │
@@ -362,7 +382,7 @@ A lock service that grants a lease still in force is refused. Here `acquire` los
     │
     │ Note 1: obligation ob-2cb957419b7c (postcondition) is refuted: result implies old(lease).expires <= now
     │
-    │ Note 2: counterexample: holder = Text#0, lease = Lease#0, lease.expires = 3000, lease.holder = Text#0, lease.token = 1, now = 0
+    │ Note 2: counterexample: holder = Text#0, lease = Lease#0, lease.expires = 3000, lease.holder = Some, lease.token = 1, now = 0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
@@ -373,7 +393,7 @@ A storage that trusts every writer is refused too. Here `write` takes any token:
 ```diff include="program..refused/2:src/leader.una"
 --- a/src/leader.una
 +++ b/src/leader.una
-@@ -53,11 +53,8 @@
+@@ -64,11 +64,8 @@
    ensures result implies store.fence == token and store.value == value
    ensures not result implies store == old(store)
  =
@@ -393,13 +413,13 @@ A storage that trusts every writer is refused too. Here `write` takes any token:
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: postcondition of `write` is refuted
-    ╭─[ src/leader.una:57:3 ]
+    ╭─[ src/leader.una:68:3 ]
     │
- 51 │   ensures store.fence >= old(store).fence
+ 62 │   ensures store.fence >= old(store).fence
     │           ───────────────┬───────────────
     │                          ╰───────────────── ensures clause
     │
- 57 │   true
+ 68 │   true
     │   ──┬─
     │     ╰─── postcondition of `write` is refuted
     │
@@ -414,13 +434,13 @@ A storage that trusts every writer is refused too. Here `write` takes any token:
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
 [U5001] Error: postcondition of `write` is refuted
-    ╭─[ src/leader.una:57:3 ]
+    ╭─[ src/leader.una:68:3 ]
     │
- 52 │   ensures result == (token >= old(store).fence)
+ 63 │   ensures result == (token >= old(store).fence)
     │           ──────────────────┬──────────────────
     │                             ╰──────────────────── ensures clause
     │
- 57 │   true
+ 68 │   true
     │   ──┬─
     │     ╰─── postcondition of `write` is refuted
     │

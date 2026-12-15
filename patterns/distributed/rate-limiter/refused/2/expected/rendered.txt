@@ -1,11 +1,11 @@
 [U5001] Error: refinement `tokens >= 0 and tokens <= 3` is refuted
-    ╭─[ src/notices.una:26:18 ]
+    ╭─[ src/notices.una:38:18 ]
     │
-  7 │ pub kind Tokens = Int where it >= 0 and it <= 3
-    │                             ─────────┬─────────
-    │                                      ╰─────────── where clause
+ 19 │ pub kind Tokens = Int where it >= 0 and it <= burst
+    │                             ───────────┬───────────
+    │                                        ╰───────────── where clause
     │
- 26 │   Bucket(tokens: tokens, counted: bucket.counted + earned * 500)
+ 38 │   Bucket(tokens: tokens, counted: bucket.counted + earned * period)
     │                  ───┬──
     │                     ╰──── refinement `tokens >= 0 and tokens <= 3` is refuted
     │
@@ -15,7 +15,7 @@
     │
     │ Note 1: obligation ob-46de52b383fc (refinement) is refuted: tokens >= 0 and tokens <= 3
     │
-    │ Note 2: counterexample: bucket = Bucket#0, bucket.counted = 0, bucket.tokens = 0, earned = 4, now = 2000, tokens = 4
+    │ Note 2: counterexample: bucket = Bucket#0, bucket.counted = 0, bucket.tokens = 3, earned = 1, now = 500, tokens = 4
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

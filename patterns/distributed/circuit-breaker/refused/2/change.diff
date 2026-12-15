@@ -1,6 +1,6 @@
 --- a/src/breaker.una
 +++ b/src/breaker.una
-@@ -44,7 +44,7 @@
+@@ -52,7 +52,7 @@
          breaker = Breaker(failures: 0, open_until: breaker.open_until)
          Answered(units)
        is Err(failure) ->

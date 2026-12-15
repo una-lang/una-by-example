@@ -1,7 +1,7 @@
 --- a/src/notices.una
 +++ b/src/notices.una
-@@ -32,12 +32,8 @@
-   ensures result implies bucket.tokens < 3
+@@ -44,12 +44,8 @@
+   ensures result implies bucket.tokens < burst
  =
    const ready = refill(bucket, now: now)
 -  if ready.tokens >= 1

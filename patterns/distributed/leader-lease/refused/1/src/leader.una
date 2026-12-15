@@ -1,39 +1,47 @@
 module leader
 
---- How long a lease lasts after a grant or a renewal, in ms.
-const term: Nat = 3000
+import std.time (Millisecond, millisecond)
 
---- A lease on the leader's role: who holds it, its fencing token, and the time, in ms, at
---- which it ends. The lease of token 0 is the vacant one, before any grant.
+--- A time of the cluster, in milliseconds from its start.
+pub kind Moment = Int of Millisecond where it >= 0
+
+--- A length of time, in milliseconds, of at least zero.
+pub kind Delay = Int of Millisecond where it >= 0
+
+--- How long a lease lasts after a grant or a renewal.
+const term: Delay = 3000 * millisecond
+
+--- A lease on the leader's role: who holds it, its fencing token, and the time at which it ends.
+--- The lease of token 0 is the vacant one, before any grant: no node holds it.
 pub kind Lease
-  holder: Text
+  holder: Option[Text]
   token: Nat
-  expires: Nat
+  expires: Moment
 
 --- The lease before any node has asked for one.
-pub vacant() -> Lease = Lease(holder: "", token: 0, expires: 0)
+pub vacant() -> Lease = Lease(holder: None, token: 0, expires: 0 * millisecond)
 
 --- Grants the lease to `holder` at time `now`, if the last one has ended. A grant carries a
 --- token one above the last, so above every token granted before it.
-pub acquire(holder: Text, now: Nat, edit lease: Lease) -> Bool
+pub acquire(holder: Text, now: Moment, edit lease: Lease) -> Bool
   ensures result implies old(lease).expires <= now
   ensures result implies lease.token == old(lease).token + 1
   ensures result implies lease.expires == now + term
   ensures not result implies lease == old(lease)
 =
-  lease = Lease(holder: holder, token: lease.token + 1, expires: now + term)
+  lease = Lease(holder: Some(holder), token: lease.token + 1, expires: now + term)
   true
 
 --- Extends the lease of `holder` at time `now`, only while it is still in force. A renewal
 --- keeps the token.
-pub renew(holder: Text, now: Nat, edit lease: Lease) -> Bool
+pub renew(holder: Text, now: Moment, edit lease: Lease) -> Bool
   ensures result implies now < old(lease).expires
   ensures result implies lease.token == old(lease).token
   ensures result implies lease.expires == now + term
   ensures not result implies lease == old(lease)
 =
-  if now < lease.expires and lease.holder == holder
-    lease = Lease(holder: holder, token: lease.token, expires: now + term)
+  if now < lease.expires and lease.holder == Some(holder)
+    lease = Lease(holder: Some(holder), token: lease.token, expires: now + term)
     true
   else
     false
@@ -42,6 +50,9 @@ pub renew(holder: Text, now: Nat, edit lease: Lease) -> Bool
 pub kind Store
   value: Text
   fence: Nat
+
+--- The storage as the cluster starts: the opening balance, under token 0, below every grant.
+pub opening() -> Store = Store(value: "balance=0", fence: 0)
 
 --- Writes `value` for a writer that holds `token`, unless the storage has seen a higher one.
 pub write(value: Text, token: Nat, edit store: Store) -> Bool
@@ -59,10 +70,10 @@ pub write(value: Text, token: Nat, edit store: Store) -> Bool
 --- What a node does at one step: asks for the lease, renews it, or writes a value.
 pub kind Action = Acquire | Renew | Write(value: Text)
 
---- One step of the cluster's life: a node, the time, in ms, and what it does.
+--- One step of the cluster's life: a node, the time, and what it does.
 pub kind Step
   node: Text
-  at: Nat
+  at: Moment
   action: Action
 
 --- The cluster: the lock service's lease, the storage, the token each node was last granted,
@@ -73,18 +84,25 @@ pub kind Cluster
   held: Map[Text, Nat]
   log: List[Text]
 
+--- Who holds `lease`, and until when, for a line of the log.
+holding(lease: Lease) -> Text
+=
+  when lease.holder
+    is Some(holder) -> "{holder} holds the lease with token {lease.token} until {lease.expires}"
+    is None -> "no node holds the lease"
+
 --- Why `node` could not renew.
 refusal(node: Text, lease: Lease) -> Text
 =
-  if lease.holder == node
+  if lease.holder == Some(node)
     "its lease ended at {lease.expires}"
   else
-    "{lease.holder} holds the lease with token {lease.token}"
+    holding(lease)
 
 --- What `node` does at time `at`, on the cluster's lease, storage and tokens, as a line of the
 --- log. A node writes with the token it was last granted, whether or not its lease is still in
 --- force: it cannot know that.
-act(node: Text, at: Nat, action: Action, edit lease: Lease, edit store: Store,
+act(node: Text, at: Moment, action: Action, edit lease: Lease, edit store: Store,
   edit held: Map[Text, Nat]
 ) -> Text
 =
@@ -95,7 +113,7 @@ act(node: Text, at: Nat, action: Action, edit lease: Lease, edit store: Store,
         edit held.set(key: node, value: lease.token)
         "{at} ms: {node} acquires the lease with token {lease.token}, until {lease.expires}"
       else
-        "{at} ms: {node} is refused, {lease.holder} holds the lease until {lease.expires}"
+        "{at} ms: {node} is refused, {holding(lease)}"
     is Renew ->
       const renewed = renew(node, now: at, edit lease)
       if renewed
@@ -116,7 +134,7 @@ act(node: Text, at: Nat, action: Action, edit lease: Lease, edit store: Store,
 pub replay(steps: List[Step]) -> Cluster
 =
   var lease = vacant()
-  var store = Store(value: "", fence: 0)
+  var store = opening()
   var held: Map[Text, Nat] = empty_map()
   var log: List[Text] = []
   for step in steps
@@ -126,13 +144,15 @@ pub replay(steps: List[Step]) -> Cluster
 
 --- Node 1 leads, then stalls for 4.5 seconds, long past its lease; node 2 takes over, and
 --- node 1 wakes up still sure that it leads.
-pub schedule() -> List[Step] = [Step(node: "node-1", at: 0, action: Acquire),
-  Step(node: "node-2", at: 500, action: Acquire),
-  Step(node: "node-1", at: 1000, action: Write(value: "balance=100")),
-  Step(node: "node-1", at: 2000, action: Renew), Step(node: "node-2", at: 5500, action: Acquire),
-  Step(node: "node-2", at: 6000, action: Write(value: "balance=80")),
-  Step(node: "node-1", at: 6500, action: Write(value: "balance=120")),
-  Step(node: "node-1", at: 7000, action: Renew), Step(node: "node-2", at: 7500, action: Renew)
+pub schedule() -> List[Step] = [Step(node: "node-1", at: 0 * millisecond, action: Acquire),
+  Step(node: "node-2", at: 500 * millisecond, action: Acquire),
+  Step(node: "node-1", at: 1000 * millisecond, action: Write(value: "balance=100")),
+  Step(node: "node-1", at: 2000 * millisecond, action: Renew),
+  Step(node: "node-2", at: 5500 * millisecond, action: Acquire),
+  Step(node: "node-2", at: 6000 * millisecond, action: Write(value: "balance=80")),
+  Step(node: "node-1", at: 6500 * millisecond, action: Write(value: "balance=120")),
+  Step(node: "node-1", at: 7000 * millisecond, action: Renew),
+  Step(node: "node-2", at: 7500 * millisecond, action: Renew)
 ]
 
 --- Plays the schedule, and prints each step and what the storage holds at the end.
@@ -149,23 +169,23 @@ test "a stale leader's write is refused, and the new leader's write stays"
   expect result == Store(value: "balance=80", fence: 2)
 
 test "a lease cannot be taken while it is in force"
-  do replay([Step(node: "node-1", at: 0, action: Acquire),
-      Step(node: "node-2", at: 2999, action: Acquire)
+  do replay([Step(node: "node-1", at: 0 * millisecond, action: Acquire),
+      Step(node: "node-2", at: 2999 * millisecond, action: Acquire)
     ]).lease
-  expect result == Lease(holder: "node-1", token: 1, expires: 3000)
+  expect result == Lease(holder: Some("node-1"), token: 1, expires: 3000 * millisecond)
 
 test "an ended lease goes to the next node, with a higher token"
-  do replay([Step(node: "node-1", at: 0, action: Acquire),
-      Step(node: "node-2", at: 3000, action: Acquire)
+  do replay([Step(node: "node-1", at: 0 * millisecond, action: Acquire),
+      Step(node: "node-2", at: 3000 * millisecond, action: Acquire)
     ]).lease
-  expect result == Lease(holder: "node-2", token: 2, expires: 6000)
+  expect result == Lease(holder: Some("node-2"), token: 2, expires: 6000 * millisecond)
 
 test "a renewal keeps the token and moves the end"
-  do replay([Step(node: "node-1", at: 0, action: Acquire),
-      Step(node: "node-1", at: 1000, action: Renew)
+  do replay([Step(node: "node-1", at: 0 * millisecond, action: Acquire),
+      Step(node: "node-1", at: 1000 * millisecond, action: Renew)
     ]).lease
-  expect result == Lease(holder: "node-1", token: 1, expires: 4000)
+  expect result == Lease(holder: Some("node-1"), token: 1, expires: 4000 * millisecond)
 
 test "a node with no lease does not write"
-  do replay([Step(node: "node-3", at: 0, action: Write(value: "balance=0"))]).store
-  expect result == Store(value: "", fence: 0)
+  do replay([Step(node: "node-3", at: 0 * millisecond, action: Write(value: "balance=50"))]).store
+  expect result == opening()

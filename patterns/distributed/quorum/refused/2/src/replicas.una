@@ -159,12 +159,12 @@ round(q: Quorum, on_write: List[Int], on_read: List[Int]) -> Bool
   const first = Versioned(value: "first", version: 1)
   const second = Versioned(value: "second", version: 2)
   var replicas = blank(q)
-  const one = write(first, q: q, edit replicas) with @links = cut(down: [])
+  const first_acks = write(first, q: q, edit replicas) with @links = cut(down: [])
     if error pass
-  const two = write(second, q: q, edit replicas) with @links = cut(down: on_write)
+  const second_acks = write(second, q: q, edit replicas) with @links = cut(down: on_write)
     if error pass
   const seen = attempt read(q, replicas: replicas) with @links = cut(down: on_read)
-  one >= q.w and two >= q.w and seen == Ok(second)
+  seen == Ok(second)
 
 --- How many rounds read the second version, over every outage on write and every outage on
 --- read of at most two replicas. A round that fails does not count.

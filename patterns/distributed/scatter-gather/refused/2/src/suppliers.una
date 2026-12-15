@@ -28,11 +28,14 @@ pub kind Quote
   supplier: Text
   cents: Price
 
---- Asks one supplier, and waits for it at most 200 ms.
+--- How long one supplier may take to answer, after which its offer has no price.
+const answer_within: Delay = 200 * millisecond
+
+--- Asks one supplier, and waits for it at most `answer_within`.
 ask(supplier: Text, sku: Text) -> Offer
   uses @quotes: Quotes[price]
 =
-  const answer = attempt @quotes.price(supplier, sku: sku) within 200 * millisecond
+  const answer = attempt @quotes.price(supplier, sku: sku) within answer_within
   when answer
     is Ok(cents) -> Offer(supplier: supplier, cents: Some(cents))
     is Err(failure) -> Offer(supplier: supplier, cents: None)

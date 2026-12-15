@@ -1,6 +1,6 @@
 --- a/src/breaker.una
 +++ b/src/breaker.una
-@@ -35,20 +35,17 @@
+@@ -43,20 +43,17 @@
    ensures now < old(breaker).open_until implies breaker == old(breaker)
    uses @inventory: Inventory[units]
  =

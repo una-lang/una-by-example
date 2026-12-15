@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `price` is refuted
-    ╭─[ src/suppliers.una:93:18 ]
+    ╭─[ src/suppliers.una:96:18 ]
     │
  15 │     ensures result >= 1
     │             ─────┬─────
     │                  ╰─────── ensures clause
     │
- 93 │       is None -> 0
+ 96 │       is None -> 0
     │                  ┬
     │                  ╰── postcondition of `price` is refuted
     │
