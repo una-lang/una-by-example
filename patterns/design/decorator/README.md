@@ -85,7 +85,7 @@ What makes the form Una's own is the contract of the capability. `save` promises
 module storage
 
 --- Why a store did not keep a text.
-pub kind StoreError = | TooLong(length: Int, max: Nat)
+pub kind StoreError = | TooLong(length: Nat, max: Nat)
 
 --- A place to keep text under a name. It answers how many characters it kept, or fails with why
 --- it kept none.
@@ -338,7 +338,7 @@ A decorator needs something to decorate. Install the log where no store is in fo
 
 The Decorator pattern is usually a class that implements an interface and holds another object of the same interface in a field, passed to its constructor. Each method does its own step and calls the one inside. Stacking is building objects inside objects, and what each layer must keep is a comment on the interface. Functional code often does the same with a function that takes a function and returns a wrapped one.
 
-In Una there is no field and no wrapped value: the layer is a handler, the thing inside it is whatever handler was in force, and the stack is the nesting of `with`. The interface's promise is an `ensures` that every layer is proven against.
+In Una there is no field and no wrapped value: the layer is a handler, the thing inside it is whatever handler was in force, and the stack is the nesting of `with`. The interface's promise is an `ensures` and a `fails` that every layer is proven against.
 
 ## Limits
 

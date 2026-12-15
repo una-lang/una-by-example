@@ -35,12 +35,12 @@ sequenceDiagram
     T-->>M: 5400
     M->>T: total(parcel) with @shipping = by_weight(light: 600, heavy: 1400)
     T->>W: cost(parcel)
-    W-->>T: 1400, the parcel weighs more than 1000 g
+    W-->>T: 1400, the parcel weighs more than light_up_to, 1000 g
     T-->>M: 5900
     M->>S: seasonal_total(parcel) with @otherwise = flat(price: 900)
-    S->>T: total(parcel) with @shipping = free_above(limit: 4000)
+    S->>T: total(parcel) with @shipping = free_above(limit: seasonal_free_from)
     T->>A: cost(parcel)
-    A-->>T: 0, the value 4500 is at least 4000
+    A-->>T: 0, the value 4500 is at least seasonal_free_from, 4000
     T-->>S: 4500
     S-->>M: 4500
 ```

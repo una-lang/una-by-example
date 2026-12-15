@@ -322,7 +322,7 @@ error U5001 at src/booking.una:64:5: refinement `result.title.len >= 1 and 0 <= 
   counterexample: draft = "Draft#0", draft.guests = 1, draft.hours = "Some", draft.seats = "Some", draft.title = "Text#0", hours.finish = 1, hours.start = 0, result = "Booking#0", result.finish = 1, result.guests = 1, result.seats = 0, result.start = 0, result.title = "Text#0", result.title.len = 1
 ```
 
-The verifier shows a draft that now reaches the `Booking`: one guest and a room of 0 seats. The answer is [U5001](/docs/errors/U5001/). No test is needed to find it: every path into `Meeting` is checked. Change a draft after booking it, and the answer is [U2017](/docs/errors/U2017/):
+The verifier shows a draft that would now be booked as a `Meeting`: one guest and a room of 0 seats. The answer is [U5001](/docs/errors/U5001/). No test is needed to find it: every path into `Meeting` is checked. Handing a `Draft` itself to `line` is not even a question for the verifier any more: a `Draft` is not a `Booking`, so it is a type error. Change a draft after booking it, and the answer is [U2017](/docs/errors/U2017/):
 
 ```diff include="program..refused/2:src/booking.una"
 --- a/src/booking.una

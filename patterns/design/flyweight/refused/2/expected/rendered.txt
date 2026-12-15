@@ -15,7 +15,7 @@
     │
     │ Note 1: obligation ob-aa5b3f15f2d2 (postcondition) is refuted: 0 <= result and result < pool.texts.len
     │
-    │ Note 2: counterexample: found.value = 0, known.value = 0, pool = SharedStrings#0, pool.index = Map#2, pool.texts = List#3, text = Text#0
+    │ Note 2: counterexample: found.value = -1, known.value = -1, pool = SharedStrings#0, pool.index = Map#2, pool.texts = List#3, text = Text#0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

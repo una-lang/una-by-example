@@ -5,7 +5,7 @@
    const found = pool.index.get(key: text)
    const known = when found
 -    is Some(at) -> if 0 <= at and at < pool.texts.len then Some(at) else None
-+    is Some(at) -> if at >= 0 then Some(at) else None
++    is Some(at) -> Some(at)
      is None -> None
    when known
      is Some(at) -> at

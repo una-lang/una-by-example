@@ -1,7 +1,7 @@
 module storage
 
 --- Why a store did not keep a text.
-pub kind StoreError = | TooLong(length: Int, max: Nat)
+pub kind StoreError = | TooLong(length: Nat, max: Nat)
 
 --- A place to keep text under a name. It answers how many characters it kept, or fails with why
 --- it kept none.

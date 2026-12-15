@@ -25,10 +25,10 @@ flowchart TD
     accTitle: store asks intern for the position of each of the 1000 sampled regions. intern answers the position the map already holds, or appends the text, records its position in the map and answers it. The column ends with 5 texts and 1000 cells
     S["store(values) starts with an empty pool and no cells"] --> E{"Is there a value left?"}
     E -->|"no"| C["Column(strings: pool, cells): 5 texts, 1000 cells"]
-    E -->|"yes"| G["intern(edit pool, text: value) reads known from pool.index, or -1 if it is not there"]
-    G --> K{"Is known at least 0 and less than pool.texts.len?"}
-    K -->|"yes, a text seen before"| R1["Answer known"]
-    K -->|"no, a new text"| N["id = pool.texts.len"]
+    E -->|"yes"| G["intern(edit pool, text: value) looks the text up in pool.index: Some(at) or None"]
+    G --> K{"Some(at), with at at least 0 and less than pool.texts.len?"}
+    K -->|"yes, a text seen before"| R1["Answer at"]
+    K -->|"no: None, or a position outside the list"| N["id = pool.texts.len"]
     N --> A["Append the text to pool.texts, and set pool.index at the text to id"]
     A --> R2["Answer id"]
     R1 --> P["Append the answer to cells"]
@@ -160,8 +160,8 @@ pub main() -> Unit
   const column = store(orders)
   @console.print("shared strings: {column.strings.texts}")
   var first: List[Int] = []
-  for row in 0..<10
-    first = first.append(item: column.cells.at(index: row).or_else(default: -1))
+  for cell in column.cells
+    first = if first.len < 10 then first.append(item: cell) else first
   @console.print("first cells: {first}")
   @console.print("{orders.len} cells: {inline_bytes(orders)} bytes inline, {shared_bytes(column)} bytes shared")
 
@@ -278,13 +278,13 @@ Trust the map without checking the position it gives:
    const found = pool.index.get(key: text)
    const known = when found
 -    is Some(at) -> if 0 <= at and at < pool.texts.len then Some(at) else None
-+    is Some(at) -> if at >= 0 then Some(at) else None
++    is Some(at) -> Some(at)
      is None -> None
    when known
      is Some(at) -> at
 ```
 
-`una check .` answers with [U5001](/docs/errors/U5001/) at the `at` that the found path returns. Nothing ties the numbers in the map to the length of the list, so the verifier cannot rule out a position past the end:
+`una check .` answers with [U5001](/docs/errors/U5001/) at the `at` that the found path returns. Nothing ties the numbers in the map to the list, so the verifier cannot rule out a position outside it; its counterexample is a map that holds -1:
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: postcondition of `intern` is refuted
@@ -304,7 +304,7 @@ Trust the map without checking the position it gives:
     │
     │ Note 1: obligation ob-aa5b3f15f2d2 (postcondition) is refuted: 0 <= result and result < pool.texts.len
     │
-    │ Note 2: counterexample: found.value = 0, known.value = 0, pool = SharedStrings#0, pool.index = Map#2, pool.texts = List#3, text = Text#0
+    │ Note 2: counterexample: found.value = -1, known.value = -1, pool = SharedStrings#0, pool.index = Map#2, pool.texts = List#3, text = Text#0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

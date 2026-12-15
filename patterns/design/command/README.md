@@ -22,7 +22,7 @@ In this entry's program, the commands are made with no authority, and one functi
 
 ```mermaid
 flowchart TD
-    accTitle: evening builds three commands as plain data with no uses clause, main describes them, perform_all hands each one to perform, the only function that uses the lights, and undo makes the opposite of a dimming, which perform then carries out
+    accTitle: evening builds three commands as plain data with no uses clause, main describes them, perform_all hands each one to perform, the only function that uses the lights, and main maps undo over the recorded commands and hands the opposites to perform_all
     E["evening, with no uses: hall On, lounge Dim(level: 30, was: 100), kitchen Off"] --> L["a List of Command, plain data"]
     L --> D["main: describe each, a recorded line"]
     L --> PA["perform_all, with @lights = printed()"]
@@ -33,12 +33,15 @@ flowchart TD
     S1 --> H["handler printed: prints a lights line"]
     S2 --> H
     S3 --> H
-    C["main: lounge Dim(level: 30, was: 100)"] --> U{"undo: when command.act"}
+    L -->|"each recorded command"| U{"undo: when command.act"}
     U -->|On| U1["same room, Off"]
     U -->|Off| U2["same room, On"]
     U -->|"Dim(level, was)"| U3["same room, Dim(level: was, was: level)"]
-    U3 --> D2["main: describe, the undo line"]
-    U3 -->|"perform(last), with @lights = printed()"| P
+    U1 --> UL["undoing: the List of opposites"]
+    U2 --> UL
+    U3 --> UL
+    UL --> D2["main: describe each, an undo line"]
+    UL -->|"perform_all(undoing), with @lights = printed()"| PA
 ```
 
 A usual command object carries its own `execute` method; here a command has no action inside it, and `perform` is the one function that can act.

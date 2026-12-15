@@ -1,2 +1,2 @@
 error U5001 at src/sheet.una:37:20: postcondition of `intern` is refuted
-  counterexample: found.value = 0, known.value = 0, pool = "SharedStrings#0", pool.index = "Map#2", pool.texts = "List#3", text = "Text#0"
+  counterexample: found.value = -1, known.value = -1, pool = "SharedStrings#0", pool.index = "Map#2", pool.texts = "List#3", text = "Text#0"
