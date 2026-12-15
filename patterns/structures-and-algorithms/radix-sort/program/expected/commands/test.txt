@@ -1,0 +1,8 @@
+$ una test .
+test depot "the morning's parcels come out by postal code" ... ok
+test depot "parcels with the same code keep the order they were unloaded in" ... ok
+test depot "two hundred random lists come out as a stable comparison sort orders them" ... ok
+test depot "a pass on one digit orders by that digit only, stably" ... ok
+test depot "no parcels give no parcels" ... ok
+
+5 tests: 5 passed, 0 failed

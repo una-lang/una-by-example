@@ -1,0 +1,12 @@
+--- a/src/depot.una
++++ b/src/depot.una
+@@ -70,8 +70,7 @@
+     const at = when next.at(index: d)
+       is Some(p) -> p
+       is None -> outside(d)
+-    if 0 <= at and at < out.len
+-      edit out.set(index: at, item: parcel)
++    edit out.set(index: at, item: parcel)
+     edit next.set(index: d, item: at + 1)
+   out
+ 

@@ -1,0 +1,11 @@
+--- a/src/depot.una
++++ b/src/depot.una
+@@ -30,7 +30,7 @@
+   var scale: Scale = 1
+   for step in 1..place
+     scale = scale * 10
+-  (postal / scale) mod 10
++  postal / scale
+ 
+ --- How many parcels have each digit at `place`.
+ counts(parcels: List[Parcel], place: Int) -> Buckets

@@ -1,0 +1,180 @@
+module depot
+
+--- One decimal digit: the index of a bucket.
+pub kind Digit = Int where 0 <= it and it < 10
+
+--- A power of ten that a key is divided by to bring a digit to the end.
+pub kind Scale = Int where it >= 1
+
+--- A five-digit postal code.
+pub kind Postal = Int where 0 <= it and it < 100000
+
+--- One count, or one start position, per digit: exactly ten.
+pub kind Buckets = List[Int] where it.len == 10
+
+--- A parcel on the sorting belt.
+pub kind Parcel
+  id: Text
+  postal: Postal
+
+--- What a read outside the ten buckets would give. `requires false` holds at no call, so the
+--- verifier must prove every arm that calls it unreachable.
+outside(index: Int) -> Int
+  requires false
+=
+  index
+
+--- Digit `place` of a postal code, counted from the last: place 0 is the units.
+digit(postal: Postal, place: Int) -> Digit
+=
+  var scale: Scale = 1
+  for step in 1..place
+    scale = scale * 10
+  (postal / scale) mod 10
+
+--- How many parcels have each digit at `place`.
+counts(parcels: List[Parcel], place: Int) -> Buckets
+=
+  var tally: Buckets = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  for parcel in parcels
+    const d = digit(parcel.postal, place: place)
+    const now = when tally.at(index: d)
+      is Some(c) -> c
+      is None -> outside(d)
+    edit tally.set(index: d, item: now + 1)
+  tally
+
+--- Where the parcels of each digit start in the output: the sum of the counts of the digits below
+--- it.
+starts(tally: Buckets) -> Buckets
+=
+  var first: Buckets = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  var total = 0
+  for d in 0..9
+    edit first.set(index: d, item: total)
+    const c = when tally.at(index: d)
+      is Some(c) -> c
+      is None -> outside(d)
+    total = total + c
+  first
+
+--- One stable pass: the parcels ordered by digit `place`, those with the same digit kept in the
+--- order they came in.
+pub sort_pass(parcels: List[Parcel], place: Int) -> List[Parcel]
+  ensures result.len == parcels.len
+=
+  var next: Buckets = starts(counts(parcels, place: place))
+  var out: List[Parcel] = parcels
+  for parcel in parcels
+    const d = digit(parcel.postal, place: place)
+    const at = when next.at(index: d)
+      is Some(p) -> p
+      is None -> outside(d)
+    if 0 <= at and at < out.len
+      edit out.set(index: at, item: parcel)
+    edit next.set(index: d, item: at + 1)
+  out
+
+--- One pass, in place.
+pass_in_place(edit parcels: List[Parcel], place: Int) -> Unit
+  ensures parcels.len == old(parcels).len
+=
+  parcels = sort_pass(parcels, place: place)
+
+--- The parcels ordered by postal code, five passes from the units digit up. Each pass is stable,
+--- so after the pass on a digit, the parcels are in order on that digit and every digit below it.
+pub by_postal(parcels: List[Parcel]) -> List[Parcel]
+  ensures result.len == parcels.len
+=
+  var now: List[Parcel] = parcels
+  for place in 0..4
+    pass_in_place(edit now, place: place)
+  now
+
+--- The parcels that came off the trucks this morning, in the order they were unloaded.
+pub morning() -> List[Parcel] = [Parcel(id: "P-101", postal: 30115),
+  Parcel(id: "P-102", postal: 10001), Parcel(id: "P-103", postal: 94103),
+  Parcel(id: "P-104", postal: 30114), Parcel(id: "P-105", postal: 10001),
+  Parcel(id: "P-106", postal: 60601), Parcel(id: "P-107", postal: 30115),
+  Parcel(id: "P-108", postal: 2134)
+]
+
+--- A postal code as five digits, with its leading zeros.
+five_digits(postal: Postal) -> Text
+=
+  const plain = "{postal}"
+  var pad = ""
+  for k in 1..5 - plain.len
+    pad = "{pad}0"
+  "{pad}{plain}"
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const parcels = morning()
+  @console.print("unloaded: {parcels.map(each: fn(p) -> p.id)}")
+  for p in by_postal(parcels)
+    @console.print("  {five_digits(p.postal)}  {p.id}")
+
+--- The next state of a linear congruential generator, with the constants of the C standard's
+--- example `rand`.
+next_seed(seed: Int) -> Int = (seed * 1103515245 + 12345) mod 2147483648
+
+--- `length` parcels with postal codes drawn from the generator started at `seed`, from a few codes
+--- so that many repeat. A parcel's id is its position in the list.
+random_parcels(length: Int, seed: Int) -> List[Parcel]
+=
+  var out: List[Parcel] = []
+  var state = seed
+  for k in 0..length - 1
+    state = next_seed(state)
+    const pick = (state / 65536) mod 8
+    const codes: List[Postal] = [10001, 10010, 2134, 94103, 30115, 0, 30215, 31115]
+    const postal: Postal = codes.at(index: pick)
+      if none use 0
+    out = out.append(item: Parcel(id: "{k}", postal: postal))
+  out
+
+--- The order a stable sort by postal code gives, computed another way: `sort` of the postal code
+--- times 1000, plus the position, which ties equal codes by where they came in. It holds for lists
+--- shorter than 1000 parcels. The result is the parcels' ids in that order.
+reference(parcels: List[Parcel]) -> List[Text]
+=
+  var keys: List[Int] = []
+  var position = 0
+  for p in parcels
+    keys = keys.append(item: p.postal * 1000 + position)
+    position = position + 1
+  keys.sort().map(each: fn(k) -> "{k mod 1000}")
+
+--- How many of `rounds` random lists `by_postal` orders exactly as the reference does.
+agreements(rounds: Int) -> Int
+=
+  var agreed = 0
+  for round in 1..rounds
+    const parcels = random_parcels(length: 1 + round mod 40, seed: round)
+    if by_postal(parcels).map(each: fn(p) -> p.id) == reference(parcels)
+      agreed = agreed + 1
+  agreed
+
+test "the morning's parcels come out by postal code"
+  do by_postal(morning()).map(each: fn(p) -> p.postal)
+  expect result == [2134, 10001, 10001, 30114, 30115, 30115, 60601, 94103]
+
+test "parcels with the same code keep the order they were unloaded in"
+  do by_postal(morning()).map(each: fn(p) -> p.id)
+  expect result == ["P-108", "P-102", "P-105", "P-104", "P-101", "P-107", "P-106", "P-103"]
+
+test "two hundred random lists come out as a stable comparison sort orders them"
+  do agreements(rounds: 200)
+  expect result == 200
+
+test "a pass on one digit orders by that digit only, stably"
+  do sort_pass([Parcel(id: "a", postal: 19), Parcel(id: "b", postal: 21),
+      Parcel(id: "c", postal: 11)
+    ], place: 0).map(each: fn(p) -> p.id)
+  expect result == ["b", "c", "a"]
+
+test "no parcels give no parcels"
+  do by_postal([])
+  expect result == []
