@@ -58,7 +58,7 @@ pub kind Bucket
   counted: Moment
 ```
 
-A handler in Una keeps no state between calls, so the bucket cannot hide inside the client of the service ([Capabilities](/learn/capabilities/)). The loop that sends owns it, a `var`, and passes it with `edit` to the function that takes a token ([Memory](/learn/memory/)). The time is a value too, a `Moment` in milliseconds, and the period a `Delay`, from `std.time` ([Loops](/learn/loops/#a-time-limit-for-each-turn-for-ever-within)):
+A handler in Una keeps no state between calls, so the bucket cannot hide inside the client of the service ([Capabilities](/learn/capabilities/)). The loop that sends owns it, a `var`, and passes it with `edit` to the function that takes a token ([Memory](/learn/memory/)). The time is a value too: a `Moment`, and the period a `Delay`, the module's own kinds, each an `Int of Millisecond` of at least zero; only the unit, `Millisecond`, comes from `std.time` ([Loops](/learn/loops/#a-time-limit-for-each-turn-for-ever-within)):
 
 ```una include="program/src/notices.una#admit"
 --- Takes a token at time `now`, if one is left. Holds back the call otherwise.
