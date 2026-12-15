@@ -1,11 +1,11 @@
 [U5001] Error: postcondition of `acquire` is refuted
-    ╭─[ src/leader.una:25:3 ]
+    ╭─[ src/leader.una:30:3 ]
     │
- 19 │   ensures result implies old(lease).expires <= now
+ 24 │   ensures result implies old(lease).expires <= now
     │           ────────────────────┬───────────────────
     │                               ╰───────────────────── ensures clause
     │
- 25 │   true
+ 30 │   true
     │   ──┬─
     │     ╰─── postcondition of `acquire` is refuted
     │
@@ -15,7 +15,7 @@
     │
     │ Note 1: obligation ob-2cb957419b7c (postcondition) is refuted: result implies old(lease).expires <= now
     │
-    │ Note 2: counterexample: holder = Text#0, lease = Lease#0, lease.expires = 3000, lease.holder = Text#0, lease.token = 1, now = 0
+    │ Note 2: counterexample: holder = Text#0, lease = Lease#0, lease.expires = 3000, lease.holder = Some, lease.token = 1, now = 0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
