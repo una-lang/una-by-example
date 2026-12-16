@@ -1,0 +1,124 @@
+module billing
+
+--- A year of the Gregorian calendar, as the billing system accepts it.
+pub kind Year = Int where 1 <= it and it <= 9999
+
+pub kind Month = Int where 1 <= it and it <= 12
+
+pub kind Day = Int where 1 <= it and it <= 31
+
+--- Every fourth year is a leap year, except centuries, except every fourth century.
+pub predicate reflect leap(y: Int) -> Bool = (y mod 4 == 0 and y mod 100 != 0) or y mod 400 == 0
+
+--- Whether month `m` of year `y` has a day `d`.
+pub predicate reflect fits(y: Int, m: Int,
+  d: Int
+) -> Bool = 1 <= d and (d <= 28 or (d <= 30 and m != 2) or (d == 29 and leap(y)) or (d == 31 and (m == 1 or m == 3 or m == 5 or m == 7 or m == 8 or m == 10 or m == 12)))
+
+--- A year, a month and a day, each in its range, whether or not the month has the day.
+pub kind Ymd
+  year: Year
+  month: Month
+  day: Day
+
+pub predicate reflect real(d: Ymd) -> Bool = fits(d.year, m: d.month, d: d.day)
+
+--- A date that exists. Every `Date` the program builds is proven to be one.
+pub kind Date = Ymd where real(it)
+
+--- The next day.
+pub next(d: Date) -> Date
+  requires d.year < 9999
+=
+  if d.day < 31 and fits(d.year, m: d.month, d: d.day + 1)
+    Ymd(year: d.year, month: d.month, day: d.day + 1)
+  else if d.month < 12
+    Ymd(year: d.year, month: d.month + 1, day: 1)
+  else
+    Ymd(year: d.year + 1, month: 1, day: 1)
+
+--- The last day of month `m` of year `y`.
+last_day(y: Year, m: Month) -> Day
+  ensures fits(y, m: m, d: result) and not fits(y, m: m, d: result + 1)
+=
+  if fits(y, m: m, d: 31)
+    31
+  else if fits(y, m: m, d: 30)
+    30
+  else if fits(y, m: m, d: 29)
+    29
+  else
+    28
+
+--- The due date in month `m` of year `y` of a subscription that started on day `anchor`: the
+--- anchor day, or the month's last day when the month is shorter. Computed from the anchor each
+--- month, never from the previous due date, so a short month does not move later ones.
+pub due(anchor: Day, y: Year, m: Month) -> Date
+  ensures result.year == y and result.month == m
+  ensures result.day <= anchor and (result.day == anchor or not fits(y, m: m, d: result.day + 1))
+=
+  const last = last_day(y, m: m)
+  Ymd(year: y, month: m, day: if anchor <= last then anchor else last)
+
+--- The due date a month after `previous`, computed from `previous` itself: the shortcut that
+--- drifts. After a short month the day is lost, and every later due date keeps the shorter day.
+pub drifting(previous: Date) -> Date
+  requires previous.year < 9999
+  ensures result.year <= previous.year + 1
+=
+  if previous.month == 12
+    due(previous.day, y: previous.year + 1, m: 1)
+  else
+    due(previous.day, y: previous.year, m: previous.month + 1)
+
+--- A date as the statement prints it, `2028-02-29`.
+pub shown(d: Date) -> Text
+=
+  const mm = if d.month < 10 then "0{d.month}" else "{d.month}"
+  const dd = if d.day < 10 then "0{d.day}" else "{d.day}"
+  "{d.year}-{mm}-{dd}"
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  @console.print("from the anchor   from the last due date")
+  var y: Year = 2027
+  var m: Month = 11
+  var drift: Date = due(31, y: 2027, m: 11)
+  for i in 0..6
+    @console.print("{shown(due(31, y: y, m: m))}        {shown(drift)}")
+    drift = if drift.year < 9999 then drifting(drift) else drift
+    if m == 12
+      if y < 9999
+        y = y + 1
+      m = 1
+    else
+      m = m + 1
+
+test "a subscription from the 31st is due on 29 February in a leap year"
+  do due(31, y: 2028, m: 2)
+  expect result == Ymd(year: 2028, month: 2, day: 29)
+
+test "a subscription from the 31st is due on 28 February in 2100, a century that is not a leap year"
+  do due(31, y: 2100, m: 2)
+  expect result == Ymd(year: 2100, month: 2, day: 28)
+
+test "the day after 28 February 2000 is the 29th"
+  do next(Ymd(year: 2000, month: 2, day: 28))
+  expect result == Ymd(year: 2000, month: 2, day: 29)
+
+test "the day after 31 December is 1 January"
+  do next(Ymd(year: 2027, month: 12, day: 31))
+  expect result == Ymd(year: 2028, month: 1, day: 1)
+
+test "a subscription from the 31st is due on 30 April"
+  do due(31, y: 2028, m: 4)
+  expect result == Ymd(year: 2028, month: 4, day: 30)
+
+test "the shortcut loses the 31st after February, and keeps it lost"
+  do drifting(drifting(Ymd(year: 2028, month: 1, day: 31)))
+  expect result == Ymd(year: 2028, month: 3, day: 29)
+
+test "a subscription from the 31st is due on 28 February in 2027, a common year"
+  do due(31, y: 2027, m: 2)
+  expect result == Ymd(year: 2027, month: 2, day: 28)

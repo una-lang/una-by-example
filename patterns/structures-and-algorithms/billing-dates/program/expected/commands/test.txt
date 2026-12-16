@@ -1,0 +1,10 @@
+$ una test .
+test billing "a subscription from the 31st is due on 29 February in a leap year" ... ok
+test billing "a subscription from the 31st is due on 28 February in 2100, a century that is not a leap year" ... ok
+test billing "the day after 28 February 2000 is the 29th" ... ok
+test billing "the day after 31 December is 1 January" ... ok
+test billing "a subscription from the 31st is due on 30 April" ... ok
+test billing "the shortcut loses the 31st after February, and keeps it lost" ... ok
+test billing "a subscription from the 31st is due on 28 February in 2027, a common year" ... ok
+
+7 tests: 7 passed, 0 failed

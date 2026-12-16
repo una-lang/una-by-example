@@ -1,0 +1,2 @@
+error U5001 at src/billing.una:61:3: refinement `real(result)` is refuted
+  counterexample: anchor = 30, m = 2, result = "Ymd#0", y = 4
