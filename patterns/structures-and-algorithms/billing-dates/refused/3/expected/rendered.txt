@@ -1,0 +1,21 @@
+[U5001] Error: postcondition of `last_day` is refuted
+    ╭─[ src/billing.una:49:5 ]
+    │
+ 42 │   ensures fits(y, m: m, d: result) and not fits(y, m: m, d: result + 1)
+    │           ──────────────────────────────┬──────────────────────────────
+    │                                         ╰──────────────────────────────── ensures clause
+    │
+ 49 │     28
+    │     ─┬
+    │      ╰── postcondition of `last_day` is refuted
+    │
+    │ Help 1: repair 1: add a guard or an arm so that the failing path returns a value for which `fits(y, m: m, d: result) and not fits(y, m: m, d: result + 1)` holds
+    │
+    │ Help 2: repair 2: adjust the `ensures` clause
+    │
+    │ Note 1: obligation ob-d772a5b4d15f (postcondition) is refuted: fits(y, m: m, d: result) and not fits(y, m: m, d: result + 1)
+    │
+    │ Note 2: counterexample: m = 2, result = 28, y = 4
+    │
+    │ Note 3: run `una explain U5001` for an explanation
+────╯

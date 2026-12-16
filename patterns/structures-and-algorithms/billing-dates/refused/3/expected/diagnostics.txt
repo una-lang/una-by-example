@@ -1,0 +1,2 @@
+error U5001 at src/billing.una:49:5: postcondition of `last_day` is refuted
+  counterexample: m = 2, result = 28, y = 4

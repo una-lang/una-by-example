@@ -1,0 +1,2 @@
+error U5001 at src/billing.una:34:5: refinement `real(result)` is refuted
+  counterexample: d = "Ymd#3", d.day = 28, d.month = 2, d.year = 2, result = "Ymd#2"

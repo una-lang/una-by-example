@@ -1,0 +1,11 @@
+--- a/src/billing.una
++++ b/src/billing.una
+@@ -58,7 +58,7 @@
+   ensures result.day <= anchor and (result.day == anchor or not fits(y, m: m, d: result.day + 1))
+ =
+   const last = last_day(y, m: m)
+-  Ymd(year: y, month: m, day: if anchor <= last then anchor else last)
++  Ymd(year: y, month: m, day: anchor)
+ 
+ --- The due date a month after `previous`, computed from `previous` itself: the shortcut that
+ --- drifts. After a short month the day is lost, and every later due date keeps the shorter day.

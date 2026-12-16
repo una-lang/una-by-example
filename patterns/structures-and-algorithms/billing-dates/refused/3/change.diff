@@ -1,0 +1,11 @@
+--- a/src/billing.una
++++ b/src/billing.una
+@@ -45,8 +45,6 @@
+     31
+   else if fits(y, m: m, d: 30)
+     30
+-  else if fits(y, m: m, d: 29)
+-    29
+   else
+     28
+ 

@@ -25,3 +25,4 @@ The classic algorithms and data structures, and the form each takes in Una. The 
 - [Knuth-Morris-Pratt string search](/patterns/structures-and-algorithms/knuth-morris-pratt/): every match in one pass over the text, with each fallback loop proven to end.
 - [LSD radix sort](/patterns/structures-and-algorithms/radix-sort/): five stable passes by postal-code digit, with every digit and every bucket index proven in range.
 - [IBAN check digits](/patterns/structures-and-algorithms/iban-check-digits/): the mod-97 check one character at a time, with the remainder proven below 97 at every step.
+- [Billing dates](/patterns/structures-and-algorithms/billing-dates/): monthly due dates from an anchor day, with every date proven to exist, leap years included.
