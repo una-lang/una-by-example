@@ -1,0 +1,11 @@
+--- a/src/payroll.una
++++ b/src/payroll.una
+@@ -44,6 +44,8 @@
+ =
+   for team in ["platform", "support", "legal", "design"]
+     @console.print(report_line(staff(), team: team))
++  for e in staff()
++    @console.print("{e.name}: {e.salary}")
+ 
+ test "a team of five gets its mean, rounded down to a hundred"
+   do report_line(staff(), team: "platform")

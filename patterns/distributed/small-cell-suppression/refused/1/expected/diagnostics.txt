@@ -1,0 +1,1 @@
+error U4003 at src/payroll.una:48:20: `@console.print` accepts `public` data, and this argument is `secret[Pay]`

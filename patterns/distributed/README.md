@@ -23,3 +23,4 @@ The problems of programs that talk to other programs over a network: calls that 
 - [Write-ahead log](/patterns/distributed/write-ahead-log/): each change in a log before it is applied, and a replay proven to apply only committed legs, never one twice.
 - [Anti-entropy with a Merkle tree](/patterns/distributed/merkle-anti-entropy/): two replicas compare trees of hashes from the root down, and exchange only the buckets that differ.
 - [Data redaction](/patterns/distributed/data-redaction/): personal data labeled, a vendor that accepts nothing above `internal`, and one release the build report lists.
+- [Small-cell suppression](/patterns/distributed/small-cell-suppression/): salaries labeled secret, one reviewed release of a team's mean pay, and a threshold of five that review keeps, not proof.

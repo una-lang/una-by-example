@@ -1,0 +1,7 @@
+$ una test .
+test payroll "a team of five gets its mean, rounded down to a hundred" ... ok
+test payroll "a team of four is not reported" ... ok
+test payroll "a team of two is not reported" ... ok
+test payroll "a team with nobody in it is not reported" ... ok
+
+4 tests: 4 passed, 0 failed

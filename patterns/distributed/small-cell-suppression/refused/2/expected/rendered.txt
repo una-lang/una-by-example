@@ -1,0 +1,9 @@
+[U4001] Error: `name` is labeled `public`, and this update runs under a `secret[Pay]` condition, which it would reveal
+    ╭─[ src/payroll.una:35:14 ]
+    │
+ 35 │       name = e.name
+    │              ───┬──
+    │                 ╰──── `name` is labeled `public`, and this update runs under a `secret[Pay]` condition, which it would reveal
+    │
+    │ Note: run `una explain U4001` for an explanation
+────╯
