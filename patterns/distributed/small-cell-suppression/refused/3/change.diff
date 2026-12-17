@@ -1,0 +1,13 @@
+--- a/src/release.una
++++ b/src/release.una
+@@ -17,8 +17,6 @@
+ --- The threshold of five and the rounding are here and nowhere else. The label checker does not
+ --- check what this body releases: review does.
+ mean_of(t: secret[Pay] Total) -> Text
++  requires t.people >= 5
+ =
+-  if t.people < 5
+-    "not reported, fewer than five people"
+-  else
+-    "mean {t.cents / t.people / 10000 * 100}"
++  "mean {t.cents / t.people / 10000 * 100}"

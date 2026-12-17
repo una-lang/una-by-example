@@ -1,0 +1,24 @@
+trusted module release
+
+--- The total pay of a team, with how many people it covers. The total is secret, the count is not.
+pub kind Total
+  people: Int
+  cents: secret[Pay] Int
+
+--- Releases a team's mean pay, rounded down to a hundred, and only for a team of five or more:
+--- below that, a mean is too close to one person's pay.
+pub policy team_mean
+  from secret[Pay] Total
+  to public Text
+  via mean_of
+  purpose "publish mean pay per team in the pay-equity report, never one person's pay"
+  owner people_ops
+
+--- The threshold of five and the rounding are here and nowhere else. The label checker does not
+--- check what this body releases: review does.
+mean_of(t: secret[Pay] Total) -> Text
+=
+  if t.people < 5
+    "not reported, fewer than five people"
+  else
+    "mean {t.cents / t.people / 10000 * 100}"

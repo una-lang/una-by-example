@@ -1,0 +1,20 @@
+--- a/src/payroll.una
++++ b/src/payroll.una
+@@ -24,6 +24,17 @@
+ pub report_line(staff: List[Employee],
+   team: Text
+ ) -> Text = "{team}: {team_mean(total_of(staff, team: team))}"
++
++--- The best-paid person of a team, for a line of the report.
++pub top_earner(staff: List[Employee], team: Text) -> Text
++=
++  var name = "nobody"
++  var best: secret[Pay] Int = 0
++  for e in staff
++    if e.team == team and e.salary > best
++      name = e.name
++      best = e.salary
++  name
+ 
+ --- The staff of this run. Every name is invented, and so is every salary.
+ pub staff() -> List[Employee] = [Employee(name: "Ines Varga", team: "platform", salary: 9120000),

@@ -1,0 +1,9 @@
+[U4005] Error: `via` function `mean_of` of policy `team_mean` has a `requires` clause, which a policy call never checks; remove it and handle every value of the `from` type
+    ╭─[ src/release.una:20:3 ]
+    │
+ 20 │   requires t.people >= 5
+    │   ───────────┬──────────
+    │              ╰──────────── `via` function `mean_of` of policy `team_mean` has a `requires` clause, which a policy call never checks; remove it and handle every value of the `from` type
+    │
+    │ Note: run `una explain U4005` for an explanation
+────╯

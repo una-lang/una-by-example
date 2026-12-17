@@ -1,0 +1,64 @@
+module payroll
+
+import release (Total, team_mean)
+
+--- One person on the payroll. The salary, in cents a year, is secret; the name and the team are
+--- not.
+pub kind Employee
+  name: Text
+  team: Text
+  salary: secret[Pay] Int
+
+--- The total pay of one team, and how many people it covers.
+pub total_of(staff: List[Employee], team: Text) -> Total
+=
+  var people = 0
+  var cents: secret[Pay] Int = 0
+  for e in staff
+    if e.team == team
+      people = people + 1
+      cents = cents + e.salary
+  Total(people: people, cents: cents)
+
+--- The report's line for one team. The only way from a salary to this text is `team_mean`.
+pub report_line(staff: List[Employee],
+  team: Text
+) -> Text = "{team}: {team_mean(total_of(staff, team: team))}"
+
+--- The staff of this run. Every name is invented, and so is every salary.
+pub staff() -> List[Employee] = [Employee(name: "Ines Varga", team: "platform", salary: 9120000),
+  Employee(name: "Tomas Reyes", team: "platform", salary: 8450000),
+  Employee(name: "Aiko Brandt", team: "platform", salary: 10200000),
+  Employee(name: "Femi Lund", team: "platform", salary: 7980000),
+  Employee(name: "Noor Castel", team: "platform", salary: 8812345),
+  Employee(name: "Ravi Moreau", team: "support", salary: 6400000),
+  Employee(name: "Elif Nakamura", team: "support", salary: 6650000),
+  Employee(name: "Owen Adeyemi", team: "support", salary: 7100000),
+  Employee(name: "Sana Petrov", team: "support", salary: 6900000),
+  Employee(name: "Lars Okoye", team: "legal", salary: 11500000),
+  Employee(name: "Mira Santos", team: "legal", salary: 9900000)
+]
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  for team in ["platform", "support", "legal", "design"]
+    @console.print(report_line(staff(), team: team))
+  for e in staff()
+    @console.print("{e.name}: {e.salary}")
+
+test "a team of five gets its mean, rounded down to a hundred"
+  do report_line(staff(), team: "platform")
+  expect result == "platform: mean 89100"
+
+test "a team of four is not reported"
+  do report_line(staff(), team: "support")
+  expect result == "support: not reported, fewer than five people"
+
+test "a team of two is not reported"
+  do report_line(staff(), team: "legal")
+  expect result == "legal: not reported, fewer than five people"
+
+test "a team with nobody in it is not reported"
+  do report_line(staff(), team: "design")
+  expect result == "design: not reported, fewer than five people"
