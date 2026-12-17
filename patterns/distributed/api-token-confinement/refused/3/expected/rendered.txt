@@ -1,0 +1,9 @@
+[U4001] Error: the result of `sync_stock` is `public`, and which value it returns depends on this `secret[Token]` condition: a flow from `secret[Token]` to `public`
+    ╭─[ src/sync.una:30:10 ]
+    │
+ 30 │       if settings.token.starts_with(prefix: "tok_test_")
+    │          ───────────────────────┬───────────────────────
+    │                                 ╰───────────────────────── the result of `sync_stock` is `public`, and which value it returns depends on this `secret[Token]` condition: a flow from `secret[Token]` to `public`
+    │
+    │ Note: run `una explain U4001` for an explanation
+────╯

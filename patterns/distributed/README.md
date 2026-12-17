@@ -24,3 +24,4 @@ The problems of programs that talk to other programs over a network: calls that 
 - [Anti-entropy with a Merkle tree](/patterns/distributed/merkle-anti-entropy/): two replicas compare trees of hashes from the root down, and exchange only the buckets that differ.
 - [Data redaction](/patterns/distributed/data-redaction/): personal data labeled, a vendor that accepts nothing above `internal`, and one release the build report lists.
 - [Small-cell suppression](/patterns/distributed/small-cell-suppression/): salaries labeled secret, one reviewed release of a team's mean pay, and a threshold of five that review keeps, not proof.
+- [API token confinement](/patterns/distributed/api-token-confinement/): a token labeled secret, one operation that accepts it, and no log, error or decision it can reach.
