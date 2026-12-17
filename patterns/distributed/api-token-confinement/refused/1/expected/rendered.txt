@@ -1,0 +1,9 @@
+[U4001] Error: field `reason` of `Refused` is `Text`, and this value is `secret[Token] Text`: a flow from `secret[Token]` to `public`
+    ╭─[ src/sync.una:32:44 ]
+    │
+ 32 │         is Unauthorized -> Refused(reason: "the partner refused the token {settings.token}")
+    │                                            ────────────────────────┬───────────────────────
+    │                                                                    ╰───────────────────────── field `reason` of `Refused` is `Text`, and this value is `secret[Token] Text`: a flow from `secret[Token]` to `public`
+    │
+    │ Note: run `una explain U4001` for an explanation
+────╯

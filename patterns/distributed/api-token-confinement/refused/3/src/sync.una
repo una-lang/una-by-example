@@ -1,0 +1,89 @@
+module sync
+
+--- How the partner's service can fail.
+pub kind ApiError = Unauthorized | Unavailable
+
+--- The partner's inventory service, at `partner.example`. The access token may go only to `call`,
+--- which sends it in the request's header.
+pub capability Partner
+  op call(token: secret[Token] Text, path: Text) -> Int
+    fails ApiError
+    accepts secret[Token]
+
+--- The settings of one sync, as they are loaded at start. The token is secret from the moment it
+--- is read.
+pub kind Settings
+  account: Text
+  token: secret[Token] Text
+
+--- What one sync did: how many items the partner took, or why it took none.
+pub kind Outcome = Synced(count: Int) | Refused(reason: Text)
+
+--- Sends the account's stock to the partner, with the token. A refusal names the account, never
+--- the token.
+pub sync_stock(settings: Settings) -> Outcome
+  uses @partner: Partner[call]
+=
+  const answer = attempt @partner.call(settings.token, path: "/v2/stock/{settings.account}")
+  when answer
+    is Ok(count) ->
+      if settings.token.starts_with(prefix: "tok_test_")
+        Synced(count: 0)
+      else
+        Synced(count: count)
+    is Err(problem) ->
+      when problem
+        is Unauthorized -> Refused(reason: "the partner refused the token for {settings.account}")
+        is Unavailable -> Refused(reason: "the partner did not answer")
+
+--- A partner that takes every request, and reports `count` items synced.
+handler serving(count: Int) for Partner
+  op call(token, path) = count
+
+--- A partner that refuses every token.
+handler rejecting() for Partner
+  op call(token, path) = fail Unauthorized
+
+--- A partner that does not answer.
+handler unavailable() for Partner
+  op call(token, path) = fail Unavailable
+
+--- A line for the operator's log.
+pub line(o: Outcome) -> Text
+=
+  when o
+    is Synced(count) -> "synced {count} items"
+    is Refused(reason) -> "not synced: {reason}"
+
+--- The settings of this run. The account and the token are placeholders, not a real account or a
+--- real token.
+pub settings() -> Settings = Settings(account: "shop-0001", token: "tok_example_0000")
+
+pub main() -> Unit
+  uses @console: Console[print]
+=
+  const first = sync_stock(settings()) with @partner = serving(412)
+  @console.print(line(first))
+  const second = sync_stock(settings()) with @partner = rejecting()
+  @console.print(line(second))
+  const third = sync_stock(settings()) with @partner = unavailable()
+  @console.print(line(third))
+
+test "a partner that takes the request syncs the stock"
+  given @partner = serving(412)
+  do sync_stock(settings())
+  expect result == Synced(count: 412)
+
+test "a refused token names the account, not the token"
+  given @partner = rejecting()
+  do sync_stock(settings())
+  expect result == Refused(reason: "the partner refused the token for shop-0001")
+
+test "a partner that does not answer is reported as such"
+  given @partner = unavailable()
+  do sync_stock(settings())
+  expect result == Refused(reason: "the partner did not answer")
+
+test "the operator's line for a refusal"
+  do line(Refused(reason: "the partner did not answer"))
+  expect result == "not synced: the partner did not answer"
