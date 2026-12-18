@@ -183,7 +183,7 @@ Take a discount away without the floor at zero, and the promise of `amount` is b
  pub items(quote: Quote) -> Int
 ```
 
-`una check .` answers with [U5001](/docs/errors/U5001/). The counterexample is a discount of 2 on a quote that costs 0. It also lists `line.cents`, a field of the `Item` below the discount, which does not matter here; only `by` and `result` do.
+`una check .` answers with [U5001](/docs/errors/U5001/). The counterexample is a discount of 2 on an item, which comes to -2. It names only the values on the path that breaks the promise: the discount, what it is taken off, and the result.
 
 ```text include="refused/1/expected/rendered.txt"
 [U5001] Error: postcondition of `amount` is refuted
@@ -203,7 +203,7 @@ Take a discount away without the floor at zero, and the promise of `amount` is b
     │
     │ Note 1: obligation ob-d69263b2499f (postcondition) is refuted: result >= 0
     │
-    │ Note 2: counterexample: line.cents = 0, quote = Off, quote.by = 2, quote.of = Item, result = -2
+    │ Note 2: counterexample: quote = Off, quote.by = 2, quote.of = Item, result = -2
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

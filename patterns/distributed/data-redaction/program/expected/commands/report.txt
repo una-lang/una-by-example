@@ -35,6 +35,6 @@ native: aarch64-apple-darwin
   arbitrary precision: 
   kernels: baseline
   fma allowlist: una_core::dense::variants::x86_64_v3, una_core::dense::variants::x86_64_v4
-  runtime sha256: 60f968fa85a17dce274074c3e40c1616fe98f26fafb5d4cdb12047ad034cc478
-  linker: una 0.5.6
+  runtime sha256: 6340958644d750f51782876c709be12dadd1cf5148e4e6731a5a26b6e875e18a
+  linker: una 0.5.7
 out of model: timing, termination and divergence, resource consumption and allocation, stack exhaustion, external systems beyond declared signatures, races between the check and the use of a file path, hard links, order of effects across concurrent tasks, the time of a host stop, interference of the host's load with the timing of an expression, uncatchable termination, waits at limits and at `start`, which branch of `first of` wins, beyond its label

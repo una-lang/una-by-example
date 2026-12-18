@@ -314,7 +314,7 @@ Libraries that ship a Bloom filter choose m and k from n and p as this entry doe
 
 ## Limits
 
-- m is a constant. A filter whose size is chosen at run time, from an expected n read from a configuration, needs a remainder by a variable, which the verifier of 0.5.6 leaves uninterpreted: the range would have to be guarded by an `if` instead of proven.
+- m is a constant. A filter whose size is chosen at run time, from an expected n read from a configuration, needs a remainder by a variable, which the verifier of 0.5.7 leaves uninterpreted: the range would have to be guarded by an `if` instead of proven.
 - "No false negative" is tested, not proven. A contract can say that a bit is set, not that 7 positions computed in a loop are all set, and the loop keeps no fact about the filter beyond its size.
 - The false-positive rate is a measurement for the addresses of this run. FNV-1a is fast and well spread on short texts, but it is not a keyed hash: someone who chooses the addresses can choose many that share bits and raise the rate. A filter that faces such input needs a keyed hash.
 - Keys cannot be removed: clearing a bit could clear it for another key, which would turn a "maybe" into a false "no". A counting filter keeps a small counter per position instead of a bit, often of 4 bits, and removes keys at that multiple of the memory.

@@ -293,7 +293,7 @@ Points worth reading in it:
 - `part` reads with `at`, which gives an `Option`. The `None` arm calls `outside`, whose `requires false` makes the verifier prove that the arm cannot be reached: with `1 <= place and place <= sums.len`, the index `place - 1` is inside the list, and `at` gives `Some`.
 - In `record`, the loop runs until `bit` is past the length of the list, and stops early once `place` is past the last day. The stop is the textbook loop's own condition; the `until` gives the measure its bound.
 - `tree_of` builds the tree in O(n): it copies the takings, then adds each place to its parent, `place + low_bit(place)`, when the parent is a day of the period. `low_bit` costs one turn per 0 at the end of `place`, which is less than two turns per place on average.
-- Each loop turn writes the list at most once. Two writes of one list in one turn would copy the list in una 0.5.6 and make the loop O(n^2) (una#3026).
+- Each loop turn writes the list at most once. Two writes of one list in one turn would copy the list in una 0.5.7 and make the loop O(n^2) (una#3026).
 - `naive_to`, `agrees_everywhere` and `after_record` exist for the tests: the first is the slow sum that the tree replaces.
 
 `una test .` prints:

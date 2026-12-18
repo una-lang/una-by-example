@@ -439,7 +439,7 @@ A gateway that takes a payment's slot from the catalog's share is refused too. H
     │
     │ Note 1: obligation ob-46748d9504c0 (postcondition) is refuted: dependency is Payments implies catalog == old(catalog)
     │
-    │ Note 2: counterexample: catalog = Slots#0, catalog.in_use = 0, catalog.limit = 1, dependency = Payments, payments = Slots#3, payments.in_use = 0, payments.limit = 1
+    │ Note 2: counterexample: catalog = Slots#3, catalog.in_use = 1, catalog.limit = 3, dependency = Payments, payments = Slots#6, payments.in_use = 0, payments.limit = 1
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

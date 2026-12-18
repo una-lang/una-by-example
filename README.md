@@ -29,7 +29,7 @@ python3 -B scripts/check.py --una "$(command -v una)"
 
 On every page and translation, English or translated, template 1 or 2, the check also refuses what the website would render as code that no package backs: a `$$` line, indented code, a fence inside a quote or a list, and invisible or control characters.
 
-This needs Python 3 and the `una` of `una.lock`, which has Z3 built in. The expected outputs of `una report .` are those of macOS on Apple silicon (`aarch64-apple-darwin`): on Linux, their check fails, since a report names the host it ran on. `python3 -B scripts/check.py --self-test` checks the script itself and needs neither; `python3 -B scripts/test_template2.py` runs only the tests of the template 2 rules, and `python3 -B scripts/test_patterns.py` those of `patterns/`. `python3 -B scripts/check.py --fill` writes the included text into the blocks of the template 2 pages and of the entries of `patterns/`, and needs no `una`.
+This needs Python 3 and the `una` of `una.lock`, which has Z3 built in. The expected outputs of `una report .` are those of macOS on Apple silicon (`aarch64-apple-darwin`), since a report names the host it ran on; from una 0.5.7 that is the one platform a release ships for, so the check runs there only. `python3 -B scripts/check.py --self-test` checks the script itself and needs neither; `python3 -B scripts/test_template2.py` runs only the tests of the template 2 rules, and `python3 -B scripts/test_patterns.py` those of `patterns/`. `python3 -B scripts/check.py --fill` writes the included text into the blocks of the template 2 pages and of the entries of `patterns/`, and needs no `una`.
 
 ## Translations
 
