@@ -471,7 +471,7 @@ KMP is a classic of textbooks and of bugs. A version written from memory is easi
 ## Limits
 
 - **Matches are tested, not proven.** The contracts prove that the search ends and reads the table inside its bounds. That the positions it returns are exactly the matches is shown by the random test against `naive_find`, not proven.
-- **The clamp.** `border_at` checks that a border is shorter than its prefix, because the verifier cannot see it in a list. For a table that `failure_table` built the check always holds; that is tested, not proven. A list in `una` 0.5.6 keeps no fact about its contents through a loop, so each entry being below its position is not a proof here, and a wrong entry would be replaced by 0, not refused.
+- **The clamp.** `border_at` checks that a border is shorter than its prefix, because the verifier cannot see it in a list. For a table that `failure_table` built the check always holds; that is tested, not proven. A list in `una` 0.5.7 keeps no fact about its contents through a loop, so each entry being below its position is not a proof here, and a wrong entry would be replaced by 0, not refused.
 - **One read unproven.** The read of the pattern at `k` is compared as an `Option`, so it is safe, but that it is inside the pattern is not proven.
 - **One pattern at a time.** The scanner runs the search once per signature. Many signatures call for Aho-Corasick, which this entry does not show.
 - **Characters, not bytes.** A `List[Text]` of one character each is simple to read and to report columns in, and costs a list per line. A scanner for raw traffic would search bytes.

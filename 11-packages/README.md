@@ -851,7 +851,7 @@ ita parcels
   edition 0.5
 ```
 
-Its head names it, `parcels`, with its own version and edition. Its edition is yours or an earlier one; a later edition is U7012. The dependencies of this book hold their head only. In una 0.5.6, a path dependency may not have `needs`, labels, boundaries or contracts of its own (U7008 at your need), and its `run` and `sources` sections, if it has them, are not read. It may have trusted modules, as [Trusted modules: a second grant](#trusted-modules-a-second-grant) explains.
+Its head names it, `parcels`, with its own version and edition. Its edition is yours or an earlier one; a later edition is U7012. The dependencies of this book hold their head only. In una 0.5.7, a path dependency may not have `needs`, labels, boundaries or contracts of its own (U7008 at your need), and its `run` and `sources` sections, if it has them, are not read. It may have trusted modules, as [Trusted modules: a second grant](#trusted-modules-a-second-grant) explains.
 
 Its modules are named by their paths under its own `src/`, as yours are, but from the dependency's root. The rate card is `src/rates.una`, the module `rates`:
 
@@ -1015,7 +1015,7 @@ package parcels 1.2.0
 
 Each command checks that the lock has the dependency at the version its `ita.una` gives, that every `may` line is within the ceiling the lock records, and that the dependency's files still give the digest the lock records (U7009 otherwise). So a dependency changed after the lock was written is checked, built and run only after `una ita lock` records it again, and `una ita lock --check` catches it too.
 
-The second line, `lock 2`, is the lock's format. Format 2 records what each path dependency uses; una 0.5.6 writes it for every package with path dependencies. A lock of format 1, written by una 0.5.5 or earlier, has no `uses` lines: una 0.5.6 still reads it, and its first `una ita lock` adds the line for each dependency whose files have not changed, and says so. A use wider than the recorded line is refused (U7009) until `una ita lock --accept-use parcels` records it, as a wider ceiling is in [Widening a ceiling is a reviewed change](#widening-a-ceiling-is-a-reviewed-change).
+The second line, `lock 2`, is the lock's format. Format 2 records what each path dependency uses; una 0.5.7 writes it for every package with path dependencies. A lock of format 1, written by una 0.5.5 or earlier, has no `uses` lines: una 0.5.7 still reads it, and its first `una ita lock` adds the line for each dependency whose files have not changed, and says so. A use wider than the recorded line is refused (U7009) until `una ita lock --accept-use parcels` records it, as a wider ceiling is in [Widening a ceiling is a reviewed change](#widening-a-ceiling-is-a-reviewed-change).
 
 ### Granting a dependency a capability: `may` and `with`
 

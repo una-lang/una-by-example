@@ -1141,8 +1141,8 @@ native: aarch64-apple-darwin
   arbitrary precision: discount.sale_price.price, discount.sale_price.cost, discount.sale_price.result
   kernels: baseline
   fma allowlist: una_core::dense::variants::x86_64_v3, una_core::dense::variants::x86_64_v4
-  runtime sha256: 60f968fa85a17dce274074c3e40c1616fe98f26fafb5d4cdb12047ad034cc478
-  linker: una 0.5.6
+  runtime sha256: 6340958644d750f51782876c709be12dadd1cf5148e4e6731a5a26b6e875e18a
+  linker: una 0.5.7
 out of model: timing, termination and divergence, resource consumption and allocation, stack exhaustion, external systems beyond declared signatures, races between the check and the use of a file path, hard links, order of effects across concurrent tasks, the time of a host stop, interference of the host's load with the timing of an expression, uncatchable termination, waits at limits and at `start`, which branch of `first of` wins, beyond its label
 ```
 
@@ -1199,7 +1199,7 @@ It exits with code 1, so a release script that runs it stops there.
 Read the report as a checklist for a change. A pull request, a proposed change that others review before it is merged (added to the main code), that adds a line under `authority`, a module under `trusted modules`, or a count under `escapes` changes what the package may do or what its proofs rest on, even when its diff of the code looks small. A drop in `coverage`, or a requirement that loses its functions, is a promise that went away.
 
 > [!NOTE]
-> The `native` line names the machine `una` runs on, so the report of the same package differs between a Mac and a Linux machine in that line only.
+> The `native` line names the machine `una` runs on. The report of the same package differs between a Mac and a Linux machine there, and in the lines that name the build of `una` itself: `solver build`, `runtime sha256` and `linker`.
 
 ### A report, a contract or a trace
 
@@ -1336,7 +1336,7 @@ So a program that runs, or an executable that exists, is always one that checked
 
 - **The status of a run.** `ok` for a run that returned, `failed` when `main` failed with its error kind, `aborted` when the run was stopped, by a limit ([chapter 16](/learn/memory/#s16-4) shows one) or another runtime error, and `rejected` when the checks failed and nothing ran.
 - **The tests run alone.** Each test gets only the handlers its `given` lines install, so a test never reaches the console or a real service by accident.
-- **The executable.** `una build .` writes it under the package, at `target/una/<name>`, with `<name>` from the `ita <name>` line of `ita.una`. It runs `main` with the grants of `ita.una` built in, takes further `--grant` flags, and prints what `una run .` prints. **Linking** is the last step of a build: it joins the compiled code with the **runtime library**, the code that every Una executable shares. On a Mac, `una` links with a **linker** built into it and needs no other program. On Linux, it links through the system's C compiler, `cc` (gcc or clang, with the C library's development files), which must be on the path, the list of directories where the terminal looks for programs. It builds for the machine it runs on.
+- **The executable.** `una build .` writes it under the package, at `target/una/<name>`, with `<name>` from the `ita <name>` line of `ita.una`. It runs `main` with the grants of `ita.una` built in, takes further `--grant` flags, and prints what `una run .` prints. **Linking** is the last step of a build: it joins the compiled code with the **runtime library**, the code that every Una executable shares. On a Mac, `una` links with a **linker** built into it and needs no other program. On Linux, where the last release is una 0.5.6, it links through the system's C compiler, `cc` (gcc or clang, with the C library's development files), which must be on the path, the list of directories where the terminal looks for programs. It builds for the machine it runs on.
 
 ### Exit codes
 
@@ -1637,7 +1637,7 @@ Each command answers one question, and each would stop the release for its own r
 | `una test .` | [18.5](#s18-5) | A test fails: a number is not the one a person expects |
 | `una trace PRICING_1` | [18.3](#s18-3) | An obligation derived from the requirement is not proven |
 | `una report .` | [18.4](#s18-4) | An obligation is not proven; and a reviewer reads what changed |
-| `una build .` | [18.5](#s18-5) | The executable cannot be built, for example on Linux without `cc` |
+| `una build .` | [18.5](#s18-5) | The executable cannot be built, for example on Linux with una 0.5.6 and no `cc` |
 
 `una fmt --check .` and `una check .` print nothing: the package is canonical and proven. `una trace PRICING_1` shows that the requirement reaches `sale_price` and that both of its obligations are proven:
 

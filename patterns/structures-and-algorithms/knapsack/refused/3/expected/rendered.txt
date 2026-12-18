@@ -36,7 +36,7 @@
     │
     │ Note 1: obligation ob-9c86fbfa1b15 (postcondition) is refuted: 0 <= result.weight and result.weight <= room and result.value <= result.offered
     │
-    │ Note 2: counterexample: chosen = List#3, chosen.len = 2, index = 0, parcel.value = -3, parcel.weight = 3, parcels = List#2, parcels.len = 1, rest.offered = 4, rest.value = 4, rest.weight = 1, room = 1, rooms.len = 0, taken = List#0, taken.len = 0
+    │ Note 2: counterexample: chosen = List#3, index = 0, parcel.value = -3, parcel.weight = 3, parcels = List#2, parcels.len = 1, rest.offered = 4, rest.value = 4, rest.weight = 1, room = 1, taken = List#0, taken.len = 0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

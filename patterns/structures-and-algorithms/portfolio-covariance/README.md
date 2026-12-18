@@ -78,15 +78,15 @@ pub variance(covariance: Matrix[F64], weights: Array[F64]) -> F64
 
 **`with:` and `and:` are labels.** In edition `0.5`, the words `with` and `and` right before a `:` in a call are argument labels, as in `weights.dot(with: ...)` and `centered.add_product(of: ..., and: ...)`. Everywhere else they stay keywords, so a function cannot name its own parameter `with` (the second refusal below shows it). In editions `0.1` to `0.4` such a call is a syntax error.
 
-**The order of the sums is fixed, and not settled yet.** A sum of floats depends on the order of its terms. In binary64, `(0.2 + 0.1) + 0.7` is `1.0`, but `(0.2 + 0.7) + 0.1` is `0.9999999999999999`. So every kernel fixes its order, and every engine, the interpreter and native code on every target, must give the same bits ([numerics, section 17](/docs/spec/29-numerics/)):
+**The order of the sums is fixed, and settled.** A sum of floats depends on the order of its terms. In binary64, `(0.2 + 0.1) + 0.7` is `1.0`, but `(0.2 + 0.7) + 0.1` is `0.9999999999999999`. So every kernel fixes its order, and every engine, the interpreter and native code on every target, must give the same bits ([numerics, section 17](/docs/spec/29-numerics/)):
 
-- `sum` adds the elements into 32 lanes, element k into lane k mod 32, then combines the lanes in a fixed tree. Its last digits can differ from those of a loop from left to right: for `array([0.2, 0.1, 0.7])` the tree adds `(0.2 + 0.7) + 0.1`, and 0.5.6 gives `0.9999999999999999` where the loop gives `1.0`. A program that needs the order of the loop writes `fold`.
+- `sum` adds the elements into 32 lanes, element k into lane k mod 32, then combines the lanes in a fixed tree. Its last digits can differ from those of a loop from left to right: for `array([0.2, 0.1, 0.7])` the tree adds `(0.2 + 0.7) + 0.1`, and 0.5.7 gives `0.9999999999999999` where the loop gives `1.0`. A program that needs the order of the loop writes `fold`.
 - `dot`, `multiply`, `multiply_array` and `add_product` cut each inner product into blocks of 64 terms, run each block as one chain of fused multiply-adds, and add the blocks in order.
 
-Edition `0.5` is a preview. The lane width (32) and the block size (64) are the unsettled points of these kernels' chains; every other part of the chains is settled. Until the edition is stable, the two numbers may still change, without a change of syntax ([edition](/docs/configure/package/edition/)). Other constructs of the edition have unsettled points of their own, which the edition's page lists. `una report` lists them for this package, on its `edition:` line:
+The lane width (32) and the block size (64) were the last unsettled points of these kernels' chains. Since una 0.5.7 both are settled, with no change of result, so a later release does not change them ([edition](/docs/configure/package/edition/)). Other constructs of the edition can have unsettled points of their own, which the edition's page lists. `una report` names the preview constructs this package uses on its `edition:` line, and none of them has an unsettled point now:
 
 ```text include="program/expected/commands/report.txt#L4"
-edition: 0.5 (preview): Array, Matrix and Tensor (ADR 0120, 32 sites), dot (ADR 0120, 1 site; unsettled: the accumulation order of 0120's kernels (L, KB)), matrix kernels (ADR 0120, 4 sites; unsettled: the accumulation order of 0120's kernels (L, KB)), sum (ADR 0120, 1 site; unsettled: the accumulation order of 0120's kernels (L, KB)), with: and and: labels (ADR 0120, 2 sites), ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 11 sites)
+edition: 0.5 (preview): Array, Matrix and Tensor (ADR 0120, 32 sites), dot (ADR 0120, 1 site), matrix kernels (ADR 0120, 4 sites), sum (ADR 0120, 1 site), with: and and: labels (ADR 0120, 2 sites), ita.lock (ADR 0122, 1 site), ita.una (ADR 0122, 1 site), const and var (ADR 0137, 11 sites)
 ```
 
 That is why `variance` compares the total of the weights with a tolerance, not with `==`: the weights `[0.2, 0.1, 0.7]` mean the whole portfolio, and their `sum` misses 1 by one unit in the last place. A test shows that `variance` accepts them; with `total != 1.0` in place of the tolerance, that test fails. [Numbers](/learn/numbers/), [contracts](/learn/contracts/), [functions](/learn/functions/) (labeled arguments) and [failure](/learn/failure/) teach the parts.
@@ -192,7 +192,7 @@ gold: array([-576.25, 218.125, 1172.75]), volatility 34.24543765233553
 
 Points worth reading in it:
 
-- The returns are in basis points, one hundredth of a percent, and each asset's 17 returns add up to a multiple of 17, so every mean is a whole number. Each centered return is then a whole number, each product and each partial sum is an exact integer, and the division by 16 is exact in binary. Weights in halves and quarters keep the variance exact too. So every digit printed above is the same whatever order the kernels add in: the output does not depend on the unsettled points. The square roots are correctly rounded by IEEE, from exact inputs.
+- The returns are in basis points, one hundredth of a percent, and each asset's 17 returns add up to a multiple of 17, so every mean is a whole number. Each centered return is then a whole number, each product and each partial sum is an exact integer, and the division by 16 is exact in binary. Weights in halves and quarters keep the variance exact too. So every digit printed above is the same whatever order the kernels add in: the output does not depend on the lane width or the block size. The square roots are correctly rounded by IEEE, from exact inputs.
 - The mix is less risky than its parts: a volatility of about 17.6 basis points a day, where the assets alone have 40.1, 20.1 and 34.2. The negative covariances of equities with bonds and with gold do that.
 - `c.row(index: i)` is a view of one row, and prints as the call that rebuilds it, `array([...])`. `c.get(row: i, column: i)` needs `i` below both `c.rows` and `c.columns`; the loop gives the first, and the `ensures` of `covariance` gives the second.
 - `attempt` turns the failure into a `Result`, which `report` reads. A portfolio of 125 percent is refused, not measured.
@@ -221,7 +221,7 @@ test risk "weights that add up to more than one fail" ... ok
 | The covariance and the variance have the right values | tested | The run and the tests, for the matrices they name. |
 | The printed digits do not depend on the order of the sums | by construction | Whole-number returns and means, a divisor of 16 and weights in quarters make every partial sum exact. |
 | A mix whose weights miss 1 by more than 10^-9 is refused | tested | The run and the last test. |
-| A mix whose weights miss 1 only by a rounding error is accepted | tested | The fourth test, with weights whose `sum` is `0.9999999999999999` in 0.5.6. |
+| A mix whose weights miss 1 only by a rounding error is accepted | tested | The fourth test, with weights whose `sum` is `0.9999999999999999` in 0.5.7. |
 | The interpreter and native code print the same bits | not checked | The kernels' rules require it; this entry runs only `una run`. |
 | The covariance is symmetric, and its variances are never negative | not checked | It follows from X'X, but no contract can state a fact about every element. |
 
@@ -300,7 +300,7 @@ The usual form is an array library: a matrix type whose shape is checked when th
 ## Limits
 
 - The values are not proven. A contract can speak of a matrix's shape, not of its elements: an `F64` element in a clause is refused, and a fact about every element would need a quantifier. The covariance's values, its symmetry and the sign of a variance are tested, not stated.
-- The order of the sums is fixed but not yet settled. While edition `0.5` is a preview, the lane width of `sum` and the block size of the inner products may change, and with them the last digits of a result that is not exact. This entry's data is chosen so that every result is exact. A program whose last digits matter should not depend on them until the edition is stable.
+- The order of the sums is fixed and, since una 0.5.7, settled. It is not the order of a loop from left to right, so the last digits of a result that is not exact can differ from that loop's, as the weights of the fourth test show. This entry's data is chosen so that every printed result is exact. A program that needs the loop's order writes `fold`.
 - The tolerance `1.0e-9` is a choice. It accepts weights that a rounding error keeps from 1, and it also accepts a mix that is off by less than a billionth.
 - The sample covariance needs more days than assets to be a good estimate. With 17 days and three assets it is a rough one, and a real desk uses years of returns or a model.
 - The cost: the means take O(Tn), the covariance O(Tn^2) for T days and n assets, and the variance O(n^2), in memory of the size of the returns and of the n by n matrix. The kernels use no Strassen-type product.

@@ -59,7 +59,7 @@ The cost, for a cache of capacity c and names of k bytes:
 
 ## Una's form
 
-The cache is five values held in five `var` bindings: the map `slot_of` from a name to its slot, and four lists indexed by slot, `names`, `addresses`, `next` and `prev`. The slot of the anchor holds an empty name that the map never refers to. A record that held the four lists in its fields would be simpler to pass around, but in una 0.5.6 a list in a record field is copied on every update, which would make every query cost O(c). So the functions take the five parts as `edit` parameters, which receive the caller's values, change them in place, and hand them back ([Memory](/learn/memory/)).
+The cache is five values held in five `var` bindings: the map `slot_of` from a name to its slot, and four lists indexed by slot, `names`, `addresses`, `next` and `prev`. The slot of the anchor holds an empty name that the map never refers to. A record that held the four lists in its fields would be simpler to pass around, but in una 0.5.7 a list in a record field is copied on every update, which would make every query cost O(c). So the functions take the five parts as `edit` parameters, which receive the caller's values, change them in place, and hand them back ([Memory](/learn/memory/)).
 
 A contract can name the length of a list and whether a map has a key, but not what a list holds ([Contracts](/learn/contracts/)). So what the verifier proves is about sizes and positions. The predicate `fits` states how the parts fit together, and the header of `put` promises to keep it, and to leave the name it stores in the map:
 
@@ -650,7 +650,7 @@ Each `refused/N` changes one line of the program. Let a new name take a fresh sl
      │
      │ Note 1: obligation ob-52df7c5c8f56 (postcondition) is refuted: fits(slot_of, names, addresses, next, prev, capacity)
      │
-     │ Note 2: counterexample: addresses = List#6, addresses.len = 4, capacity = 2, name = Text#1, names = List#5, names.len = 4, next = List#0, next.len = 4, prev = List#9, prev.len = 4, slot_of = HashMap#1, slot_of.len = 0
+     │ Note 2: counterexample: addresses = List#6, addresses.len = 4, capacity = 2, name = Text#1, names = List#5, names.len = 4, next = List#0, next.len = 4, prev = List#9, prev.len = 4, slot_of = HashMap#1, slot_of.len = 3
      │
      │ Note 3: run `una explain U5001` for an explanation
 ─────╯
@@ -692,7 +692,7 @@ Take over the least recently used slot without checking that its name is in the 
      │
      │ Note 1: obligation ob-52df7c5c8f56 (postcondition) is refuted: fits(slot_of, names, addresses, next, prev, capacity)
      │
-     │ Note 2: counterexample: addresses = List#6, addresses.len = 4, capacity = 1, name = Text#1, names = List#5, names.len = 4, next = List#0, next.len = 4, prev = List#9, prev.len = 4, slot_of = HashMap#1, slot_of.len = 2
+     │ Note 2: counterexample: addresses = List#6, addresses.len = 2, capacity = 1, name = Text#1, names = List#5, names.len = 2, next = List#0, next.len = 2, prev = List#9, prev.len = 2, slot_of = HashMap#1, slot_of.len = 2
      │
      │ Note 3: run `una explain U5001` for an explanation
 ─────╯

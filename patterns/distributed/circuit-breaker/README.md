@@ -301,7 +301,7 @@ A breaker that forgets to look at its own state is refused. Here `call` calls th
     │
     │ Note 1: obligation ob-2f987a3d9bb7 (postcondition) is refuted: now < old(breaker).open_until implies result is Refused
     │
-    │ Note 2: counterexample: breaker = Breaker#2, breaker.failures = 1, breaker.open_until = 2, found.failure = Unknown#0, now = 0
+    │ Note 2: counterexample: breaker = Breaker#2, breaker.failures = 0, breaker.open_until = 1, found.failure = Unknown#0, now = 0
     │
 ```
 

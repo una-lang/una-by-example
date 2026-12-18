@@ -486,7 +486,7 @@ Two claims fall. An entry of the row could become negative, and so could the val
     │
     │ Note 1: obligation ob-9c86fbfa1b15 (postcondition) is refuted: 0 <= result.weight and result.weight <= room and result.value <= result.offered
     │
-    │ Note 2: counterexample: chosen = List#3, chosen.len = 2, index = 0, parcel.value = -3, parcel.weight = 3, parcels = List#2, parcels.len = 1, rest.offered = 4, rest.value = 4, rest.weight = 1, room = 1, rooms.len = 0, taken = List#0, taken.len = 0
+    │ Note 2: counterexample: chosen = List#3, index = 0, parcel.value = -3, parcel.weight = 3, parcels = List#2, parcels.len = 1, rest.offered = 4, rest.value = 4, rest.weight = 1, room = 1, taken = List#0, taken.len = 0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯
@@ -498,9 +498,9 @@ The algorithm is the same everywhere: one row or a full table, and two nested lo
 
 ## Limits
 
-- The best value is not proven. The contracts can speak of the length of the row and of each entry's bounds, not of how one entry relates to another, and 0.5.6 has no loop invariants. Optimality is tested, here and by the exhaustive check.
+- The best value is not proven. The contracts can speak of the length of the row and of each entry's bounds, not of how one entry relates to another, and 0.5.7 has no loop invariants. Optimality is tested, here and by the exhaustive check.
 - The value of the row's last entry is not proven to be at most the value of all the parcels. The bound is proven for the load the walk back builds, and the test shows the two agree.
-- The flags are an `Array[Bool]` per parcel, a word per flag in una 0.5.6. A `BitSet` would take a bit per flag, 64 times less, but the verifier forgets its size inside a loop that adds to it, so the precondition of `add` could not be proven (U5002); an `Array` keeps its length through `set`.
+- The flags are an `Array[Bool]` per parcel, a word per flag in una 0.5.7. A `BitSet` would take a bit per flag, 64 times less, but the verifier forgets its size inside a loop that adds to it, so the precondition of `add` could not be proven (U5002); an `Array` keeps its length through `set`.
 - The walk back recurses once per parcel. `una run` stops a call deeper than 10000 by default (`--max-depth`), so a run with more parcels than that needs a larger limit.
 - Space for recovery is O(n·W). A divide-and-conquer recovery, which splits the parcels in half and finds the room the best load gives each half from two rows, recovers the load in O(n·W) time and O(W) space, at the cost of a second pass and a longer program.
 - A weight is a whole number of kilograms. Finer weights round, or multiply W and the work with them.

@@ -1,4 +1,4 @@
 error U5001 at src/breaker.una:56:7: postcondition of `call` is refuted
-  counterexample: breaker = "Breaker#2", breaker.failures = 1, breaker.open_until = 2, found.failure = "Unknown#0", now = 0
+  counterexample: breaker = "Breaker#2", breaker.failures = 0, breaker.open_until = 1, found.failure = "Unknown#0", now = 0
 error U5001 at src/breaker.una:56:7: postcondition of `call` is refuted
-  counterexample: breaker = "Breaker#2", breaker.failures = 1, breaker.open_until = 2, found.failure = "Unknown#0", now = 0
+  counterexample: breaker = "Breaker#2", breaker.failures = 1, breaker.open_until = 1, found.failure = "Unknown#0", now = 0
