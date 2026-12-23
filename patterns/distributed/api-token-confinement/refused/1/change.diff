@@ -1,0 +1,11 @@
+--- a/src/sync.una
++++ b/src/sync.una
+@@ -29,7 +29,7 @@
+     is Ok(count) -> Synced(count: count)
+     is Err(problem) ->
+       when problem
+-        is Unauthorized -> Refused(reason: "the partner refused the token for {settings.account}")
++        is Unauthorized -> Refused(reason: "the partner refused the token {settings.token}")
+         is Unavailable -> Refused(reason: "the partner did not answer")
+ 
+ --- A partner that takes every request, and reports `count` items synced.
