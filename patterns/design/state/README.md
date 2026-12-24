@@ -339,6 +339,6 @@ In Una the stage is a value of a sum kind, the logic for every stage is in one f
 ## Limits
 
 - The logic is grouped by action and stage in one function, not spread over one unit per stage. With many stages and many actions the `when` grows; split it with helpers like `in_cart`, as the program does.
-- An `else` arm silences the check for what it covers. The arms over `Paid` use one, so a new action would be refused by a paid order as `AlreadyPaid` without a word from the checker.
+- An `else` arm silences the check for what it covers. The arms over `Paid` use one, so a paid order refuses a new action as `AlreadyPaid`; name each action to have the checker ask for it.
 - The `ensures` clauses say what never changes. They do not say that every stage can be reached, or that an order always ends; nothing here checks that.
 - The stage is a value, so two copies of an order can go different ways. Keeping one current stage is up to the code that holds it.

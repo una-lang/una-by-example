@@ -1432,7 +1432,7 @@ It reports two errors:
 
 0 is not in `1..1000`, and `Quantity` is now `1..0`, an empty range, so `first_line` no longer fits. The goals name no variable, so there is no counterexample.
 
-The call in `main` is no third error, though 1 + 11 is not at most 0. `Quantity` has no value, so what the verifier assumes about every `Line` cannot hold, and every goal that depends on it is proven vacuously. `una obligations .` lists the false goal as proven:
+The call in `main` is no third error, though 1 + 11 is not at most 0. `Quantity` has no value, so what the verifier assumes about every `Line` cannot hold, and every goal that depends on it is proven vacuously, since no `Line` can exist. `una obligations .` lists this false goal as `proven`:
 
 ```text include="steps/27-no-units/expected/commands/obligations.txt#L15"
 proven   ob-0ee109678bac precondition  src/shelf.una:61:17 first_line.quantity + 11 <= 0
@@ -1453,7 +1453,7 @@ The verifier works through your program the same way. Its checklist is the list 
 - **refuted:** some such input breaks it, and the verifier shows that input;
 - **unknown:** the solver could not decide.
 
-A proven `ensures` holds whenever the function returns. A loop written `for until ... decreases` is proven to end, as this section shows below, but a recursion is never checked to end: the verifier checks no measure for it. And a proof is as sound as Z3 and as the way `una` turns the code into questions for it.
+A proven `ensures` holds whenever the function returns. A loop written `for until ... decreases` is proven to end, as this section shows below, but the verifier does not check that a recursion ends. A proof is relative to Z3 and to the way `una` turns the code into questions for it.
 
 A program checks only when every obligation is proven. You never write an obligation yourself: `una` derives them from what you wrote, the contracts, the refined kinds, the divisions and a few other constructs. This section shows how to see them, what each kind asks, and what to do when the solver cannot answer.
 

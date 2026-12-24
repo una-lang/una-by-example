@@ -64,7 +64,7 @@ Una lets you give each shape a type of its own:
 The price is a few declarations at the top of a module. In return, a value that makes no sense cannot be built, and a change to the shape of the data shows every place it touches.
 
 > [!KEY]
-> Declare the cases your data can be in as the variants of a sum, each carrying only what is true in that case. Then a value that makes no sense cannot be built, and no code can forget a case.
+> Declare the cases your data can be in as the variants of a sum, each carrying only what is true in that case. Then a value outside those cases cannot be built, and a `when` with no `else` handles every one of them.
 
 ## 4.1 Records
 

@@ -551,7 +551,7 @@ Points worth reading in it:
 - A bucket travels whole. Bucket 10 sends four products to deliver one new price, PAS-05's: the cost of a pull is the size of a bucket, which is why the number of buckets is chosen with the catalogue's size in mind.
 - After the repair, the store's root is the office's root, 13016155048629437269.
 - A leaf is the sum of its products' hashes, modulo 2^64, so the two replicas may hold a bucket's products in any order. The inner nodes are built from the last one up to the root, so both children of a node are done before it.
-- Each loop turn updates a list at most once: one `set`, one append, or one `edit` call. Two updates of one list in one turn can copy the list in una 0.5.7 and make a loop O(n^2) (una#3026). The measurements in Limits show linear growth.
+- Each loop turn updates a list at most once: one `set`, one append, or one `edit` call. Two updates of one list in one turn can copy the list in una 0.5.7 and make a loop O(n^2). The measurements in Limits show linear growth.
 - `logged` is the stand-in that prints what the office sends; `replica` is the same stand-in without the printing, and `synced` exists for the tests.
 
 `una test .` prints:
@@ -743,7 +743,7 @@ In Una the length of the tree and the range of every index are types the verifie
 
 ## Limits
 
-- **The hash.** FNV-1a and the SplitMix64 finalizer, 64 bits, with a leaf as the sum of its products' hashes modulo 2^64. A difference is missed only when two different contents of a node give the same 64-bit hash. The price is folded in by one XOR, so the hash is not a random function of SKU and price, and the belief is about natural drifts. If the hash behaves like a random function on them, which is a belief and not a proof, that happens with a probability near 2^-64 per differing node, about 5 · 10^-20. A miss does not heal: the same contents give the same hash, so running the repair again finds nothing, and only a write to that bucket brings it back to light. The hash has no key, and both functions are public and easy to invert, so anyone who can choose products can build two buckets with the same hash. A real tree uses a keyed or cryptographic hash of 128 bits or more, which edition 0.5 does not let a program compute over its own data.
+- **The hash.** FNV-1a and the SplitMix64 finalizer, 64 bits, with a leaf as the sum of its products' hashes modulo 2^64. A difference is missed only when two different contents of a node give the same 64-bit hash. The price is folded in by one XOR, so the hash is not a random function of SKU and price, and the assumption below is about natural drifts. Assuming that the hash behaves like a random function on them, which is not proven, that happens with a probability near 2^-64 per differing node, about 5 · 10^-20. A miss does not heal: the same contents give the same hash, so running the repair again finds nothing, and only a write to that bucket brings it back to light. The hash has no key, and both functions are public and easy to invert, so anyone who can choose products can build two buckets with the same hash. A real tree uses a keyed or cryptographic hash of 128 bits or more, which edition 0.5 does not let a program compute over its own data.
 - **When the tree pays.** Measured on 4,096 buckets and 32,768 products, with drifts of swaps, offsetting changes, single changes, added and dropped products, and the comparisons counted by `differing`:
 
   | Buckets that differ, d | Nodes compared | 1 + 2d log2(4,096) |

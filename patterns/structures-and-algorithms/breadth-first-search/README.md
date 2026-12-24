@@ -132,7 +132,7 @@ Three things to read in it:
 
 - A stop is pushed onto the queue only when its entry is still `None`, and its entry is set in the same step. So each stop enters the queue at most once, and `graph.len` turns are enough to empty it.
 - An edge to a stop that does not exist, such as `9` in the last test, finds no entry with `at`, and is skipped. It does not crash the search.
-- `waiting.pop()` changes the queue, so it is written with `edit`, and its result, an `Option`, is bound with `const` before the `when` reads it. The hops of the stop it gives are read with `dist.at(index: stop)`, an `Option[Option[Int]]` whose outer `None` means an index outside the table, and `or_else(default: None)` folds the two absences into one. A stop in the queue always has its hops, so the inner `is None` arm is never expected to run, but this is tested, not proven: the verifier knows nothing of what the queue holds, nor, inside the loop, of the table's entries, so a read at a wrong index could fall into the arm and skip the stop, or take another stop's hops, without an error.
+- `waiting.pop()` changes the queue, so it is written with `edit`, and its result, an `Option`, is bound with `const` before the `when` reads it. The hops of the stop it gives are read with `dist.at(index: stop)`, an `Option[Option[Int]]` whose outer `None` means an index outside the table, and `or_else(default: None)` folds the two absences into one. A stop in the queue always has its hops, so the inner `is None` arm is never expected to run, but this is tested, not proven: the verifier knows nothing of what the queue holds, nor, inside the loop, of the table's entries, so the tests are what check the hops.
 
 `una test .` prints:
 
@@ -198,7 +198,7 @@ Take away the `requires` clause, so that any number may be the start, and the pa
 
 ## What it replaces elsewhere
 
-A breadth-first search elsewhere is the same: a queue, a table of distances or a visited set, and a loop while the queue is not empty. An index outside the table is an exception or a read of the wrong memory, and a missing visited check makes the loop run forever on a cycle. Here the writes are proven inside the table, and the loop has a fixed number of turns, so a forgotten check gives wrong hops, never a hang.
+A breadth-first search elsewhere is the same: a queue, a table of distances or a visited set, and a loop while the queue is not empty. An index outside the table is an exception or a read of the wrong memory, and a missing visited check makes the loop run forever on a cycle. Here the writes are proven inside the table, and the loop has a fixed number of turns, so it ends on every network; a forgotten check would give wrong hops, which the tests look for.
 
 ## Limits
 

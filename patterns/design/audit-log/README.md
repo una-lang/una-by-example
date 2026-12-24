@@ -8,7 +8,7 @@ codes: [U2002, U3002, U3004, U3005]
 
 # Capability-scoped audit log
 
-An audit log reached only through a declared capability: the code that decides refunds may append to it and do nothing else, the code that audits may read it and not write, and no code can keep the log or pass it on.
+An audit log reached only through a declared capability: the code that decides refunds may append to it and do nothing else, the code that audits may read it and not write, and no code can keep the log as a value.
 
 ## The problem
 

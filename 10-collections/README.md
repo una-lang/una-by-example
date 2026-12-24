@@ -767,7 +767,7 @@ A lambda may use names from around it, such as `markup` or `percent`. It **captu
     │                                           ╰──── this function uses `@console: ?[print]`, which the expected function type does not allow
 ```
 
-The mark points at `logged`, where it is passed: it uses `@console`, which `fn(Int) -> Int` does not allow. In `@console: ?[print]`, the `?` stands for the capability's type, `Console`, which the checker does not name in this message. A first diagnostic, U3001, says that no caller of `logged` gives it the console, since it is only passed, never called from `main`. So a promotion passed to `priced` is a pure function, whoever wrote it: its type guarantees it. A function may also accept a parameter that prints, with the header line `uses of`, which [section 12.4](/learn/capabilities/#s12-4) teaches.
+The mark points at `logged`, where it is passed: it uses `@console`, which `fn(Int) -> Int` does not allow. In `@console: ?[print]`, the `?` stands for the capability's type, `Console`. A first diagnostic, U3001, says that no caller of `logged` gives it the console, since it is only passed, never called from `main`. So a promotion passed to `priced` is a pure function, whoever wrote it: its type guarantees it. A function may also accept a parameter that prints, with the header line `uses of`, which [section 12.4](/learn/capabilities/#s12-4) teaches.
 
 #### A lambda's body is one expression
 
@@ -1792,7 +1792,7 @@ A store keeps more than shelves and a ledger. It keeps a pile of trays, where th
 
 A **module** of the standard library is code that comes with Una, as the prelude does, but that a module of yours takes only when it asks for it, with `import` ([section 11.2](/learn/packages/#s11-2) teaches `import` for your own modules). The module also has `HashSet[T]`, a set in the order its items were added, and `BitSet`, a set of small integers, which the reference covers.
 
-`std.collections` and `update` on a map exist only in edition `0.5`, the edition of every package of this chapter. Edition `0.5` is a preview: what this section shows may still change before that edition is stable. The edition's ledger lists no open question about the module today.
+`std.collections` and `update` on a map exist only in edition `0.5`, the edition of every package of this chapter. Edition `0.5` is a preview: what this section shows may still change before that edition is stable.
 
 ### Why a list and a map are not always enough
 
@@ -2369,7 +2369,7 @@ A loop is different. After a loop that updates a collection, the verifier keeps 
     │           ────────────┬────────────
 ```
 
-The message says that the loop forgets every fact about `line`, so the verifier cannot prove the length, and the obligation is unknown, which is an error. Its advice, a helper with an `edit` parameter whose `ensures` states one step, does not help in una 0.5.7: the helper's promise is proven at each call, and still forgotten after the loop. Two forms do work. A conversion whose contract gives the promise, such as `to_queue`, whose result has the list's length, as the pickup counter uses. Or a refined type, such as a queue whose length is at most a capacity, which the [backpressure pattern](/patterns/distributed/backpressure/) uses: its refinement holds after the loop, since it is part of the type. The rules that keep labeled data from leaking through these collections are enforced by the checker and covered by its tests; the formal model of the language does not cover the collections yet.
+The message says that the loop forgets every fact about `line`, so the verifier cannot prove the length, and the obligation is unknown, which is an error. The helper the message proposes proves its `ensures` within each turn; the loop forgets it afterwards. Two forms keep the fact. A conversion whose contract gives the promise, such as `to_queue`, whose result has the list's length, as the pickup counter uses. Or a refined type, such as a queue whose length is at most a capacity, which the [backpressure pattern](/patterns/distributed/backpressure/) uses: its refinement holds after the loop, since it is part of the type. The rules that keep labeled data from leaking through these collections are enforced by the checker and covered by its tests; the formal model covers a fragment of the language, which does not include these collections.
 
 #### What each operation costs
 

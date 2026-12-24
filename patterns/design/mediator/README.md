@@ -318,7 +318,7 @@ In Una there are no references to keep. The colleagues are data, the mediator is
 ## Limits
 
 - The tower handles one batch of requests. A tower that runs all day, taking requests as they come, needs the runway value kept by whoever calls it, since a handler holds no state; [Command](/patterns/design/command/) shows requests queued as values.
-- The promise across the whole sequence is by construction: each step is proven, and the loop that chains them is read, not verified.
+- The promise across the whole sequence is by construction: each step is proven, and the loop that chains them has no contract of its own.
 - The rule is first come, first served. It does not reorder requests to reduce waiting, and nothing here bounds how long an aircraft waits.
 - The aircraft are told by `Radio`, and `spoken` prints. A real radio link would be a Una handler that uses a capability of the host, whose delivery is assumed. The host capability for the network today is `Http`.
 - Purity is promised for public functions. A private helper of the aircraft's code has its `uses` inferred, so it could reach the radio wherever the radio is in scope. What keeps the aircraft off the air is that their public functions declare no `uses`.

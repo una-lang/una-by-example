@@ -224,11 +224,11 @@ Most of this entry's guarantees are rules of the label checker, which works by t
 | Claim | Status | How |
 | --- | --- | --- |
 | No salary reaches the report except through `team_mean` | proven | Typing, the label checker: `print` accepts only public data (U4003, `refused/1`), and only a policy lowers a label. |
-| Nothing a salary decides, such as who earns most, reaches public data | proven | Typing, the label checker: a public variable may not be updated under a condition on labeled data (U4001, `refused/2`). |
+| Outside `team_mean`, nothing a salary decides, such as who earns most, reaches public data | proven | Typing, the label checker: a public variable may not be updated under a condition on labeled data (U4001, `refused/2`). |
 | A `via` function cannot carry a `requires` clause, which a policy call would never check | proven | Typing: U4005, `refused/3`. |
 | The mean never divides by zero | proven | The solver: the one obligation of `una report`, that `t.people` is not zero where `mean_of` divides by it. |
 | Every release is listed with its site, purpose and owner | proven | A rule of the build report: `una report`, section `information:`, recorded in `expected/commands/report.txt`. |
-| A team of fewer than five people is not reported | not checked | Trusted, kept by review, not proof. The threshold is the comparison `t.people < 5` in `mean_of`, the `via` function of `team_mean`, in the trusted module `release`, which the report counts in `tcb:`. The label checker does not check what a `via` function releases, so a weaker guard such as `t.people < 1` would still compile. |
+| A team of fewer than five people is not reported | not checked | Trusted, kept by review, not proof. The threshold is the comparison `t.people < 5` in `mean_of`, the `via` function of `team_mean`, in the trusted module `release`, which the report counts in `tcb:`. The label checker does not check what a `via` function releases, so review keeps the guard `t.people < 5` as it is. |
 | The mean is rounded down to a hundred | not checked | Trusted, kept by review, as the threshold: the expression in `mean_of`. |
 | A team of five gets its mean, rounded down | tested | The test of the platform team; the run. |
 | A team of four is not reported | tested | The test of the support team; the run. |
@@ -341,7 +341,7 @@ A threshold for small groups is usually a rule in a reporting tool or a query, a
 
 ## Limits
 
-- **The threshold is trusted.** The checker proves that pay leaves only through `team_mean`. It does not check what `team_mean` releases: a guard of `t.people < 1` would still compile, and so would a body that returns the sum. The threshold is kept by review of `mean_of`, which is why the module is small and why the report counts its lines.
+- **The threshold is trusted.** The checker proves that pay leaves only through `team_mean`. It does not check what `team_mean` releases, neither the guard nor the figure. The threshold is kept by review of `mean_of`, which is why the module is small and why the report counts its lines.
 - **The count is trusted too.** `team_mean` accepts any `Total`, and trusts the `people` it carries. Code that built a `Total` with `people: 5` and `cents: 5 * e.salary` would check, and release that salary. What catches it is the report's list of call sites, which a reviewer reads with the policy's purpose.
 - **Means can be subtracted.** Any code may call `team_mean` on a team of six and on the same team less one person. Both pass the threshold with honest counts, and the difference of the two means gives that person's pay, to within the rounding. The checker does not see it; the report's list of call sites is where a reviewer does.
 - **Five is a policy choice.** That a mean over five or more people singles nobody out is assumed. It does not hold when the five earn the same, or when a reader knows four of the salaries.

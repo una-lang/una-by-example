@@ -357,7 +357,7 @@ In Una the position is a field of a value. Nothing is hidden, nothing changes in
 
 ## Limits
 
-- Termination is not checked. `drain` and `skip` are recursive, and their contracts are proven only assuming the recursive call keeps them; the proof of a forward step is what makes the walk end, but no tool closes that argument.
+- Termination is not checked. `drain` and `skip` are recursive, and their contracts are proven only assuming the recursive call keeps them; each proven forward step is the reason the walk ends.
 - The contracts cover one step and the seam between two. That the windows together cover every hour from the first to the stop follows from them, and a test shows it for one span; no single obligation states it.
 - There is no generic iterator. A `Cursor` walks hours; a cursor over another sequence is another kind with its own `current` and `advance`. Una's `for` takes a range or a list, not a cursor.
 - A handler keeps no state between calls, so the cursor cannot live in a capability. Whoever walks it holds it, which is also what makes it a checkpoint.

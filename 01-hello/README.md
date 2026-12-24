@@ -73,7 +73,7 @@ A few more words come up on every page:
 
 ### What you need: a terminal and `una`
 
-Una runs on macOS, on Macs with Apple silicon: since una 0.5.7, that is the one system a release ships for. On Linux, on 64-bit ARM and x86-64 computers whose system has glibc 2.28 or later (not systems built on musl, such as Alpine), and on Windows in WSL 2, the Windows Subsystem for Linux, with Ubuntu 24.04, the last release is una 0.5.6, and the [install steps](/docs/get-started/#1-install) say how to install it. It reads edition `0.5`, the edition of this book, but the book is checked with the newer release, so with una 0.5.6 a version line, a report, a message or even a check's verdict can differ from the one shown here. Una does not run on Windows natively.
+Una runs on macOS, on Macs with Apple silicon: since una 0.5.7, that is the one system a release ships for. On Linux, on 64-bit ARM and x86-64 computers whose system has glibc 2.28 or later (not systems built on musl, such as Alpine), and on Windows in WSL 2, the Windows Subsystem for Linux, with Ubuntu 24.04, the last release is una 0.5.6, and the [install steps](/docs/get-started/#1-install) say how to install it. It reads edition `0.5`, the edition of this book, but the book is checked with the newer release, so with una 0.5.6 what you see, a version line, a report or the result of a check, can differ from what is shown here. Una does not run on Windows natively.
 
 You work with `una` in a **terminal**: the program that shows the console on your screen. To open one:
 
@@ -168,7 +168,7 @@ The manifest is written in Una's own layout: words, and lines indented by two sp
 
 The line `edition 0.5` names the newest edition, which is a **preview**: a later release of `una` may still change it, until one makes it stable. Editions are the subject of [chapter 19](/learn/editions/).
 
-The second file, `ita.lock`, pins the prover: it tells `una` which version of Z3 to use and how much work a proof may take, so that a check that passes on your computer passes on every other one. You do not write it yourself. In the `hello` directory, run:
+The second file, `ita.lock`, pins the prover: it tells `una` which version of Z3 to use and how much work a proof may take, so that a check that passes on your computer passes on another with the same release of `una`. You do not write it yourself. In the `hello` directory, run:
 
 ```sh
 una ita lock

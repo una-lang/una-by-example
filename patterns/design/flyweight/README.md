@@ -221,7 +221,7 @@ test sheet "every sampled row is one of the regions, never the default of a read
 | Interning a text adds at most one entry to the table | proven | The second `ensures` of `intern`, with `old(pool)`. |
 | A text that is already in the table is not added again | tested | Two tests: five texts with repeats, and one text stored a hundred times. |
 | Reading the column back gives the texts that were stored | tested | One test, for the column it names. |
-| Every row `sample` draws is a region of the list | tested | The seed is never negative, so `seed mod regions.len` is a position of a list that is not empty. Una 0.5.7 does not prove a remainder by a value that varies, so the read keeps a default of `""`, and one test draws 300 rows from three regions and finds no `""` among them. |
+| Every row `sample` draws is a region of the list | tested | The seed is never negative, so `seed mod regions.len` is a position of a list that is not empty. The range of a remainder by a value that varies is outside what the verifier proves, so the read keeps a default of `""`, and one test draws 300 rows from three regions and finds no `""` among them. |
 | Every cell of a stored column holds a position in its table | not checked | The cells are a `List[Int]`. A refinement of the element type could bound each cell by a number, but not by the length of another list. `values` reads each one with `at`, which answers `None` for a position outside the list. |
 | A cell costs four bytes | assumed | It is the size of an index in common spreadsheet files, not the memory of this program. |
 
@@ -319,6 +319,6 @@ In Una nothing is changed in place except through `var` and `edit`, so the rule 
 ## Limits
 
 - The promise holds when the position is handed out. Once a position is stored in the list of cells, the verifier no longer knows it is in range of the table, so reading a cell goes through `at` and an `Option`.
-- The index is a `Map` beside the list, and the verifier knows nothing about how the two agree. `intern` keeps them in step. The check on the position only rejects an index outside the list; an index that points at another text would pass it, and only the tests show that the column reads back the texts it stored.
+- The index is a `Map` beside the list, and no contract relates the two. `intern` keeps them in step. The check on the position only rejects an index outside the list; an index that points at another text would pass it, and only the tests show that the column reads back the texts it stored.
 - Memory is not measured. The saving is the formula above; whether the backend also shares equal values in memory is its own choice, which no program can observe.
 - Looking a text up costs O(log n) in the number of distinct texts, and adding one appends to the list.

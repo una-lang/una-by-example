@@ -1086,7 +1086,7 @@ pub quote(order: Order) -> Int
 ```
 
 > [!SECURITY]
-> Of the ten functions in the file, only `show` and `main` touch the console, and both say so in their headers. Every other function has no `uses` line, so it cannot have an effect of any kind: a change to a rate cannot start printing, writing files or sending data without a change to its header that a reviewer sees.
+> Of the ten functions in the file, only `show` and `main` touch the console, and both say so in their headers. A public function with no `uses` line has no effect of any kind: a change to `quote` cannot start printing, writing files or sending data without a change to its header that a reviewer sees. For a private function that leaves `uses` out, Una infers it, and `una contract` prints the inferred header.
 
 ### The whole program
 

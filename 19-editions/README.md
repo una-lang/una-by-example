@@ -13,7 +13,7 @@ nav: ["An edition per package", "What edition 0.2 adds", "Edition 0.3, a preview
 # 19 Editions
 
 
-A language that grows has to add keywords and tighten rules, and a program written last year must still mean what it meant. Una does this with editions: each package names the edition of the language it is written in, and every release of `una` that serves a stable edition, whose rules are final, keeps it exactly as it was. This chapter shows what an edition is, what editions `0.2` to `0.5` add, and how to move a package from one edition to the next, letting the checker and `una fix` find what has to change.
+A language that grows has to add keywords and tighten rules, and a program written last year must still mean what it meant. Una does this with editions: each package names the edition of the language it is written in, and every release of `una` that serves a stable edition, whose rules are final, keeps it as it was, except to fix a soundness or security error. This chapter shows what an edition is, what editions `0.2` to `0.5` add, and how to move a package from one edition to the next, letting the checker and `una fix` find what has to change.
 
 ## What you'll build
 
@@ -67,7 +67,7 @@ Una works the same way, with two words that are easy to mix up:
 
 A **keyword** is a word the language keeps for itself, such as `if`, `for` or `uses`: it starts a piece of syntax, so it cannot name a value, a parameter or a field. A **construct** is one form of code with its own syntax and meaning, such as a `for` loop, a kind or a `uses` clause.
 
-Each package names its edition in its manifest, and a release checks each package by the rules of the edition it names. One release serves several editions at once, so installing a newer release does not change the language your packages are written in. Only you change that, by editing one line.
+Each package names its edition in its manifest, and a release checks each package by the rules of the edition it names. One release serves several editions at once, so installing a newer release does not change the edition your packages are written in. Only you change that, by editing one line.
 
 Each example of this chapter is a package, made as [chapter 2](/learn/numbers/#each-step-is-a-package) explains, and the chapter's download, `19-editions.tar.gz`, holds them all.
 
@@ -772,7 +772,7 @@ Edition `0.3` is where these rules first came, and every later edition has them:
 | --- | --- |
 | Needs a condition on an operation, a locked contract, a boundary, a narrowed rebinding or units | `0.5`, which has every rule of `0.3` |
 | Has failure handling you want the checker to keep honest | `0.5`, for the same reason |
-| Is on `0.2`, and must stay exactly as it is across upgrades | Keep `0.2`, a stable edition, until its planned retirement |
+| Is on `0.2`, and must stay as it is across upgrades, except for a fix of a soundness or security error | Keep `0.2`, a stable edition, until its planned retirement |
 | Is on `0.3` already | Plan its move to `0.5` ([section 19.5](#s19-5)): `0.3` is planned to retire |
 :::
 
@@ -1185,7 +1185,7 @@ A package of a preview may use every construct of its edition and of the preview
 | `HttpServer` | The capability of a program that answers HTTP requests itself, from `std.host` | [`HttpServer`](/docs/std/host/HttpServer/) |
 | `serve` | A section of `ita.una` that makes a package an HTTP server whose requests the host reads, served on the addresses its `serve:` grants open | [`serve`](/docs/configure/ita/serve/) |
 
-The ledger lists no **unsettled point** for edition `0.4`: no part of these constructs whose meaning may still change while the edition is a preview. A preview may still change a construct, but never in silence: code written the old way gets a diagnostic, such as U7007 in [Moving to `0.5`](#moving-to-05-const-and-var-u7007).
+A preview may still change a construct. Code written the old way then gets a diagnostic, such as U7007 in [Moving to `0.5`](#moving-to-05-const-and-var-u7007), except for a soundness or security fix and at an **unsettled point**, a part of a construct that the ledger lists as open. Edition `0.4` has none.
 
 ### Edition `0.5`, the next preview
 
@@ -1197,7 +1197,7 @@ Edition `0.5` has thirteen entries in the ledger, added to the eighteen of `0.4`
 
 | Construct | What it is | Page |
 | --- | --- | --- |
-| `std.collections` | The module of stacks, queues, sets, hash maps, hash sets, priority queues and bit sets, which a module imports to use them | No page of the site yet; [section 10.4](/learn/collections/#a-map-or-a-list) says what it adds |
+| `std.collections` | The module of stacks, queues, sets, hash maps, hash sets, priority queues and bit sets, which a module imports to use them | [Section 10.4](/learn/collections/#a-map-or-a-list) says what it adds |
 | `Map.update` | `edit m.update(key: k, initial: i, change: f)` sets the value at key `k` to `f` of its old value, or of `i` when `m` has no `k`, in one statement | [Maps](/docs/std/maps/) |
 | `Decimal` | `Decimal[s]`, an exact decimal number with `s` digits after the point, such as `Decimal[2]` ([chapter 2](/learn/numbers/#s2-2)) | [`Decimal`](/docs/spec/29-numerics/#s16) |
 | `Array`, `Matrix` and `Tensor` | Dense values: a row, a grid and a block of numbers of any rank, all of one element type | [Dense values](/docs/spec/29-numerics/#s17) |
@@ -1845,7 +1845,7 @@ Remove the condition from the header:
     │ Note 2: counterexample: dry_run = true
 ```
 
-*Why:* the lock in `ita.una` says how much `print_labels` may ever do, and the header now grants more: printing in a dry run, as the counterexample `dry_run = true` shows. The diagnostic has two places in two files: the header, the primary place, and the lock in `ita.una`, marked `lock`. The message names the lock's file as `una.toml`, the manifest of editions `0.1` to `0.3`; in `ita.una`, the lock is a line of the section `contracts`. The obligation's kind is `contract_lock`.
+*Why:* the lock in `ita.una` says how much `print_labels` may ever do, and the header now grants more: printing in a dry run, as the counterexample `dry_run = true` shows. The diagnostic has two places in two files: the header, the primary place, and the lock in `ita.una`, marked `lock`. `una.toml` in the message stands for the manifest; in `ita.una`, the lock is a line of the section `contracts`. The obligation's kind is `contract_lock`.
 
 *Fix:* restore the condition. To really change the rule, change the lock in `ita.una` too, where a reviewer sees it. See [U3023](/docs/errors/U3023/).
 :::
@@ -2090,7 +2090,7 @@ Not for the agent to decide alone:
 
 - Which edition to name, a preview included ([Which edition to name](#which-edition-to-name)).
 - `una migrate .`, which rewrites the manifest and the lock ([Moving with `una migrate`](#moving-with-una-migrate)); its `--dry-run` comes first.
-- U2002's edit, which `una fix` applies: `Int` replaces the refined `Units`, losing its rule ([Refined type arguments](#refined-type-arguments)).
+- U2002's edit, which `una fix` applies: it writes `Int` for the refined `Units`, so the elements no longer carry the 0 to 100 rule: review it, and check the rule where the value is used ([Refined type arguments](#refined-type-arguments)).
 - U3023 on the public `print_labels`: decide whether the header or its lock changes ([Dropping a locked condition](#dropping-a-locked-condition-u3023)).
 
 What you review: the edition, the `lock`, and the authority of `print_labels`, with its condition, in `una report .`:
