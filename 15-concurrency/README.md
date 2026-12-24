@@ -48,7 +48,7 @@ Running work at the same time is one of the hardest parts of programming in most
 Una's main shape for concurrency, the `together` block, removes both sources. A piece of work that runs alongside others can read the values around it but cannot change them, so no two pieces ever change the same value. Every piece ends before the block that started it ends, so nothing keeps running in the background. And the result of the block is fixed: it is the result of running the pieces one after another, in the order they are written, stopping at the first failure. Running them at the same time can change how long the program waits, and the order in which the outside world sees their effects, but never what the program computes.
 
 > [!KEY]
-> In Una, the pieces of a `together` block give the result of running them one after another, in the order written: concurrency changes when things happen, not what the program computes.
+> In Una, a `together` block whose tasks use no time limit or `first of` gives the result of running them one after another, in the order written: concurrency changes when things happen, not what the program computes.
 
 ## 15.1 Running work at the same time: `together`
 
@@ -773,7 +773,7 @@ The results come in the order of `skus`, `RUG-07`, `LAMP-01`, `DESK-02`, whateve
 
 A result **depends** on something when changing that thing can change the result. The total of an order depends on its lines: change a quantity, and the total changes. A well-made program's result depends on its inputs, and on the answers its services give, and on nothing else.
 
-With concurrent tasks, there is one more candidate: timing. Which task finishes first can change from run to run, with the load of the computer or the speed of the network. In Una, the result of a `together` block never depends on it. This section states the guarantee, the three rules that give it, and what timing can still change.
+With concurrent tasks, there is one more candidate: timing. Which task finishes first can change from run to run, with the load of the computer or the speed of the network. In Una, the result of a `together` block whose tasks use no time limit or `first of` never depends on it. This section states the guarantee, the three rules that give it, and what timing can still change.
 
 ### Why shared changes go wrong: races
 

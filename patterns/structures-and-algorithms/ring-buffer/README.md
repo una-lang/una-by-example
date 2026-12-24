@@ -347,7 +347,7 @@ Points worth reading in it:
 
 - `push` refuses a full ring by its result, `false`, and `record` reports it. `push_over` makes the other choice: it pops the oldest first. The two policies are two functions, and the caller picks one.
 - `pop` takes the cells as a plain parameter, not by `edit`: it reads a cell and moves the window, and the cell it read stays as it was until a push writes over it.
-- The cells and the window are two values, not one record. Keep a list that a loop grows in a `var` of its own: in una 0.5.5, appending to a list held in a record field copies the whole list.
+- The cells and the window are two values, not one record. Keep a list that a loop grows in a `var` of its own: in una 0.5.7, appending to a list held in a record field copies the whole list.
 - `churn` runs 50 rounds of three pushes and two pops, so the window wraps many times and, from the third round on, the ring fills and refuses a push every round, and `expected_churn` computes, by counting alone, which values must come back and in what order.
 
 `una test .` prints:
