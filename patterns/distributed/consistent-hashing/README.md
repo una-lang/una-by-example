@@ -506,7 +506,7 @@ A search that does not wrap is refused too. Here a key past every position goes 
  pub owner(nodes: Ring, key: Position) -> Text = nodes.names.get(index: owning(nodes, key: key))
 ```
 
-`una check .` answers with [U5001](/docs/errors/U5001/), twice, one for each `ensures` the change breaks. In the counterexample the key is 0, the ring has two positions, and the lookup gives index 1. For the second `ensures` to fail, the position at index 0 is at least the key; for the third, the position at index 1 is below it, so it is negative and the array is not sorted. A real ring is sorted; the contracts are stated for more than that: the arrays hold plain `I64`, neither refined to `Position` nor known to be sorted, and the contracts must hold for every such array. The mistake they catch is real all the same: on a sorted ring, a key past every position would go to the highest node instead of round to the lowest.
+`una check .` answers with [U5001](/docs/errors/U5001/), twice, one for each `ensures` the change breaks. In the counterexample the key is 0, the ring has two positions, and the lookup gives index 1. For the second `ensures` to fail, the position at index 0 is at least the key; for the third, the position at index 1 is below it, so it is negative and the array is not sorted. A real ring is sorted and has no negative position. The verifier does not assume either, since the arrays hold plain `I64`, neither refined to `Position` nor known to be sorted, and the contracts must hold for every such array. The mistake they catch is real all the same: on a sorted ring, a key past every position would go to the highest node instead of round to the lowest.
 
 ```text include="refused/2/expected/rendered.txt"
 [U5001] Error: postcondition of `owning` is refuted

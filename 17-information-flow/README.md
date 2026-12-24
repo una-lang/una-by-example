@@ -1758,7 +1758,7 @@ Two diagnostics, one for each half of the double declaration. U4004 says the pol
 
 Inside a `via` function the checker does not check labels, since lowering one is its job. Types, refinements and proofs are still checked.
 
-That makes a `via` function trusted code, and it covers what the function does and how it fails, as well as what it returns. A `via` function may declare `uses`, and the policy then has the same `uses`. Its operations stay within those `uses`, and the labels of what it sends through them are yours to review, like those of what it returns: with a console, it could print the raw value it receives. So keep every function of a trusted module small, keep each `via` function pure, with no `uses`, unless the release needs one, such as a keyed hash, and review it line by line. [Reference](#reference) links the rules of the specification that say so.
+That makes a `via` function trusted code, and it covers what the function does and how it fails, as well as what it returns. A `via` function may declare `uses`, and the policy then has the same `uses`. Its operations stay within those `uses`, and the labels of what it sends through them are not checked: a `via` function with a console could print the raw value it receives, and the package would still check. So keep every function of a trusted module small, keep each `via` function pure, with no `uses`, unless the release needs one, such as a keyed hash, and review it line by line. [Reference](#reference) links the rules of the specification that say so.
 
 #### The `via` function's own rules
 
@@ -2207,7 +2207,7 @@ test "an address the mask cannot read is hidden"
   expect result == "(hidden)"
 ```
 
-A policy can be called like a function, so its tests need no fakes. Test the release the way a reviewer would read it: what an ordinary value becomes, and what an unexpected one becomes. What a `via` function returns is checked by its tests and its review, so this test is the one that shows a malformed address stays hidden.
+A policy can be called like a function, so its tests need no fakes. Test the release the way a reviewer would read it: what an ordinary value becomes, and what an unexpected one becomes. Labels are not checked inside `via`, so a mask that showed a whole malformed address would pass `una check`; this test is the check that it stays hidden.
 
 ### Tests can observe a secret
 

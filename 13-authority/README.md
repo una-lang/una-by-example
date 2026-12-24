@@ -1292,7 +1292,7 @@ pub sale_price(cents: Nat, percent: Percent) -> Int
 - `Percent` is a refined kind ([chapter 5](/learn/contracts/#s5-3)): a sale takes 0 to 100 percent off, never more, so no price can go below zero.
 - `Item` is a record of a product in the sale. Its price, `cents`, is a `Nat`, so it is never negative.
 - `PriceList` is the store's price list, with one operation, `set_price`.
-- `sale_price` is pure: it takes the discount off with whole numbers. `cents * percent / 100` divides by 100 and drops the remainder, so a discount that is not a whole number of cents is rounded down. Its `ensures result <= cents` is proven: the verifier knows that the product of a price and a percent, both at least 0, is at least 0, so the sale never raises a price. The header does not promise that the result is at least 0, which is true as well: the proof would compare that product with `100 * cents`, and the verifier reasons about the sign of a product of two values, not its size ([section 5.4](/learn/contracts/#s5-4)).
+- `sale_price` is pure: it takes the discount off with whole numbers. `cents * percent / 100` divides by 100 and drops the remainder, so a discount that is not a whole number of cents is rounded down. Its `ensures result <= cents` is proven: the verifier knows that the product of a price and a percent, both at least 0, is at least 0, so the sale never raises a price. That the result is at least 0 is true as well, since `percent` is at most 100, but it is outside what the verifier proves: the proof would compare that product with `100 * cents`, and the verifier knows only the sign of a product of two values ([section 5.4](/learn/contracts/#s5-4)).
 
 `apply_sale` prices one item:
 

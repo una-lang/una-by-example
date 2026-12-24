@@ -772,7 +772,7 @@ Edition `0.3` is where these rules first came, and every later edition has them:
 | --- | --- |
 | Needs a condition on an operation, a locked contract, a boundary, a narrowed rebinding or units | `0.5`, which has every rule of `0.3` |
 | Has failure handling you want the checker to keep honest | `0.5`, for the same reason |
-| Is on `0.2`, and must stay exactly as it is across upgrades | Keep `0.2`, a stable edition, until its planned retirement |
+| Is on `0.2`, and must stay as it is across upgrades, except for a fix of a soundness or security error | Keep `0.2`, a stable edition, until its planned retirement |
 | Is on `0.3` already | Plan its move to `0.5` ([section 19.5](#s19-5)): `0.3` is planned to retire |
 :::
 
@@ -1185,7 +1185,7 @@ A package of a preview may use every construct of its edition and of the preview
 | `HttpServer` | The capability of a program that answers HTTP requests itself, from `std.host` | [`HttpServer`](/docs/std/host/HttpServer/) |
 | `serve` | A section of `ita.una` that makes a package an HTTP server whose requests the host reads, served on the addresses its `serve:` grants open | [`serve`](/docs/configure/ita/serve/) |
 
-A preview may still change a construct, but never in silence: code written the old way gets a diagnostic, such as U7007 in [Moving to `0.5`](#moving-to-05-const-and-var-u7007).
+A preview may still change a construct. Code written the old way then gets a diagnostic, such as U7007 in [Moving to `0.5`](#moving-to-05-const-and-var-u7007), except for a soundness or security fix and at an **unsettled point**, a part of a construct that the ledger lists as open. Edition `0.4` has none.
 
 ### Edition `0.5`, the next preview
 
@@ -2090,7 +2090,7 @@ Not for the agent to decide alone:
 
 - Which edition to name, a preview included ([Which edition to name](#which-edition-to-name)).
 - `una migrate .`, which rewrites the manifest and the lock ([Moving with `una migrate`](#moving-with-una-migrate)); its `--dry-run` comes first.
-- U2002's edit, which `una fix` applies: it writes `Int` for the refined `Units`, so review it and keep the rule where you need it ([Refined type arguments](#refined-type-arguments)).
+- U2002's edit, which `una fix` applies: it writes `Int` for the refined `Units`, so the elements no longer carry the 0 to 100 rule: review it, and check the rule where the value is used ([Refined type arguments](#refined-type-arguments)).
 - U3023 on the public `print_labels`: decide whether the header or its lock changes ([Dropping a locked condition](#dropping-a-locked-condition-u3023)).
 
 What you review: the edition, the `lock`, and the authority of `print_labels`, with its condition, in `una report .`:

@@ -198,7 +198,7 @@ Take away the `requires` clause, so that any number may be the start, and the pa
 
 ## What it replaces elsewhere
 
-A breadth-first search elsewhere is the same: a queue, a table of distances or a visited set, and a loop while the queue is not empty. An index outside the table is an exception or a read of the wrong memory, and a missing visited check makes the loop run forever on a cycle. Here the writes are proven inside the table, and the loop has a fixed number of turns, so it ends on every network, and the tests check the hops.
+A breadth-first search elsewhere is the same: a queue, a table of distances or a visited set, and a loop while the queue is not empty. An index outside the table is an exception or a read of the wrong memory, and a missing visited check makes the loop run forever on a cycle. Here the writes are proven inside the table, and the loop has a fixed number of turns, so it ends on every network; a forgotten check would give wrong hops, which the tests look for.
 
 ## Limits
 

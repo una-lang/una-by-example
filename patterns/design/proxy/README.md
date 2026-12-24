@@ -327,7 +327,7 @@ In Una the promise is the contract of the operation, and a client whose header d
 
 ## Limits
 
-- The level that decides is the one the archive gives. The proof is about that level, so keep the archive's levels right: the contract trusts the field.
+- The level that decides is the one the archive gives. The proof is about that level: a document the archive marks too low is released, and the proof still holds. Keep the archive's levels right.
 - The public level is a constant of the module. A proxy whose line depends on who asks needs that person in the request, and a contract that compares with it; this one serves one audience.
 - A handler keeps no state between calls, so a caching proxy, or one that counts requests, cannot keep its cache or its count in the handler. The state must be a value its caller owns.
 - The refusal hides the level, but whether a number exists in the archive still shows: "no such document" and "withheld" differ. [Information flow](/learn/information-flow/) is the tool for proving what a public answer may depend on, and this entry does not use it.

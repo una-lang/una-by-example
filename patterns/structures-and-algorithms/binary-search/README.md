@@ -260,6 +260,6 @@ When a ready-made search is enough, a `Set` from `std.collections` answers `has(
 
 ## Limits
 
-- Sortedness is not stated. The contracts can speak of the list's length, not of its elements, so "the list is sorted" and "the answer holds the target" are not in any header. Give the search a sorted list: on one that is not sorted, it can answer -1 for a value that is there.
+- Sortedness is not stated. The contracts can speak of the list's length, not of its elements, so "the list is sorted" and "the answer holds the target" are not in any header. Give the search a sorted list: on one that is not sorted, it can answer -1 for a value that is there, and neither the check nor the run reports it.
 - Termination is not proven. Una proves that a loop ends with `for until c decreases m`, but this search is written as a recursion, which keeps its invariant in a header; the verifier checks no measure for a recursion.
 - The cost, O(log n) calls, follows from the halving. No contract states a cost.
