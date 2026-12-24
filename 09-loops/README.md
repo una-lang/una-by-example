@@ -57,7 +57,7 @@ In many languages, a loop is where a program goes wrong most quietly. A loop tha
 Una keeps the loop small and visible. A `for` loop walks a range of numbers, or a list such as the characters of a text, and what it walks is fixed before the first turn: a reader sees from its first line how far the loop can go. The range says in its own syntax whether its end is included. A name changes only when it is declared `var`, so a name declared `const` still holds the value it was given. And the verifier checks a loop's body once, for every turn at the same time: what it keeps from one turn to the next is what the types of the changing names say, and nothing else.
 
 > [!KEY]
-> In Una, a `for` loop walks a range or a list that is fixed before it starts, and only a name declared `var` changes from turn to turn.
+> In Una, a `for` loop over a range or a list walks what was fixed before it starts, and only a name declared `var` changes from turn to turn.
 
 ## 9.1 `for` over ranges and texts
 

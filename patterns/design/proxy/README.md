@@ -60,7 +60,7 @@ The common proxy offers the same interface as the service it stands for; this on
 
 ## Una's form
 
-Where the stand-in only adds a step, such as a log or a cache, and keeps the service's interface, Una's form is the [Decorator](/patterns/design/decorator/): a handler of a capability that uses the same capability. A protection proxy adds a promise, so in Una it gets an interface of its own. The archive is one capability, and what the public may ask is another, whose operation promises that every document it answers is releasable ([Capabilities](/learn/capabilities/), [Contracts](/learn/contracts/)):
+Where the stand-in only adds a step, such as a log, and keeps the service's interface, Una's form is the [Decorator](/patterns/design/decorator/): a handler of a capability that uses the same capability. A protection proxy adds a promise, so in Una it gets an interface of its own. The archive is one capability, and what the public may ask is another, whose operation promises that every document it answers is releasable ([Capabilities](/learn/capabilities/), [Contracts](/learn/contracts/)):
 
 ```una include="program/src/records.una#Archive..Releases"
 --- The archive itself: every document, whatever its level. Only staff code names it.
@@ -323,11 +323,11 @@ Let the portal fetch from the archive itself, around the proxy:
 
 The Proxy pattern is usually a class that implements the service's interface and holds a reference to the real service. Callers are given the proxy instead of the service, and nothing stops a caller that can reach the real service another way from using it. The check the proxy makes is code in its method, and the promise it keeps is a comment.
 
-In Una the promise is the contract of the operation, and the "other way" does not exist: a function reaches a service only through a capability its header declares. The cost is a second capability where the classic pattern reuses one interface, since the proxy promises more than the archive does.
+In Una the promise is the contract of the operation, and a client whose header does not declare `Archive`, such as `portal`, has no other way: a function reaches a service only through a capability its header declares. The cost is a second capability where the classic pattern reuses one interface, since the proxy promises more than the archive does.
 
 ## Limits
 
-- The level that decides is the one the archive gives. If the archive's data is wrong, the proof holds and the document still leaks; the contract trusts the field.
+- The level that decides is the one the archive gives. The proof is about that level, so keep the archive's levels right: the contract trusts the field.
 - The public level is a constant of the module. A proxy whose line depends on who asks needs that person in the request, and a contract that compares with it; this one serves one audience.
 - A handler keeps no state between calls, so a caching proxy, or one that counts requests, cannot keep its cache or its count in the handler. The state must be a value its caller owns.
 - The refusal hides the level, but whether a number exists in the archive still shows: "no such document" and "withheld" differ. [Information flow](/learn/information-flow/) is the tool for proving what a public answer may depend on, and this entry does not use it.

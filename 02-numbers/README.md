@@ -1514,7 +1514,7 @@ Multiply a spot of the floor plan by a real number with `*`:
 - **Equality is identity.** `x == y` compares the bits: a NaN equals itself, and a negative zero does not equal a positive one. The methods `ieee_eq`, `ieee_lt` and their siblings compare as most other languages do.
 - **No comparison with a literal zero.** `x == 0.0` does not check (U2033), since it would tell the two zeros apart. Write `x.is_zero()`, or an IEEE method such as `x.ieee_lt(other: 0.0)`.
 - **No `mod` on floats.** Write `x.rem(by: y)`.
-- **Not yet.** Floats have no `exp`, `log`, `sin`, `cos` or `pow` yet, and complex numbers no `abs` or `sqrt`: they wait for correctly rounded versions. An `F32` does not convert to a `Decimal` yet.
+- **Scope.** Floats have no `exp`, `log`, `sin`, `cos` or `pow`, and complex numbers no `abs` or `sqrt`. An `F32` does not convert to a `Decimal`.
 
 ### Which number to use
 

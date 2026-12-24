@@ -91,7 +91,7 @@ pub settle(drain: Accounted, order: Order, fate: Fate) -> Accounted
     )
 ```
 
-What makes the form Una's own is where the rules live. Elsewhere the number of tries is a setting of the queue, and "every message ends handled or dead-lettered" is a property of the broker that the consumer trusts. Here both are types of the consumer's own values, and the verifier holds every path to them.
+What makes the form Una's own is where the rules live. Elsewhere the number of tries is a setting of the queue, and "every message ends handled or dead-lettered" is a property of the broker that the consumer trusts. Here the number of tries and the two counts are types of the consumer's own values, and the verifier holds every path to them.
 
 ## The program
 
@@ -385,7 +385,7 @@ A consumer that retries past the last try is refused too. Here the test for the 
 
 Elsewhere a dead-letter queue is usually a feature of the broker: a queue gets a "maximum receive count" and a second queue, and a message received that many times without an acknowledgement moves there on its own. The consumer throws, the broker counts. That the consumer never drops a message without an acknowledgement, and that a malformed message is not retried, are conventions of the consumer's code that a reviewer checks.
 
-In Una the count is the consumer's value, with a type that stops at the last try, and the record of where each message ended is a value whose type says that nothing was lost. Which failures are worth another try is a `when` over a declared kind, so a new kind of failure is a decision the consumer must make before it compiles.
+In Una the count is the consumer's value, with a type that stops at the last try, and the record of where each message ended is a value whose type keeps handled plus set aside equal to taken. Which failures are worth another try is a `when` over a declared kind, so a new kind of failure is a decision the consumer must make before it compiles.
 
 ## Limits
 

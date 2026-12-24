@@ -182,7 +182,7 @@ move_to_front(edit next: List[Int], edit prev: List[Int], slot: Int) -> Unit
   )
 ```
 
-The shape of `move_to_front`, `resolve` and the failure handling follows from three costs of una 0.5.5, measured for this entry (user CPU of `una run`, one run each, on a loaded machine):
+The shape of `move_to_front`, `resolve` and the failure handling follows from three costs of una 0.5.5, measured for this entry (user CPU of `una run`, one run each, on a machine with other work):
 
 | What is measured | n = 5,000 | 10,000 | 20,000 | 40,000 | 80,000 | growth |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -610,7 +610,7 @@ test resolver "a name asked twice in a row stays first, and the other stays cach
 | `get` answers exactly the names the map holds | proven | `ensures (result is None) == (not slot_of.has(key: name))` of `get`. So the `None` arm of `resolve` for a cached name calls `missing`, whose `requires false` is never met. |
 | The links form one ring through the anchor and every cached slot, and the map points each name at the slot that holds it | by construction | `move_to_front` takes a slot out and puts it back after the anchor; a fresh slot is linked after the anchor. A contract cannot read the entries of a list, so no tool states it. A broken ring shows as a wrong answer or a wrong eviction in the random check below, which finds none. |
 | No code of this module makes `link`, `get`, `put`, `listing`, `serve` or `store` fail | by construction | It follows from the row above. No test reaches a `fail` line. `get` and `put` are public and take the parts as parameters, so a caller in another module can pass parts that fit and still disagree, such as a map that gives a name slot 7 of lists of length 2; that caller gets the failure. |
-| A get or a put moves its name first, and a full cache drops the least recently used name | tested | The six tests, and a random check kept outside the repository: 300 runs of `serve` and 300 of `store`, capacities 1 to 5, up to 25 queries over 8 names (2 unknown to the zone), repeated names and repeated puts included, each compared with a model built on Python's `OrderedDict`. 0 differences. |
+| A get or a put moves its name first, and a full cache drops the least recently used name | tested | The six tests, and a random check that is not part of the package: 300 runs of `serve` and 300 of `store`, capacities 1 to 5, up to 25 queries over 8 names (2 unknown to the zone), repeated names and repeated puts included, each compared with a model built on Python's `OrderedDict`. 0 differences. |
 | A get costs O(1) list steps and O(k) expected for the map, a put O(1) amortized list steps and O(k) expected amortized for the map, and the cache O(c) space | by construction | The code takes a fixed number of steps per call, and the costs the specification states for `at`, `set`, `append` and `HashMap`. The table in Una's form measures the whole run growing linearly with the number of queries. |
 | The zone answers each name with its address | assumed | It stands for the authoritative server, outside the program. |
 

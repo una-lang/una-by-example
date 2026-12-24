@@ -1453,7 +1453,7 @@ The verifier works through your program the same way. Its checklist is the list 
 - **refuted:** some such input breaks it, and the verifier shows that input;
 - **unknown:** the solver could not decide.
 
-A proven `ensures` holds whenever the function returns. A loop written `for until ... decreases` is proven to end, as this section shows below, but a recursion is never checked to end: the verifier checks no measure for it. And a proof is as sound as Z3 and as the way `una` turns the code into questions for it.
+A proven `ensures` holds whenever the function returns. A loop written `for until ... decreases` is proven to end, as this section shows below, and whether a recursion ends is yours to check. A proof is relative to Z3 and to the way `una` turns the code into questions for it.
 
 A program checks only when every obligation is proven. You never write an obligation yourself: `una` derives them from what you wrote, the contracts, the refined kinds, the divisions and a few other constructs. This section shows how to see them, what each kind asks, and what to do when the solver cannot answer.
 

@@ -2207,7 +2207,7 @@ test "an address the mask cannot read is hidden"
   expect result == "(hidden)"
 ```
 
-A policy can be called like a function, so its tests need no fakes. Test the release the way a reviewer would read it: what an ordinary value becomes, and what an unexpected one becomes. A mask that showed a whole malformed address would pass the type checker, since labels are not checked inside `via`, so this test is the check that it does not.
+A policy can be called like a function, so its tests need no fakes. Test the release the way a reviewer would read it: what an ordinary value becomes, and what an unexpected one becomes. What a `via` function returns is checked by its tests and its review, so this test is the one that shows a malformed address stays hidden.
 
 ### Tests can observe a secret
 

@@ -767,7 +767,7 @@ A lambda may use names from around it, such as `markup` or `percent`. It **captu
     │                                           ╰──── this function uses `@console: ?[print]`, which the expected function type does not allow
 ```
 
-The mark points at `logged`, where it is passed: it uses `@console`, which `fn(Int) -> Int` does not allow. In `@console: ?[print]`, the `?` stands for the capability's type, `Console`, which the checker does not name in this message. A first diagnostic, U3001, says that no caller of `logged` gives it the console, since it is only passed, never called from `main`. So a promotion passed to `priced` is a pure function, whoever wrote it: its type guarantees it. A function may also accept a parameter that prints, with the header line `uses of`, which [section 12.4](/learn/capabilities/#s12-4) teaches.
+The mark points at `logged`, where it is passed: it uses `@console`, which `fn(Int) -> Int` does not allow. In `@console: ?[print]`, the `?` stands for the capability's type, `Console`. A first diagnostic, U3001, says that no caller of `logged` gives it the console, since it is only passed, never called from `main`. So a promotion passed to `priced` is a pure function, whoever wrote it: its type guarantees it. A function may also accept a parameter that prints, with the header line `uses of`, which [section 12.4](/learn/capabilities/#s12-4) teaches.
 
 #### A lambda's body is one expression
 
@@ -1792,7 +1792,7 @@ A store keeps more than shelves and a ledger. It keeps a pile of trays, where th
 
 A **module** of the standard library is code that comes with Una, as the prelude does, but that a module of yours takes only when it asks for it, with `import` ([section 11.2](/learn/packages/#s11-2) teaches `import` for your own modules). The module also has `HashSet[T]`, a set in the order its items were added, and `BitSet`, a set of small integers, which the reference covers.
 
-`std.collections` and `update` on a map exist only in edition `0.5`, the edition of every package of this chapter. Edition `0.5` is a preview: what this section shows may still change before that edition is stable. The edition's ledger lists no open question about the module today.
+`std.collections` and `update` on a map exist only in edition `0.5`, the edition of every package of this chapter. Edition `0.5` is a preview: what this section shows may still change before that edition is stable.
 
 ### Why a list and a map are not always enough
 

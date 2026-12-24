@@ -18,7 +18,7 @@ A help desk closes tickets all day. An outside analytics vendor builds its dashb
 
 Redaction removes or reduces the sensitive parts of a record before it crosses a boundary. Here, a row for the vendor is built from each ticket: the ticket's id, its product, the minutes spent and the score go as they are, the message is dropped, and the address is reduced to its domain, which names the company and not the person.
 
-The hard part is not the reduction but the guarantee: that every path to the vendor goes through it. Reviews and tests catch the shortcut that a reviewer reads or a test exercises. A checker that follows every value catches every path.
+The hard part is not the reduction but the guarantee: that every path to the vendor goes through it. Reviews and tests catch the shortcut that a reviewer reads or a test exercises. A label checker follows the value on every path of the program.
 
 ```mermaid
 flowchart LR

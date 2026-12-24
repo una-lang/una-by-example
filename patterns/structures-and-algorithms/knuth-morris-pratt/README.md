@@ -462,7 +462,7 @@ Build the table one character past the pattern, with `1..pattern.len`, and the r
 ────╯
 ```
 
-The second and third are refused as obligations the verifier could not prove (U5002), not as refuted ones with a counterexample: a loop forgets the facts it would need, so the verifier cannot tell a wrong program from an unproven one. Una refuses both, since an unproven obligation is never passed.
+The second and third are refused as obligations the verifier could not prove (U5002), not as refuted ones with a counterexample: a loop keeps none of the facts that a counterexample would need. Una refuses both, since an unproven obligation is never passed.
 
 ## What it replaces elsewhere
 
