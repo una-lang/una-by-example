@@ -551,7 +551,7 @@ Points worth reading in it:
 - A bucket travels whole. Bucket 10 sends four products to deliver one new price, PAS-05's: the cost of a pull is the size of a bucket, which is why the number of buckets is chosen with the catalogue's size in mind.
 - After the repair, the store's root is the office's root, 13016155048629437269.
 - A leaf is the sum of its products' hashes, modulo 2^64, so the two replicas may hold a bucket's products in any order. The inner nodes are built from the last one up to the root, so both children of a node are done before it.
-- Each loop turn updates a list at most once: one `set`, one append, or one `edit` call. Two updates of one list in one turn can copy the list in una 0.5.7 and make a loop O(n^2) (una#3026). The measurements in Limits show linear growth.
+- Each loop turn updates a list at most once: one `set`, one append, or one `edit` call. Two updates of one list in one turn can copy the list in una 0.5.7 and make a loop O(n^2). The measurements in Limits show linear growth.
 - `logged` is the stand-in that prints what the office sends; `replica` is the same stand-in without the printing, and `synced` exists for the tests.
 
 `una test .` prints:

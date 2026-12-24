@@ -82,7 +82,7 @@ tcb:
   trusted modules: redact (18 lines)
 ```
 
-What makes the form Una's own is that the redaction is not a convention the export follows: it is the only path the checker allows. A row built any other way from the address, from the message, or under a branch on either, is refused. The release is not hidden in a helper: it is a declaration a reviewer can find, and a line of every build report.
+What makes the form Una's own is that the redaction is not a convention the export follows: it is the only path the checker allows. A row that takes anything from the address or the message without going through `email_domain`, or under a branch on either, is refused. The release is not hidden in a helper: it is a declaration a reviewer can find, and a line of every build report.
 
 ## The program
 
@@ -438,7 +438,7 @@ Redaction is usually a function that the export is meant to call, a code review 
 ## Limits
 
 - **The release itself is trusted.** The checker proves that personal data goes to the vendor only through `email_domain`. It does not check what `email_domain` releases: its `via` function could return the whole address. That is why it is small, why it is reviewed, and why the report counts its lines.
-- **The policy is not tied to a field.** `email_domain` accepts any `secret[PII] Text`, so `email_domain(t.body)` would also check, and release a piece of the message. What catches it is the report's list of call sites, which a reviewer reads with the policy's purpose.
+- **The policy is not tied to a field.** `email_domain` accepts any `secret[PII] Text`, so a call on another field, such as `email_domain(t.body)`, is a release too. The report lists every call site: review that list with the policy's purpose.
 - **A domain can identify a person.** For a company with one customer contact, or a personal domain, the domain is personal data. The policy's purpose and owner are where that decision is recorded; the checker does not make it.
 - **Timing and volume are out of the model.** The report states that timing and resource use are outside what the checker follows. How many rows are sent, and when, is visible to the vendor.
 - **The vendor's side is assumed.** `accepts internal` is what this program promises to send, not what the vendor does with it.

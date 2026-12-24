@@ -338,7 +338,7 @@ test depot "no parcels give no parcels" ... ok
 | Every digit is from 0 to 9 | proven | The refinement of `Digit`, an obligation at the result of `digit`; the division by a `Scale`, at least 1. |
 | Every read and write of the counts and of the start positions is inside the ten buckets | proven | Reads: the `None` arms call `outside`, whose `requires false` the verifier proves unreachable. Writes: the `requires` of `set`, from `Digit`, or the index of a loop over `0..9`, and `Buckets`. |
 | Each pass, and the whole sort, keeps the number of parcels | proven | The `ensures` of `sort_pass`, `pass_in_place` and `by_postal`. |
-| Every placement writes inside the output, and the start positions are the prefix sums, so no parcel is skipped | tested | Checked at use: the `if 0 <= at and at < out.len` guard drops a write that would fall outside. That it never drops one is tested: a skipped parcel would leave another in its place, which the tests would see. Not proven: a loop forgets the values of a list (ube#272, una#1623). |
+| Every placement writes inside the output, and the start positions are the prefix sums, so no parcel is skipped | tested | Checked at use: the `if 0 <= at and at < out.len` guard drops a write that would fall outside. That it never drops one is tested: a skipped parcel would leave another in its place, which the tests would see. Not proven: a loop forgets the values of a list. |
 | The result is in postal-code order, and stable | tested | Three tests on the morning's and hand-made lists, and 200 random lists against `reference`. |
 | The sort is O(5 × (n + 10)) | by construction | Five passes, each three loops over the parcels or the ten buckets, with `set` O(1) on a list held once (the standard library's costs, ADR 0107). The first write of `out` in a pass copies it, since `parcels` still holds the same list. Not measured here. |
 | The postal codes on the parcels are the real ones | assumed | The program holds them; a depot reads its scanner. |
@@ -475,7 +475,7 @@ A radix sort is a few loops in any language, and its bugs are in the indices: a 
 
 ## Limits
 
-- **The prefix sums are tested, not proven.** That each start position is the number of parcels with a smaller digit, and so inside the output, is checked where it is used and tested, not proven: a loop forgets the values of a list. ube#272 tracks proving it once una#1623 lets a loop keep such a fact.
+- **The prefix sums are tested, not proven.** That each start position is the number of parcels with a smaller digit, and so inside the output, is checked where it is used and tested, not proven: a loop forgets the values of a list.
 - **The guard hides a wrong start position.** If a start position were ever outside the output, the guard would skip the parcel, and whatever that position held would stay: the list would keep its length, but a parcel would be missing and another would appear twice. The random test would catch it; the verifier would not.
 - **Order is tested.** That the result is sorted and stable is shown by the tests against `reference`, not proven.
 - **Five digits, base ten.** The keys here are five decimal digits. Longer keys take more passes, and a larger base, such as 256 on bytes, takes fewer passes and more buckets.

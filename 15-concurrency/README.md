@@ -45,10 +45,10 @@ You will learn to:
 
 Running work at the same time is one of the hardest parts of programming in most languages. The trouble comes from two places. When two pieces of work change the same value, such as a counter, the result depends on which one gets there first: one update can be lost, and only on some runs. And when the result depends on timing, a test can pass a hundred times and fail on the next run, on another computer, or under load. Such bugs are hard to reproduce, and so hard to fix.
 
-Una allows concurrency in one shape only, and that shape removes both sources. A piece of work that runs alongside others can read the values around it but cannot change them, so no two pieces ever change the same value. Every piece ends before the block that started it ends, so nothing keeps running in the background. And the result of the block is fixed: it is the result of running the pieces one after another, in the order they are written, stopping at the first failure. Running them at the same time can change how long the program waits, and the order in which the outside world sees their effects, but never what the program computes.
+Una's main shape for concurrency, the `together` block, removes both sources. A piece of work that runs alongside others can read the values around it but cannot change them, so no two pieces ever change the same value. Every piece ends before the block that started it ends, so nothing keeps running in the background. And the result of the block is fixed: it is the result of running the pieces one after another, in the order they are written, stopping at the first failure. Running them at the same time can change how long the program waits, and the order in which the outside world sees their effects, but never what the program computes.
 
 > [!KEY]
-> In Una, work that runs at the same time gives the result of running it one piece after another, in the order written: concurrency changes when things happen, not what the program computes.
+> In Una, the pieces of a `together` block give the result of running them one after another, in the order written: concurrency changes when things happen, not what the program computes.
 
 ## 15.1 Running work at the same time: `together`
 
@@ -773,7 +773,7 @@ The results come in the order of `skus`, `RUG-07`, `LAMP-01`, `DESK-02`, whateve
 
 A result **depends** on something when changing that thing can change the result. The total of an order depends on its lines: change a quantity, and the total changes. A well-made program's result depends on its inputs, and on the answers its services give, and on nothing else.
 
-With concurrent tasks, there is one more candidate: timing. Which task finishes first can change from run to run, with the load of the computer or the speed of the network. In Una, the result of a block never depends on it. This section states the guarantee, the three rules that give it, and what timing can still change.
+With concurrent tasks, there is one more candidate: timing. Which task finishes first can change from run to run, with the load of the computer or the speed of the network. In Una, the result of a `together` block never depends on it. This section states the guarantee, the three rules that give it, and what timing can still change.
 
 ### Why shared changes go wrong: races
 
@@ -963,7 +963,7 @@ labels: ["label LAMP-01", "label RUG-07", "label DESK-02"]
 
 ### What Una leaves out
 
-This chapter teaches `together` and `together for`, which exist from edition `0.2` and are the whole of concurrency there, and tasks that only have effects, `tasks` and `start`, which edition `0.4` adds ([section 15.4](#s15-4)). Edition `0.4` also adds a time limit (`within`) and a race to take the first answer (`first of`), and edition `0.5`, the edition of this chapter's packages, keeps them; this chapter does not use them ([Tasks and time](/docs/guides/tasks-and-time/), [chapter 19](/learn/editions/)). No value stands for a task, to keep and wait for later, no task runs on after the code that started it, and there is no channel for tasks to send each other messages. `async` and `await`, which some languages use for waiting on a service, are not part of Una: `una check` answers U0103, "not supported; use `tasks` and `start`, or `together`" ([Writing `await` (U0103)](#writing-await-u0103)). A task that never ends keeps its block from ending: Una does not check that a task ends.
+This chapter teaches `together` and `together for`, which exist from edition `0.2` and are the whole of concurrency there, and tasks that only have effects, `tasks` and `start`, which edition `0.4` adds ([section 15.4](#s15-4)). Edition `0.4` also adds two forms whose result depends on timing by design, a time limit (`within`) and a race to take the first answer (`first of`), and edition `0.5`, the edition of this chapter's packages, keeps them; this chapter does not use them ([Tasks and time](/docs/guides/tasks-and-time/), [chapter 19](/learn/editions/)). No value stands for a task, to keep and wait for later, no task runs on after the code that started it, and there is no channel for tasks to send each other messages. `async` and `await`, which some languages use for waiting on a service, are not part of Una: `una check` answers U0103, "not supported; use `tasks` and `start`, or `together`" ([Writing `await` (U0103)](#writing-await-u0103)). A task that never ends keeps its block from ending: Una does not check that a task ends.
 
 ### Code whose result does not depend on timing
 

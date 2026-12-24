@@ -224,7 +224,7 @@ Most of this entry's guarantees are rules of the label checker, which works by t
 | Claim | Status | How |
 | --- | --- | --- |
 | No salary reaches the report except through `team_mean` | proven | Typing, the label checker: `print` accepts only public data (U4003, `refused/1`), and only a policy lowers a label. |
-| Nothing a salary decides, such as who earns most, reaches public data | proven | Typing, the label checker: a public variable may not be updated under a condition on labeled data (U4001, `refused/2`). |
+| Outside `team_mean`, nothing a salary decides, such as who earns most, reaches public data | proven | Typing, the label checker: a public variable may not be updated under a condition on labeled data (U4001, `refused/2`). |
 | A `via` function cannot carry a `requires` clause, which a policy call would never check | proven | Typing: U4005, `refused/3`. |
 | The mean never divides by zero | proven | The solver: the one obligation of `una report`, that `t.people` is not zero where `mean_of` divides by it. |
 | Every release is listed with its site, purpose and owner | proven | A rule of the build report: `una report`, section `information:`, recorded in `expected/commands/report.txt`. |

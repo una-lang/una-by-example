@@ -601,7 +601,7 @@ pub main() -> Unit
 
 Read it in three steps, as in [chapter 1](/learn/hello/#if-una-check-finds-a-mistake):
 
-1. **The message.** `una check` turned the division into a **proof obligation**: a fact that must be proved before the program may run. Here it is `people != 0`, "people is not zero". The part of `una check` that proves such facts is the **verifier**. It asks Z3, the solver you installed in chapter 1, whether the fact holds for every value the parameters can take. It does not, so the obligation is **refuted**, and the code is U5001.
+1. **The message.** `una check` turned the division into a **proof obligation**: a fact that must be proved before the program may run. Here it is `people != 0`, "people is not zero". The part of `una check` that proves such facts is the **verifier**. It asks Z3, the solver built into `una`, whether the fact holds for every value the parameters can take. It does not, so the obligation is **refuted**, and the code is U5001.
 2. **The place.** The marks point at the whole division, `total / people`.
 3. **The notes.** `Note 2: counterexample: people = 0` gives a value that breaks the obligation, a **counterexample**: a call such as `share(9000, people: 0)` would divide by zero. `Note 1` repeats the obligation with its identifier, `ob-…`, which tools use to name it.
 

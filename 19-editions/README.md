@@ -13,7 +13,7 @@ nav: ["An edition per package", "What edition 0.2 adds", "Edition 0.3, a preview
 # 19 Editions
 
 
-A language that grows has to add keywords and tighten rules, and a program written last year must still mean what it meant. Una does this with editions: each package names the edition of the language it is written in, and every release of `una` that serves a stable edition, whose rules are final, keeps it exactly as it was. This chapter shows what an edition is, what editions `0.2` to `0.5` add, and how to move a package from one edition to the next, letting the checker and `una fix` find what has to change.
+A language that grows has to add keywords and tighten rules, and a program written last year must still mean what it meant. Una does this with editions: each package names the edition of the language it is written in, and every release of `una` that serves a stable edition, whose rules are final, keeps it as it was, except to fix a soundness or security error. This chapter shows what an edition is, what editions `0.2` to `0.5` add, and how to move a package from one edition to the next, letting the checker and `una fix` find what has to change.
 
 ## What you'll build
 
@@ -2090,7 +2090,7 @@ Not for the agent to decide alone:
 
 - Which edition to name, a preview included ([Which edition to name](#which-edition-to-name)).
 - `una migrate .`, which rewrites the manifest and the lock ([Moving with `una migrate`](#moving-with-una-migrate)); its `--dry-run` comes first.
-- U2002's edit, which `una fix` applies: `Int` replaces the refined `Units`, losing its rule ([Refined type arguments](#refined-type-arguments)).
+- U2002's edit, which `una fix` applies: it writes `Int` for the refined `Units`, so review it and keep the rule where you need it ([Refined type arguments](#refined-type-arguments)).
 - U3023 on the public `print_labels`: decide whether the header or its lock changes ([Dropping a locked condition](#dropping-a-locked-condition-u3023)).
 
 What you review: the edition, the `lock`, and the authority of `print_labels`, with its condition, in `una report .`:

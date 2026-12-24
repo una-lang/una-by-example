@@ -1432,7 +1432,7 @@ It reports two errors:
 
 0 is not in `1..1000`, and `Quantity` is now `1..0`, an empty range, so `first_line` no longer fits. The goals name no variable, so there is no counterexample.
 
-The call in `main` is no third error, though 1 + 11 is not at most 0. `Quantity` has no value, so what the verifier assumes about every `Line` cannot hold, and every goal that depends on it is proven vacuously. `una obligations .` lists the false goal as proven:
+The call in `main` is no third error, though 1 + 11 is not at most 0. `Quantity` has no value, so what the verifier assumes about every `Line` cannot hold, and every goal that depends on it is proven vacuously, since no `Line` can exist. `una obligations .` lists this goal as `proven`; repair the empty range first, and the goal is checked against real values:
 
 ```text include="steps/27-no-units/expected/commands/obligations.txt#L15"
 proven   ob-0ee109678bac precondition  src/shelf.una:61:17 first_line.quantity + 11 <= 0
