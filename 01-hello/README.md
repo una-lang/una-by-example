@@ -73,7 +73,7 @@ A few more words come up on every page:
 
 ### What you need: a terminal and `una`
 
-Una runs on macOS, on Macs with Apple silicon: since una 0.5.7, that is the one system a release ships for. On Linux, on 64-bit ARM and x86-64 computers whose system has glibc 2.28 or later (not systems built on musl, such as Alpine), and on Windows in WSL 2, the Windows Subsystem for Linux, with Ubuntu 24.04, the last release is una 0.5.6, and the [install steps](/docs/get-started/#1-install) say how to install it. It reads edition `0.5`, the edition of this book, but the book is checked with the newer release, so with una 0.5.6 what you see, a version line, a report or the result of a check, can differ from what is shown here. Una does not run on Windows natively.
+Una runs on macOS, on Macs with Apple silicon: since una 0.5.7, that is the one system a release ships for. On Linux, on 64-bit ARM and x86-64 computers whose system has glibc 2.28 or later (not systems built on musl, such as Alpine), and on Windows in WSL 2, the Windows Subsystem for Linux, with Ubuntu 24.04, the latest release is una 0.5.6, and the [install steps](/docs/get-started/#1-install) say how to install it. It does not have the fixes made since, security fixes included. Linux returns in the near future with a newer release that brings them. Una 0.5.6 reads edition `0.5`, the edition of this book, but the book is checked with the newer release, so with una 0.5.6 what you see, a version line, a report or the result of a check, can differ from what is shown here. Una does not run on Windows natively.
 
 You work with `una` in a **terminal**: the program that shows the console on your screen. To open one:
 
@@ -92,7 +92,7 @@ If `una --version` answers with this line instead, followed by a short note on h
 
 `error: unexpected argument '--version' found`
 
-Run the installer again, as the [install steps](/docs/get-started/#1-install) say, to get the current release; on Linux and in WSL 2, run it with `UNA_VERSION=0.5.6`, the last release there. Do the same when `una --version` works but its `editions:` line does not list `0.5`.
+Run the installer again, as the [install steps](/docs/get-started/#1-install) say, to get the current release; on Linux and in WSL 2, run it with `UNA_VERSION=0.5.6`, the latest release there. Do the same when `una --version` works but its `editions:` line does not list `0.5`.
 
 #### When an old `una` comes first
 
