@@ -166,7 +166,7 @@ The manifest is written in Una's own layout: words, and lines indented by two sp
 - The **head**, `ita hello`, names the package. The two lines indented under it give its version, `0.1.0`, written as it is with no quotes, and its **edition**: the version of the Una language its code is written in. An edition fixes the language a package sees, so that the package keeps its meaning when `una` gets newer.
 - The section `run` says how `una run` starts the program. `entry` names the module that holds `main`, and `grants` lists, one per line indented under it, what the program may use outside itself when it runs: here, the console. [Section 1.5](#s1-5) explains grants.
 
-The line `edition 0.5` names the newest edition, which is a **preview**: a later release of `una` may still change it, until one makes it stable. Editions are the subject of [chapter 19](/learn/editions/).
+The line `edition 0.5` names the edition for new code, which is a **preview**: a later release of `una` may still change it, until one makes it stable. Editions are the subject of [chapter 19](/learn/editions/).
 
 The second file, `ita.lock`, pins the prover: it tells `una` which version of Z3 to use and how much work a proof may take, so that a check that passes on your computer passes on another with the same release of `una`. You do not write it yourself. In the `hello` directory, run:
 

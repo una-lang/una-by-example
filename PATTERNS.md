@@ -38,7 +38,7 @@ codes: [U5001]
 - `pattern` is the version of this format, `1`.
 - `title` is the entry's name, and the page's `# ` line.
 - `summary` is the problem in one sentence of at most 160 characters. It stands under the title in a list of entries.
-- `editions` lists the one edition the program is written in: the newest edition the release of `una.lock` serves.
+- `editions` lists the one edition the program is written in: the edition that `una.lock` names.
 - `codes` lists the diagnostic codes the entry's packages show, and no others.
 
 After the title line and a lead of one or two sentences, the page has seven parts, in this order and with these names:
@@ -133,7 +133,7 @@ Translations of `patterns/` and its downloads are not defined yet: a file under 
 
 ## Writing an entry
 
-- Write the newest edition: the program's manifest names the newest edition the release of `una.lock` serves, a preview included, and the page's words are that edition's (`const` and `var`, `test`, `ita.una`). The check refuses an older one. When a release adds an edition, each entry moves with `una fix` and `una migrate`, and its prose is read again.
+- Write the edition for new code: the program's manifest names the edition of `una.lock`, a preview included, and the page's words are that edition's (`const` and `var`, `test`, `ita.una`). The check refuses any other one. When `una.lock` moves to another edition, each entry moves with `una fix` and `una migrate`, and its prose is read again.
 - Start from the problem. If the form in Una is the same as everywhere else, the entry says so in a paragraph and stays short.
 - Keep the program small enough to read in one sitting, and real enough to run: it prints something a person can check by eye.
 - State a contract wherever the pattern, elsewhere, relies on a comment. Then break it once, in a `refused/N`, and show the counterexample.

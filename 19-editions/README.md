@@ -71,7 +71,7 @@ Each package names its edition in its manifest, and a release checks each packag
 
 Each example of this chapter is a package, made as [chapter 2](/learn/numbers/#each-step-is-a-package) explains, and the chapter's download, `19-editions.tar.gz`, holds them all.
 
-The chapter's own program, the label printer of [section 19.6](#s19-6), is on edition `0.5`. Most steps keep an older edition on purpose, since that edition is what they show, and una 0.5.7 checks each of them by the rules of the edition it names, with the results printed here. An older edition in a step is there to be shown, not advised: write new code in `0.5`, the newest edition. Editions `0.1` and `0.2` are planned to retire: an accepted decision removes them from a later release, which will refuse a package that names them. Until that release, `una` serves both with their promise. Editions `0.3` and `0.4` are planned to retire too, after they become stable ([Stable editions and previews](#stable-editions-and-previews)).
+The chapter's own program, the label printer of [section 19.6](#s19-6), is on edition `0.5`. Most steps keep an older edition on purpose, since that edition is what they show, and una 0.5.7 checks each of them by the rules of the edition it names, with the results printed here. An older edition in a step is there to be shown, not advised: write new code in `0.5`. Editions `0.1` and `0.2` are planned to retire: an accepted decision removes them from a later release, which will refuse a package that names them. Until that release, `una` serves both with their promise. Editions `0.3` and `0.4` are planned to retire too, after they become stable ([Stable editions and previews](#stable-editions-and-previews)).
 
 ### Why a language needs editions
 
@@ -945,10 +945,10 @@ The table sums up which edition a package should name:
 | --- | --- |
 | Is on `0.1` or `0.2`, and is code you do not want to touch | Keep its edition until its planned retirement |
 | Uses loops, maps or `together`, and should stay on a stable edition | `0.2`, until its planned retirement |
-| Needs a condition on an operation, a locked contract, a boundary, a narrowed rebinding or units | `0.5`, the newest preview, which has every rule of `0.3` |
+| Needs a condition on an operation, a locked contract, a boundary, a narrowed rebinding or units | `0.5`, a preview, which has every rule of `0.3` |
 | Needs another package, or the constructs of long-running programs | `0.5`, with `ita.una` ([section 19.5](#s19-5)) |
 | Is on `0.3` or `0.4` | Move it to `0.5`: both are planned to retire after the previews become stable |
-| Is new | `0.5`, the newest edition: `0.1` and `0.2` are planned to retire, and so are `0.3` and `0.4` |
+| Is new | `0.5`, the edition for new code: `0.1` and `0.2` are planned to retire, and so are `0.3` and `0.4` |
 :::
 
 ### Check yourself: a parameter named `take`, moved
@@ -1313,7 +1313,7 @@ A name that says what the function answers, such as `fits`, reads better: rename
 
 ### What the program must do
 
-Now the program from the start of the chapter. The store prints shelf labels from a stock export. A line that does not parse is left out, a line with no stock gets no label, and a dry run must count the labels without printing any, so that the night shift can check a run before it uses up the label stock. The package is on edition `0.5`, the newest edition. The dry run's rule came with edition `0.3`, and `0.5` keeps every rule of `0.3`, so the checker enforces it.
+Now the program from the start of the chapter. The store prints shelf labels from a stock export. A line that does not parse is left out, a line with no stock gets no label, and a dry run must count the labels without printing any, so that the night shift can check a run before it uses up the label stock. The package is on edition `0.5`, the edition for new code. The dry run's rule came with edition `0.3`, and `0.5` keeps every rule of `0.3`, so the checker enforces it.
 
 ### The manifest: the edition and the lock
 
@@ -1334,7 +1334,7 @@ run
     console
 ```
 
-`edition 0.5` opts into the newest preview. The section `contracts` locks the authority of `print_labels`, as `[contracts]` does in the `una.toml` of edition `0.3`: whatever its header says, it may never print a label where `dry_run` is true. Its first line is the qualified name of a public function, its module's name, a dot and its own name, and each line under it is a `uses` clause as a header writes it. The header may grant less than its lock, never more. A change to that line is a change to `ita.una`, which a reviewer sees in the diff, even when nobody touches the code.
+`edition 0.5` opts into a preview. The section `contracts` locks the authority of `print_labels`, as `[contracts]` does in the `una.toml` of edition `0.3`: whatever its header says, it may never print a label where `dry_run` is true. Its first line is the qualified name of a public function, its module's name, a dot and its own name, and each line under it is a `uses` clause as a header writes it. The header may grant less than its lock, never more. A change to that line is a change to `ita.una`, which a reviewer sees in the diff, even when nobody touches the code.
 
 Why both a condition and a lock? The condition makes the verifier check the body against the header. The lock makes the checker hold the header to `ita.una`. Without the lock, a later change could drop `where not dry_run` from the header and add a print without a guard, and the package would still check. With it, that change is U3023 until `ita.una` changes too.
 
