@@ -66,7 +66,7 @@ The verifier, the part of `una` that proves facts about your code before it runs
 
 ### The edition of this chapter
 
-Every package of this chapter is written in edition `0.5`, the newest edition, which is a preview, and names it in `ita.una` as in [chapter 1](/learn/hello/#making-the-package):
+Every package of this chapter is written in edition `0.5`, the edition for new code, which is a preview, and names it in `ita.una` as in [chapter 1](/learn/hello/#making-the-package):
 
 ```una include="steps/01-conditions/ita.una" title="steps/01-conditions/ita.una"
 ita restock

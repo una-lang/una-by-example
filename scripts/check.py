@@ -73,7 +73,8 @@ Usage:
 `--fill` rewrites the body of every include block of the template 2 pages, English and
 translated, and of the entries of patterns/, from the packages, and needs no `una`.
 
-`una.lock` names the release the examples are checked against; `--una-version-from-binary`
+`una.lock` names the release the examples are checked against, and the edition that the entries
+of patterns/ are written in; `--una-version-from-binary`
 checks against the given binary's version instead, as the una release gate does for a release
 candidate. Standard library only. Exit code 0 on PASS, 1 on any failure, 2 on a usage error.
 """
@@ -1256,12 +1257,20 @@ def archives(root, una, directory, failures, scratch):
             failures.add("SHA256SUMS", f"{name} does not match")
 
 
-def lock_version(root):
-    for line in read(os.path.join(root, "una.lock")).splitlines():
+def lock_value(root, name):
+    """The value that `una.lock` gives `name` (`version`, `edition`), or None."""
+    path = os.path.join(root, "una.lock")
+    if not os.path.isfile(path):
+        return None
+    for line in read(path).splitlines():
         key, sep, value = line.partition("=")
-        if sep and key.strip() == "version":
+        if sep and key.strip() == name:
             return value.strip().strip('"')
     return None
+
+
+def lock_version(root):
+    return lock_value(root, "version")
 
 
 def main(argv):
@@ -1483,7 +1492,7 @@ def write(path, text):
 
 def fixture(root, readme=None, output="hi\n", try_file="bad\n"):
     """A repository with one chapter and one page."""
-    write(os.path.join(root, "una.lock"), 'version = "9.9.9"\n')
+    write(os.path.join(root, "una.lock"), 'version = "9.9.9"\nedition = "0.2"\n')
     write(os.path.join(root, "01-hello", "README.md"), "# 1 Hello\n")
     page = os.path.join(root, "01-hello", "01-first")
     write(os.path.join(page, "README.md"), readme if readme is not None else README.format(codes="U1001"))

@@ -4,8 +4,8 @@ problem, a data structure, an algorithm or a design pattern, with a program that
 
 An entry is `patterns/<group>/<slug>/`: a README.md with `pattern: 1` in its front matter and
 the seven parts of PARTS in order (the second, HOW, holding one checked `mermaid` diagram, see
-`diagrams`), the package `program/`, written in the newest edition of the
-release, which checks clean, runs and passes its tests, and the overlays `refused/1`,
+`diagrams`), the package `program/`, written in the edition that
+`una.lock` names, which checks clean, runs and passes its tests, and the overlays `refused/1`,
 `refused/2`, ... over it, each a change `una check` refuses with the diagnostic in its expected/. A package holds what a chapter's package holds
 and is checked in the same way (template2.package_rules, template2.check_packages), and every
 fenced block of the page is an include of a package's file (template2.check_blocks).
@@ -123,13 +123,25 @@ def edition_of(directory):
     return None
 
 
-def newest_edition(una_path, root):
-    """The newest edition the release serves, or None when it does not say."""
+def edition_to_write(una_path, root, failures):
+    """The edition of new code, as `una.lock` names it, or None with a failure: the lock names none,
+    or the release does not serve it. A release may serve a later edition that is still in
+    development, and its list does not tell the two apart (una-by-example#293)."""
+    wanted = base.lock_value(root, "edition")
+    if wanted is None or not re.fullmatch(r"\d+\.\d+", wanted):
+        failures.add("una.lock", "`edition` names the edition that new code is written in, such as \"0.5\"")
+        return None
     try:
         listed = json.loads(base.run(una_path, ["--json", "--version"], root).stdout)["editions"]
-        return max(listed, key=lambda e: tuple(int(part) for part in e.split(".")))
-    except (ValueError, KeyError, TypeError, AttributeError):
+    except (ValueError, KeyError, TypeError):
+        listed = None
+    if not isinstance(listed, list) or not listed:
+        failures.add(DIRECTORY, "`una --json --version` lists no editions, so the edition of the entries cannot be checked")
         return None
+    if wanted not in listed:
+        failures.add("una.lock", f"names edition {wanted}, which the release does not serve: {listed}")
+        return None
+    return wanted
 
 
 def groups(root):
@@ -235,7 +247,7 @@ def classify(root, group, slug, failures):
     return fields, body
 
 
-def check_page(root, group, slug, fields, body, packages, una_path, codes, failures, scratch, newest=None):
+def check_page(root, group, slug, fields, body, packages, una_path, codes, failures, scratch, wanted=None):
     """The page of an entry."""
     where = f"{DIRECTORY}/{group}/{slug}/README.md"
     entry_dir = os.path.join(root, DIRECTORY, group, slug)
@@ -254,8 +266,8 @@ def check_page(root, group, slug, fields, body, packages, una_path, codes, failu
     editions = fields.get("editions", [])
     if not isinstance(editions, list) or not editions:
         failures.add(where, "`editions` lists the editions, such as [\"0.5\"]")
-    elif newest is not None and editions != [newest]:
-        failures.add(where, f"`editions` is {editions}, but an entry is written in the newest edition of the release: [\"{newest}\"]")
+    elif wanted is not None and editions != [wanted]:
+        failures.add(where, f"`editions` is {editions}, but an entry is written in the edition of `una.lock`: [\"{wanted}\"]")
     shown = fields.get("codes", [])
     if not isinstance(shown, list) or sorted(shown) != sorted(codes):
         failures.add(where, f"`codes` is {shown}, but the outcomes show {sorted(codes)}")
@@ -400,11 +412,8 @@ def check_patterns(root, una_path, failures, scratch):
                 failures.add(f"{DIRECTORY}/{group}/{name}", "a group holds only README.md and one directory <slug>/ per entry")
     check_index(os.path.join(top, "README.md"), f"{DIRECTORY}/README.md", [route(g) for g in groups(root)], failures)
     found = entries(root)
-    newest = newest_edition(una_path, root) if found else None
-    if found and newest is None:
-        # Without the release's editions no entry can be held to the newest one: that is a failure,
-        # never a rule left out.
-        failures.add(DIRECTORY, "`una --json --version` lists no editions, so the edition of the entries cannot be checked")
+    # With no edition to hold the entries to, that is a failure, never a rule left out.
+    wanted = edition_to_write(una_path, root, failures) if found else None
     for group in groups(root):
         if os.path.islink(os.path.join(top, group)):
             continue
@@ -432,8 +441,8 @@ def check_patterns(root, una_path, failures, scratch):
         counted[1] += len(packages)
         counted[2] += commands
         program = packages.get(PROGRAM)
-        if program is not None and not program.overlay and newest is not None and edition_of(program.directory) != newest:
-            failures.add(f"{where}/{PROGRAM}", f"an entry is written in the newest edition of the release, {newest}; "
+        if program is not None and not program.overlay and wanted is not None and edition_of(program.directory) != wanted:
+            failures.add(f"{where}/{PROGRAM}", f"an entry is written in the edition of `una.lock`, {wanted}; "
                          f"its manifest names {edition_of(program.directory)}")
         if program is not None and program.served:
             for port in served_ports(program.directory):
@@ -448,7 +457,7 @@ def check_patterns(root, una_path, failures, scratch):
         # against it; package_rules has reported it.
         broken = any(p.overlay and p.base is None for p in packages.values())
         if page is not None and not broken:
-            check_page(root, group, slug, page[0], page[1], packages, una_path, codes, failures, room, newest)
+            check_page(root, group, slug, page[0], page[1], packages, una_path, codes, failures, room, wanted)
     return counted
 
 
