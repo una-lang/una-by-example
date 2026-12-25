@@ -217,7 +217,7 @@ class Patterns(shared.Base):
         # A release may serve a later edition that new code is not written in yet.
         stub = check.read(self.una)
         write(self.una, stub.replace('"editions": ["0.2"]', '"editions": ["0.1", "0.2", "0.3"]'))
-        self.assertPasses()
+        self.assertEqual(self.run_patterns()[0], [])
         manifest = os.path.join(self.entry, "program", "una.toml")
         edit(manifest, 'edition = "0.2"', 'edition = "0.3"')
         self.assertFails("an entry is written in the edition of `una.lock`, 0.2; its manifest names 0.3")

@@ -948,7 +948,7 @@ The table sums up which edition a package should name:
 | Needs a condition on an operation, a locked contract, a boundary, a narrowed rebinding or units | `0.5`, a preview, which has every rule of `0.3` |
 | Needs another package, or the constructs of long-running programs | `0.5`, with `ita.una` ([section 19.5](#s19-5)) |
 | Is on `0.3` or `0.4` | Move it to `0.5`: both are planned to retire after the previews become stable |
-| Is new | `0.5`, the edition for new code: `0.1` and `0.2` are planned to retire, and so are `0.3` and `0.4` |
+| Is new | `0.5`: `0.1` and `0.2` are planned to retire, and so are `0.3` and `0.4` |
 :::
 
 ### Check yourself: a parameter named `take`, moved
