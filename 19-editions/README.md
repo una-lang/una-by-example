@@ -62,8 +62,8 @@ A board game sold for many years often comes in editions. The second edition add
 
 Una works the same way, with two words that are easy to mix up:
 
-- A **release** is a version of the `una` program itself, such as una 0.5.7. You install a release, and a newer one replaces it.
-- An **edition** is a version of the Una language: its keywords, its constructs and its rules. una 0.5.7 serves five, `0.1` to `0.5`, and this chapter uses all five.
+- A **release** is a version of the `una` program itself, such as una 0.6.0. You install a release, and a newer one replaces it.
+- An **edition** is a version of the Una language: its keywords, its constructs and its rules. una 0.6.0 serves six, `0.1` to `0.6`, and this chapter uses the first five. Edition `0.6` is in development and open to try; `0.5` is the more stable of the two.
 
 A **keyword** is a word the language keeps for itself, such as `if`, `for` or `uses`: it starts a piece of syntax, so it cannot name a value, a parameter or a field. A **construct** is one form of code with its own syntax and meaning, such as a `for` loop, a kind or a `uses` clause.
 
@@ -71,7 +71,7 @@ Each package names its edition in its manifest, and a release checks each packag
 
 Each example of this chapter is a package, made as [chapter 2](/learn/numbers/#each-step-is-a-package) explains, and the chapter's download, `19-editions.tar.gz`, holds them all.
 
-The chapter's own program, the label printer of [section 19.6](#s19-6), is on edition `0.5`. Most steps keep an older edition on purpose, since that edition is what they show, and una 0.5.7 checks each of them by the rules of the edition it names, with the results printed here. An older edition in a step is there to be shown, not advised: write new code in `0.5`, the newest edition. Editions `0.1` and `0.2` are planned to retire: an accepted decision removes them from a later release, which will refuse a package that names them. Until that release, `una` serves both with their promise. Editions `0.3` and `0.4` are planned to retire too, after they become stable ([Stable editions and previews](#stable-editions-and-previews)).
+The chapter's own program, the label printer of [section 19.6](#s19-6), is on edition `0.5`. Most steps keep an older edition on purpose, since that edition is what they show, and una 0.6.0 checks each of them by the rules of the edition it names, with the results printed here. An older edition in a step is there to be shown, not advised: write new code in `0.5`. Editions `0.1` and `0.2` are planned to retire: an accepted decision removes them from a later release, which will refuse a package that names them. Until that release, `una` serves both with their promise. Editions `0.3` and `0.4` are planned to retire too, after they become stable ([Stable editions and previews](#stable-editions-and-previews)).
 
 ### Why a language needs editions
 
@@ -171,18 +171,18 @@ An edition this release does not serve is U7002, the code for a problem in `una.
 ```
 
 ```text include="steps/03-edition-unknown/expected/rendered.txt"
-[U7002] Error: edition `0.9` is not supported; the editions are "0.1", "0.2", "0.3", "0.4" and "0.5"
+[U7002] Error: edition `0.9` is not supported; the editions are "0.1", "0.2", "0.3", "0.4", "0.5" and "0.6"
    ╭─[ una.toml:4:11 ]
    │
  4 │ edition = "0.9"
    │           ──┬──
-   │             ╰──── edition `0.9` is not supported; the editions are "0.1", "0.2", "0.3", "0.4" and "0.5"
+   │             ╰──── edition `0.9` is not supported; the editions are "0.1", "0.2", "0.3", "0.4", "0.5" and "0.6"
    │
    │ Note: run `una explain U7002` for an explanation
 ───╯
 ```
 
-The mark is on the value, and the message lists the editions this release serves, `0.4` and `0.5` included.
+The mark is on the value, and the message lists the editions this release serves, `0.4` to `0.6` included.
 
 #### A manifest without an edition
 
@@ -249,7 +249,7 @@ pub main() -> Unit
 
 #### One binary serves every edition
 
-`una --version` prints the version of `una`, the editions it serves, which of them are previews, and the version of Z3 built into it. una 0.5.7, the release this book is checked with, lists the editions `0.1` to `0.5`, of which `0.3`, `0.4` and `0.5` are previews. Every one of them is checked by the same binary, so one machine can check, test and build packages of different editions side by side.
+`una --version` prints the version of `una`, the editions it serves, which of them are previews, and the version of Z3 built into it. una 0.6.0, the release this book is checked with, lists the editions `0.1` to `0.6`, of which `0.3`, `0.4`, `0.5` and `0.6` are previews. Every one of them is checked by the same binary, so one machine can check, test and build packages of different editions side by side.
 
 #### Stable editions and previews
 
@@ -262,10 +262,11 @@ An edition is either **stable** or a **preview**:
 | `0.3` | Preview | It may still get stricter in a later release, never looser for the programs `0.2` can express. Planned to become stable with `0.4` and `0.5`, then to retire, by an accepted plan that no release carries out yet |
 | `0.4` | Preview | It may change in a later release, never in silence: a construct that changes or leaves gives a diagnostic; described in `ita.una` ([section 19.5](#s19-5)). Planned to retire as `0.3` is |
 | `0.5` | Preview | The same terms as `0.4`; also described in `ita.una`, and the edition of this chapter's program. The edition for new code |
+| `0.6` | Preview | In development and open to try; `0.5` is the more stable of the two |
 
 A package on a stable edition keeps its meaning in every release that serves the edition. For `0.1` and `0.2`, that is every release before the one that retires them. After it, such a package moves to a later edition, or stays with an older release, which gets no more fixes. The way off `0.2` is the road of this chapter: name `0.3` and run `una fix .` ([section 19.4](#s19-4)), then `una migrate .` and the edition line `0.5`, with `una fix .` again ([section 19.5](#s19-5)).
 
-The three previews have a plan of their own. Editions `0.3`, `0.4` and `0.5` are planned to become stable together; the [Editions](/docs/editions/) page of the docs states that plan and what it depends on. This is a plan, not a release fact, so `una --version` stays the record of which editions are stable. After that, `0.3` and `0.4` are planned to retire as well: an accepted plan removes them from a later release, and una 0.5.7 carries out none of it; the [Editions](/docs/editions/) page states that plan. Until that release, `una` serves both. `0.5` has every construct of `0.3` and `0.4`, so write new code in `0.5`.
+The previews `0.3`, `0.4` and `0.5` have a plan of their own: they are planned to become stable together; the [Editions](/docs/editions/) page of the docs states that plan and what it depends on. This is a plan, not a release fact, so `una --version` stays the record of which editions are stable. After that, `0.3` and `0.4` are planned to retire as well: an accepted plan removes them from a later release, and una 0.6.0 carries out none of it; the [Editions](/docs/editions/) page states that plan. Until that release, `una` serves both. `0.5` has every construct of `0.3` and `0.4`, so write new code in `0.5`.
 
 #### One number for a release and its edition
 
@@ -279,10 +280,11 @@ A version of `una` has three numbers, such as 0.5.1. The first two name the rele
 | 0.5.5 | R0.5, increment R0.5.5 | `0.5` | The same |
 | 0.5.6 | R0.5, increment R0.5.6 | `0.5` | The same |
 | 0.5.7 | R0.5, increment R0.5.7 | `0.5` | The same |
+| 0.6.0 | R0.6, increment R0.6.0 | `0.6` | `0.1` and `0.2`, stable; `0.3` to `0.6`, previews |
 
 The editions before `0.4` follow the same rule: each carries the number of the release that introduced it. A release that changes no syntax has no edition of its own.
 
-The shared number says where an edition comes from, not whether it is stable. una 0.4.0 shipped edition `0.4` as a preview, and una 0.5.0 to 0.5.7 still serve it as one. All of them also serve edition `0.5`, as a preview whose rules are still landing: una 0.5.2 changed how it writes a binding ([section 19.5](#s19-5)). An edition stays a preview until a release declares it stable, so ask the `una` you have: `una --version` lists its editions and names the previews.
+The shared number says where an edition comes from, not whether it is stable. una 0.4.0 shipped edition `0.4` as a preview, and the releases from una 0.5.0 on, una 0.6.0 included, still serve it as one. All of them also serve edition `0.5`, as a preview whose rules are still landing: una 0.5.2 changed how it writes a binding ([section 19.5](#s19-5)). An edition stays a preview until a release declares it stable, so ask the `una` you have: `una --version` lists its editions and names the previews.
 
 #### Words reserved for later editions
 
@@ -816,7 +818,7 @@ It does not. A unit is part of the type, and `<=` needs one type on both sides:
 `Int of 1000 * Gram` is how the checker writes a kilogram: a scale of 1000 on the unit `Gram`. una never converts implicitly: two values of different units never meet in `+`, `-` or a comparison, and each such place is U2028. To compare them, convert one explicitly, where a gram is expected: `let limit_grams: Int of Gram = limit.convert()` multiplies by 1000, the exact ratio, and `weight <= limit_grams` checks, as in [the derived unit](#a-derived-unit-and-changing-a-unit-convert-measured-magnitude) above.
 :::
 
-One more, without code. Two packages check clean with una 0.5.7: the restock list after its move, on edition `0.3`, and the stock list of [section 19.2](#s19-2), on edition `0.2`. A later release comes out. Which of them can get a new error?
+One more, without code. Two packages check clean with una 0.6.0: the restock list after its move, on edition `0.3`, and the stock list of [section 19.2](#s19-2), on edition `0.2`. A later release comes out. Which of them can get a new error?
 
 :::answer Show the answer
 Only the package on edition `0.3`. It is on the preview, which a later release may make stricter: a new rule may add an obligation or an error to it. The package on edition `0.2`, a stable edition, keeps exactly what it accepts and rejects, except for a fix of a soundness or security error. That is why the preview's packages rerun `una check .` and `una test .` after each upgrade.
@@ -945,10 +947,10 @@ The table sums up which edition a package should name:
 | --- | --- |
 | Is on `0.1` or `0.2`, and is code you do not want to touch | Keep its edition until its planned retirement |
 | Uses loops, maps or `together`, and should stay on a stable edition | `0.2`, until its planned retirement |
-| Needs a condition on an operation, a locked contract, a boundary, a narrowed rebinding or units | `0.5`, the newest preview, which has every rule of `0.3` |
+| Needs a condition on an operation, a locked contract, a boundary, a narrowed rebinding or units | `0.5`, a preview, which has every rule of `0.3` |
 | Needs another package, or the constructs of long-running programs | `0.5`, with `ita.una` ([section 19.5](#s19-5)) |
 | Is on `0.3` or `0.4` | Move it to `0.5`: both are planned to retire after the previews become stable |
-| Is new | `0.5`, the newest edition: `0.1` and `0.2` are planned to retire, and so are `0.3` and `0.4` |
+| Is new | `0.5`: `0.1` and `0.2` are planned to retire, and so are `0.3` and `0.4` |
 :::
 
 ### Check yourself: a parameter named `take`, moved
@@ -1313,7 +1315,7 @@ A name that says what the function answers, such as `fits`, reads better: rename
 
 ### What the program must do
 
-Now the program from the start of the chapter. The store prints shelf labels from a stock export. A line that does not parse is left out, a line with no stock gets no label, and a dry run must count the labels without printing any, so that the night shift can check a run before it uses up the label stock. The package is on edition `0.5`, the newest edition. The dry run's rule came with edition `0.3`, and `0.5` keeps every rule of `0.3`, so the checker enforces it.
+Now the program from the start of the chapter. The store prints shelf labels from a stock export. A line that does not parse is left out, a line with no stock gets no label, and a dry run must count the labels without printing any, so that the night shift can check a run before it uses up the label stock. The package is on edition `0.5`, the edition for new code. The dry run's rule came with edition `0.3`, and `0.5` keeps every rule of `0.3`, so the checker enforces it.
 
 ### The manifest: the edition and the lock
 
@@ -1334,7 +1336,7 @@ run
     console
 ```
 
-`edition 0.5` opts into the newest preview. The section `contracts` locks the authority of `print_labels`, as `[contracts]` does in the `una.toml` of edition `0.3`: whatever its header says, it may never print a label where `dry_run` is true. Its first line is the qualified name of a public function, its module's name, a dot and its own name, and each line under it is a `uses` clause as a header writes it. The header may grant less than its lock, never more. A change to that line is a change to `ita.una`, which a reviewer sees in the diff, even when nobody touches the code.
+`edition 0.5` opts into a preview. The section `contracts` locks the authority of `print_labels`, as `[contracts]` does in the `una.toml` of edition `0.3`: whatever its header says, it may never print a label where `dry_run` is true. Its first line is the qualified name of a public function, its module's name, a dot and its own name, and each line under it is a `uses` clause as a header writes it. The header may grant less than its lock, never more. A change to that line is a change to `ita.una`, which a reviewer sees in the diff, even when nobody touches the code.
 
 Why both a condition and a lock? The condition makes the verifier check the body against the header. The lock makes the checker hold the header to `ita.una`. Without the lock, a later change could drop `where not dry_run` from the header and add a print without a guard, and the package would still check. With it, that change is U3023 until `ita.una` changes too.
 

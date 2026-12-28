@@ -333,7 +333,7 @@ A drain that forgets a dead letter is refused. Here the arm for a dead letter co
     │
     │     Note 1: obligation ob-bed666eaf315 (refinement) is refuted: result.handled.len + result.dead.len == result.taken
     │
-    │     Note 2: counterexample: drain = Drain#0, drain.dead = List#1, drain.dead.len = 0, drain.handled = List#3, drain.handled.len = 1, drain.taken = 1, fate = DeadLettered, fate.reason = Transient, fate.tries = 1, order = Order#0, order.id = Text#0, result = Drain#1, result.dead = List#1, result.dead.len = 0, result.handled = List#3, result.handled.len = 1, result.taken = 2
+    │     Note 2: counterexample: drain = Drain#0, drain.dead = List#0, drain.dead.len = 0, drain.handled = List#2, drain.handled.len = 1, drain.taken = 1, fate = DeadLettered, fate.reason = Transient, fate.tries = 1, order = Order#0, order.id = Text#0, result = Drain#1, result.dead = List#0, result.dead.len = 0, result.handled = List#2, result.handled.len = 1, result.taken = 2
     │
     │     Note 3: run `una explain U5001` for an explanation
 ────╯

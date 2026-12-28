@@ -15,7 +15,7 @@
     │
     │ Note 1: obligation ob-974a97f1365e (postcondition) is refuted: amount <= result.limit
     │
-    │ Note 2: counterexample: amount = 1, approver.limit = 0, chain = Next, chain.approver = Approver#1, chain.rest = End, result = Approver#1, result.limit = 0
+    │ Note 2: counterexample: amount = 1, approver.limit = 0, chain = Next, chain.approver = Approver#0, chain.rest = End, result = Approver#0, result.limit = 0
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

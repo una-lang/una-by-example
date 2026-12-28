@@ -1119,13 +1119,13 @@ handler authority:
 information:
 escapes:
 assumptions:
-assumed of the host:
-  H1: used for nothing
-  H2: used for nothing
-  H3: used for nothing
-  H4: used for nothing
-  Env: used for nothing
-  H5: used for nothing
+assumed of the host (premises of the model; assumed, never proven):
+  H1: not used by this package. Whether a read fails depends on the path and on which files exist, not on their content.
+  H2: not used by this package. Whether a write fails, and which files it leaves, does not depend on what it writes.
+  H3: not used by this package. A response does not depend on the program's type annotations (the host is given text).
+  H4: not used by this package. Every successful HTTP response is a `Response` of `spec/24`.
+  Env: not used by this package. The environment variables that exist are the same in both runs; their values may differ.
+  H5: not used by this package. What an operation answers through a binding where it is labeled l′, and whether it fails, is a function only of the arguments and of the part of the host state at or below l′.
 tcb:
   trusted modules: 
   host capabilities: Console
@@ -1141,8 +1141,8 @@ native: aarch64-apple-darwin
   arbitrary precision: discount.sale_price.price, discount.sale_price.cost, discount.sale_price.result
   kernels: baseline
   fma allowlist: una_core::dense::variants::x86_64_v3, una_core::dense::variants::x86_64_v4
-  runtime sha256: 6340958644d750f51782876c709be12dadd1cf5148e4e6731a5a26b6e875e18a
-  linker: una 0.5.7
+  runtime sha256: aa515e8355334088741d49e3658e96a6692ad64d4742097e359977fe41d7ab38
+  linker: una 0.6.0
 out of model: timing, termination and divergence, resource consumption and allocation, stack exhaustion, external systems beyond declared signatures, races between the check and the use of a file path, hard links, order of effects across concurrent tasks, the time of a host stop, interference of the host's load with the timing of an expression, uncatchable termination, waits at limits and at `start`, which branch of `first of` wins, beyond its label
 ```
 
@@ -1160,7 +1160,7 @@ Every function and handler with a `uses` clause, and what it may do. Here only `
 
 #### What the code relies on: `information`, `escapes`, `assumptions`
 
-`information` lists the calls of **policies**, the declarations that may lower the label on data, so that data labeled secret can reach a place that shows it; every such release goes through a policy ([chapter 17](/learn/information-flow/#s17-5)). `escapes` lists the uses of `checked`, by module, against the budget that the `escapes` section of `ita.una` sets. `assumptions` lists the operations of the package's own capabilities whose behavior the verifier assumes from their declarations: what an operation's header promises is all a proof knows of it. `assumed of the host` lists the premises on the machine that runs the program, such as `H1`, that whether a read of a file fails depends on the path and on which files exist, not on their content. No check proves them: the place the program is deployed must make them true. Each line says which operations of the package rely on the premise, here `used for nothing`, since the package uses no files, network or environment.
+`information` lists the calls of **policies**, the declarations that may lower the label on data, so that data labeled secret can reach a place that shows it; every such release goes through a policy ([chapter 17](/learn/information-flow/#s17-5)). `escapes` lists the uses of `checked`, by module, against the budget that the `escapes` section of `ita.una` sets. `assumptions` lists the operations of the package's own capabilities whose behavior the verifier assumes from their declarations: what an operation's header promises is all a proof knows of it. `assumed of the host` lists the premises on the machine that runs the program, such as `H1`, that whether a read of a file fails depends on the path and on which files exist, not on their content. No check proves them: the place the program is deployed must make them true. Each line says which operations of the package rely on the premise, here `not used by this package`, since the package uses no files, network or environment.
 
 #### What the proofs trust: `tcb`
 

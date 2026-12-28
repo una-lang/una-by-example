@@ -1,3 +1,6 @@
 # The una release that every example is checked against (scripts/check.py). A newer release
 # is adopted in a pull request of its own, once every example passes with it.
-version = "0.5.7"
+version = "0.6.0"
+# The edition that new code is written in, so every entry of patterns/ too. The release must serve
+# it; it may also serve a later edition that is still in development (una-by-example#293).
+edition = "0.5"

@@ -427,7 +427,7 @@ class Base(unittest.TestCase):
         self.base = tempfile.mkdtemp(prefix="una-by-example-template2-")
         self.root = os.path.join(self.base, "repo")
         os.makedirs(self.root)
-        write(os.path.join(self.root, "una.lock"), 'version = "9.9.9"\n')
+        write(os.path.join(self.root, "una.lock"), 'version = "9.9.9"\nedition = "0.2"\n')
         self.una = os.path.join(self.base, "una")
         write(self.una, STUB)
         os.chmod(self.una, 0o755)
@@ -1188,7 +1188,7 @@ class Chapters(Base):
     def test_too_few_mistakes(self):
         shutil.rmtree(self.base)
         os.makedirs(self.root)
-        write(os.path.join(self.root, "una.lock"), 'version = "9.9.9"\n')
+        write(os.path.join(self.root, "una.lock"), 'version = "9.9.9"\nedition = "0.2"\n')
         write(self.una, STUB)
         os.chmod(self.una, 0o755)
         chapter(self.root, mistakes=3, exercises=2)

@@ -199,25 +199,42 @@ class Patterns(shared.Base):
         edit(self.page, "summary: One piece of code needs a decision made for it.\n", "")
         self.assertFails("the front matter has no `summary`")
 
-    def test_the_newest_edition_of_the_release(self):
-        # The stub release serves edition 0.2 only: a program of an older edition is refused,
+    def test_the_edition_of_una_lock(self):
+        # The lock names edition 0.2: a program of an older edition is refused,
         # and so is a page that lists another edition than the program's.
         manifest = os.path.join(self.entry, "program", "una.toml")
         edit(manifest, 'edition = "0.2"', 'edition = "0.1"')
-        self.assertFails("patterns/design/strategy/program: an entry is written in the newest edition of the release, 0.2; its manifest names 0.1")
+        self.assertFails("patterns/design/strategy/program: an entry is written in the edition of `una.lock`, 0.2; its manifest names 0.1")
         edit(manifest, 'edition = "0.1"', 'edition = "0.2"')
         edit(self.page, 'editions: ["0.2"]', 'editions: ["0.1", "0.2"]')
-        self.assertFails("`editions` is ['0.1', '0.2'], but an entry is written in the newest edition of the release")
+        self.assertFails("`editions` is ['0.1', '0.2'], but an entry is written in the edition of `una.lock`")
         edit(self.page, 'editions: ["0.1", "0.2"]', 'editions: ["0.2"]')
         self.assertEqual(patterns.edition_of(os.path.join(self.entry, "program")), "0.2")
         write(os.path.join(self.root, "ita.una"), "ita rules\n  version 0.1.0\n  edition 0.5\n")
         self.assertEqual(patterns.edition_of(self.root), "0.5")
 
+    def test_a_release_with_an_edition_in_development(self):
+        # A release may serve a later edition that new code is not written in yet.
+        stub = check.read(self.una)
+        write(self.una, stub.replace('"editions": ["0.2"]', '"editions": ["0.1", "0.2", "0.3"]'))
+        self.assertEqual(self.run_patterns()[0], [])
+        manifest = os.path.join(self.entry, "program", "una.toml")
+        edit(manifest, 'edition = "0.2"', 'edition = "0.3"')
+        self.assertFails("an entry is written in the edition of `una.lock`, 0.2; its manifest names 0.3")
+        edit(manifest, 'edition = "0.3"', 'edition = "0.2"')
+        write(self.una, stub.replace('"editions": ["0.2"]', '"editions": ["0.1", "0.3"]'))
+        self.assertFails("una.lock: names edition 0.2, which the release does not serve: ['0.1', '0.3']")
+        write(self.una, stub)
+        lock = os.path.join(self.root, "una.lock")
+        for text in ('version = "9.9.9"\n', 'version = "9.9.9"\nedition = "new"\n'):
+            write(lock, text)
+            self.assertFails("una.lock: `edition` names the edition that new code is written in")
+
     def test_a_release_that_lists_no_editions(self):
         # The edition rule never passes for want of an answer: a release that lists no editions,
         # or answers with something that is not JSON, fails the check.
         stub = check.read(self.una)
-        for answer in ('"editions": []', '"edition": ["0.2"]', '"editions": "0.2"', '"editions": ["new"]'):
+        for answer in ('"editions": []', '"edition": ["0.2"]', '"editions": "0.2"'):
             write(self.una, stub.replace('"editions": ["0.2"]', answer))
             self.assertFails("patterns: `una --json --version` lists no editions")
         write(self.una, stub.replace('json.dumps({"schema": "una.version/1", "version": "9.9.9", "editions": ["0.2"], "z3": "5.1.0"})', '"una 9.9.9"'))
