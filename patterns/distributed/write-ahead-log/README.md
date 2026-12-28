@@ -664,7 +664,7 @@ Applying a transfer before its commit is on disk is refused. Here `put` adds the
      │
      │ Note 1: obligation ob-80e8c67ab4b6 (postcondition) is refuted: not result implies limits == old(limits)
      │
-     │ Note 2: counterexample: applied = 0, commits = Set#0, commits.len = 1, last = 2437, limits = Map#1, log = List#0, requests = Set#1, requests.len = 0, transfer = Transfer#0, transfer.legs = List#0, transfer.request = Text#1
+     │ Note 2: counterexample: applied = 0, commits = Set#0, commits.len = 1, last = 0, limits = Map#1, log = List#0, requests = Set#1, requests.len = 0, transfer = Transfer#0, transfer.legs = List#0, transfer.request = Text#1
      │
      │ Note 3: run `una explain U5001` for an explanation
 ─────╯
@@ -685,7 +685,7 @@ Applying a transfer before its commit is on disk is refused. Here `put` adds the
      │
      │ Note 1: obligation ob-9732ad4bc9b5 (postcondition) is refuted: not result implies commits == old(commits)
      │
-     │ Note 2: counterexample: applied = 0, commits = Set#0, commits.len = 1, last = 2437, limits = Map#0, log = List#0, requests = Set#1, requests.len = 0, transfer = Transfer#0, transfer.legs = List#0, transfer.request = Text#1
+     │ Note 2: counterexample: applied = 0, commits = Set#0, commits.len = 1, last = 0, limits = Map#0, log = List#0, requests = Set#1, requests.len = 0, transfer = Transfer#0, transfer.legs = List#0, transfer.request = Text#1
      │
      │ Note 3: run `una explain U5001` for an explanation
 ─────╯

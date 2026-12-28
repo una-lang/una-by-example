@@ -285,7 +285,7 @@ Give each approver a small grace above their limit, and the promise is broken:
 
 ```text include="refused/1/expected/diagnostics.txt"
 error U5001 at src/approvals.una:34:9: postcondition of `walk` is refuted
-  counterexample: amount = 1, approver.limit = 0, chain = "Next", chain.approver = "Approver#1", chain.rest = "End", result = "Approver#1", result.limit = 0
+  counterexample: amount = 1, approver.limit = 0, chain = "Next", chain.approver = "Approver#0", chain.rest = "End", result = "Approver#0", result.limit = 0
 ```
 
 Remove the `fails` line, as if a walk that finds nobody could stay silent:

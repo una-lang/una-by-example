@@ -236,12 +236,12 @@ To **evaluate** an expression is to work out its value. A call evaluates its arg
 - **A record's fields in their declared order.** `Parcel(sku: "LAMP-01", grams: 1_200)` evaluates `sku`, then `grams`, the order the kind declares. Canonical form writes the fields in that order, so the order you read is the order that runs. Write them in another order, and `una check .` reports the line as U7001, with the canonical line in its `Help`:
 
 ```text include="steps/07-field-order/expected/rendered.txt#L1-L8"
-[U7001] Error: line 24 is not in canonical form
+[U7001] Error: the arguments of `Parcel` are not in the order of its fields: `sku`, `grams`
     ╭─[ src/parcels.una:24:1 ]
     │
  24 │   const lamp = Parcel(grams: 1_200, sku: "LAMP-01")
     │ ─────────────────────────┬─────────────────────────
-    │                          ╰─────────────────────────── line 24 is not in canonical form
+    │                          ╰─────────────────────────── the arguments of `Parcel` are not in the order of its fields: `sku`, `grams`
     │
     │ Help: repair 1: rewrite in canonical form, as `una fmt` does; edit src/parcels.una:24:1..25:1 to "  const lamp = Parcel(sku: \"LAMP-01\", grams: 1_200)\n"
 ```

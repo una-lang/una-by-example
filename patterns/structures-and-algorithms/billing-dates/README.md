@@ -296,7 +296,7 @@ Leave out the check that the month has the next day, and `next` returns 29 Febru
     │
     │ Note 1: obligation ob-b1a7c79a36da (refinement) is refuted: real(result)
     │
-    │ Note 2: counterexample: d = Ymd#3, d.day = 28, d.month = 2, d.year = 2, result = Ymd#2
+    │ Note 2: counterexample: d = Ymd#0, d.day = 28, d.month = 2, d.year = 1, result = Ymd#1
     │
     │ Note 3: run `una explain U5001` for an explanation
 ────╯

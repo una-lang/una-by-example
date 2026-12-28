@@ -1,1 +1,1 @@
-error U7001 at src/parcels.una:24:1: line 24 is not in canonical form
+error U7001 at src/parcels.una:24:1: the arguments of `Parcel` are not in the order of its fields: `sku`, `grams`
