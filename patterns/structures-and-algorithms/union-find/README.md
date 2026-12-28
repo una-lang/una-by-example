@@ -137,7 +137,7 @@ unite(edit parent: List[Int], edit rank: List[Nat], road: Road) -> Bool
   one != other
 ```
 
-The shape of `unite` follows from a cost that una 0.5.7 and earlier have: a list updated twice in one block is copied on the second update, which makes every event cost O(n). One update per turn of a loop is done in place in every release, and una 0.6.0 does both updates in place (una#3026). So `point` writes one entry per turn of its loop, `unite` walks both ends in one `for` with one call of `point` per turn, and each block updates `parent` and `rank` at most once. [Loops](/learn/loops/) and [collections](/learn/collections/) teach the parts.
+The shape of `unite` follows from a cost that una 0.5.7 and earlier have: a list updated twice in one block is copied on the second update, which makes every event cost O(n). One update per turn of a loop is done in place in una 0.5.7 and in una 0.6.0, and una 0.6.0 also does two updates in one block in place (una#3026). So `point` writes one entry per turn of its loop, `unite` walks both ends in one `for` with one call of `point` per turn, and each block updates `parent` and `rank` at most once. [Loops](/learn/loops/) and [collections](/learn/collections/) teach the parts.
 
 ## The program
 

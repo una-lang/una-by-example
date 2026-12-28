@@ -182,7 +182,7 @@ An edition this release does not serve is U7002, the code for a problem in `una.
 ───╯
 ```
 
-The mark is on the value, and the message lists the editions this release serves, `0.4` and `0.5` included.
+The mark is on the value, and the message lists the editions this release serves, `0.4` to `0.6` included.
 
 #### A manifest without an edition
 
