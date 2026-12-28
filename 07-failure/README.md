@@ -53,7 +53,7 @@ Una puts all of that in view. Four rules do it:
 The price is a few extra lines at each call. In return, a function's failures can be read from its header, and none goes unhandled.
 
 > [!KEY]
-> Nothing in Una fails at run time without the code saying so, apart from a few stops outside the program's logic, such as running out of call depth or memory (U6003); [Reference](#reference) lists them all. Division by zero and a broken precondition are ruled out by proof ([chapter 5](/learn/contracts/)), and there are no exceptions to catch.
+> A checked program fails at run time only where its code says so, apart from a few stops outside the program's logic, such as running out of call depth or memory (U6003); [Reference](#reference) lists them all. Division by zero and a broken precondition are ruled out by proof ([chapter 5](/learn/contracts/)), and there are no exceptions to catch.
 
 ## 7.1 A value that may be missing: `Option`
 

@@ -1258,7 +1258,7 @@ The dependency decides when and how often the store's console prints. The ceilin
    │ Help: repair 1: narrow what this gives `parcels` to its ceiling, which allows no operation of `Console`: a handler or a function value whose own `uses` lie within it
 ```
 
-So when you review the calls into a dependency, read the function values they pass as well as their `with` lines. `una report .` shows this grant too: after the dependency's own capabilities, the `uses` of its `dependencies` line lists each `uses of` clause of its public functions, written `of` and then the module, the function and the parameter. Here that is the parameter `emit` of `each_label`. una 0.5.5 and earlier said `uses nothing` on this line, although the dependency prints. The report of this step:
+So when you review the calls into a dependency, read the function values they pass as well as their `with` lines. `una report .` shows this grant too: after the dependency's own capabilities, the `uses` of its `dependencies` line lists each `uses of` clause of its public functions, written `of` and then the module, the function and the parameter. Here that is the parameter `emit` of `each_label`. The line lists these clauses since una 0.5.6; earlier releases print `uses nothing` there even when the dependency prints, so upgrade and run the report again. The report of this step:
 
 ```text include="steps/25-callback/expected/commands/report.txt#L1,L12-L13"
 $ una report .

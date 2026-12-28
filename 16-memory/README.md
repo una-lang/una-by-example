@@ -1188,7 +1188,7 @@ pub main() -> Unit
 
 `una run .` prints the report shown in [What you'll build](#what-youll-build). The north site rejects a sale of two desks with one counted, and the south site rejects a SKU it does not stock. Each closing map is the count after the movements that were applied, in SKU order, since a map keeps its keys in order.
 
-Built with `una build`, the same program closes the two sites on two threads. The report is the same, line for line, because `main` prints only after `close_all` has returned every report, in site order.
+Built with `una build`, the same program may close the two sites on two threads. The report is the same, line for line, because `main` prints only after `close_all` has returned every report, in site order.
 
 ### The whole program
 

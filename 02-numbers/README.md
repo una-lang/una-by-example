@@ -601,7 +601,7 @@ pub main() -> Unit
 
 Read it in three steps, as in [chapter 1](/learn/hello/#if-una-check-finds-a-mistake):
 
-1. **The message.** `una check` turned the division into a **proof obligation**: a fact that must be proved before the program may run. Here it is `people != 0`, "people is not zero". The part of `una check` that proves such facts is the **verifier**. It asks Z3, the solver you installed in chapter 1, whether the fact holds for every value the parameters can take. It does not, so the obligation is **refuted**, and the code is U5001.
+1. **The message.** `una check` turned the division into a **proof obligation**: a fact that must be proved before the program may run. Here it is `people != 0`, "people is not zero". The part of `una check` that proves such facts is the **verifier**. It asks Z3, the solver built into `una`, whether the fact holds for every value the parameters can take. It does not, so the obligation is **refuted**, and the code is U5001.
 2. **The place.** The marks point at the whole division, `total / people`.
 3. **The notes.** `Note 2: counterexample: people = 0` gives a value that breaks the obligation, a **counterexample**: a call such as `share(9000, people: 0)` would divide by zero. `Note 1` repeats the obligation with its identifier, `ob-…`, which tools use to name it.
 
@@ -1514,7 +1514,7 @@ Multiply a spot of the floor plan by a real number with `*`:
 - **Equality is identity.** `x == y` compares the bits: a NaN equals itself, and a negative zero does not equal a positive one. The methods `ieee_eq`, `ieee_lt` and their siblings compare as most other languages do.
 - **No comparison with a literal zero.** `x == 0.0` does not check (U2033), since it would tell the two zeros apart. Write `x.is_zero()`, or an IEEE method such as `x.ieee_lt(other: 0.0)`.
 - **No `mod` on floats.** Write `x.rem(by: y)`.
-- **Not yet.** Floats have no `exp`, `log`, `sin`, `cos` or `pow` yet, and complex numbers no `abs` or `sqrt`: they wait for correctly rounded versions. An `F32` does not convert to a `Decimal` yet.
+- **Scope.** Floats have no `exp`, `log`, `sin`, `cos` or `pow`, and complex numbers no `abs` or `sqrt`. An `F32` does not convert to a `Decimal`.
 
 ### Which number to use
 

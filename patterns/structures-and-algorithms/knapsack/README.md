@@ -341,7 +341,7 @@ test van "an empty van takes nothing" ... ok
 | The weight and value reported are the sums of the parcels in `chosen` | by construction | The branch that takes a parcel appends it and adds its weight and value; the test "the load's weight and value are those of the chosen parcels" adds the list up again. |
 | The value the walk reports is at most the value of all the parcels | proven | The same `ensures`: `value <= offered`. |
 | `offered` is the sum of the values of all the parcels | by construction | Each step of the walk adds its parcel's value, chosen or not. |
-| The value of the load is the best value that fits | tested | The run, six tests, and, outside the entry, an exhaustive search on 500 random sets of parcels run for its review. |
+| The value of the load is the best value that fits | tested | The run, six tests, and, outside the entry, an exhaustive search on 500 random sets of parcels. |
 | The value of the load is the table's answer | tested | The test "the load is worth the table's answer". |
 | No parcel is loaded twice | tested | The test "a parcel is loaded at most once" fails when the inner loop runs upwards. |
 | The computation ends | by construction | Both loops walk a list or a range fixed before they start, and the walk back lowers `index` by one at each call. |
