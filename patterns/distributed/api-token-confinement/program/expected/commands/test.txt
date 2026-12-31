@@ -1,0 +1,7 @@
+$ una test .
+test sync "a partner that takes the request syncs the stock" ... ok
+test sync "a refused token names the account, not the token" ... ok
+test sync "a partner that does not answer is reported as such" ... ok
+test sync "the operator's line for a refusal" ... ok
+
+4 tests: 4 passed, 0 failed

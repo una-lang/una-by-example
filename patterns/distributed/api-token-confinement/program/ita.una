@@ -1,0 +1,12 @@
+ita sync
+
+  version 0.1.0
+  edition 0.5
+
+labels
+  Token
+
+run
+  entry sync
+  grants
+    console

@@ -1,0 +1,10 @@
+--- a/src/sync.una
++++ b/src/sync.una
+@@ -58,6 +58,7 @@
+ pub main() -> Unit
+   uses @console: Console[print]
+ =
++  @console.print("syncing with token {settings().token}")
+   const first = sync_stock(settings()) with @partner = serving(412)
+   @console.print(line(first))
+   const second = sync_stock(settings()) with @partner = rejecting()
