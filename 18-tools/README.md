@@ -367,7 +367,7 @@ What `una fix` applies is narrow on purpose:
 
 | `una fix` applies | `una fix` leaves to you |
 | --- | --- |
-| The first repair of a diagnostic, when it carries an exact edit | A repair without an edit, such as a guard for a refuted proof |
+| The first repair of a diagnostic, when it carries an exact edit | A repair without an edit, such as a guard for a refuted proof, or one that would remove a condition you stated, such as writing `Int` for a refined kind ([chapter 19](/learn/editions/#refined-type-arguments)) |
 | Edits to the package's modules | Any change to `ita.una` or `ita.lock` |
 | Edits that keep what the code may do | An edit that adds a `uses`, makes a declaration `pub` or adds a grant |
 | Formatting of every file that parses | A repair marked as an escape, such as `checked`, which gives up a proof ([Repairs that cost a guarantee](#repairs-that-cost-a-guarantee)) |
@@ -1141,8 +1141,8 @@ native: aarch64-apple-darwin
   arbitrary precision: discount.sale_price.price, discount.sale_price.cost, discount.sale_price.result
   kernels: baseline
   fma allowlist: una_core::dense::variants::x86_64_v3, una_core::dense::variants::x86_64_v4
-  runtime sha256: aa515e8355334088741d49e3658e96a6692ad64d4742097e359977fe41d7ab38
-  linker: una 0.6.0
+  runtime sha256: 514f6e085d04c6afb2aaf18060767c90ecef49d19fac749acfc5e299eebff1fa
+  linker: una 0.6.1
 out of model: timing, termination and divergence, resource consumption and allocation, stack exhaustion, external systems beyond declared signatures, races between the check and the use of a file path, hard links, order of effects across concurrent tasks, the time of a host stop, interference of the host's load with the timing of an expression, uncatchable termination, waits at limits and at `start`, which branch of `first of` wins, beyond its label
 ```
 
