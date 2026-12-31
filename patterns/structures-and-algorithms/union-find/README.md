@@ -64,7 +64,7 @@ With union by rank alone, a find takes O(log n) steps. With neither rule, a line
 
 ## Una's form
 
-The table is two lists, held in two `var` bindings: `parent`, the warehouse above each warehouse, and `rank`, the rank of each root. A root is its own parent, so there is no marker for "nothing above". [Kruskal's minimum spanning tree](/patterns/structures-and-algorithms/kruskal/) keeps the same table as one list of records, with -1 for a root; that layout works as well, since one `set` changes one entry. This entry keeps the textbook form of two lists instead, so a root needs no marker. What both layouts avoid is one record that holds the lists in its fields: in una 0.6.0, a `set` on a list held in a field of a record copies the list, and the table is updated on almost every event.
+The table is two lists, held in two `var` bindings: `parent`, the warehouse above each warehouse, and `rank`, the rank of each root. A root is its own parent, so there is no marker for "nothing above". [Kruskal's minimum spanning tree](/patterns/structures-and-algorithms/kruskal/) keeps the same table as one list of records, with -1 for a root; that layout works as well, since one `set` changes one entry. This entry keeps the textbook form of two lists instead, so a root needs no marker. What both layouts avoid is one record that holds the lists in its fields: in una 0.6.1, a `set` on a list held in a field of a record copies the list, and the table is updated on almost every event.
 
 A contract can name the length of a list, not what is stored in it ([Contracts](/learn/contracts/)). So what the verifier can prove is about positions: every position written is inside its table, and so is every position read by `root_of` and `rank_of`; every warehouse a search returns is a position of the table, and every value written into `parent` is one. The search for a root is a recursive function, and its header says so:
 
@@ -137,7 +137,7 @@ unite(edit parent: List[Int], edit rank: List[Nat], road: Road) -> Bool
   one != other
 ```
 
-The shape of `unite` follows from a cost that una 0.5.7 and earlier have: a list updated twice in one block is copied on the second update, which makes every event cost O(n). One update per turn of a loop is done in place in una 0.5.7 and in una 0.6.0, and una 0.6.0 also does two updates in one block in place (una#3026). So `point` writes one entry per turn of its loop, `unite` walks both ends in one `for` with one call of `point` per turn, and each block updates `parent` and `rank` at most once. [Loops](/learn/loops/) and [collections](/learn/collections/) teach the parts.
+The shape of `unite` follows from a cost that una 0.5.7 and earlier have: a list updated twice in one block is copied on the second update, which makes every event cost O(n). One update per turn of a loop is done in place in una 0.5.7 and in the releases after it, and since una 0.6.0 two updates in one block are in place too (una#3026). So `point` writes one entry per turn of its loop, `unite` walks both ends in one `for` with one call of `point` per turn, and each block updates `parent` and `rank` at most once. [Loops](/learn/loops/) and [collections](/learn/collections/) teach the parts.
 
 ## The program
 
